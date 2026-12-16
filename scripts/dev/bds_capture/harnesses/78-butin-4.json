@@ -1,0 +1,1076 @@
+{
+ "suite": "butin-4",
+ "description": "Tables de butin de BDS 1.26.70.3 (hors blocs) tirées en masse par /loot spawn : objets, enchantements, NBT, nombres et usure comparés en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -26 203 -26 25 203 25 stone"
+  },
+  {
+   "command": "/fill -26 204 -26 25 209 25 air"
+  },
+  {
+   "command": "/fill -2 196 -2 2 202 2 air"
+  },
+  {
+   "command": "/fill -2 197 -2 2 197 2 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "gameplay-entities-sniffer-seeds",
+   "domain": "butin",
+   "description": "Table gameplay/entities/sniffer_seeds tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/entities/sniffer_seeds",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/entities/sniffer_seeds : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing-fish",
+   "domain": "butin",
+   "description": "Table gameplay/fishing/fish tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing/fish",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing/fish : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing-jungle-fish",
+   "domain": "butin",
+   "description": "Table gameplay/fishing/jungle_fish tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing/jungle_fish",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing/jungle_fish : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing-jungle-junk",
+   "domain": "butin",
+   "description": "Table gameplay/fishing/jungle_junk tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing/jungle_junk",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing/jungle_junk : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing-junk",
+   "domain": "butin",
+   "description": "Table gameplay/fishing/junk tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing/junk",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing/junk : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing-treasure",
+   "domain": "butin",
+   "description": "Table gameplay/fishing/treasure tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing/treasure",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing/treasure : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armadillo-brush",
+   "domain": "butin",
+   "description": "Table entities/armadillo_brush tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armadillo_brush",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armadillo_brush : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-chain",
+   "domain": "butin",
+   "description": "Table entities/armor_set_chain tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_chain",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_chain : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-copper",
+   "domain": "butin",
+   "description": "Table entities/armor_set_copper tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_copper",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_copper : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-diamond",
+   "domain": "butin",
+   "description": "Table entities/armor_set_diamond tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_diamond",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_diamond : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-gold",
+   "domain": "butin",
+   "description": "Table entities/armor_set_gold tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_gold",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_gold : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-iron",
+   "domain": "butin",
+   "description": "Table entities/armor_set_iron tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_iron",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_iron : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-set-leather",
+   "domain": "butin",
+   "description": "Table entities/armor_set_leather tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_set_leather",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_set_leather : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-armor-stand",
+   "domain": "butin",
+   "description": "Table entities/armor_stand tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/armor_stand",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/armor_stand : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-bat",
+   "domain": "butin",
+   "description": "Table entities/bat tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/bat",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/bat : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-blaze",
+   "domain": "butin",
+   "description": "Table entities/blaze tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/blaze",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/blaze : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-boat",
+   "domain": "butin",
+   "description": "Table entities/boat tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/boat",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/boat : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-bogged",
+   "domain": "butin",
+   "description": "Table entities/bogged tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/bogged",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/bogged : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-bogged-shear",
+   "domain": "butin",
+   "description": "Table entities/bogged_shear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/bogged_shear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/bogged_shear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-breeze",
+   "domain": "butin",
+   "description": "Table entities/breeze tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/breeze",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/breeze : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-brown-mooshroom-shear",
+   "domain": "butin",
+   "description": "Table entities/brown_mooshroom_shear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/brown_mooshroom_shear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/brown_mooshroom_shear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-camel-husk",
+   "domain": "butin",
+   "description": "Table entities/camel_husk tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/camel_husk",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/camel_husk : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-cat",
+   "domain": "butin",
+   "description": "Table entities/cat tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/cat",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/cat : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-cat-gift",
+   "domain": "butin",
+   "description": "Table entities/cat_gift tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/cat_gift",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/cat_gift : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-cave-spider",
+   "domain": "butin",
+   "description": "Table entities/cave_spider tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/cave_spider",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/cave_spider : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-chicken",
+   "domain": "butin",
+   "description": "Table entities/chicken tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/chicken",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/chicken : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-clownfish",
+   "domain": "butin",
+   "description": "Table entities/clownfish tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/clownfish",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/clownfish : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

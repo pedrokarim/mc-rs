@@ -1,0 +1,7075 @@
+{
+ "suite": "echanges",
+ "description": "Offres des villageois de chaque métier et du marchand ambulant sur BDS 1.26.70.3 : écran d'échange ouvert sur des villageois invoqués un à un, offres comparées en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -4 196 -4 4 203 4 air"
+  },
+  {
+   "command": "/fill -4 197 -4 4 197 4 stone"
+  },
+  {
+   "command": "/fill -4 203 -4 4 203 4 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "librarian",
+   "domain": "echanges",
+   "description": "Offres de 60 villageois (librarian), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_librarian"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "librarian : offres",
+     "loot": {
+      "draws": 60,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "armorer",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (armorer), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_armorer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "armorer : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "butcher",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (butcher), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_butcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "butcher : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "cartographer",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (cartographer), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cartographer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "cartographer : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "cleric",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (cleric), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "cleric : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "farmer",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (farmer), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "farmer : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "fisherman",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (fisherman), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fisherman"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "fisherman : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "fletcher",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (fletcher), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_fletcher"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "fletcher : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "leatherworker",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (leatherworker), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_leatherworker"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "leatherworker : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "mason",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (mason), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_mason"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "mason : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "sheperd",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (sheperd), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_sheperd"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "sheperd : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "toolsmith",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (toolsmith), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_toolsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "toolsmith : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "weaponsmith",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (weaponsmith), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon villager 2.5 198 0.5 0 0 minecraft:become_weaponsmith"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=villager_v2]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "weaponsmith : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "wandering-trader",
+   "domain": "echanges",
+   "description": "Offres de 20 villageois (wandering_trader), écran d'échange ouvert une fois chacun.",
+   "steps": [
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon wandering_trader 2.5 198 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "interact": "minecraft:wandering_trader"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "close": true
+    },
+    {
+     "command": "/kill @e[type=wandering_trader]"
+    },
+    {
+     "wait": "300ms"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "wandering_trader : offres",
+     "loot": {
+      "draws": 20,
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "trades": true
+     }
+    }
+   ]
+  }
+ ]
+}

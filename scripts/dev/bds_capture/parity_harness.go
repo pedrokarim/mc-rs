@@ -121,6 +121,8 @@ type step struct {
 	LecternPage *[5]int32 `json:"lectern_page"`
 	// Send : paquet quelconque du client, sous son nom gophertunnel, champs en JSON (parity_send.go).
 	Send *sendStep `json:"send"`
+	// Tirages en masse d'une table de butin (parity_loot.go).
+	Loot *lootStep `json:"loot"`
 }
 
 // bookPageStep est une page écrite dans le livre tenu.
@@ -184,6 +186,8 @@ func (s step) String() string {
 		return "relâchement de l'objet"
 	case s.Join != nil:
 		return "connexion de " + s.Join.Name
+	case s.Loot != nil:
+		return fmt.Sprintf("butin %s (%d tirages)", s.Loot.Table, s.Loot.Draws)
 	case s.Ping:
 		return "ping"
 	case s.MapInfo:
@@ -276,6 +280,8 @@ type compareSpec struct {
 	Mingle bool `json:"mingle"`
 	// Motion : statistique des trajectoires d'un type d'entité (parity_motion.go).
 	Motion *motionSpec `json:"motion"`
+	// Tirages d'une étape `loot` : objets, enchantements et nombres comparés en fréquence (parity_loot.go).
+	Loot *lootSpec `json:"loot"`
 }
 
 type region struct {
@@ -322,6 +328,8 @@ func (c compareSpec) label() string {
 		return "rassemblement des villageois"
 	case c.Motion != nil:
 		return "mouvement " + c.Motion.ActorType + " (" + c.Motion.Stat + ")"
+	case c.Loot != nil:
+		return fmt.Sprintf("butin (%d tirages)", c.Loot.Draws)
 	}
 	return "?"
 }

@@ -1,0 +1,1103 @@
+{
+ "barrels/abandoned_camp_barrel": {
+  "harness": "barrels-abandoned-camp-barrel",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/abandoned_camp_common_chest": {
+  "harness": "chests-abandoned-camp-common-chest",
+  "passed": false,
+  "diffs": [
+   "NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 29 sur 300 (p = 3.7e-09)",
+   "NBT minecraft:filled_map:15 : map_display_players, map_regenerate, map_uuid : BDS 35 tirages sur 300, mc-rs 0 sur 300 (p = 5.8e-11)",
+   "NBT minecraft:filled_map:16 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 38 sur 300 (p = 7.3e-12)",
+   "NBT minecraft:filled_map:16 : map_display_players, map_regenerate, map_uuid : BDS 38 tirages sur 300, mc-rs 0 sur 300 (p = 7.3e-12)",
+   "NBT minecraft:filled_map:17 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 42 sur 300 (p = 4.5e-13)",
+   "NBT minecraft:filled_map:17 : map_display_players, map_regenerate, map_uuid : BDS 40 tirages sur 300, mc-rs 0 sur 300 (p = 1.8e-12)",
+   "NBT minecraft:filled_map:18 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 31 sur 300 (p = 9.3e-10)",
+   "NBT minecraft:filled_map:18 : map_display_players, map_regenerate, map_uuid : BDS 39 tirages sur 300, mc-rs 0 sur 300 (p = 3.6e-12)",
+   "NBT minecraft:filled_map:19 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 37 sur 300 (p = 1.5e-11)",
+   "NBT minecraft:filled_map:19 : map_display_players, map_regenerate, map_uuid : BDS 40 tirages sur 300, mc-rs 0 sur 300 (p = 1.8e-12)",
+   "NBT minecraft:filled_map:20 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 39 sur 300 (p = 3.6e-12)",
+   "NBT minecraft:filled_map:20 : map_display_players, map_regenerate, map_uuid : BDS 34 tirages sur 300, mc-rs 0 sur 300 (p = 1.2e-10)",
+   "NBT minecraft:filled_map:21 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 43 sur 300 (p = 2.3e-13)",
+   "NBT minecraft:filled_map:21 : map_display_players, map_regenerate, map_uuid : BDS 34 tirages sur 300, mc-rs 0 sur 300 (p = 1.2e-10)",
+   "NBT minecraft:filled_map:22 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 41 sur 300 (p = 9.1e-13)",
+   "NBT minecraft:filled_map:22 : map_display_players, map_regenerate, map_uuid : BDS 40 tirages sur 300, mc-rs 0 sur 300 (p = 1.8e-12)"
+  ]
+ },
+ "chests/abandoned_camp_secret_chest": {
+  "harness": "chests-abandoned-camp-secret-chest",
+  "passed": false,
+  "diffs": [
+   "NBT minecraft:filled_map:12 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)",
+   "NBT minecraft:filled_map:12 : map_display_players, map_regenerate, map_uuid : BDS 37 tirages sur 300, mc-rs 0 sur 300 (p = 1.5e-11)",
+   "NBT minecraft:filled_map:14 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 44 sur 300 (p = 1.1e-13)",
+   "NBT minecraft:filled_map:14 : map_display_players, map_regenerate, map_uuid : BDS 54 tirages sur 300, mc-rs 0 sur 300 (p = 1.1e-16)",
+   "NBT minecraft:filled_map:23 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 49 sur 300 (p = 3.6e-15)",
+   "NBT minecraft:filled_map:23 : map_display_players, map_regenerate, map_uuid : BDS 44 tirages sur 300, mc-rs 0 sur 300 (p = 1.1e-13)",
+   "NBT minecraft:filled_map:24 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 43 sur 300 (p = 2.3e-13)",
+   "NBT minecraft:filled_map:24 : map_display_players, map_regenerate, map_uuid : BDS 45 tirages sur 300, mc-rs 0 sur 300 (p = 5.7e-14)",
+   "NBT minecraft:filled_map:25 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 51 sur 300 (p = 8.9e-16)",
+   "NBT minecraft:filled_map:25 : map_display_players, map_regenerate, map_uuid : BDS 33 tirages sur 300, mc-rs 0 sur 300 (p = 2.3e-10)",
+   "NBT minecraft:filled_map:26 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 35 sur 300 (p = 5.8e-11)",
+   "NBT minecraft:filled_map:26 : map_display_players, map_regenerate, map_uuid : BDS 45 tirages sur 300, mc-rs 0 sur 300 (p = 5.7e-14)",
+   "NBT minecraft:filled_map:4 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 33 sur 300 (p = 2.3e-10)",
+   "NBT minecraft:filled_map:4 : map_display_players, map_regenerate, map_uuid : BDS 42 tirages sur 300, mc-rs 0 sur 300 (p = 4.5e-13)"
+  ]
+ },
+ "chests/abandoned_mineshaft": {
+  "harness": "chests-abandoned-mineshaft",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/ancient_city": {
+  "harness": "chests-ancient-city",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/ancient_city_ice_box": {
+  "harness": "chests-ancient-city-ice-box",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/bastion_bridge": {
+  "harness": "chests-bastion-bridge",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/bastion_hoglin_stable": {
+  "harness": "chests-bastion-hoglin-stable",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/bastion_other": {
+  "harness": "chests-bastion-other",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/bastion_treasure": {
+  "harness": "chests-bastion-treasure",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/buriedtreasure": {
+  "harness": "chests-buriedtreasure",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/desert_pyramid": {
+  "harness": "chests-desert-pyramid",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/dispenser_trap": {
+  "harness": "chests-dispenser-trap",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/end_city_treasure": {
+  "harness": "chests-end-city-treasure",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/igloo_chest": {
+  "harness": "chests-igloo-chest",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/jungle_temple": {
+  "harness": "chests-jungle-temple",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/monster_room": {
+  "harness": "chests-monster-room",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/nether_bridge": {
+  "harness": "chests-nether-bridge",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/pillager_outpost": {
+  "harness": "chests-pillager-outpost",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/ruined_portal": {
+  "harness": "chests-ruined-portal",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/shipwreck": {
+  "harness": "chests-shipwreck",
+  "passed": false,
+  "diffs": [
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 300 sur 300 (p = 9.8e-91)",
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate, map_uuid : BDS 300 tirages sur 300, mc-rs 0 sur 300 (p = 9.8e-91)"
+  ]
+ },
+ "chests/shipwrecksupply": {
+  "harness": "chests-shipwrecksupply",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/shipwrecktreasure": {
+  "harness": "chests-shipwrecktreasure",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/simple_dungeon": {
+  "harness": "chests-simple-dungeon",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/spawn_bonus_chest": {
+  "harness": "chests-spawn-bonus-chest",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/stronghold_corridor": {
+  "harness": "chests-stronghold-corridor",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/stronghold_crossing": {
+  "harness": "chests-stronghold-crossing",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/stronghold_library": {
+  "harness": "chests-stronghold-library",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/corridor": {
+  "harness": "chests-trial-chambers-corridor",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/entrance": {
+  "harness": "chests-trial-chambers-entrance",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/intersection": {
+  "harness": "chests-trial-chambers-intersection",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/intersection_barrel": {
+  "harness": "chests-trial-chambers-intersection-barrel",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward": {
+  "harness": "chests-trial-chambers-reward",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_common": {
+  "harness": "chests-trial-chambers-reward-common",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_ominous": {
+  "harness": "chests-trial-chambers-reward-ominous",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_ominous_common": {
+  "harness": "chests-trial-chambers-reward-ominous-common",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_ominous_rare": {
+  "harness": "chests-trial-chambers-reward-ominous-rare",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_ominous_unique": {
+  "harness": "chests-trial-chambers-reward-ominous-unique",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_rare": {
+  "harness": "chests-trial-chambers-reward-rare",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/reward_unique": {
+  "harness": "chests-trial-chambers-reward-unique",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/trial_chambers/supply": {
+  "harness": "chests-trial-chambers-supply",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/underwater_ruin_big": {
+  "harness": "chests-underwater-ruin-big",
+  "passed": false,
+  "diffs": [
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 142 sur 300 (p = 3.6e-43)",
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate, map_uuid : BDS 135 tirages sur 300, mc-rs 0 sur 300 (p = 4.6e-41)"
+  ]
+ },
+ "chests/underwater_ruin_small": {
+  "harness": "chests-underwater-ruin-small",
+  "passed": false,
+  "diffs": [
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 108 sur 300 (p = 6.2e-33)",
+   "NBT minecraft:filled_map:5 : map_display_players, map_regenerate, map_uuid : BDS 142 tirages sur 300, mc-rs 0 sur 300 (p = 3.6e-43)"
+  ]
+ },
+ "chests/village/village_armorer": {
+  "harness": "chests-village-village-armorer",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_bundle": {
+  "harness": "chests-village-village-bundle",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_butcher": {
+  "harness": "chests-village-village-butcher",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_cartographer": {
+  "harness": "chests-village-village-cartographer",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_desert_house": {
+  "harness": "chests-village-village-desert-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_fletcher": {
+  "harness": "chests-village-village-fletcher",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_mason": {
+  "harness": "chests-village-village-mason",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_plains_house": {
+  "harness": "chests-village-village-plains-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_savanna_house": {
+  "harness": "chests-village-village-savanna-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_shepherd": {
+  "harness": "chests-village-village-shepherd",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_snowy_house": {
+  "harness": "chests-village-village-snowy-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_taiga_house": {
+  "harness": "chests-village-village-taiga-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_tannery": {
+  "harness": "chests-village-village-tannery",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_temple": {
+  "harness": "chests-village-village-temple",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_toolsmith": {
+  "harness": "chests-village-village-toolsmith",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village/village_weaponsmith": {
+  "harness": "chests-village-village-weaponsmith",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village_blacksmith": {
+  "harness": "chests-village-blacksmith",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/village_two_room_house": {
+  "harness": "chests-village-two-room-house",
+  "passed": true,
+  "diffs": []
+ },
+ "chests/woodland_mansion": {
+  "harness": "chests-woodland-mansion",
+  "passed": true,
+  "diffs": []
+ },
+ "dispensers/trial_chambers/chamber": {
+  "harness": "dispensers-trial-chambers-chamber",
+  "passed": true,
+  "diffs": []
+ },
+ "dispensers/trial_chambers/corridor": {
+  "harness": "dispensers-trial-chambers-corridor",
+  "passed": true,
+  "diffs": []
+ },
+ "dispensers/trial_chambers/water": {
+  "harness": "dispensers-trial-chambers-water",
+  "passed": true,
+  "diffs": []
+ },
+ "empty": {
+  "harness": "empty",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armadillo_brush": {
+  "harness": "entities-armadillo-brush",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_chain": {
+  "harness": "entities-armor-set-chain",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_copper": {
+  "harness": "entities-armor-set-copper",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_diamond": {
+  "harness": "entities-armor-set-diamond",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_gold": {
+  "harness": "entities-armor-set-gold",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_iron": {
+  "harness": "entities-armor-set-iron",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_set_leather": {
+  "harness": "entities-armor-set-leather",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/armor_stand": {
+  "harness": "entities-armor-stand",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/bat": {
+  "harness": "entities-bat",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/blaze": {
+  "harness": "entities-blaze",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/boat": {
+  "harness": "entities-boat",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/bogged": {
+  "harness": "entities-bogged",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/bogged_shear": {
+  "harness": "entities-bogged-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/breeze": {
+  "harness": "entities-breeze",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/brown_mooshroom_shear": {
+  "harness": "entities-brown-mooshroom-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/camel_husk": {
+  "harness": "entities-camel-husk",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/cat": {
+  "harness": "entities-cat",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/cat_gift": {
+  "harness": "entities-cat-gift",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/cave_spider": {
+  "harness": "entities-cave-spider",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/chicken": {
+  "harness": "entities-chicken",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/clownfish": {
+  "harness": "entities-clownfish",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/cold_ocean_ruins_brushable_block": {
+  "harness": "entities-cold-ocean-ruins-brushable-block",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/copper_golem": {
+  "harness": "entities-copper-golem",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/copper_golem_shear": {
+  "harness": "entities-copper-golem-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/cow": {
+  "harness": "entities-cow",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/creeper": {
+  "harness": "entities-creeper",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/desert_pyramid_brushable_block": {
+  "harness": "entities-desert-pyramid-brushable-block",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/desert_well_brushable_block": {
+  "harness": "entities-desert-well-brushable-block",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/dolphin": {
+  "harness": "entities-dolphin",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/drowned": {
+  "harness": "entities-drowned",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/drowned_equipment": {
+  "harness": "entities-drowned-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/drowned_ranged_equipment": {
+  "harness": "entities-drowned-ranged-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/drowned_rider_equipment": {
+  "harness": "entities-drowned-rider-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/elder_guardian": {
+  "harness": "entities-elder-guardian",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/empty_brushable_block": {
+  "harness": "entities-empty-brushable-block",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/enderman": {
+  "harness": "entities-enderman",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/endermite": {
+  "harness": "entities-endermite",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/evocation_illager": {
+  "harness": "entities-evocation-illager",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/fish": {
+  "harness": "entities-fish",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/fox_equipment": {
+  "harness": "entities-fox-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/frog": {
+  "harness": "entities-frog",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/frostbite": {
+  "harness": "entities-frostbite",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/frostbite_ranged_equipment": {
+  "harness": "entities-frostbite-ranged-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/ghast": {
+  "harness": "entities-ghast",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/giant": {
+  "harness": "entities-giant",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/glow_squid": {
+  "harness": "entities-glow-squid",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/goat": {
+  "harness": "entities-goat",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/guardian": {
+  "harness": "entities-guardian",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/hoglin": {
+  "harness": "entities-hoglin",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/horse": {
+  "harness": "entities-horse",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/husk_rider": {
+  "harness": "entities-husk-rider",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/iron_golem": {
+  "harness": "entities-iron-golem",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/llama": {
+  "harness": "entities-llama",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/magma_cube": {
+  "harness": "entities-magma-cube",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/mooshroom": {
+  "harness": "entities-mooshroom",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/mooshroom_shear": {
+  "harness": "entities-mooshroom-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/nautilus": {
+  "harness": "entities-nautilus",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/ocelot": {
+  "harness": "entities-ocelot",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/panda": {
+  "harness": "entities-panda",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/panda_sneeze": {
+  "harness": "entities-panda-sneeze",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/parched": {
+  "harness": "entities-parched",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/parrot": {
+  "harness": "entities-parrot",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/phantom": {
+  "harness": "entities-phantom",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pig": {
+  "harness": "entities-pig",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pig_saddled": {
+  "harness": "entities-pig-saddled",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/piglin_barter": {
+  "harness": "entities-piglin-barter",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/piglin_brute_gear": {
+  "harness": "entities-piglin-brute-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/piglin_gear_melee": {
+  "harness": "entities-piglin-gear-melee",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/piglin_gear_ranged": {
+  "harness": "entities-piglin-gear-ranged",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pillager": {
+  "harness": "entities-pillager",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pillager_captain": {
+  "harness": "entities-pillager-captain",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pillager_captain_equipment": {
+  "harness": "entities-pillager-captain-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pillager_gear": {
+  "harness": "entities-pillager-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pillager_raid": {
+  "harness": "entities-pillager-raid",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/polar_bear": {
+  "harness": "entities-polar-bear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/pufferfish": {
+  "harness": "entities-pufferfish",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/rabbit": {
+  "harness": "entities-rabbit",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/raider_drops": {
+  "harness": "entities-raider-drops",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/ravager": {
+  "harness": "entities-ravager",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/saddle": {
+  "harness": "entities-saddle",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/salmon_large": {
+  "harness": "entities-salmon-large",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/salmon_normal": {
+  "harness": "entities-salmon-normal",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/sea_turtle": {
+  "harness": "entities-sea-turtle",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/sheep": {
+  "harness": "entities-sheep",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/sheep_shear": {
+  "harness": "entities-sheep-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/sheep_sheared": {
+  "harness": "entities-sheep-sheared",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/shulker": {
+  "harness": "entities-shulker",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/silverfish": {
+  "harness": "entities-silverfish",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/skeleton": {
+  "harness": "entities-skeleton",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/skeleton_gear": {
+  "harness": "entities-skeleton-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/skeleton_horse": {
+  "harness": "entities-skeleton-horse",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/slime": {
+  "harness": "entities-slime",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/snow_golem_shear": {
+  "harness": "entities-snow-golem-shear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/snowman": {
+  "harness": "entities-snowman",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/spider": {
+  "harness": "entities-spider",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/squid": {
+  "harness": "entities-squid",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/stray": {
+  "harness": "entities-stray",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/strider": {
+  "harness": "entities-strider",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/strider_saddled": {
+  "harness": "entities-strider-saddled",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/trail_ruins_brushable_block_common": {
+  "harness": "entities-trail-ruins-brushable-block-common",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/trail_ruins_brushable_block_rare": {
+  "harness": "entities-trail-ruins-brushable-block-rare",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/tropicalfish": {
+  "harness": "entities-tropicalfish",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/vex_gear": {
+  "harness": "entities-vex-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/vindication_illager": {
+  "harness": "entities-vindication-illager",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/vindicator_captain_equipment": {
+  "harness": "entities-vindicator-captain-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/vindicator_gear": {
+  "harness": "entities-vindicator-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/vindicator_raid": {
+  "harness": "entities-vindicator-raid",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/warden": {
+  "harness": "entities-warden",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/warm_ocean_ruins_brushable_block": {
+  "harness": "entities-warm-ocean-ruins-brushable-block",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/witch": {
+  "harness": "entities-witch",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/wither_boss": {
+  "harness": "entities-wither-boss",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/wither_skeleton": {
+  "harness": "entities-wither-skeleton",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/wither_skeleton_gear": {
+  "harness": "entities-wither-skeleton-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/wolf": {
+  "harness": "entities-wolf",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zoglin": {
+  "harness": "entities-zoglin",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie": {
+  "harness": "entities-zombie",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_equipment": {
+  "harness": "entities-zombie-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_horse": {
+  "harness": "entities-zombie-horse",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_nautilus": {
+  "harness": "entities-zombie-nautilus",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_pigman": {
+  "harness": "entities-zombie-pigman",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_pigman_gear": {
+  "harness": "entities-zombie-pigman-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_rider": {
+  "harness": "entities-zombie-rider",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombie_rider_equipment": {
+  "harness": "entities-zombie-rider-equipment",
+  "passed": true,
+  "diffs": []
+ },
+ "entities/zombified_piglin_rider_gear": {
+  "harness": "entities-zombified-piglin-rider-gear",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/low_tier_items": {
+  "harness": "equipment-low-tier-items",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber": {
+  "harness": "equipment-trial-chamber",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber_chainmail": {
+  "harness": "equipment-trial-chamber-chainmail",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber_diamond": {
+  "harness": "equipment-trial-chamber-diamond",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber_iron": {
+  "harness": "equipment-trial-chamber-iron",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber_melee": {
+  "harness": "equipment-trial-chamber-melee",
+  "passed": true,
+  "diffs": []
+ },
+ "equipment/trial_chamber_ranged": {
+  "harness": "equipment-trial-chamber-ranged",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/entities/mooshroom_milking": {
+  "harness": "gameplay-entities-mooshroom-milking",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/entities/sniffer_seeds": {
+  "harness": "gameplay-entities-sniffer-seeds",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing": {
+  "harness": "gameplay-fishing",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing/fish": {
+  "harness": "gameplay-fishing-fish",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing/jungle_fish": {
+  "harness": "gameplay-fishing-jungle-fish",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing/jungle_junk": {
+  "harness": "gameplay-fishing-jungle-junk",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing/junk": {
+  "harness": "gameplay-fishing-junk",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/fishing/treasure": {
+  "harness": "gameplay-fishing-treasure",
+  "passed": true,
+  "diffs": []
+ },
+ "gameplay/jungle_fishing": {
+  "harness": "gameplay-jungle-fishing",
+  "passed": true,
+  "diffs": []
+ },
+ "pots/trial_chambers/corridor": {
+  "harness": "pots-trial-chambers-corridor",
+  "passed": true,
+  "diffs": []
+ },
+ "spawners/ominous/trial_chamber/consumables": {
+  "harness": "spawners-ominous-trial-chamber-consumables",
+  "passed": true,
+  "diffs": []
+ },
+ "spawners/ominous/trial_chamber/key": {
+  "harness": "spawners-ominous-trial-chamber-key",
+  "passed": true,
+  "diffs": []
+ },
+ "spawners/trial_chamber/consumables": {
+  "harness": "spawners-trial-chamber-consumables",
+  "passed": true,
+  "diffs": []
+ },
+ "spawners/trial_chamber/items_to_drop_when_ominous": {
+  "harness": "spawners-trial-chamber-items-to-drop-when-ominous",
+  "passed": true,
+  "diffs": []
+ },
+ "spawners/trial_chamber/key": {
+  "harness": "spawners-trial-chamber-key",
+  "passed": true,
+  "diffs": []
+ }
+}

@@ -161,6 +161,64 @@ impl MapData {
     }
 }
 
+/// Valeur auxiliaire de `filled_map` d'une carte d'exploration (fonction `exploration_map` des tables de butin et
+/// d'échange). Relevé sur BDS 1.26.70.3 (suites `echanges` et `butin-*`) : monument 3, manoir 4, trésor 5,
+/// villages de taïga 8 et de savane 10, chambres des épreuves 14 ; les huit camps abandonnés du coffre commun
+/// prennent 15 à 22, les sept destinations du coffre secret 4, 12, 14 et 23 à 26. Les valeurs qu'aucune table ne
+/// sépare (village enneigé 7, cabane des marais 13, ordre des camps entre eux et des quatre dernières) suivent
+/// l'ordre des noms `item.map.exploration.*` du pack de ressources.
+pub fn exploration_map_aux(destination: &str) -> Option<i32> {
+    Some(match destination {
+        "monument" => 3,
+        "mansion" => 4,
+        "buriedtreasure" | "buried_treasure" => 5,
+        "village_snowy" => 7,
+        "village_taiga" => 8,
+        "village_plains" => 9,
+        "village_savanna" => 10,
+        "village_desert" => 11,
+        "jungle_temple" => 12,
+        "swamp_hut" => 13,
+        "trial_chambers" => 14,
+        "abandoned_camp_dappled_forest" => 15,
+        "abandoned_camp_bamboo_jungle" => 16,
+        "abandoned_camp_birch_forest" => 17,
+        "abandoned_camp_cherry_grove" => 18,
+        "abandoned_camp_extreme_hills_plus_trees" => 19,
+        "abandoned_camp_flower_forest" => 20,
+        "abandoned_camp_pale_garden" => 21,
+        "abandoned_camp_swampland" => 22,
+        "buried_ancient_city" => 23,
+        "buried_mineshaft" => 24,
+        "desert_pyramid" => 25,
+        "warm_ocean_ruins" => 26,
+        _ => return None,
+    })
+}
+
+/// Fait de `stack` la carte d'exploration de `destination` : `filled_map` à la valeur de la destination, avec
+/// `map_display_players` et `map_regenerate` comme chez BDS. Faux pour une destination inconnue.
+// shortcut: carte sans `map_uuid` ni repère, faute de recherche des structures (BDS 1.26.70.3 lui donne une carte
+// centrée sur la structure la plus proche) ; à reprendre quand le monde saura trouver ses structures.
+pub fn make_exploration_map(
+    stack: &mut mc_rs_proto::packets::player::ItemStack,
+    destination: &str,
+) -> bool {
+    let Some(aux) = exploration_map_aux(destination) else {
+        return false;
+    };
+    let Some(map) = crate::item_registry::network_id("minecraft:filled_map") else {
+        return false;
+    };
+    stack.id = map;
+    stack.meta = aux as u32;
+    crate::item_extra_data::edit_nbt(stack, |nbt| {
+        nbt.insert("map_display_players".into(), NbtTag::Byte(1));
+        nbt.insert("map_regenerate".into(), NbtTag::Byte(1));
+    });
+    true
+}
+
 /// Centre d'une carte d'échelle `scale` qui contient `pos` (Java `MapItemSavedData::calculateMapCenter`).
 pub fn center_for(pos: f32, scale: u8) -> i32 {
     let size = (SIZE as i32) << scale;

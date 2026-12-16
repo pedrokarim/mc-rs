@@ -2076,12 +2076,23 @@ impl MobEntity {
     /// équipement de `minecraft:entity_spawned`, selon le biome et la difficulté.
     pub fn spawned_in_world(&mut self, biome_tags: &[String], difficulty: i32) {
         self.roll_properties(biome_tags);
+        let mut rng = rand::thread_rng();
         if !self.baby {
-            self.equipment = crate::mob_equipment::roll(
-                self.kind.actor_type(),
+            self.equipment =
+                crate::mob_equipment::roll(self.kind.actor_type(), difficulty, &mut rng);
+        }
+        // frostbite.json de bedrock-samples 1.26.70.3, `minecraft:entity_spawned` : une fois sur quatre (adulte,
+        // bébé ou chevaucheur), groupe `minecraft:ranged_equipment`, table `frostbite_ranged_equipment` tenue dans
+        // l'autre main (`slot.weapon.offhand`).
+        // shortcut: équipement seul, le frostbite ne passe pas en mode tir (`minecraft:switch_to_ranged`) ; à reprendre
+        // avec le tir de boules de glace mesuré sur BDS.
+        if self.kind == MobKind::Frostbite && rand::Rng::gen_bool(&mut rng, 0.25) {
+            let ranged = crate::mob_equipment::roll_equipment_table(
+                "minecraft:frostbite_ranged_equipment",
                 difficulty,
-                &mut rand::thread_rng(),
+                &mut rng,
             );
+            self.equipment.offhand = ranged.mainhand.or(ranged.offhand);
         }
     }
 
@@ -3308,16 +3319,10 @@ impl MobEntityManager {
                 let ctx = crate::loot_table::LootContext {
                     killed_by_player: player_looting.is_some(),
                     looting_level: player_looting.unwrap_or_default(),
+                    difficulty: Some(self.difficulty.clamp(0, 3) as u8),
                     ..Default::default()
                 };
-                let rolled = crate::loot_table::roll_entity_loot(table, ctx);
-                rolled
-                    .into_iter()
-                    .filter_map(|(name, count)| {
-                        crate::item_registry::network_id(&name)
-                            .map(|id| ItemStack::new(id, count as u16, 0))
-                    })
-                    .collect()
+                crate::loot_table::roll_entity_items(table, &ctx, &mut rand::thread_rng())
             } else if size_loot.is_some() {
                 Vec::new()
             } else {

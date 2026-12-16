@@ -1,0 +1,1076 @@
+{
+ "suite": "butin-1",
+ "description": "Tables de butin de BDS 1.26.70.3 (hors blocs) tirées en masse par /loot spawn : objets, enchantements, NBT, nombres et usure comparés en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -26 203 -26 25 203 25 stone"
+  },
+  {
+   "command": "/fill -26 204 -26 25 209 25 air"
+  },
+  {
+   "command": "/fill -2 196 -2 2 202 2 air"
+  },
+  {
+   "command": "/fill -2 197 -2 2 197 2 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "chests-abandoned-mineshaft",
+   "domain": "butin",
+   "description": "Table chests/abandoned_mineshaft tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/abandoned_mineshaft",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/abandoned_mineshaft : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-ancient-city",
+   "domain": "butin",
+   "description": "Table chests/ancient_city tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/ancient_city",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/ancient_city : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-bastion-bridge",
+   "domain": "butin",
+   "description": "Table chests/bastion_bridge tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/bastion_bridge",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/bastion_bridge : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-bastion-hoglin-stable",
+   "domain": "butin",
+   "description": "Table chests/bastion_hoglin_stable tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/bastion_hoglin_stable",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/bastion_hoglin_stable : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-bastion-other",
+   "domain": "butin",
+   "description": "Table chests/bastion_other tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/bastion_other",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/bastion_other : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-bastion-treasure",
+   "domain": "butin",
+   "description": "Table chests/bastion_treasure tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/bastion_treasure",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/bastion_treasure : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-buriedtreasure",
+   "domain": "butin",
+   "description": "Table chests/buriedtreasure tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/buriedtreasure",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/buriedtreasure : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-desert-pyramid",
+   "domain": "butin",
+   "description": "Table chests/desert_pyramid tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/desert_pyramid",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/desert_pyramid : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-dispenser-trap",
+   "domain": "butin",
+   "description": "Table chests/dispenser_trap tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/dispenser_trap",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/dispenser_trap : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-end-city-treasure",
+   "domain": "butin",
+   "description": "Table chests/end_city_treasure tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/end_city_treasure",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/end_city_treasure : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-igloo-chest",
+   "domain": "butin",
+   "description": "Table chests/igloo_chest tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/igloo_chest",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/igloo_chest : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-jungle-temple",
+   "domain": "butin",
+   "description": "Table chests/jungle_temple tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/jungle_temple",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/jungle_temple : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-monster-room",
+   "domain": "butin",
+   "description": "Table chests/monster_room tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/monster_room",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/monster_room : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-nether-bridge",
+   "domain": "butin",
+   "description": "Table chests/nether_bridge tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/nether_bridge",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/nether_bridge : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-pillager-outpost",
+   "domain": "butin",
+   "description": "Table chests/pillager_outpost tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/pillager_outpost",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/pillager_outpost : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-ruined-portal",
+   "domain": "butin",
+   "description": "Table chests/ruined_portal tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/ruined_portal",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/ruined_portal : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-shipwreck",
+   "domain": "butin",
+   "description": "Table chests/shipwreck tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/shipwreck",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/shipwreck : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-shipwrecksupply",
+   "domain": "butin",
+   "description": "Table chests/shipwrecksupply tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/shipwrecksupply",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/shipwrecksupply : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-shipwrecktreasure",
+   "domain": "butin",
+   "description": "Table chests/shipwrecktreasure tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/shipwrecktreasure",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/shipwrecktreasure : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-simple-dungeon",
+   "domain": "butin",
+   "description": "Table chests/simple_dungeon tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/simple_dungeon",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/simple_dungeon : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-spawn-bonus-chest",
+   "domain": "butin",
+   "description": "Table chests/spawn_bonus_chest tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/spawn_bonus_chest",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/spawn_bonus_chest : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-stronghold-corridor",
+   "domain": "butin",
+   "description": "Table chests/stronghold_corridor tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/stronghold_corridor",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/stronghold_corridor : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-stronghold-crossing",
+   "domain": "butin",
+   "description": "Table chests/stronghold_crossing tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/stronghold_crossing",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/stronghold_crossing : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-stronghold-library",
+   "domain": "butin",
+   "description": "Table chests/stronghold_library tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/stronghold_library",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/stronghold_library : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-underwater-ruin-big",
+   "domain": "butin",
+   "description": "Table chests/underwater_ruin_big tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/underwater_ruin_big",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/underwater_ruin_big : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-underwater-ruin-small",
+   "domain": "butin",
+   "description": "Table chests/underwater_ruin_small tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/underwater_ruin_small",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/underwater_ruin_small : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-blacksmith",
+   "domain": "butin",
+   "description": "Table chests/village_blacksmith tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village_blacksmith",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village_blacksmith : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

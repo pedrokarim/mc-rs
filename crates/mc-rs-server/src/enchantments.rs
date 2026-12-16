@@ -592,12 +592,14 @@ impl EnchantmentKind {
                 &[Tag::Boots],
                 &[],
             ),
-            // Allay `EnchantmentSmiteType`, `EnchantmentBaneOfArthropodsType`.
+            // Puissance de Java (`5 + 8 × (niveau − 1)`), pas celle d'Allay (`8 × niveau + 3`) : BDS 1.26.70.3 vend
+            // des haches en diamant à Châtiment III enchantées au niveau 17 (suite `echanges`), que la formule
+            // d'Allay réserve à une puissance de 27 et plus.
             E::Smite => info(
                 "smite",
                 5,
                 UNCOMMON,
-                Linear(8, 3),
+                Linear(8, -3),
                 Range(20),
                 &[Tag::Sword, Tag::Axe],
                 &[],
@@ -606,7 +608,7 @@ impl EnchantmentKind {
                 "bane_of_arthropods",
                 5,
                 UNCOMMON,
-                Linear(8, 3),
+                Linear(8, -3),
                 Range(20),
                 &[Tag::Sword, Tag::Axe],
                 &[],

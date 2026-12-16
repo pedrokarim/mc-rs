@@ -1,0 +1,1076 @@
+{
+ "suite": "butin-2",
+ "description": "Tables de butin de BDS 1.26.70.3 (hors blocs) tirées en masse par /loot spawn : objets, enchantements, NBT, nombres et usure comparés en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -26 203 -26 25 203 25 stone"
+  },
+  {
+   "command": "/fill -26 204 -26 25 209 25 air"
+  },
+  {
+   "command": "/fill -2 196 -2 2 202 2 air"
+  },
+  {
+   "command": "/fill -2 197 -2 2 197 2 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "chests-village-two-room-house",
+   "domain": "butin",
+   "description": "Table chests/village_two_room_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village_two_room_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village_two_room_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-woodland-mansion",
+   "domain": "butin",
+   "description": "Table chests/woodland_mansion tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/woodland_mansion",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/woodland_mansion : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-corridor",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/corridor tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/corridor",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/corridor : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-entrance",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/entrance tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/entrance",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/entrance : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-intersection",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/intersection tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/intersection",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/intersection : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-intersection-barrel",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/intersection_barrel tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/intersection_barrel",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/intersection_barrel : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-supply",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/supply tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/supply",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/supply : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-abandoned-camp-common-chest",
+   "domain": "butin",
+   "description": "Table chests/abandoned_camp_common_chest tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/abandoned_camp_common_chest",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/abandoned_camp_common_chest : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-abandoned-camp-secret-chest",
+   "domain": "butin",
+   "description": "Table chests/abandoned_camp_secret_chest tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/abandoned_camp_secret_chest",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/abandoned_camp_secret_chest : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-ancient-city-ice-box",
+   "domain": "butin",
+   "description": "Table chests/ancient_city_ice_box tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/ancient_city_ice_box",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/ancient_city_ice_box : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-common",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_common tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_common",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_common : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-ominous",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_ominous tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_ominous",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_ominous : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-ominous-common",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_ominous_common tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_ominous_common",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_ominous_common : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-ominous-rare",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_ominous_rare tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_ominous_rare",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_ominous_rare : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-ominous-unique",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_ominous_unique tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_ominous_unique",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_ominous_unique : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-rare",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_rare tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_rare",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_rare : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-trial-chambers-reward-unique",
+   "domain": "butin",
+   "description": "Table chests/trial_chambers/reward_unique tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/trial_chambers/reward_unique",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/trial_chambers/reward_unique : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-armorer",
+   "domain": "butin",
+   "description": "Table chests/village/village_armorer tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_armorer",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_armorer : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-bundle",
+   "domain": "butin",
+   "description": "Table chests/village/village_bundle tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_bundle",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_bundle : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-butcher",
+   "domain": "butin",
+   "description": "Table chests/village/village_butcher tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_butcher",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_butcher : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-cartographer",
+   "domain": "butin",
+   "description": "Table chests/village/village_cartographer tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_cartographer",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_cartographer : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-desert-house",
+   "domain": "butin",
+   "description": "Table chests/village/village_desert_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_desert_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_desert_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-fletcher",
+   "domain": "butin",
+   "description": "Table chests/village/village_fletcher tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_fletcher",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_fletcher : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-mason",
+   "domain": "butin",
+   "description": "Table chests/village/village_mason tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_mason",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_mason : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-plains-house",
+   "domain": "butin",
+   "description": "Table chests/village/village_plains_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_plains_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_plains_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-savanna-house",
+   "domain": "butin",
+   "description": "Table chests/village/village_savanna_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_savanna_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_savanna_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

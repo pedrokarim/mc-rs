@@ -120,6 +120,26 @@ func decodeOne(index int, r record, pool packet.Pool, shieldID int32) (line deco
 }
 
 // findShieldID lit le runtime ID de minecraft:shield dans l'ItemRegistry, nécessaire au décodage des items.
+// recordItemNames : nom de chaque identifiant d'objet, d'après l'ItemRegistry des paquets gardés. Le bot d'une passe
+// de BDS relue du cache n'a pas reçu ce paquet ; sans lui, les objets ne se comparent que par leur numéro.
+func recordItemNames(records []record) map[int32]string {
+	names := map[int32]string{}
+	for _, r := range records {
+		if r.id != packet.IDItemRegistry {
+			continue
+		}
+		pk := &packet.ItemRegistry{}
+		func() {
+			defer func() { recover() }()
+			pk.Marshal(protocol.NewReader(bytes.NewBuffer(r.payload), 0, false))
+		}()
+		for _, item := range pk.Items {
+			names[int32(item.RuntimeID)] = item.Name
+		}
+	}
+	return names
+}
+
 func findShieldID(records []record, pool packet.Pool) int32 {
 	ctor, ok := pool[packet.IDItemRegistry]
 	if !ok {

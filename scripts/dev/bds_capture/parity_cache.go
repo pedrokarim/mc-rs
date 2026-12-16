@@ -156,7 +156,8 @@ func (c bdsCache) load(cfg parityConfig, s *suite, out string) *targetRun {
 		log.Printf("[bds] paquets gardés %s illisibles (%v), BDS rejoue la suite", c.key, err)
 		return nil
 	}
-	stub := &botSession{target: "bds", selfRuntime: meta.Self.Runtime, selfUnique: meta.Self.Unique, hashes: meta.Self.Hashes}
+	stub := &botSession{target: "bds", selfRuntime: meta.Self.Runtime, selfUnique: meta.Self.Unique, hashes: meta.Self.Hashes,
+		itemNames: recordItemNames(records)}
 	stub.surv.formerRuntime, stub.surv.formerUnique = meta.Self.FormerRuntime, meta.Self.FormerUnique
 	run := &targetRun{target: "bds", loginEnd: meta.LoginEnd, windows: meta.Windows, live: meta.Live,
 		steps: meta.Steps, life: meta.Life, packets: decodeRecords(records),

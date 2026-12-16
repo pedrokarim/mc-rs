@@ -1,0 +1,924 @@
+{
+ "suite": "butin-8",
+ "description": "Tables de butin de BDS 1.26.70.3 (hors blocs) tirées en masse par /loot spawn : objets, enchantements, NBT, nombres et usure comparés en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -26 203 -26 25 203 25 stone"
+  },
+  {
+   "command": "/fill -26 204 -26 25 209 25 air"
+  },
+  {
+   "command": "/fill -2 196 -2 2 202 2 air"
+  },
+  {
+   "command": "/fill -2 197 -2 2 197 2 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "entities-vindicator-captain-equipment",
+   "domain": "butin",
+   "description": "Table entities/vindicator_captain_equipment tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/vindicator_captain_equipment",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/vindicator_captain_equipment : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-vindicator-gear",
+   "domain": "butin",
+   "description": "Table entities/vindicator_gear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/vindicator_gear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/vindicator_gear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-vindicator-raid",
+   "domain": "butin",
+   "description": "Table entities/vindicator_raid tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/vindicator_raid",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/vindicator_raid : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-warden",
+   "domain": "butin",
+   "description": "Table entities/warden tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/warden",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/warden : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-warm-ocean-ruins-brushable-block",
+   "domain": "butin",
+   "description": "Table entities/warm_ocean_ruins_brushable_block tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/warm_ocean_ruins_brushable_block",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/warm_ocean_ruins_brushable_block : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-witch",
+   "domain": "butin",
+   "description": "Table entities/witch tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/witch",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/witch : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-wither-boss",
+   "domain": "butin",
+   "description": "Table entities/wither_boss tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/wither_boss",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/wither_boss : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-wither-skeleton",
+   "domain": "butin",
+   "description": "Table entities/wither_skeleton tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/wither_skeleton",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/wither_skeleton : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-wither-skeleton-gear",
+   "domain": "butin",
+   "description": "Table entities/wither_skeleton_gear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/wither_skeleton_gear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/wither_skeleton_gear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-wolf",
+   "domain": "butin",
+   "description": "Table entities/wolf tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/wolf",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/wolf : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zoglin",
+   "domain": "butin",
+   "description": "Table entities/zoglin tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zoglin",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zoglin : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie",
+   "domain": "butin",
+   "description": "Table entities/zombie tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-equipment",
+   "domain": "butin",
+   "description": "Table entities/zombie_equipment tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_equipment",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_equipment : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-horse",
+   "domain": "butin",
+   "description": "Table entities/zombie_horse tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_horse",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_horse : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-nautilus",
+   "domain": "butin",
+   "description": "Table entities/zombie_nautilus tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_nautilus",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_nautilus : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-pigman",
+   "domain": "butin",
+   "description": "Table entities/zombie_pigman tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_pigman",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_pigman : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-pigman-gear",
+   "domain": "butin",
+   "description": "Table entities/zombie_pigman_gear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_pigman_gear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_pigman_gear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-rider",
+   "domain": "butin",
+   "description": "Table entities/zombie_rider tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_rider",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_rider : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombie-rider-equipment",
+   "domain": "butin",
+   "description": "Table entities/zombie_rider_equipment tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombie_rider_equipment",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombie_rider_equipment : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-zombified-piglin-rider-gear",
+   "domain": "butin",
+   "description": "Table entities/zombified_piglin_rider_gear tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/zombified_piglin_rider_gear",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/zombified_piglin_rider_gear : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-frostbite",
+   "domain": "butin",
+   "description": "Table entities/frostbite tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/frostbite",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/frostbite : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "entities-frostbite-ranged-equipment",
+   "domain": "butin",
+   "description": "Table entities/frostbite_ranged_equipment tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "entities/frostbite_ranged_equipment",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entities/frostbite_ranged_equipment : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "empty",
+   "domain": "butin",
+   "description": "Table empty tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "empty",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "empty : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

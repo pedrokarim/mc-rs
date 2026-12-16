@@ -404,6 +404,13 @@ func (b *botSession) handle(pk packet.Packet) {
 		b.window = p
 		b.windowStacks = map[byte]int32{}
 		b.mu.Unlock()
+	case *packet.UpdateTrade:
+		// L'écran d'échange s'ouvre par UpdateTrade seul, sans ContainerOpen : sans fenêtre suivie, l'étape close ne
+		// le fermerait pas, et BDS ignorerait les clics suivants sur un villageois.
+		b.mu.Lock()
+		b.window = &packet.ContainerOpen{WindowID: p.WindowID, ContainerType: p.WindowType}
+		b.windowStacks = map[byte]int32{}
+		b.mu.Unlock()
 	case *packet.ContainerClose:
 		b.mu.Lock()
 		if b.window != nil && b.window.WindowID == p.WindowID {

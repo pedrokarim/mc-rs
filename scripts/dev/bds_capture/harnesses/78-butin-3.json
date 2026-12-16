@@ -1,0 +1,1076 @@
+{
+ "suite": "butin-3",
+ "description": "Tables de butin de BDS 1.26.70.3 (hors blocs) tirées en masse par /loot spawn : objets, enchantements, NBT, nombres et usure comparés en fréquence (parity_loot.go). Généré par scripts/dev/loot_suite.py.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -26 203 -26 25 203 25 stone"
+  },
+  {
+   "command": "/fill -26 204 -26 25 209 25 air"
+  },
+  {
+   "command": "/fill -2 196 -2 2 202 2 air"
+  },
+  {
+   "command": "/fill -2 197 -2 2 197 2 stone"
+  },
+  {
+   "command": "/tp @s 0.5 198 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/gamemode survival"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "chests-village-village-shepherd",
+   "domain": "butin",
+   "description": "Table chests/village/village_shepherd tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_shepherd",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_shepherd : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-snowy-house",
+   "domain": "butin",
+   "description": "Table chests/village/village_snowy_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_snowy_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_snowy_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-taiga-house",
+   "domain": "butin",
+   "description": "Table chests/village/village_taiga_house tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_taiga_house",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_taiga_house : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-tannery",
+   "domain": "butin",
+   "description": "Table chests/village/village_tannery tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_tannery",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_tannery : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-temple",
+   "domain": "butin",
+   "description": "Table chests/village/village_temple tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_temple",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_temple : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-toolsmith",
+   "domain": "butin",
+   "description": "Table chests/village/village_toolsmith tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_toolsmith",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_toolsmith : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "chests-village-village-weaponsmith",
+   "domain": "butin",
+   "description": "Table chests/village/village_weaponsmith tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "chests/village/village_weaponsmith",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "chests/village/village_weaponsmith : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "barrels-abandoned-camp-barrel",
+   "domain": "butin",
+   "description": "Table barrels/abandoned_camp_barrel tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "barrels/abandoned_camp_barrel",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "barrels/abandoned_camp_barrel : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "dispensers-trial-chambers-chamber",
+   "domain": "butin",
+   "description": "Table dispensers/trial_chambers/chamber tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "dispensers/trial_chambers/chamber",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "dispensers/trial_chambers/chamber : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "dispensers-trial-chambers-corridor",
+   "domain": "butin",
+   "description": "Table dispensers/trial_chambers/corridor tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "dispensers/trial_chambers/corridor",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "dispensers/trial_chambers/corridor : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "dispensers-trial-chambers-water",
+   "domain": "butin",
+   "description": "Table dispensers/trial_chambers/water tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "dispensers/trial_chambers/water",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "dispensers/trial_chambers/water : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "pots-trial-chambers-corridor",
+   "domain": "butin",
+   "description": "Table pots/trial_chambers/corridor tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "pots/trial_chambers/corridor",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "pots/trial_chambers/corridor : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spawners-ominous-trial-chamber-consumables",
+   "domain": "butin",
+   "description": "Table spawners/ominous/trial_chamber/consumables tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "spawners/ominous/trial_chamber/consumables",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "spawners/ominous/trial_chamber/consumables : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spawners-ominous-trial-chamber-key",
+   "domain": "butin",
+   "description": "Table spawners/ominous/trial_chamber/key tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "spawners/ominous/trial_chamber/key",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "spawners/ominous/trial_chamber/key : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spawners-trial-chamber-consumables",
+   "domain": "butin",
+   "description": "Table spawners/trial_chamber/consumables tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "spawners/trial_chamber/consumables",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "spawners/trial_chamber/consumables : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spawners-trial-chamber-items-to-drop-when-ominous",
+   "domain": "butin",
+   "description": "Table spawners/trial_chamber/items_to_drop_when_ominous tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "spawners/trial_chamber/items_to_drop_when_ominous",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "spawners/trial_chamber/items_to_drop_when_ominous : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spawners-trial-chamber-key",
+   "domain": "butin",
+   "description": "Table spawners/trial_chamber/key tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "spawners/trial_chamber/key",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "spawners/trial_chamber/key : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-low-tier-items",
+   "domain": "butin",
+   "description": "Table equipment/low_tier_items tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/low_tier_items",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/low_tier_items : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber-chainmail",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber_chainmail tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber_chainmail",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber_chainmail : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber-diamond",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber_diamond tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber_diamond",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber_diamond : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber-iron",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber_iron tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber_iron",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber_iron : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber-melee",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber_melee tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber_melee",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber_melee : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "equipment-trial-chamber-ranged",
+   "domain": "butin",
+   "description": "Table equipment/trial_chamber_ranged tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "equipment/trial_chamber_ranged",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "equipment/trial_chamber_ranged : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-fishing",
+   "domain": "butin",
+   "description": "Table gameplay/fishing tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/fishing",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/fishing : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-jungle-fishing",
+   "domain": "butin",
+   "description": "Table gameplay/jungle_fishing tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/jungle_fishing",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/jungle_fishing : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gameplay-entities-mooshroom-milking",
+   "domain": "butin",
+   "description": "Table gameplay/entities/mooshroom_milking tirée 300 fois par /loot spawn.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "loot": {
+      "table": "gameplay/entities/mooshroom_milking",
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "gameplay/entities/mooshroom_milking : butin",
+     "loot": {
+      "draws": 300,
+      "origin": [
+       -24,
+       204,
+       -24
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

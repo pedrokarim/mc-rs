@@ -12,7 +12,6 @@ use mc_rs_proto::packets::combat::mob_armor_equipment_with_body;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{ItemStack, ItemStackWrapper, MobEquipment};
 use rand::Rng;
-use serde_json::Value;
 
 /// Fenêtre de l'autre main (gophertunnel `WindowIDOffHand`).
 const OFFHAND_WINDOW: u8 = 119;
@@ -211,160 +210,12 @@ impl Equipment {
 /// à 15 %), soit un facteur proche de 0,75.
 // shortcut: seule la difficulté Normale est relevée, et ni le temps passé dans le chunk ni la phase de
 // la lune n'entrent dans le facteur ; à mesurer en Facile, en Difficile et dans un chunk habité.
-fn regional_factor(difficulty: i32) -> f32 {
+pub(crate) fn regional_factor(difficulty: i32) -> f32 {
     match difficulty {
         0 => 0.0,
         1 => 0.375,
         2 => 0.75,
         _ => 1.0,
-    }
-}
-
-fn difficulty_key(difficulty: i32) -> &'static str {
-    match difficulty {
-        0 => "peaceful",
-        1 => "easy",
-        2 => "normal",
-        _ => "hard",
-    }
-}
-
-fn condition_passes<R: Rng>(c: &Value, difficulty: i32, rng: &mut R) -> bool {
-    let chance = match c.get("condition").and_then(Value::as_str) {
-        Some("random_chance") => c.get("chance").and_then(Value::as_f64).unwrap_or(0.0),
-        Some("random_difficulty_chance") => c
-            .get(difficulty_key(difficulty))
-            .or_else(|| c.get("default_chance"))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0),
-        Some("random_regional_difficulty_chance") => {
-            c.get("max_chance").and_then(Value::as_f64).unwrap_or(0.0)
-                * f64::from(regional_factor(difficulty))
-        }
-        // Les autres conditions (tueur, bébé…) ne concernent pas l'apparition.
-        _ => return false,
-    };
-    rng.gen::<f64>() < chance
-}
-
-fn int_or_range<R: Rng>(v: Option<&Value>, rng: &mut R, default: i64) -> i64 {
-    match v {
-        Some(Value::Number(n)) => n.as_i64().unwrap_or(default),
-        Some(Value::Object(o)) => {
-            let min = o.get("min").and_then(Value::as_i64).unwrap_or(default);
-            let max = o.get("max").and_then(Value::as_i64).unwrap_or(min);
-            if max > min {
-                rng.gen_range(min..=max)
-            } else {
-                min
-            }
-        }
-        _ => default,
-    }
-}
-
-/// Une pool : conditions, puis `tiers` (indice tiré dans `initial_range`, plus un par
-/// `bonus_rolls` réussi avec la chance `bonus_chance`) ou `rolls` tirages au poids.
-fn roll_pool<R: Rng>(pool: &Value, difficulty: i32, rng: &mut R, out: &mut Vec<String>) {
-    let conditions = pool.get("conditions").and_then(Value::as_array);
-    if conditions.is_some_and(|cs| !cs.iter().all(|c| condition_passes(c, difficulty, rng))) {
-        return;
-    }
-    let entries = pool
-        .get("entries")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
-    if entries.is_empty() {
-        return;
-    }
-    if let Some(tiers) = pool.get("tiers") {
-        let range = tiers
-            .get("initial_range")
-            .and_then(Value::as_u64)
-            .unwrap_or(1)
-            .max(1);
-        let mut tier = rng.gen_range(0..range) as usize;
-        let bonus_rolls = tiers
-            .get("bonus_rolls")
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
-        let bonus_chance = tiers
-            .get("bonus_chance")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        for _ in 0..bonus_rolls {
-            if rng.gen::<f64>() < bonus_chance {
-                tier += 1;
-            }
-        }
-        roll_entry(&entries[tier.min(entries.len() - 1)], difficulty, rng, out);
-        return;
-    }
-    let rolls = int_or_range(pool.get("rolls"), rng, 1);
-    let weight = |e: &Value| e.get("weight").and_then(Value::as_u64).unwrap_or(1);
-    let total: u64 = entries.iter().map(weight).sum();
-    for _ in 0..rolls.max(0) {
-        if total == 0 {
-            break;
-        }
-        let mut roll = rng.gen_range(0..total);
-        for entry in entries {
-            if roll < weight(entry) {
-                roll_entry(entry, difficulty, rng, out);
-                break;
-            }
-            roll -= weight(entry);
-        }
-    }
-}
-
-/// Une entrée : un objet (et les pools imbriquées qu'il porte : la suite d'une armure), ou une autre
-/// table.
-// shortcut: `enchant_random_gear` n'est pas appliqué, l'équipement apparaît sans enchantement ; à
-// brancher sur le tirage d'enchantements quand il lira la difficulté régionale.
-fn roll_entry<R: Rng>(entry: &Value, difficulty: i32, rng: &mut R, out: &mut Vec<String>) {
-    let name = entry.get("name").and_then(Value::as_str);
-    match entry.get("type").and_then(Value::as_str) {
-        Some("item") => {
-            if let Some(name) = name {
-                out.push(name.to_string());
-            }
-            for pool in entry
-                .get("pools")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                roll_pool(pool, difficulty, rng, out);
-            }
-        }
-        Some("loot_table") => {
-            if let Some(path) = name {
-                roll_table(&table_key(path), difficulty, rng, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// `loot_tables/entities/armor_set_iron.json` → `minecraft:armor_set_iron`.
-fn table_key(path: &str) -> String {
-    let file = path.rsplit('/').next().unwrap_or(path);
-    format!("minecraft:{}", file.trim_end_matches(".json"))
-}
-
-fn roll_table<R: Rng>(key: &str, difficulty: i32, rng: &mut R, out: &mut Vec<String>) {
-    let Some(table) = crate::loot_table::entity_table_json(key) else {
-        return;
-    };
-    for pool in table
-        .get("pools")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        roll_pool(pool, difficulty, rng, out);
     }
 }
 
@@ -378,13 +229,16 @@ pub fn roll<R: Rng>(identifier: &str, difficulty: i32, rng: &mut R) -> Equipment
 }
 
 /// Tire l'équipement d'un groupe de composants qui fournit sa propre table.
+/// Tirage de `loot_table` : objets à jour (anciens noms), enchantements de `enchant_random_gear`.
 pub fn roll_equipment_table<R: Rng>(table: &str, difficulty: i32, rng: &mut R) -> Equipment {
+    let ctx = crate::loot_table::LootContext {
+        difficulty: Some(difficulty.clamp(0, 3) as u8),
+        ..Default::default()
+    };
     let mut equipment = Equipment::default();
-    let mut names = Vec::new();
-    roll_table(table, difficulty, rng, &mut names);
-    for name in names {
-        if let Some(id) = crate::item_registry::network_id(&name) {
-            equipment.put(&name, ItemStack::new(id, 1, 0));
+    for stack in crate::loot_table::roll_entity_items(table, &ctx, rng) {
+        if let Some(name) = crate::item_registry::item_name_by_id(stack.id) {
+            equipment.put(name, stack);
         }
     }
     equipment

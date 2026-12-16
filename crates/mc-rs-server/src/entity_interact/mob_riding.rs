@@ -172,7 +172,6 @@ pub(crate) fn spawn_zombie_rider(
     mobs: &mut MobEntityManager,
     horse: u64,
     difficulty: i32,
-    rng: &mut impl rand::Rng,
 ) -> Option<(u64, EntityLink)> {
     let vehicle = mobs.get(horse)?;
     let mut rider = MobEntity::spawn(MobKind::Zombie, vehicle.base.position);
@@ -181,11 +180,12 @@ pub(crate) fn spawn_zombie_rider(
     rider.base.yaw = vehicle.base.yaw;
     rider.base.body_yaw = vehicle.base.yaw;
     rider.base.head_yaw = vehicle.base.yaw;
-    // vanilla_1.26.0/__brarchive/loot_tables/entities.brarchive.
+    // vanilla_1.26.0/__brarchive/loot_tables/entities.brarchive. Tirage à part de celui de l'apparition : les tests
+    // qui fixent l'apparition par un générateur constant ne doivent pas l'imposer à la table.
     rider.equipment = crate::mob_equipment::roll_equipment_table(
         "minecraft:zombie_rider_equipment",
         difficulty,
-        rng,
+        &mut rand::thread_rng(),
     );
     rider.base.set_entity_flag(entity_flags::NO_AI, false);
     let rider_id = rider.base.entity_runtime_id;
@@ -518,7 +518,7 @@ mod tests {
         }
         let mut mobs = MobEntityManager::new();
         let horse = spawn(&mut mobs, MobKind::ZombieHorse, [8.5, -60.0, 2.5]);
-        let (rider, _) = spawn_zombie_rider(&mut mobs, horse, 2, &mut rand::thread_rng()).unwrap();
+        let (rider, _) = spawn_zombie_rider(&mut mobs, horse, 2).unwrap();
         let player = PlayerSnapshot {
             runtime_id: 1,
             position: [8.5, -60.0, 12.5],

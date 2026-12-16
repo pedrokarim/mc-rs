@@ -358,6 +358,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 		diffTrees(toAny(mingleObservation(h, ref.packets, rf, rt)), toAny(mingleObservation(h, mine.packets, mf, mt)), "", &diffs, c.tolerance())
 		return prefix(diffs)
 	}
+	if c.Loot != nil {
+		return prefix(diffLoot(lootObservation(c, ref.packets, rf, rt, ref.norm), lootObservation(c, mine.packets, mf, mt, mine.norm)))
+	}
 	if c.Drops != nil {
 		var diffs []string
 		diffTrees(toAny(dropObservation(c, ref.packets, rf, rt, ref.norm)), toAny(dropObservation(c, mine.packets, mf, mt, mine.norm)), "", &diffs, c.tolerance())
@@ -593,6 +596,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.mapInfoRequest()
 	case st.Send != nil:
 		return b.sendPacket(*st.Send)
+	case st.Loot != nil:
+		return b.lootDraws(*st.Loot, id)
 	case st.Stack != nil:
 		if !b.stackRequest(st.Stack) {
 			return "demande de pile sans réponse en 3 s"

@@ -53,18 +53,18 @@
    "absent": 0
   },
   "Tables de butin": {
-   "vérifié": 25,
-   "fait": 275,
-   "partiel": 5,
+   "vérifié": 232,
+   "fait": 96,
+   "partiel": 10,
    "à évaluer": 0,
-   "absent": 33
+   "absent": 0
   },
   "Échanges": {
-   "vérifié": 0,
-   "fait": 22,
+   "vérifié": 14,
+   "fait": 13,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 5
+   "absent": 0
   },
   "Règles d'apparition": {
    "vérifié": 0,
@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 0,
-   "fait": 38,
-   "partiel": 4,
+   "fait": 40,
+   "partiel": 2,
    "à évaluer": 0,
    "absent": 0
   },
@@ -31242,9 +31242,9 @@
   {
    "domain": "Tables de butin",
    "id": "barrels/abandoned_camp_barrel",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/barrels-abandoned-camp-barrel"
   },
   {
    "domain": "Tables de butin",
@@ -31998,15 +31998,15 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/shelf_mushroom_growth_0",
-   "status": "absent",
-   "detail": "bloc absent de la palette",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
    "evidence": ""
   },
   {
    "domain": "Tables de butin",
    "id": "blocks/shelf_mushroom_growth_1",
-   "status": "absent",
-   "detail": "bloc absent de la palette",
+   "status": "fait",
+   "detail": "drops du bloc relevés sur BDS",
    "evidence": ""
   },
   {
@@ -32131,1479 +32131,1479 @@
   {
    "domain": "Tables de butin",
    "id": "chests/abandoned_camp_common_chest",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 29 sur 300 (p = 3.7e-09)",
+   "evidence": "banc : butin/chests-abandoned-camp-common-chest"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/abandoned_camp_secret_chest",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : NBT minecraft:filled_map:12 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)",
+   "evidence": "banc : butin/chests-abandoned-camp-secret-chest"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/abandoned_mineshaft",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-abandoned-mineshaft"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/ancient_city",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-ancient-city"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/ancient_city_ice_box",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-ancient-city-ice-box"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/bastion_bridge",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-bastion-bridge"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/bastion_hoglin_stable",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-bastion-hoglin-stable"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/bastion_other",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-bastion-other"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/bastion_treasure",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-bastion-treasure"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/buriedtreasure",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-buriedtreasure"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/desert_pyramid",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-desert-pyramid"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/dispenser_trap",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-dispenser-trap"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/end_city_treasure",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-end-city-treasure"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/igloo_chest",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-igloo-chest"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/jungle_temple",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-jungle-temple"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/monster_room",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-monster-room"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/nether_bridge",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-nether-bridge"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/pillager_outpost",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-pillager-outpost"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/ruined_portal",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-ruined-portal"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/shipwreck",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 300 sur 300 (p = 9.8e-91)",
+   "evidence": "banc : butin/chests-shipwreck"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/shipwrecksupply",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-shipwrecksupply"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/shipwrecktreasure",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-shipwrecktreasure"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/simple_dungeon",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-simple-dungeon"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/spawn_bonus_chest",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-spawn-bonus-chest"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/stronghold_corridor",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-stronghold-corridor"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/stronghold_crossing",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-stronghold-crossing"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/stronghold_library",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-stronghold-library"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/corridor",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-corridor"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/entrance",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-entrance"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/intersection",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-intersection"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/intersection_barrel",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-intersection-barrel"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_common",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-common"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_ominous",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-ominous"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_ominous_common",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-ominous-common"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_ominous_rare",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-ominous-rare"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_ominous_unique",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-ominous-unique"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_rare",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-rare"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/reward_unique",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-reward-unique"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/trial_chambers/supply",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-trial-chambers-supply"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/underwater_ruin_big",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 142 sur 300 (p = 3.6e-43)",
+   "evidence": "banc : butin/chests-underwater-ruin-big"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/underwater_ruin_small",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 108 sur 300 (p = 6.2e-33)",
+   "evidence": "banc : butin/chests-underwater-ruin-small"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_armorer",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-armorer"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_bundle",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-bundle"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_butcher",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-butcher"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_cartographer",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-cartographer"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_desert_house",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-desert-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_fletcher",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-fletcher"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_mason",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-mason"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_plains_house",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-plains-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_savanna_house",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-savanna-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_shepherd",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-shepherd"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_snowy_house",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-snowy-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_taiga_house",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-taiga-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_tannery",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-tannery"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_temple",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-temple"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_toolsmith",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-toolsmith"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village/village_weaponsmith",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-village-weaponsmith"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village_blacksmith",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-blacksmith"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/village_two_room_house",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-village-two-room-house"
   },
   {
    "domain": "Tables de butin",
    "id": "chests/woodland_mansion",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/chests-woodland-mansion"
   },
   {
    "domain": "Tables de butin",
    "id": "dispensers/trial_chambers/chamber",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/dispensers-trial-chambers-chamber"
   },
   {
    "domain": "Tables de butin",
    "id": "dispensers/trial_chambers/corridor",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/dispensers-trial-chambers-corridor"
   },
   {
    "domain": "Tables de butin",
    "id": "dispensers/trial_chambers/water",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/dispensers-trial-chambers-water"
   },
   {
    "domain": "Tables de butin",
    "id": "empty",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/empty"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armadillo_brush",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armadillo-brush"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_chain",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-chain"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_copper",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-copper"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_diamond",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-diamond"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_gold",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-gold"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_iron",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-iron"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_set_leather",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-set-leather"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/armor_stand",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-armor-stand"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/bat",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-bat"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/blaze",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-blaze"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/boat",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-boat"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/bogged",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-bogged"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/bogged_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-bogged-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/breeze",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-breeze"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/brown_mooshroom_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-brown-mooshroom-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/camel_husk",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-camel-husk"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/cat",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-cat"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/cat_gift",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-cat-gift"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/cave_spider",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-cave-spider"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/chicken",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-chicken"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/clownfish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-clownfish"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/cold_ocean_ruins_brushable_block",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-cold-ocean-ruins-brushable-block"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/copper_golem",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-copper-golem"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/copper_golem_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-copper-golem-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/cow",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-cow"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/creeper",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-creeper"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/desert_pyramid_brushable_block",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-desert-pyramid-brushable-block"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/desert_well_brushable_block",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-desert-well-brushable-block"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/dolphin",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-dolphin"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/drowned",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-drowned"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/drowned_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-drowned-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/drowned_ranged_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-drowned-ranged-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/drowned_rider_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-drowned-rider-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/elder_guardian",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-elder-guardian"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/empty_brushable_block",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-empty-brushable-block"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/enderman",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-enderman"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/endermite",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-endermite"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/evocation_illager",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-evocation-illager"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/fish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-fish"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/fox_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-fox-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/frog",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-frog"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/frostbite",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-frostbite"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/frostbite_ranged_equipment",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-frostbite-ranged-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/ghast",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-ghast"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/giant",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-giant"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/glow_squid",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-glow-squid"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/goat",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-goat"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/guardian",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-guardian"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/hoglin",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-hoglin"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/horse",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-horse"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/husk_rider",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-husk-rider"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/iron_golem",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-iron-golem"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/llama",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-llama"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/magma_cube",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-magma-cube"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/mooshroom",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-mooshroom"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/mooshroom_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-mooshroom-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/nautilus",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-nautilus"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/ocelot",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-ocelot"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/panda",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-panda"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/panda_sneeze",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-panda-sneeze"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/parched",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-parched"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/parrot",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-parrot"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/phantom",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-phantom"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pig",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pig"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pig_saddled",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pig-saddled"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/piglin_barter",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-piglin-barter"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/piglin_brute_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-piglin-brute-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/piglin_gear_melee",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-piglin-gear-melee"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/piglin_gear_ranged",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-piglin-gear-ranged"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pillager",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pillager"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pillager_captain",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pillager-captain"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pillager_captain_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pillager-captain-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pillager_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pillager-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pillager_raid",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pillager-raid"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/polar_bear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-polar-bear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/pufferfish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-pufferfish"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/rabbit",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-rabbit"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/raider_drops",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-raider-drops"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/ravager",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-ravager"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/saddle",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-saddle"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/salmon_large",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-salmon-large"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/salmon_normal",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-salmon-normal"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/sea_turtle",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-sea-turtle"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/sheep",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-sheep"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/sheep_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-sheep-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/sheep_sheared",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-sheep-sheared"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/shulker",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-shulker"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/silverfish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-silverfish"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/skeleton",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-skeleton"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/skeleton_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-skeleton-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/skeleton_horse",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-skeleton-horse"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/slime",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-slime"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/snow_golem_shear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-snow-golem-shear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/snowman",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-snowman"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/spider",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-spider"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/squid",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-squid"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/stray",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-stray"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/strider",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-strider"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/strider_saddled",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-strider-saddled"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/trail_ruins_brushable_block_common",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-trail-ruins-brushable-block-common"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/trail_ruins_brushable_block_rare",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-trail-ruins-brushable-block-rare"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/tropicalfish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-tropicalfish"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/vex_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-vex-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/vindication_illager",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-vindication-illager"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/vindicator_captain_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-vindicator-captain-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/vindicator_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-vindicator-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/vindicator_raid",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-vindicator-raid"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/warden",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-warden"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/warm_ocean_ruins_brushable_block",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-warm-ocean-ruins-brushable-block"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/witch",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-witch"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/wither_boss",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-wither-boss"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/wither_skeleton",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-wither-skeleton"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/wither_skeleton_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-wither-skeleton-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/wolf",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-wolf"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zoglin",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zoglin"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_horse",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-horse"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_nautilus",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-nautilus"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_pigman",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-pigman"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_pigman_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-pigman-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_rider",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-rider"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombie_rider_equipment",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombie-rider-equipment"
   },
   {
    "domain": "Tables de butin",
    "id": "entities/zombified_piglin_rider_gear",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/entities-zombified-piglin-rider-gear"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/low_tier_items",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-low-tier-items"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber_chainmail",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber-chainmail"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber_diamond",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber-diamond"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber_iron",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber-iron"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber_melee",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber-melee"
   },
   {
    "domain": "Tables de butin",
    "id": "equipment/trial_chamber_ranged",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/equipment-trial-chamber-ranged"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/entities/mooshroom_milking",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-entities-mooshroom-milking"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/entities/sniffer_seeds",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-entities-sniffer-seeds"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing/fish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing-fish"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing/jungle_fish",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing-jungle-fish"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing/jungle_junk",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing-jungle-junk"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing/junk",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing-junk"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/fishing/treasure",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-fishing-treasure"
   },
   {
    "domain": "Tables de butin",
    "id": "gameplay/jungle_fishing",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/gameplay-jungle-fishing"
   },
   {
    "domain": "Tables de butin",
    "id": "pots/trial_chambers/corridor",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/pots-trial-chambers-corridor"
   },
   {
    "domain": "Tables de butin",
    "id": "spawners/ominous/trial_chamber/consumables",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/spawners-ominous-trial-chamber-consumables"
   },
   {
    "domain": "Tables de butin",
    "id": "spawners/ominous/trial_chamber/key",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/spawners-ominous-trial-chamber-key"
   },
   {
    "domain": "Tables de butin",
    "id": "spawners/trial_chamber/consumables",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/spawners-trial-chamber-consumables"
   },
   {
    "domain": "Tables de butin",
    "id": "spawners/trial_chamber/items_to_drop_when_ominous",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/spawners-trial-chamber-items-to-drop-when-ominous"
   },
   {
    "domain": "Tables de butin",
    "id": "spawners/trial_chamber/key",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
+   "evidence": "banc : butin/spawners-trial-chamber-key"
   },
   {
    "domain": "Échanges",
@@ -33636,100 +33636,100 @@
   {
    "domain": "Échanges",
    "id": "economy_trades/armorer_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/armorer"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/butcher_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/butcher"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/cartographer_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/cartographer"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/cleric_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/cleric"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/farmer_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/farmer"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/fisherman_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/fisherman"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/fletcher_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/fletcher"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/leather_worker_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/leatherworker"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/librarian_trades",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/librarian"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/shepherd_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/sheperd"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/stone_mason_trades",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/mason"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/tool_smith_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/toolsmith"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/wandering_trader_trades",
-   "status": "absent",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/wandering-trader"
   },
   {
    "domain": "Échanges",
    "id": "economy_trades/weapon_smith_trades",
-   "status": "fait",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "offres de 20 villageois conformes à BDS",
+   "evidence": "banc : echanges/weaponsmith"
   },
   {
    "domain": "Échanges",
@@ -33762,7 +33762,7 @@
   {
    "domain": "Échanges",
    "id": "librarian_trades",
-   "status": "absent",
+   "status": "fait",
    "detail": "",
    "evidence": ""
   },
@@ -33776,7 +33776,7 @@
   {
    "domain": "Échanges",
    "id": "stone_mason_trades",
-   "status": "absent",
+   "status": "fait",
    "detail": "",
    "evidence": ""
   },
@@ -35226,7 +35226,7 @@
    "domain": "Enchantements",
    "id": "minecraft:frost_walker",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health.rs, entity_interact/trading.rs",
    "evidence": ""
   },
   {
@@ -35282,7 +35282,7 @@
    "domain": "Enchantements",
    "id": "minecraft:mending",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health.rs, entity_interact/trading.rs",
    "evidence": ""
   },
   {
@@ -35372,15 +35372,15 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:soul_speed",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans entity_interact/trading.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:swift_sneak",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
+   "status": "fait",
+   "detail": "appliqué dans entity_interact/trading.rs",
    "evidence": ""
   },
   {

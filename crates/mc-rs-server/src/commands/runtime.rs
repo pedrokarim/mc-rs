@@ -150,6 +150,10 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         Err("commandes imbriquées indisponibles ici".into())
     }
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
+    /// Tags du biome au point donné (vides si le monde ne les connaît pas).
+    fn biome_tags_at(&self, _x: i32, _y: i32, _z: i32) -> &'static [String] {
+        &[]
+    }
     /// Cases du conteneur (coffre, tonneau, entonnoir…) en `pos`, vides comprises ; `None` si le bloc
     /// n'en est pas un.
     fn container_slots(&self, pos: [i32; 3]) -> Option<Vec<ItemStack>>;

@@ -1521,6 +1521,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
     }
 
+    fn biome_tags_at(&self, x: i32, y: i32, z: i32) -> &'static [String] {
+        self.chunk_cache
+            .lock()
+            .map(|cache| crate::entity_properties::biome_tags_at(&cache, x, y, z))
+            .unwrap_or(&[])
+    }
+
     fn container_slots(&self, pos: [i32; 3]) -> Option<Vec<ItemStack>> {
         use crate::block::container;
         let mut cache = self.chunk_cache.lock().ok()?;
@@ -2053,12 +2060,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         use crate::entity_interact::mob_riding;
         let mounted = if kind == MobKind::ZombieHorse && event == Some(mob_riding::SPAWN_WITH_RIDER)
         {
-            mob_riding::spawn_zombie_rider(
-                self.mob_entities,
-                runtime_id,
-                self.current_difficulty(),
-                &mut rng,
-            )
+            mob_riding::spawn_zombie_rider(self.mob_entities, runtime_id, self.current_difficulty())
         } else {
             None
         };
@@ -2476,10 +2478,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn drop_items(&mut self, position: [f64; 3], dimension: i32, items: Vec<ItemStack>) {
-        let position = [position[0] as f32, position[1] as f32, position[2] as f32];
+        // `/loot spawn` sur BDS 1.26.70.3 (suites `butin-*`) : objets au coin du bloc visé, avec l'élan d'un objet
+        // lâché.
+        let position = position.map(|v| v.floor() as f32);
         for item in items {
             self.spawn_world_item_entity(
-                PendingItemEntitySpawn::stationary(item, position).with_dimension(dimension),
+                PendingItemEntitySpawn::with_scatter(item, position).with_dimension(dimension),
             );
         }
     }

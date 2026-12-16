@@ -1,0 +1,72 @@
+{
+ "economy_trades/armorer_trades": {
+  "harness": "armorer",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/butcher_trades": {
+  "harness": "butcher",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/cartographer_trades": {
+  "harness": "cartographer",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/cleric_trades": {
+  "harness": "cleric",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/farmer_trades": {
+  "harness": "farmer",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/fisherman_trades": {
+  "harness": "fisherman",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/fletcher_trades": {
+  "harness": "fletcher",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/leather_worker_trades": {
+  "harness": "leatherworker",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/librarian_trades": {
+  "harness": "librarian",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/shepherd_trades": {
+  "harness": "sheperd",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/stone_mason_trades": {
+  "harness": "mason",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/tool_smith_trades": {
+  "harness": "toolsmith",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/wandering_trader_trades": {
+  "harness": "wandering-trader",
+  "passed": true,
+  "diffs": []
+ },
+ "economy_trades/weapon_smith_trades": {
+  "harness": "weaponsmith",
+  "passed": true,
+  "diffs": []
+ }
+}

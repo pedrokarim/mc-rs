@@ -57,6 +57,16 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   des mélanges de potions et de contenants que BDS déclare dans ses recettes (`potion_mixes`, `container_mixes`),
   préparé dans seize alambics à la fois, avec l'inventaire de chaque alambic à la fin. `build_inventory.py` s'en
   sert pour rattacher chaque recette `brew_*` du pack vanilla à son harnais.
+- `dev/loot_suite.py` : suites de parité des tables de butin et des échanges. `build` écrit `78-butin-1.json` à
+  `78-butin-8.json` (suites `butin-1` à `butin-8`) : chaque table de BDS hors blocs, tirée 300 fois par
+  `/loot spawn` sur une grille, objets, quantités, enchantements et fréquences comparés. `build-trades` écrit
+  `78-echanges.json` : les offres de chaque métier (60 bibliothécaires, 20 villageois pour les autres, le marchand
+  ambulant). `report <dossier des résultats>` range les verdicts dans `dev-docs/inventaire/butin.json`, que lit
+  `build_inventory.py`.
+- `dev/build_loot_tables.py --bds <dossier de BDS>` : écrit `crates/mc-rs-server/data/loot_tables/<catégorie>.json`
+  depuis les tables des packs vanilla de BDS (le pack de version la plus haute l'emporte), hors blocs.
+- `dev/build_trading.py` : écrit `crates/mc-rs-server/data/trading.json` depuis les tables d'échange de
+  `.reference/bedrock-samples` (absentes des packs de BDS, rangées dans des `__brarchive`).
 - `dev/entities_suite.py` : écrit la suite de parité `entites` (`bds_capture/harnesses/76-entites.json`) :
   `/summon`, œufs, refus de `/summon` et entités créées par leur source, comparés à BDS.
 

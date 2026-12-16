@@ -717,8 +717,30 @@ def recipes(harnesses):
     return out + brewing_recipes(brewing, data, harnesses)
 
 
+def block_loot_owners():
+    """Bloc de chaque table de butin nommée autrement que lui : `minecraft:loot` des blocs data-driven du pack
+    (`shelf_mushroom_growth_0` et `_1` pour les deux valeurs de `growth` de `minecraft:shelf_mushroom`)."""
+    owners = {}
+    for path in glob.glob(os.path.join(SAMPLES, "behavior_pack", "blocks", "*.json")):
+        try:
+            block = read_json(path)["minecraft:block"]
+        except (KeyError, ValueError):
+            continue
+        name = block.get("description", {}).get("identifier")
+        parts = [block.get("components", {})] + [p.get("components", {}) for p in block.get("permutations", [])]
+        for comps in parts:
+            loot = comps.get("minecraft:loot")
+            if isinstance(loot, str) and name:
+                owners[loot.removeprefix("loot_tables/").removesuffix(".json")] = name
+    return owners
+
+
 def loot_tables(dump, harnesses=()):
     mass = mass_verdicts()
+    # Tables tirées en masse par la suite `butin` (`scripts/dev/loot_suite.py report`).
+    loot_path = os.path.join(ROOT, "dev-docs", "inventaire", "butin.json")
+    loot = read_json(loot_path) if os.path.exists(loot_path) else {}
+    owners = block_loot_owners()
     keys = set()
     for path in glob.glob(os.path.join(DATA, "loot_tables", "*.json")):
         keys |= set(read_json(path))
@@ -728,7 +750,7 @@ def loot_tables(dump, harnesses=()):
         rel = os.path.relpath(path, base).replace(os.sep, "/").removesuffix(".json")
         stem = rel.split("/")[-1]
         if rel.startswith("blocks/"):
-            info = dump["blocks"].get(f"minecraft:{stem}")
+            info = dump["blocks"].get(f"minecraft:{stem}") or dump["blocks"].get(owners.get(rel, ""))
             if info is None:
                 out.append(item("Tables de butin", rel, "absent", "bloc absent de la palette"))
             elif info["bds_drops"]:
@@ -742,19 +764,43 @@ def loot_tables(dump, harnesses=()):
                 out.append(item("Tables de butin", rel, "à évaluer", "drops du bloc repris de PMMP, pas relevés sur BDS"))
             continue
         tail = rel.split("/", 1)[1] if "/" in rel else rel
-        candidates = {f"minecraft:{stem}", f"minecraft:{rel}", f"minecraft:{tail}", rel}
-        out.append(item("Tables de butin", rel, "fait" if candidates & keys else "absent"))
+        if f"minecraft:{tail}" not in keys:
+            out.append(item("Tables de butin", rel, "absent"))
+            continue
+        verdict = loot.get(rel)
+        if verdict is None:
+            out.append(item("Tables de butin", rel, "fait", "table du pack de BDS, tirage pas comparé"))
+        elif verdict["passed"]:
+            out.append(item("Tables de butin", rel, "vérifié", "tirée en masse par /loot, conforme à BDS",
+                            f"banc : butin/{verdict['harness']}"))
+        else:
+            first = verdict["diffs"][0] if verdict["diffs"] else "écart"
+            out.append(item("Tables de butin", rel, "partiel", f"écart avec BDS : {first}",
+                            f"banc : butin/{verdict['harness']}"))
     return out
 
 
 def trading():
     have = set(read_json(os.path.join(DATA, "trading.json")))
     base = os.path.join(SAMPLES, "behavior_pack", "trading")
+    # Offres comparées à BDS par la suite `echanges` (`scripts/dev/loot_suite.py report`).
+    verdicts_path = os.path.join(ROOT, "dev-docs", "inventaire", "echanges.json")
+    verdicts = read_json(verdicts_path) if os.path.exists(verdicts_path) else {}
     out = []
     for path in sorted(glob.glob(os.path.join(base, "**", "*.json"), recursive=True)):
         rel = os.path.relpath(path, base).replace(os.sep, "/").removesuffix(".json")
-        stem = rel.split("/")[-1]
-        out.append(item("Échanges", rel, "fait" if stem in have else "absent"))
+        verdict = verdicts.get(rel)
+        if rel not in have:
+            out.append(item("Échanges", rel, "absent"))
+        elif verdict is None:
+            out.append(item("Échanges", rel, "fait"))
+        elif verdict["passed"]:
+            out.append(item("Échanges", rel, "vérifié", "offres de 20 villageois conformes à BDS",
+                            f"banc : echanges/{verdict['harness']}"))
+        else:
+            first = verdict["diffs"][0] if verdict["diffs"] else "écart"
+            out.append(item("Échanges", rel, "partiel", f"écart avec BDS : {first}",
+                            f"banc : echanges/{verdict['harness']}"))
     return out
 
 

@@ -26,12 +26,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 237 | 184 | 104 | 0 | 0 | 80 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
-| Tables de butin | 338 | 25 | 275 | 5 | 0 | 33 | 89 % |
-| Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
+| Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
+| Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
-| Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
+| Enchantements | 42 | 0 | 40 | 2 | 0 | 0 | 95 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 20 | 17 | 0 | 3 | 0 | 0 | 85 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
@@ -260,52 +260,16 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Tables de butin
 
-- `barrels/abandoned_camp_barrel` (absent)
 - `blocks/black_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [2].Tick : BDS = 12, mc-rs = 3
 - `blocks/blue_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [0].Tick : BDS = 52, mc-rs = 45
 - `blocks/blue_wool_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [9].Tick : BDS = 76, mc-rs = 61
 - `blocks/brown_concrete_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45
 - `blocks/brown_wool_double_slab` (partiel) : table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44
-- `blocks/shelf_mushroom_growth_0` (absent) : bloc absent de la palette
-- `blocks/shelf_mushroom_growth_1` (absent) : bloc absent de la palette
-- `chests/abandoned_camp_common_chest` (absent)
-- `chests/abandoned_camp_secret_chest` (absent)
-- `chests/ancient_city_ice_box` (absent)
-- `chests/trial_chambers/reward` (absent)
-- `chests/trial_chambers/reward_common` (absent)
-- `chests/trial_chambers/reward_ominous` (absent)
-- `chests/trial_chambers/reward_ominous_common` (absent)
-- `chests/trial_chambers/reward_ominous_rare` (absent)
-- `chests/trial_chambers/reward_ominous_unique` (absent)
-- `chests/trial_chambers/reward_rare` (absent)
-- `chests/trial_chambers/reward_unique` (absent)
-- `chests/village/village_armorer` (absent)
-- `chests/village/village_bundle` (absent)
-- `chests/village/village_butcher` (absent)
-- `chests/village/village_cartographer` (absent)
-- `chests/village/village_desert_house` (absent)
-- `chests/village/village_fletcher` (absent)
-- `chests/village/village_mason` (absent)
-- `chests/village/village_plains_house` (absent)
-- `chests/village/village_savanna_house` (absent)
-- `chests/village/village_shepherd` (absent)
-- `chests/village/village_snowy_house` (absent)
-- `chests/village/village_taiga_house` (absent)
-- `chests/village/village_tannery` (absent)
-- `chests/village/village_temple` (absent)
-- `chests/village/village_toolsmith` (absent)
-- `chests/village/village_weaponsmith` (absent)
-- `empty` (absent)
-- `entities/frostbite` (absent)
-- `entities/frostbite_ranged_equipment` (absent)
-
-### Échanges
-
-- `economy_trades/librarian_trades` (absent)
-- `economy_trades/stone_mason_trades` (absent)
-- `economy_trades/wandering_trader_trades` (absent)
-- `librarian_trades` (absent)
-- `stone_mason_trades` (absent)
+- `chests/abandoned_camp_common_chest` (partiel) : écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 29 sur 300 (p = 3.7e-09)
+- `chests/abandoned_camp_secret_chest` (partiel) : écart avec BDS : NBT minecraft:filled_map:12 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)
+- `chests/shipwreck` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 300 sur 300 (p = 9.8e-91)
+- `chests/underwater_ruin_big` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 142 sur 300 (p = 3.6e-43)
+- `chests/underwater_ruin_small` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 108 sur 300 (p = 6.2e-33)
 
 ### Règles d'apparition
 
@@ -328,8 +292,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `minecraft:depth_strider` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:lunge` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:soul_speed` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:swift_sneak` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 
 ### Mécaniques : Monde
 

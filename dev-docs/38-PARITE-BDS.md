@@ -699,6 +699,98 @@ Le rendu du terrain est porté d'Allay, couleurs dans `data/map_colors.json` (é
 
 Le 16 décembre 2026 : 6 harnais sur 6.
 
+### Tables de butin et échanges
+
+Suites `butin-1` à `butin-8` (`78-butin-<n>.json`, écrites par `scripts/dev/loot_suite.py build`) : les 212 tables de
+BDS hors blocs (coffres, tonneaux, entités, équipement, pêche, distributeurs, pots, générateurs des chambres
+d'épreuve), chacune tirée 300 fois par `/loot spawn` sur une grille de 24 × 24 cases espacées de deux blocs, au-dessus
+d'un sol de pierre. Les objets d'un tirage se reconnaissent à leur point d'apparition. La comparaison (`loot` du banc,
+`parity_loot.go`) compte, pour chaque objet, le nombre de tirages qui le donnent (test binomial exact, seuil 1e-4),
+et compare les quantités, l'usure et les niveaux d'enchantement par un test de Welch (|t| > 4,4). Les clés NBT et les
+enchantements entrent dans les marques. Le banc garde tous les paquets d'une suite en mémoire, et BDS envoie une
+dizaine de mouvements par objet tombé : 27 tables par suite au plus.
+
+Suite `echanges` (`78-echanges.json`, `loot_suite.py build-trades`) : 60 bibliothécaires et 20 villageois de chacun
+des autres métiers apparaissent par `minecraft:become_<métier>`, puis leur écran d'échange s'ouvre une fois. Chaque
+offre est comparée : objets, conditions (utilisations, expérience, multiplicateurs), paliers, prix et niveau des
+livres enchantés. Le marchand ambulant est dans la même suite.
+
+Données : `build_loot_tables.py` relit les tables des packs vanilla de BDS 1.26.70.3. 177 des 181 tables de mc-rs
+étaient identiques ; quatre ont changé (mine abandonnée, cité antique, igloo, arpenteur) et 33 manquaient (coffres de
+village dont `village_bundle`, récompenses des chambres d'épreuve, camp abandonné, `ancient_city_ice_box`, tables du
+frostbite, `empty`). `build_trading.py` relit les tables d'échange de `bedrock-samples` 1.26.70.3, absentes des packs
+de BDS : celles du bibliothécaire manquaient, et plusieurs ont pris le format à groupes de 1.26.10.
+
+Relevés sur BDS 1.26.70.3 et portés (`loot_table.rs`, `commands/execution.rs`, `entity_interact/trading.rs`) :
+- `/loot spawn` pose les objets au coin du bloc visé (x et z arrondis vers le bas, y entier + 0,125) avec l'élan d'un
+  objet lâché ; mc-rs les posait au point exact, sans élan ;
+- les anciens noms des tables (`horsearmoriron`, `dye` de donnée 4, `record_13`) passent par
+  `item_id_upgrade_schema.json`, comme les objets d'une sauvegarde ; une table imbriquée (`loot_table`), les pools
+  portées par une entrée et les paliers (`tiers`) sont suivis ;
+- une pile tirée au-delà de la taille maximale de l'objet est coupée (potions par une) ; le gâteau des chambres
+  d'épreuve reste en une pile de 1 à 4 ;
+- la flèche à effet porte l'identifiant de sa potion plus un ;
+- `enchant_random_gear` enchante dans `chance` × 0,75 des cas en Normale (hache du vindicateur 60 sur 300 pour 0,25,
+  arc du squelette 22 sur 300 pour 0,1), le facteur de difficulté locale déjà relevé pour l'équipement des mobs ;
+  `random_regional_difficulty_chance` prend le même facteur. L'équipement des mobs passe maintenant par le même
+  tirage que `/loot` (son interpréteur à part dans `mob_equipment.rs` est retiré) ;
+- un frostbite sur quatre reçoit à l'apparition la table `frostbite_ranged_equipment` (boule de glace dans l'autre
+  main), comme l'événement `minecraft:entity_spawned` de sa définition ;
+- bibliothécaire : 9 offres sur 5 paliers ; livre enchanté par `enchant_book_for_trading`, enchantement au hasard
+  parmi tous sauf Agilité des âmes, Furtivité et Rafale de vent (aucun sur les 59 bibliothécaires de BDS), niveau au
+  hasard, prix 2 + 3 × niveau + un tirage dans [0 ; 5 + 10 × niveau[, doublé au trésor, plafonné à 64 ;
+- `num_to_select` à -1 (tailleur de pierre) prend tout le groupe, dans l'ordre de la table ;
+- les anciens noms des tables d'échange (`fish`, `clownfish`, `turtle_shell_piece`, `horsearmorleather`, `map`)
+  passent par le même schéma de mise à jour que ceux des tables de butin ;
+- `random_dye` garde l'armure de cuir et lui donne `customColor` (entier ARGB opaque) : moyenne entière, canal par
+  canal, d'une à trois teintures. Les 91 armures des maroquiniers de BDS s'expliquent toutes ainsi ; mc-rs tirait
+  une teinture à la place de l'armure ;
+- `exploration_map` donne `filled_map` à la valeur de la destination, avec `map_display_players` et
+  `map_regenerate` : monument 3, manoir 4, trésor 5, villages 7 à 11, temple de la jungle 12, cabane des marais 13,
+  chambres des épreuves 14, camps abandonnés 15 à 22, cité antique, puits de mine, pyramide du désert et ruines
+  chaudes 23 à 26 (`map/mod.rs`). Le banc confirme chaque valeur tirée seule (3, 4, 5, 8, 10, 14) et les ensembles
+  des coffres du camp ; l'ordre à l'intérieur d'un ensemble suit les noms `item.map.exploration.*` du pack ;
+- la condition `biome_has_tag` est évaluée : le coffre commun du camp abandonné ne donne pas la carte du camp de
+  son propre biome. `/loot` prend le biome de l'origine de la commande ; mc-rs ne la connaissait pas, et ce tirage
+  de carte échouait toujours (une pile de moins que chez BDS) ;
+- les choix filtrés du cartographe (`filters` : `in_overworld`, `is_mark_variant`) sont évalués : un villageois des
+  plaines (variante de marque 0, comme chez BDS dans le monde du banc) vend la carte d'un village de taïga ou de
+  savane ;
+- `set_potion` des échanges : flèches à effet du flécheur, identifiant de la potion plus un (lenteur 18, dégâts 24) ;
+- `priceMultiplierB` est celui du second objet demandé dans la table, 0 sans valeur (bibliothécaire 0,2, boussole
+  du cartographe 0) ; mc-rs envoyait toujours 0 ;
+- le marchand ambulant n'a qu'un palier (`TierExpRequirements` à une entrée) ;
+- Châtiment et Fléau des arthropodes ont la puissance de Java (5 + 8 × (niveau − 1), plage 20) : BDS vend des haches
+  en diamant à Châtiment III enchantées au niveau 17, que la formule d'Allay (8 × niveau + 3) interdisait.
+
+Le comparateur du banc ne compare plus une moyenne quand un côté a moins de trois valeurs : le niveau d'un
+enchantement tiré une ou deux fois différait par hasard (bibliothécaire, forgeron d'armes).
+
+Résultats du 16 décembre : `echanges` 14 harnais sur 14 ; tables de butin 207 sur 212, les cinq autres ne diffèrent
+que par `map_uuid` des cartes au trésor. Non-régression dans la même passe : `commandes` 28 sur 29 et `postes` 19 sur
+20 (écarts connus : `/clear` et la meule), `villages` 8 sur 8, `entites` 58 sur 58, `casse-conteneurs` 13 sur 13 ; puis `casse-tuiles` 13 sur 13 et
+`blocs-masse` 51 sur 63 (les onze écarts connus, et `planches-1`, premier harnais de la suite, passé seul au second
+essai).
+Inventaire : tables de butin 232 vérifiées, 96 faites, 10 partielles, aucune absente (avant : 25 vérifiées,
+275 faites, 5 partielles, 33 absentes) ; échanges 14 vérifiés, 13 faits, aucun absent (avant : 22 faits,
+5 absents). `scripts/dev/loot_suite.py report` écrit les verdicts lus par l'inventaire dans
+`dev-docs/inventaire/butin.json` et `echanges.json`.
+
+Le banc suit aussi l'écran d'échange ouvert par UpdateTrade seul, sans ContainerOpen : avant, l'étape `close` ne le
+fermait pas, et BDS ignorait les clics suivants sur un villageois (un seul écran sur toute la suite).
+
+Restent :
+- les cartes d'exploration n'ont pas de `map_uuid` : BDS crée une carte centrée sur la structure la plus proche,
+  et mc-rs ne cherche pas encore les structures (navire, ruines sous-marines, camp abandonné, cartographe) ;
+- le coffre-fort des chambres d'épreuve n'a aucun comportement dans mc-rs : ses tables (`reward`, `reward_ominous` et
+  leurs sous-tables) ne sont tirées que par `/loot` ;
+- les coffres et tonneaux posés avec une `LootTable` se remplissent à l'ouverture comme avant, sans être comparés,
+  et sans le biome de leur position (`biome_has_tag` les traite comme des plaines) ;
+- la variante de marque du villageois (biome du village) n'est jamais posée par mc-rs : un villageois né dans la
+  neige vend les cartes d'un villageois des plaines ;
+- le nombre de teintures de `random_dye` suit Java (deuxième à 30 %, troisième à 20 %) : BDS en a mélangé trois sur
+  9 armures de 91, contre 5,5 attendues, écart que le banc ne mesure pas encore.
+
 ### Four et meule
 
 `survie-outils/four` échouait par contrecoup : chez BDS, la casse d'un bloc de `pierre` aboutissait parfois au

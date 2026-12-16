@@ -456,7 +456,6 @@ impl Pass<'_> {
                     self.mobs,
                     rid,
                     self.difficulty,
-                    rng,
                 );
             }
             spawned += 1;

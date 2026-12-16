@@ -1,8 +1,9 @@
-//! Loot tables vanilla — chargées depuis `data/loot_tables/entities.json`
-//! (généré à partir de `.reference/bedrock-samples/behavior_pack/loot_tables/entities/`,
-//! Mojang officiel 1.26.10.4).
+//! Tables de butin de BDS (hors blocs) : `data/loot_tables/<catégorie>.json`, recopiées du pack vanilla de BDS
+//! 1.26.70.3 par `scripts/dev/build_loot_tables.py`. Une table s'adresse par son chemin dans le pack
+//! (`loot_tables/chests/village/village_armorer.json`, ou `chests/village/village_armorer`), comme dans `/loot` et
+//! les entrées `loot_table` des tables elles-mêmes.
 //!
-//! Format source (Mojang) :
+//! Format (Mojang) :
 //! ```json
 //! {
 //!   "pools": [{
@@ -17,20 +18,48 @@
 //!   }]
 //! }
 //! ```
+//!
+//! Tirage mesuré contre BDS par la suite `butin` du banc de parité (`scripts/dev/loot_suite.py`) : chaque table
+//! tirée quelques centaines de fois par `/loot spawn` sur les deux serveurs, objets et enchantements comparés en
+//! fréquence.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use mc_rs_proto::packets::player::ItemStack;
 use rand::Rng;
 use serde::Deserialize;
 
-const ENTITIES_JSON: &str = include_str!("../data/loot_tables/entities.json");
-const CHESTS_JSON: &str = include_str!("../data/loot_tables/chests.json");
-const EQUIPMENT_JSON: &str = include_str!("../data/loot_tables/equipment.json");
-const GAMEPLAY_JSON: &str = include_str!("../data/loot_tables/gameplay.json");
-const DISPENSERS_JSON: &str = include_str!("../data/loot_tables/dispensers.json");
-const POTS_JSON: &str = include_str!("../data/loot_tables/pots.json");
-const SPAWNERS_JSON: &str = include_str!("../data/loot_tables/spawners.json");
+/// Catégories de tables, dossiers de `loot_tables/` ; `root` porte les tables à la racine (`empty`).
+const CATEGORIES: [(&str, &str); 9] = [
+    (
+        "entities",
+        include_str!("../data/loot_tables/entities.json"),
+    ),
+    ("chests", include_str!("../data/loot_tables/chests.json")),
+    ("barrels", include_str!("../data/loot_tables/barrels.json")),
+    (
+        "equipment",
+        include_str!("../data/loot_tables/equipment.json"),
+    ),
+    (
+        "gameplay",
+        include_str!("../data/loot_tables/gameplay.json"),
+    ),
+    (
+        "dispensers",
+        include_str!("../data/loot_tables/dispensers.json"),
+    ),
+    ("pots", include_str!("../data/loot_tables/pots.json")),
+    (
+        "spawners",
+        include_str!("../data/loot_tables/spawners.json"),
+    ),
+    ("root", include_str!("../data/loot_tables/root.json")),
+];
+
+/// Profondeur maximale des tables imbriquées (entrées `loot_table`).
+const MAX_DEPTH: u8 = 8;
 
 #[derive(Deserialize, Debug, Clone)]
 #[serde(untagged)]
@@ -74,37 +103,115 @@ impl IntOrRange {
     }
 }
 
+impl IntOrRange {
+    /// Tirage réel : plage uniforme, `set_damage` (fraction de durabilité restante).
+    fn roll_f32<R: Rng>(&self, rng: &mut R) -> f32 {
+        match *self {
+            IntOrRange::Int(v) => v as f32,
+            IntOrRange::Float(v) => v,
+            IntOrRange::Range { min, max } if max > min => rng.gen_range(min..=max),
+            IntOrRange::Range { min, .. } => min,
+        }
+    }
+}
+
 #[derive(Deserialize, Debug, Clone)]
-#[allow(dead_code)]
 struct RawFunction {
     function: String,
+    /// `enchant_random_gear` : chance d'enchanter, avant le facteur de difficulté locale.
+    #[serde(default)]
+    chance: Option<f32>,
     #[serde(default)]
     count: Option<IntOrRange>,
+    /// `set_count`, `set_damage` : ajoute au lieu de remplacer.
+    #[serde(default)]
+    add: bool,
     #[serde(default)]
     limit: Option<u32>,
     #[serde(default)]
     levels: Option<IntOrRange>,
+    /// `enchant_with_levels`, `enchant_randomly` : enchantements de trésor permis.
+    #[serde(default)]
+    treasure: Option<bool>,
     #[serde(default)]
     damage: Option<IntOrRange>,
     #[serde(default)]
     data: Option<IntOrRange>,
+    /// `random_aux_value`.
     #[serde(default)]
-    values: Option<serde_json::Value>,
-    /// `enchant_with_levels`, `enchant_randomly` : enchantements de trésor permis.
+    values: Option<IntOrRange>,
+    /// `set_ominous_bottle_amplifier`.
     #[serde(default)]
-    treasure: Option<bool>,
+    amplifier: Option<IntOrRange>,
+    /// `set_potion` : nom de la potion.
+    #[serde(default)]
+    id: Option<String>,
+    /// `specific_enchants` : noms, ou `{id, level}` (niveau fixe ou plage `[min, max]`).
+    #[serde(default)]
+    enchants: Vec<serde_json::Value>,
+    /// `enchant_book_for_trading`.
+    #[serde(default)]
+    enchantments: Vec<BookEnchantment>,
+    /// `set_stew_effect`.
+    #[serde(default)]
+    effects: Vec<StewEffect>,
+    /// `furnace_smelt` : conditions de la cuisson.
+    #[serde(default)]
+    conditions: Vec<RawCondition>,
+    /// `set_armor_trim`.
+    #[serde(default)]
+    material: Option<String>,
+    #[serde(default)]
+    pattern: Option<String>,
+    /// `set_banner_details` : type de bannière (1 : bannière sinistre).
+    #[serde(default, rename = "type")]
+    banner_type: Option<i32>,
+    /// `exploration_map`.
+    #[serde(default)]
+    destination: Option<String>,
 }
 
 #[derive(Deserialize, Debug, Clone)]
-#[allow(dead_code)]
+struct BookEnchantment {
+    name: String,
+    min: u8,
+    max: u8,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+struct StewEffect {
+    id: i32,
+}
+
+#[derive(Deserialize, Debug, Clone)]
 struct RawCondition {
     condition: String,
     #[serde(default)]
     chance: Option<f32>,
     #[serde(default)]
     looting_multiplier: Option<f32>,
+    /// `random_difficulty_chance` : chance par difficulté, `default_chance` pour celles qui manquent.
     #[serde(default)]
-    entity_type: Option<String>,
+    default_chance: Option<f32>,
+    #[serde(default)]
+    peaceful: Option<f32>,
+    #[serde(default)]
+    easy: Option<f32>,
+    #[serde(default)]
+    normal: Option<f32>,
+    #[serde(default)]
+    hard: Option<f32>,
+    /// `random_regional_difficulty_chance`.
+    #[serde(default)]
+    max_chance: Option<f32>,
+    /// `entity_properties` : `{"on_fire": true}`.
+    #[serde(default)]
+    properties: Option<serde_json::Value>,
+    /// `biome_has_tag` : tag cherché, et `!=` pour l'exclure.
+    #[serde(default)]
+    tag: Option<String>,
+    #[serde(default)]
+    operator: Option<String>,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -119,6 +226,20 @@ struct RawEntry {
     count: Option<IntOrRange>,
     #[serde(default)]
     functions: Vec<RawFunction>,
+    #[serde(default)]
+    conditions: Vec<RawCondition>,
+    /// Pools tirées en plus quand l'entrée sort (ensembles d'armure des mobs).
+    #[serde(default)]
+    pools: Vec<RawPool>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+struct RawTiers {
+    initial_range: i32,
+    #[serde(default)]
+    bonus_rolls: i32,
+    #[serde(default)]
+    bonus_chance: f32,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -129,6 +250,9 @@ struct RawPool {
     conditions: Vec<RawCondition>,
     #[serde(default)]
     entries: Vec<RawEntry>,
+    /// Pool à paliers (équipement des mobs) : une entrée choisie par son rang.
+    #[serde(default)]
+    tiers: Option<RawTiers>,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -137,7 +261,7 @@ struct RawLootTable {
     pools: Vec<RawPool>,
 }
 
-/// Contexte d'évaluation — booleans passés par l'appelant pour les conditions.
+/// Contexte du tirage, pour les conditions et les fonctions qui dépendent de la victime ou du monde.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LootContext {
     pub killed_by_player: bool,
@@ -145,32 +269,75 @@ pub struct LootContext {
     pub is_baby: bool,
     pub on_fire: bool,
     pub looting_level: u32,
+    /// Difficulté du monde (0 paisible à 3 difficile) ; `None` : normale.
+    pub difficulty: Option<u8>,
+    /// Tags du biome du lieu du tirage (`biome_has_tag`), vides sans lieu.
+    pub biome_tags: &'static [String],
 }
 
 /// Résultat d'un roll — liste d'(item_name, count).
 pub type LootDrops = Vec<(String, u32)>;
 
-static ENTITY_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(ENTITIES_JSON).expect("valid entities.json loot data"));
+static TABLES: LazyLock<HashMap<&'static str, HashMap<String, RawLootTable>>> =
+    LazyLock::new(|| {
+        CATEGORIES
+            .iter()
+            .map(|(category, json)| {
+                let tables = serde_json::from_str(json)
+                    .unwrap_or_else(|e| panic!("data/loot_tables/{category}.json : {e}"));
+                (*category, tables)
+            })
+            .collect()
+    });
 
-static CHEST_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(CHESTS_JSON).expect("valid chests.json loot data"));
+fn category(name: &str) -> &'static HashMap<String, RawLootTable> {
+    static EMPTY: LazyLock<HashMap<String, RawLootTable>> = LazyLock::new(HashMap::new);
+    TABLES.get(name).unwrap_or(&EMPTY)
+}
 
-static EQUIPMENT_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(EQUIPMENT_JSON).expect("valid equipment.json loot data"));
+/// Chemin d'une table dans le pack (`chests/village/village_armorer`), depuis ce chemin, sa forme complète
+/// (`loot_tables/chests/….json`) ou le nom de Java (`minecraft:chests/…`) ; `None` si aucune table ne porte ce
+/// chemin.
+pub fn table_path(name: &str) -> Option<String> {
+    let rel = name
+        .trim_start_matches("minecraft:")
+        .trim_start_matches("loot_tables/")
+        .trim_end_matches(".json");
+    locate(rel).map(|_| rel.to_string())
+}
 
-static GAMEPLAY_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(GAMEPLAY_JSON).expect("valid gameplay.json loot data"));
+fn locate(rel: &str) -> Option<&'static RawLootTable> {
+    if let Some((cat, rest)) = rel.split_once('/') {
+        if let Some(table) = TABLES
+            .get(cat)
+            .and_then(|tables| tables.get(&format!("minecraft:{rest}")))
+        {
+            return Some(table);
+        }
+    }
+    category("root").get(&format!("minecraft:{rel}"))
+}
 
-static DISPENSERS_LOOT: LazyLock<HashMap<String, RawLootTable>> = LazyLock::new(|| {
-    serde_json::from_str(DISPENSERS_JSON).expect("valid dispensers.json loot data")
-});
+fn locate_path(path: &str) -> Option<&'static RawLootTable> {
+    locate(
+        path.trim_start_matches("minecraft:")
+            .trim_start_matches("loot_tables/")
+            .trim_end_matches(".json"),
+    )
+}
 
-static POTS_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(POTS_JSON).expect("valid pots.json loot data"));
-
-static SPAWNERS_LOOT: LazyLock<HashMap<String, RawLootTable>> =
-    LazyLock::new(|| serde_json::from_str(SPAWNERS_JSON).expect("valid spawners.json loot data"));
+fn difficulty_chance(cond: &RawCondition, ctx: &LootContext) -> f32 {
+    let specific = match ctx.difficulty.unwrap_or(2) {
+        0 => cond.peaceful,
+        1 => cond.easy,
+        2 => cond.normal,
+        _ => cond.hard,
+    };
+    specific
+        .or(cond.default_chance)
+        .or(cond.chance)
+        .unwrap_or(0.0)
+}
 
 fn check_condition<R: Rng>(cond: &RawCondition, ctx: &LootContext, rng: &mut R) -> bool {
     match cond.condition.as_str() {
@@ -178,68 +345,43 @@ fn check_condition<R: Rng>(cond: &RawCondition, ctx: &LootContext, rng: &mut R) 
         "killed_by_player_or_pets" => ctx.killed_by_player || ctx.killed_by_pet,
         "is_baby" => ctx.is_baby,
         "on_fire" | "entity_on_fire" => ctx.on_fire,
-        "random_chance" => {
-            let chance = cond.chance.unwrap_or(0.0);
-            rng.gen::<f32>() < chance
-        }
+        "entity_properties" => cond
+            .properties
+            .as_ref()
+            .and_then(|p| p.get("on_fire"))
+            .and_then(serde_json::Value::as_bool)
+            .is_some_and(|want| want == ctx.on_fire),
+        "random_chance" => rng.gen::<f32>() < cond.chance.unwrap_or(0.0),
         "random_chance_with_looting" => {
-            let chance = cond.chance.unwrap_or(0.0);
-            let mult = cond.looting_multiplier.unwrap_or(0.0);
-            let effective = chance + mult * ctx.looting_level as f32;
-            rng.gen::<f32>() < effective
-        }
-        "random_difficulty_chance" | "random_regional_difficulty_chance" => {
-            // Approx : chance de 0.1 (normal difficulty).
-            let chance = cond.chance.unwrap_or(0.1);
+            let chance = cond.chance.unwrap_or(0.0)
+                + cond.looting_multiplier.unwrap_or(0.0) * ctx.looting_level as f32;
             rng.gen::<f32>() < chance
         }
-        // Conditions non-supportées (passenger_of_entity, damaged_by_entity,
-        // killed_by_entity, entity_killed, bool_property, has_variant) → false
-        // (le pool ne rolle pas, ce qui est sûr par défaut).
+        "random_difficulty_chance" => rng.gen::<f32>() < difficulty_chance(cond, ctx),
+        // Facteur de difficulté locale relevé sur BDS pour l'équipement des mobs (`mob_equipment`).
+        "random_regional_difficulty_chance" => {
+            let factor =
+                crate::mob_equipment::regional_factor(i32::from(ctx.difficulty.unwrap_or(2)));
+            rng.gen::<f32>() < cond.max_chance.unwrap_or(0.0) * factor
+        }
+        // Coffre commun du camp abandonné : pas de carte du camp de son propre biome (`operator` `!=`).
+        "biome_has_tag" => {
+            let has = cond
+                .tag
+                .as_deref()
+                .is_some_and(|tag| ctx.biome_tags.iter().any(|t| t == tag));
+            match cond.operator.as_deref() {
+                Some("!=" | "not") => !has,
+                _ => has,
+            }
+        }
+        // Conditions sur l'entité (killed_by_entity, has_variant, has_mark_variant,
+        // passenger_of_entity, bool_property…) : sans victime ni lieu dans le contexte, la condition échoue.
         _ => false,
     }
 }
 
-fn apply_functions<R: Rng>(
-    funcs: &[RawFunction],
-    item_name: &str,
-    base_count: u32,
-    ctx: &LootContext,
-    rng: &mut R,
-) -> u32 {
-    let mut count = base_count;
-    for f in funcs {
-        match f.function.as_str() {
-            "set_count" => {
-                if let Some(c) = &f.count {
-                    // BDS tronque aussi les bornes avant le tirage entier.
-                    let v = c.roll_with(rng, f32::trunc);
-                    count = v.max(0) as u32;
-                }
-            }
-            "looting_enchant" if count > 0 && ctx.looting_level > 0 => {
-                if let Some(c) = &f.count {
-                    let bonus = c.roll_looting_bonus(ctx.looting_level, rng);
-                    count = count.saturating_add_signed(bonus);
-                    if let Some(limit) = f.limit {
-                        count = count.min(limit);
-                    }
-                }
-            }
-            // Enchantements : `apply_item_function` (butin en objets complets). Non-supportées :
-            // furnace_smelt, enchant_random_gear, specific_enchants, random_aux_value,
-            // set_data, set_damage, set_banner_details, set_potion,
-            // set_ominous_bottle_amplifier, set_data_from_color_index,
-            // minecraft:set_*. On garde l'item + count tels quels.
-            _ => {
-                let _ = item_name; // silence
-            }
-        }
-    }
-    count
-}
-
-fn pick_weighted_entry<'a, R: Rng>(entries: &'a [RawEntry], rng: &mut R) -> Option<&'a RawEntry> {
+fn pick_weighted_entry<'a, R: Rng>(entries: &[&'a RawEntry], rng: &mut R) -> Option<&'a RawEntry> {
     let total: i32 = entries.iter().map(|e| e.weight.unwrap_or(1).max(0)).sum();
     if total <= 0 {
         return None;
@@ -252,74 +394,422 @@ fn pick_weighted_entry<'a, R: Rng>(entries: &'a [RawEntry], rng: &mut R) -> Opti
         }
         roll -= w;
     }
-    entries.last()
+    entries.last().copied()
 }
 
-/// Rolle la loot table pour une entité (format `minecraft:zombie`).
-/// Retourne la liste de drops.
-pub fn roll_entity_loot(entity_name: &str, ctx: LootContext) -> LootDrops {
-    let mut rng = rand::thread_rng();
-    let Some(table) = ENTITY_LOOT.get(entity_name) else {
-        return Vec::new();
-    };
-
-    let mut drops: LootDrops = Vec::new();
+fn roll_table<R: Rng>(
+    table: &RawLootTable,
+    ctx: &LootContext,
+    rng: &mut R,
+    out: &mut Vec<ItemStack>,
+    depth: u8,
+) {
     for pool in &table.pools {
-        // Check conditions du pool.
-        let mut pool_ok = true;
-        for c in &pool.conditions {
-            if !check_condition(c, &ctx, &mut rng) {
-                pool_ok = false;
-                break;
-            }
-        }
-        if !pool_ok {
-            continue;
-        }
+        roll_pool(pool, ctx, rng, out, depth);
+    }
+}
 
-        // Nombre de rolls.
-        let rolls = pool.rolls.as_ref().map(|r| r.roll(&mut rng)).unwrap_or(1);
-        for _ in 0..rolls.max(0) {
-            let Some(entry) = pick_weighted_entry(&pool.entries, &mut rng) else {
-                continue;
-            };
-            if entry.entry_type != "item" {
-                continue;
+fn roll_pool<R: Rng>(
+    pool: &RawPool,
+    ctx: &LootContext,
+    rng: &mut R,
+    out: &mut Vec<ItemStack>,
+    depth: u8,
+) {
+    if !pool.conditions.iter().all(|c| check_condition(c, ctx, rng)) {
+        return;
+    }
+    if let Some(tiers) = &pool.tiers {
+        let mut tier = rng.gen_range(1..=tiers.initial_range.max(1));
+        for _ in 0..tiers.bonus_rolls.max(0) {
+            if rng.gen::<f32>() < tiers.bonus_chance {
+                tier += 1;
             }
-            let Some(name) = entry.name.as_deref() else {
-                continue;
-            };
-            let base_count = entry
-                .count
-                .as_ref()
-                .map(|c| c.roll(&mut rng).max(0) as u32)
-                .unwrap_or(1);
-            let final_count = apply_functions(&entry.functions, name, base_count, &ctx, &mut rng);
-            if final_count == 0 {
-                continue;
-            }
-            drops.push((name.to_string(), final_count));
+        }
+        if let Some(entry) = pool.entries.get(tier as usize - 1) {
+            roll_entry(entry, ctx, rng, out, depth);
+        }
+        return;
+    }
+    let rolls = pool.rolls.as_ref().map_or(1, |r| r.roll(rng));
+    for _ in 0..rolls.max(0) {
+        let candidates: Vec<&RawEntry> = pool
+            .entries
+            .iter()
+            .filter(|e| e.conditions.iter().all(|c| check_condition(c, ctx, rng)))
+            .collect();
+        if let Some(entry) = pick_weighted_entry(&candidates, rng) {
+            roll_entry(entry, ctx, rng, out, depth);
         }
     }
-
-    drops
 }
 
-static ENTITY_LOOT_JSON: LazyLock<HashMap<String, serde_json::Value>> =
-    LazyLock::new(|| serde_json::from_str(ENTITIES_JSON).expect("valid entities.json loot data"));
+fn roll_entry<R: Rng>(
+    entry: &RawEntry,
+    ctx: &LootContext,
+    rng: &mut R,
+    out: &mut Vec<ItemStack>,
+    depth: u8,
+) {
+    match entry.entry_type.as_str() {
+        "loot_table" => {
+            if depth < MAX_DEPTH {
+                if let Some(table) = entry.name.as_deref().and_then(locate_path) {
+                    roll_table(table, ctx, rng, out, depth + 1);
+                }
+            }
+        }
+        "item" => {
+            if let Some(stack) = make_item(entry, ctx, rng) {
+                push_split(out, stack);
+            }
+            for pool in &entry.pools {
+                roll_pool(pool, ctx, rng, out, depth);
+            }
+        }
+        _ => {}
+    }
+}
 
-/// Table d'entité brute (`minecraft:skeleton_gear`), pour les lecteurs qui ont besoin de tout son
-/// contenu (paliers, pools imbriquées dans une entrée) : l'équipement des mobs.
-pub fn entity_table_json(name: &str) -> Option<&'static serde_json::Value> {
-    ENTITY_LOOT_JSON.get(name)
+/// Objet d'une table : l'identifiant est mis à jour comme ceux des anciennes sauvegardes (`horsearmoriron`,
+/// `appleEnchanted`, `dye` avec sa valeur de données).
+fn resolve_stack(name: &str, meta: i32) -> Option<ItemStack> {
+    let (name, meta) = crate::item_upgrade::upgrade_since(name, meta, 0);
+    let id = crate::item_registry::network_id(&name)?;
+    let block = crate::inventory::item_to_block(id).map_or(0, |b| b as i32);
+    let mut stack = ItemStack::new(id, 1, block);
+    stack.meta = meta.max(0) as u32;
+    Some(stack)
+}
+
+fn make_item<R: Rng>(entry: &RawEntry, ctx: &LootContext, rng: &mut R) -> Option<ItemStack> {
+    let name = entry.name.as_deref()?;
+    let mut meta = 0;
+    let mut count = entry.count.as_ref().map_or(1, |c| c.roll(rng));
+    let mut stack: Option<ItemStack> = None;
+    for f in &entry.functions {
+        let kind = f.function.trim_start_matches("minecraft:");
+        let new_meta = match kind {
+            "set_count" => {
+                if let Some(c) = &f.count {
+                    // BDS tronque aussi les bornes avant le tirage entier.
+                    let v = c.roll_with(rng, f32::trunc);
+                    count = if f.add { count + v } else { v };
+                }
+                None
+            }
+            "looting_enchant" => {
+                if count > 0 && ctx.looting_level > 0 {
+                    if let Some(c) = &f.count {
+                        count += c.roll_looting_bonus(ctx.looting_level, rng);
+                        if let Some(limit) = f.limit {
+                            count = count.min(limit as i32);
+                        }
+                    }
+                }
+                None
+            }
+            "set_data" => f.data.as_ref().map(|d| d.roll_with(rng, f32::trunc)),
+            "random_aux_value" => f.values.as_ref().map(|d| d.roll_with(rng, f32::trunc)),
+            "set_ominous_bottle_amplifier" => {
+                f.amplifier.as_ref().map(|d| d.roll_with(rng, f32::trunc))
+            }
+            // La flèche à effet porte l'identifiant de la potion plus un (0 est la flèche simple) : relevé sur BDS
+            // 1.26.70.3, `spawners/trial_chamber/items_to_drop_when_ominous`.
+            "set_potion" => f.id.as_deref().and_then(|potion| potion_aux(name, potion)),
+            "set_stew_effect" if !f.effects.is_empty() => {
+                Some(f.effects[rng.gen_range(0..f.effects.len())].id)
+            }
+            _ => {
+                if stack.is_none() {
+                    stack = Some(resolve_stack(name, meta)?);
+                }
+                let current = stack.take()?;
+                stack = Some(apply_item_function(f, current, ctx, rng));
+                None
+            }
+        };
+        if let Some(m) = new_meta {
+            meta = m;
+            if let Some(s) = stack.as_mut() {
+                s.meta = m.max(0) as u32;
+            }
+        }
+    }
+    if count <= 0 {
+        return None;
+    }
+    let mut stack = match stack {
+        Some(s) => s,
+        None => resolve_stack(name, meta)?,
+    };
+    stack.count = count.min(i32::from(u16::MAX)) as u16;
+    Some(stack)
+}
+
+/// Range une pile tirée en piles de la taille maximale de l'objet. BDS 1.26.70.3 (suites `butin-*`) sort une potion
+/// par pile pour `set_count` 2 à 5 (`dispensers/trial_chambers/chamber`), mais garde les gâteaux de
+/// `chests/trial_chambers/intersection` en une pile de 1 à 4.
+// shortcut: exception du gâteau seule, la règle de BDS reste inconnue (potions et gâteau sont les seuls objets qui
+// ne s'empilent pas tirés à plus d'un dans les 212 tables) ; à revoir si une table en ajoute un autre.
+fn push_split(out: &mut Vec<ItemStack>, stack: ItemStack) {
+    if crate::item_registry::item_name_by_id(stack.id) == Some("minecraft:cake") {
+        out.push(stack);
+        return;
+    }
+    let max = crate::player::items::max_stack(&stack).max(1);
+    let mut left = stack.count;
+    while left > 0 {
+        let mut part = stack.clone();
+        part.count = left.min(max);
+        left -= part.count;
+        out.push(part);
+    }
+}
+
+/// Identifiant de potion de `set_potion` (`PotionTypeIds` de PMMP, suivis des potions de 1.21).
+/// Valeur auxiliaire de `item` pour la potion `potion` (fonction `set_potion` des tables de butin et d'échange) :
+/// l'identifiant de la potion, plus un pour une flèche (BDS 1.26.70.3 : flèche de lenteur 18, de dégâts 24 chez le
+/// flécheur, suite `echanges`).
+pub fn potion_aux(item: &str, potion: &str) -> Option<i32> {
+    let id = potion_id(potion)?;
+    Some(if item.trim_start_matches("minecraft:") == "arrow" {
+        id + 1
+    } else {
+        id
+    })
+}
+
+fn potion_id(name: &str) -> Option<i32> {
+    const NAMES: [&str; 47] = [
+        "water",
+        "mundane",
+        "long_mundane",
+        "thick",
+        "awkward",
+        "nightvision",
+        "long_nightvision",
+        "invisibility",
+        "long_invisibility",
+        "leaping",
+        "long_leaping",
+        "strong_leaping",
+        "fire_resistance",
+        "long_fire_resistance",
+        "swiftness",
+        "long_swiftness",
+        "strong_swiftness",
+        "slowness",
+        "long_slowness",
+        "water_breathing",
+        "long_water_breathing",
+        "healing",
+        "strong_healing",
+        "harming",
+        "strong_harming",
+        "poison",
+        "long_poison",
+        "strong_poison",
+        "regeneration",
+        "long_regeneration",
+        "strong_regeneration",
+        "strength",
+        "long_strength",
+        "strong_strength",
+        "weakness",
+        "long_weakness",
+        "wither",
+        "turtle_master",
+        "long_turtle_master",
+        "strong_turtle_master",
+        "slow_falling",
+        "long_slow_falling",
+        "strong_slowness",
+        "wind_charged",
+        "weaving",
+        "oozing",
+        "infested",
+    ];
+    let name = name
+        .trim_start_matches("minecraft:")
+        .replace("night_vision", "nightvision");
+    NAMES.iter().position(|n| *n == name).map(|i| i as i32)
+}
+
+/// Fonction de butin qui modifie l'objet lui-même : enchantements (algorithme de la table d'enchantement,
+/// `station::enchanting`), usure, garniture, bannière, cuisson.
+fn apply_item_function<R: Rng>(
+    f: &RawFunction,
+    item: ItemStack,
+    ctx: &LootContext,
+    rng: &mut R,
+) -> ItemStack {
+    use crate::enchantments::{EnchantmentInstance, EnchantmentKind};
+    let treasure = f.treasure.unwrap_or(false);
+    match f.function.trim_start_matches("minecraft:") {
+        "enchant_with_levels" => {
+            let levels = f.levels.as_ref().map_or(0, |l| l.roll(rng));
+            crate::station::enchanting::enchant_with_levels(&item, levels, treasure, rng)
+        }
+        "enchant_randomly" => crate::station::enchanting::enchant_randomly(&item, treasure, rng),
+        "specific_enchants" => {
+            let chosen: Vec<EnchantmentInstance> = f
+                .enchants
+                .iter()
+                .filter_map(|e| {
+                    let (id, level) = match e {
+                        serde_json::Value::String(id) => (id.as_str(), 1),
+                        serde_json::Value::Object(o) => {
+                            let id = o.get("id")?.as_str()?;
+                            let level = match o.get("level") {
+                                Some(serde_json::Value::Array(range)) => {
+                                    let lo = range.first()?.as_i64()? as u8;
+                                    let hi = range.get(1)?.as_i64()? as u8;
+                                    rng.gen_range(lo..=hi.max(lo))
+                                }
+                                Some(v) => v.as_i64()? as u8,
+                                None => 1,
+                            };
+                            (id, level)
+                        }
+                        _ => return None,
+                    };
+                    Some(EnchantmentInstance {
+                        kind: EnchantmentKind::from_name_or_id(id)?,
+                        level,
+                    })
+                })
+                .collect();
+            crate::station::enchanting::enchant_item(&item, &chosen)
+        }
+        "enchant_book_for_trading" if !f.enchantments.is_empty() => {
+            let pick = &f.enchantments[rng.gen_range(0..f.enchantments.len())];
+            match EnchantmentKind::from_name_or_id(&pick.name) {
+                Some(kind) => crate::station::enchanting::enchant_item(
+                    &item,
+                    &[EnchantmentInstance {
+                        kind,
+                        level: rng.gen_range(pick.min..=pick.max.max(pick.min)),
+                    }],
+                ),
+                None => item,
+            }
+        }
+        "set_damage" => {
+            let mut item = item;
+            if let (Some(max), Some(range)) =
+                (crate::durability::max_durability(&item), f.damage.as_ref())
+            {
+                // Fraction de durabilité restante.
+                let left = range.roll_f32(rng).clamp(0.0, 1.0);
+                let damage = (max as f32 * (1.0 - left)).floor() as u32;
+                crate::durability::set_damage(&mut item, damage.min(max));
+            }
+            item
+        }
+        "set_armor_trim" => {
+            let mut item = item;
+            if let (Some(material), Some(pattern)) = (&f.material, &f.pattern) {
+                crate::item_extra_data::edit_nbt(&mut item, |nbt| {
+                    let mut trim = mc_rs_nbt::NbtCompound::new();
+                    trim.insert(
+                        "Material".to_string(),
+                        mc_rs_nbt::NbtTag::String(material.clone()),
+                    );
+                    trim.insert(
+                        "Pattern".to_string(),
+                        mc_rs_nbt::NbtTag::String(pattern.clone()),
+                    );
+                    nbt.insert("Trim".to_string(), mc_rs_nbt::NbtTag::Compound(trim));
+                });
+            }
+            item
+        }
+        "set_banner_details" => {
+            let mut item = item;
+            if let Some(kind) = f.banner_type {
+                crate::item_extra_data::edit_nbt(&mut item, |nbt| {
+                    nbt.insert("Type".to_string(), mc_rs_nbt::NbtTag::Int(kind));
+                });
+            }
+            item
+        }
+        "furnace_smelt" if f.conditions.iter().all(|c| check_condition(c, ctx, rng)) => {
+            match crate::station::furnace::smelt_result(
+                crate::block_entities::BlockEntityKind::Furnace,
+                &item,
+            ) {
+                Some(mut cooked) => {
+                    cooked.count = item.count;
+                    cooked
+                }
+                None => item,
+            }
+        }
+        // BDS 1.26.70.3 (suites `butin-*`) enchante dans `chance` × facteur de difficulté locale des cas : hache du
+        // vindicateur 60 sur 300 pour 0,25, arc du squelette 22 sur 300 pour 0,1, en Normale (facteur 0,75). Niveaux
+        // de Java (`Mob.enchantSpawnedWeapon`) : 5 + facteur × un tirage dans [0 ; 18[.
+        "enchant_random_gear" => {
+            let factor =
+                crate::mob_equipment::regional_factor(i32::from(ctx.difficulty.unwrap_or(2)));
+            if rng.gen::<f32>() < f.chance.unwrap_or(0.0) * factor {
+                let levels = 5 + (factor * rng.gen_range(0..18) as f32) as i32;
+                crate::station::enchanting::enchant_with_levels(&item, levels, false, rng)
+            } else {
+                item
+            }
+        }
+        "exploration_map" => {
+            let mut item = item;
+            crate::map::make_exploration_map(&mut item, f.destination.as_deref().unwrap_or(""));
+            item
+        }
+        // shortcut: set_data_from_color_index (mouton, mooshroom, bogged) laisse l'objet tel quel, faute de
+        // couleur de l'entité dans `LootContext` ; à reprendre quand une table sera tirée avec son entité.
+        _ => item,
+    }
+}
+
+/// Tire une table et renvoie ses objets complets. `path` : chemin dans le pack (voir [`table_path`]).
+pub fn roll_items<R: Rng>(path: &str, ctx: &LootContext, rng: &mut R) -> Vec<ItemStack> {
+    let mut out = Vec::new();
+    if let Some(table) = locate_path(path) {
+        roll_table(table, ctx, rng, &mut out, 0);
+    }
+    out
+}
+
+/// Objets d'une table d'entité (`minecraft:zombie`, `entities/zombie`).
+pub fn roll_entity_items<R: Rng>(entity: &str, ctx: &LootContext, rng: &mut R) -> Vec<ItemStack> {
+    roll_items(&entity_path(entity), ctx, rng)
+}
+
+fn entity_path(entity: &str) -> String {
+    let name = entity.trim_start_matches("minecraft:");
+    if name.starts_with("entities/") {
+        name.to_string()
+    } else {
+        format!("entities/{name}")
+    }
+}
+
+/// Butin d'une entité en (nom, nombre) : objets de [`roll_entity_items`] sans leurs données.
+pub fn roll_entity_loot(entity_name: &str, ctx: LootContext) -> LootDrops {
+    roll_entity_items(entity_name, &ctx, &mut rand::thread_rng())
+        .into_iter()
+        .filter_map(|s| {
+            let name = crate::item_registry::item_name_by_id(s.id)?;
+            Some((name.to_string(), u32::from(s.count)))
+        })
+        .collect()
 }
 
 pub fn has_loot_table(entity_name: &str) -> bool {
-    ENTITY_LOOT.contains_key(entity_name)
+    locate(&entity_path(entity_name)).is_some()
 }
 
 pub fn entity_count() -> usize {
-    ENTITY_LOOT.len()
+    category("entities").len()
 }
 
 /// Rolle la loot table d'un coffre vanilla (ex. `minecraft:simple_dungeon`).
@@ -330,19 +820,29 @@ pub fn roll_chest_loot(chest_name: &str) -> LootDrops {
 /// Comme [`roll_chest_loot`] mais avec un RNG fourni → permet un tirage **déterministe**
 /// (ex. butin de structure seedé par la position + la graine du monde).
 pub fn roll_chest_loot_with<R: Rng>(chest_name: &str, rng: &mut R) -> LootDrops {
-    roll_container_entries(CHEST_LOOT.get(chest_name), rng)
+    roll_chest_items_with(chest_name, rng)
         .into_iter()
-        .filter_map(|(entry, count)| Some((entry.name.clone()?, count)))
+        .filter_map(|s| {
+            let name = crate::item_registry::item_name_by_id(s.id)?;
+            Some((name.to_string(), u32::from(s.count)))
+        })
         .collect()
 }
 
-/// Butin d'un coffre en objets complets : les fonctions qui changent l'objet lui-même (`enchant_with_levels`,
-/// `enchant_randomly`) sont appliquées, ce que la liste (nom, nombre) de [`roll_chest_loot_with`] ne garde pas.
-pub fn roll_chest_items_with<R: Rng>(
-    chest_name: &str,
-    rng: &mut R,
-) -> Vec<mc_rs_proto::packets::player::ItemStack> {
-    roll_container_items_with("chests", chest_name, rng)
+/// Butin d'un coffre en objets complets (`minecraft:shipwreck` ou `chests/shipwreck`).
+pub fn roll_chest_items_with<R: Rng>(chest_name: &str, rng: &mut R) -> Vec<ItemStack> {
+    let path = container_table_path(chest_name);
+    roll_items(&path, &container_context(), rng)
+}
+
+/// Contexte d'un conteneur : pas de victime ; les conditions « tué par un joueur » passent.
+// shortcut: conteneur tiré sans les tags de son biome (`biome_has_tag` du coffre commun du camp abandonné le traite
+// comme des plaines) ; à reprendre quand le monde générera les camps abandonnés.
+fn container_context() -> LootContext {
+    LootContext {
+        killed_by_player: true,
+        ..Default::default()
+    }
 }
 
 /// Chemin de BDS d'une table de conteneur (`loot_tables/chests/shipwreck.json`), depuis ce chemin, le nom de Java
@@ -352,7 +852,7 @@ pub fn container_table_path(table: &str) -> String {
         .trim_start_matches("loot_tables/")
         .trim_start_matches("minecraft:")
         .trim_end_matches(".json");
-    if ["chests/", "dispensers/", "pots/"]
+    if ["chests/", "dispensers/", "pots/", "barrels/"]
         .iter()
         .any(|c| path.starts_with(c))
     {
@@ -362,25 +862,15 @@ pub fn container_table_path(table: &str) -> String {
     }
 }
 
-/// Remplit les cases `items` avec la table `table`, tirée avec la graine `seed` : chaque objet va dans une case
+/// Remplit les cases `items` avec la table `table`, tirée avec la graine `seed` : chaque objet va dans une case
 /// vide tirée au hasard (huit essais).
 ///
-/// shortcut: tirage de mc-rs (générateur `StdRng` de la graine), pas celui de BDS ; à reprendre avec le port des
-/// tables de butin de BDS.
-pub fn fill_container(
-    items: &mut [mc_rs_proto::packets::player::ItemStack],
-    table: &str,
-    seed: u32,
-) {
+/// shortcut: tirage de mc-rs (générateur `StdRng` de la graine), pas celui de BDS ; à reprendre avec le générateur
+/// de BDS si un harnais compare le contenu d'un même coffre au tirage près.
+pub fn fill_container(items: &mut [ItemStack], table: &str, seed: u32) {
     use rand::{RngCore, SeedableRng};
-    let path = container_table_path(table);
-    let path = path
-        .trim_start_matches("loot_tables/")
-        .trim_end_matches(".json");
-    let (category, name) = path.split_once('/').unwrap_or(("chests", path));
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed as u64);
-    // Objets complets : enchant_with_levels et enchant_randomly de la table appliqués (livres, armes, armures).
-    let drops = roll_container_items_with(category, &format!("minecraft:{name}"), &mut rng);
+    let drops = roll_items(&container_table_path(table), &container_context(), &mut rng);
     if items.is_empty() {
         return;
     }
@@ -395,203 +885,41 @@ pub fn fill_container(
     }
 }
 
-/// Comme [`roll_chest_items_with`], pour une table de conteneur de la catégorie `chests`, `dispensers` ou `pots`
-/// (`loot_tables/<catégorie>/...` de BDS) : distributeurs et pots décorés des chambres d'épreuves.
+/// Comme [`roll_chest_items_with`], pour une table de conteneur d'une catégorie donnée (`chests`, `dispensers`,
+/// `pots`, `barrels`) : distributeurs et pots décorés des chambres d'épreuves.
 pub fn roll_container_items_with<R: Rng>(
     category: &str,
     name: &str,
     rng: &mut R,
-) -> Vec<mc_rs_proto::packets::player::ItemStack> {
-    let table = match category {
-        "chests" => CHEST_LOOT.get(name),
-        "dispensers" => DISPENSERS_LOOT.get(name),
-        "pots" => POTS_LOOT.get(name),
-        _ => None,
-    };
-    let mut items = Vec::new();
-    for (entry, count) in roll_container_entries(table, rng) {
-        let Some(name) = entry.name.as_deref() else {
-            continue;
-        };
-        let Some(mut item) =
-            crate::block::world::item_stack(name, count.min(u16::MAX as u32) as u16)
-        else {
-            continue;
-        };
-        for f in &entry.functions {
-            item = apply_item_function(f, item, rng);
-        }
-        items.push(item);
-    }
-    items
-}
-
-/// Fonction de butin qui modifie l'objet (enchantements, algorithme de la table d'enchantement,
-/// `station::enchanting`). Les autres fonctions laissent l'objet tel quel.
-fn apply_item_function<R: Rng>(
-    f: &RawFunction,
-    item: mc_rs_proto::packets::player::ItemStack,
-    rng: &mut R,
-) -> mc_rs_proto::packets::player::ItemStack {
-    let treasure = f.treasure.unwrap_or(false);
-    match f.function.trim_start_matches("minecraft:") {
-        "enchant_with_levels" => {
-            let levels = f.levels.as_ref().map_or(0, |l| l.roll(rng));
-            crate::station::enchanting::enchant_with_levels(&item, levels, treasure, rng)
-        }
-        "enchant_randomly" => crate::station::enchanting::enchant_randomly(&item, treasure, rng),
-        _ => item,
-    }
-}
-
-/// Tirage des entrées d'une table de conteneur, avec leur nombre.
-fn roll_container_entries<R: Rng>(
-    table: Option<&'static RawLootTable>,
-    rng: &mut R,
-) -> Vec<(&'static RawEntry, u32)> {
-    let Some(table) = table else {
-        return Vec::new();
-    };
-
-    let ctx = LootContext {
-        killed_by_player: true, // coffres : conditions joueur toujours true
-        ..Default::default()
-    };
-    let mut drops = Vec::new();
-    for pool in &table.pools {
-        let mut pool_ok = true;
-        for c in &pool.conditions {
-            if !check_condition(c, &ctx, rng) {
-                pool_ok = false;
-                break;
-            }
-        }
-        if !pool_ok {
-            continue;
-        }
-        let rolls = pool.rolls.as_ref().map_or(1, |r| r.roll(rng));
-        for _ in 0..rolls.max(0) {
-            let Some(entry) = pick_weighted_entry(&pool.entries, rng) else {
-                continue;
-            };
-            if entry.entry_type != "item" {
-                continue;
-            }
-            let Some(name) = entry.name.as_deref() else {
-                continue;
-            };
-            let base_count = entry
-                .count
-                .as_ref()
-                .map(|c| c.roll(rng).max(0) as u32)
-                .unwrap_or(1);
-            let final_count = apply_functions(&entry.functions, name, base_count, &ctx, rng);
-            if final_count == 0 {
-                continue;
-            }
-            drops.push((entry, final_count));
-        }
-    }
-    drops
+) -> Vec<ItemStack> {
+    let name = name.trim_start_matches("minecraft:");
+    roll_items(&format!("{category}/{name}"), &container_context(), rng)
 }
 
 pub fn chest_count() -> usize {
-    CHEST_LOOT.len()
+    category("chests").len()
 }
 
-/// Une table de ce nom existe, dans une catégorie ou une autre.
+/// Une table de ce nom existe (`minecraft:<nom>` dans une catégorie, ou chemin du pack).
 pub fn table_exists(table_name: &str) -> bool {
-    [
-        &*ENTITY_LOOT,
-        &*CHEST_LOOT,
-        &*EQUIPMENT_LOOT,
-        &*GAMEPLAY_LOOT,
-        &*DISPENSERS_LOOT,
-        &*POTS_LOOT,
-        &*SPAWNERS_LOOT,
-    ]
-    .iter()
-    .any(|dict| dict.contains_key(table_name))
-}
-
-/// Roll générique — cherche la table dans toutes les catégories.
-pub fn roll_any(table_name: &str) -> LootDrops {
-    for dict in [
-        &*ENTITY_LOOT,
-        &*CHEST_LOOT,
-        &*EQUIPMENT_LOOT,
-        &*GAMEPLAY_LOOT,
-        &*DISPENSERS_LOOT,
-        &*POTS_LOOT,
-        &*SPAWNERS_LOOT,
-    ] {
-        if dict.contains_key(table_name) {
-            return roll_table_generic(dict, table_name);
-        }
-    }
-    Vec::new()
-}
-
-fn roll_table_generic(dict: &HashMap<String, RawLootTable>, table_name: &str) -> LootDrops {
-    let mut rng = rand::thread_rng();
-    let Some(table) = dict.get(table_name) else {
-        return Vec::new();
-    };
-    let ctx = LootContext {
-        killed_by_player: true,
-        ..Default::default()
-    };
-    let mut drops: LootDrops = Vec::new();
-    for pool in &table.pools {
-        let mut pool_ok = true;
-        for c in &pool.conditions {
-            if !check_condition(c, &ctx, &mut rng) {
-                pool_ok = false;
-                break;
-            }
-        }
-        if !pool_ok {
-            continue;
-        }
-        let rolls = pool.rolls.as_ref().map(|r| r.roll(&mut rng)).unwrap_or(1);
-        for _ in 0..rolls.max(0) {
-            let Some(entry) = pick_weighted_entry(&pool.entries, &mut rng) else {
-                continue;
-            };
-            if entry.entry_type != "item" {
-                continue;
-            }
-            let Some(name) = entry.name.as_deref() else {
-                continue;
-            };
-            let base_count = entry
-                .count
-                .as_ref()
-                .map(|c| c.roll(&mut rng).max(0) as u32)
-                .unwrap_or(1);
-            let final_count = apply_functions(&entry.functions, name, base_count, &ctx, &mut rng);
-            if final_count == 0 {
-                continue;
-            }
-            drops.push((name.to_string(), final_count));
-        }
-    }
-    drops
+    table_path(table_name).is_some()
+        || TABLES
+            .values()
+            .any(|tables| tables.contains_key(table_name))
 }
 
 pub fn total_table_count() -> usize {
-    ENTITY_LOOT.len()
-        + CHEST_LOOT.len()
-        + EQUIPMENT_LOOT.len()
-        + GAMEPLAY_LOOT.len()
-        + DISPENSERS_LOOT.len()
-        + POTS_LOOT.len()
-        + SPAWNERS_LOOT.len()
+    TABLES.values().map(HashMap::len).sum()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Objet d'une entrée de table, tiré avec ses fonctions.
+    fn entry(json: &str) -> RawEntry {
+        serde_json::from_str(json).unwrap()
+    }
 
     #[test]
     fn looting_enchant_increases_existing_stack_and_respects_limit() {
@@ -603,20 +931,21 @@ mod tests {
             ..Default::default()
         };
         let mut rng = rand::rngs::StdRng::seed_from_u64(42);
-        let mut function: RawFunction =
-            serde_json::from_str(r#"{"function":"looting_enchant","count":{"min":0,"max":1}}"#)
-                .unwrap();
-        let item = "minecraft:arrow";
+        let looting = entry(
+            r#"{"type":"item","name":"minecraft:arrow","functions":[{"function":"looting_enchant","count":{"min":0,"max":1}}]}"#,
+        );
         let rolls: std::collections::BTreeSet<_> = (0..100)
-            .map(|_| apply_functions(std::slice::from_ref(&function), item, 1, &ctx, &mut rng))
+            .map(|_| make_item(&looting, &ctx, &mut rng).unwrap().count)
             .collect();
         assert_eq!(rolls.into_iter().collect::<Vec<_>>(), vec![1, 2, 3, 4]);
-        assert_eq!(
-            apply_functions(std::slice::from_ref(&function), item, 0, &ctx, &mut rng),
-            0
+        let none = entry(
+            r#"{"type":"item","name":"minecraft:arrow","functions":[{"function":"set_count","count":0},{"function":"looting_enchant","count":{"min":0,"max":1}}]}"#,
         );
-        function.limit = Some(1);
-        assert_eq!(apply_functions(&[function], item, 1, &ctx, &mut rng), 1);
+        assert!(make_item(&none, &ctx, &mut rng).is_none());
+        let limited = entry(
+            r#"{"type":"item","name":"minecraft:arrow","functions":[{"function":"looting_enchant","count":{"min":0,"max":1},"limit":1}]}"#,
+        );
+        assert_eq!(make_item(&limited, &ctx, &mut rng).unwrap().count, 1);
     }
 
     #[test]
@@ -628,23 +957,124 @@ mod tests {
             ..Default::default()
         };
         let mut rng = rand::rngs::StdRng::seed_from_u64(42);
-        let item = "minecraft:redstone";
-        let functions: Vec<RawFunction> = serde_json::from_str(
-            r#"[{"function":"set_count","count":{"min":1.9,"max":3.1}},
-                {"function":"looting_enchant","count":{"min":0.5,"max":0.5}}]"#,
-        )
-        .unwrap();
+        let fractional = entry(
+            r#"{"type":"item","name":"minecraft:redstone","functions":[{"function":"set_count","count":{"min":1.9,"max":3.1}},
+                {"function":"looting_enchant","count":{"min":0.5,"max":0.5}}]}"#,
+        );
         let counts: std::collections::BTreeSet<_> = (0..100)
-            .map(|_| apply_functions(&functions, item, 1, &ctx, &mut rng))
+            .map(|_| make_item(&fractional, &ctx, &mut rng).unwrap().count)
             .collect();
         assert_eq!(counts, [3, 4, 5].into());
 
-        let functions: Vec<RawFunction> = serde_json::from_str(
-            r#"[{"function":"set_count","count":0.5},
-                {"function":"looting_enchant","count":0.5}]"#,
-        )
-        .unwrap();
-        assert_eq!(apply_functions(&functions, item, 1, &ctx, &mut rng), 0);
+        let zero = entry(
+            r#"{"type":"item","name":"minecraft:redstone","functions":[{"function":"set_count","count":0.5},
+                {"function":"looting_enchant","count":0.5}]}"#,
+        );
+        assert!(make_item(&zero, &ctx, &mut rng).is_none());
+    }
+
+    #[test]
+    fn legacy_names_and_data_resolve_like_bds() {
+        let mut rng = rand::thread_rng();
+        let ctx = LootContext::default();
+        let armor = entry(r#"{"type":"item","name":"minecraft:horsearmoriron"}"#);
+        let stack = make_item(&armor, &ctx, &mut rng).unwrap();
+        assert_eq!(
+            crate::item_registry::item_name_by_id(stack.id),
+            Some("minecraft:iron_horse_armor")
+        );
+        let lapis = entry(
+            r#"{"type":"item","name":"minecraft:dye","functions":[{"function":"set_data","data":4}]}"#,
+        );
+        let stack = make_item(&lapis, &ctx, &mut rng).unwrap();
+        assert_eq!(
+            crate::item_registry::item_name_by_id(stack.id),
+            Some("minecraft:lapis_lazuli")
+        );
+    }
+
+    #[test]
+    fn nested_tables_and_paths_resolve() {
+        assert_eq!(
+            table_path("chests/village/village_armorer").as_deref(),
+            Some("chests/village/village_armorer")
+        );
+        assert_eq!(
+            table_path("loot_tables/chests/trial_chambers/reward.json").as_deref(),
+            Some("chests/trial_chambers/reward")
+        );
+        assert_eq!(table_path("empty").as_deref(), Some("empty"));
+        assert!(table_path("chests/nothing_here").is_none());
+        // La récompense des épreuves ne contient que des renvois à d'autres tables.
+        let mut rng = rand::thread_rng();
+        let got: usize = (0..50)
+            .map(|_| {
+                roll_items(
+                    "chests/trial_chambers/reward",
+                    &container_context(),
+                    &mut rng,
+                )
+                .len()
+            })
+            .sum();
+        assert!(got > 0);
+        assert!(roll_items("empty", &container_context(), &mut rng).is_empty());
+    }
+
+    #[test]
+    fn exploration_maps_carry_the_bds_aux_value() {
+        // BDS 1.26.70.3 (suites `butin-1` et `butin-2`) : une carte au trésor 5 par coffre de navire, sept
+        // destinations dans le coffre secret du camp abandonné.
+        let mut rng = rand::thread_rng();
+        let maps = |table: &str, rng: &mut rand::rngs::ThreadRng| -> Vec<u32> {
+            roll_items(table, &container_context(), rng)
+                .iter()
+                .filter(|s| {
+                    crate::item_registry::item_name_by_id(s.id) == Some("minecraft:filled_map")
+                })
+                .map(|s| s.meta)
+                .collect()
+        };
+        for _ in 0..50 {
+            // La carte vide de la table (`map`) devient aussi `filled_map` 0, comme chez BDS (21 sur 300).
+            let got = maps("chests/shipwreck", &mut rng);
+            assert_eq!(got.iter().filter(|&&m| m == 5).count(), 1, "{got:?}");
+        }
+        let mut secret = std::collections::BTreeSet::new();
+        for _ in 0..300 {
+            secret.extend(maps("chests/abandoned_camp_secret_chest", &mut rng));
+        }
+        assert_eq!(
+            secret.into_iter().collect::<Vec<_>>(),
+            [4, 12, 14, 23, 24, 25, 26]
+        );
+    }
+
+    #[test]
+    fn camp_maps_skip_the_biome_of_the_camp() {
+        // BDS 1.26.70.3 (`butin-2`, plaines) : les huit cartes de camp, 15 à 22, dans le coffre commun.
+        static BAMBOO: LazyLock<Vec<String>> = LazyLock::new(|| vec!["bamboo".to_string()]);
+        let mut rng = rand::thread_rng();
+        let camp_maps = |ctx: &LootContext, rng: &mut rand::rngs::ThreadRng| {
+            let mut seen = std::collections::BTreeSet::new();
+            for _ in 0..400 {
+                for s in roll_items("chests/abandoned_camp_common_chest", ctx, rng) {
+                    if crate::item_registry::item_name_by_id(s.id) == Some("minecraft:filled_map") {
+                        seen.insert(s.meta);
+                    }
+                }
+            }
+            seen.into_iter().collect::<Vec<_>>()
+        };
+        assert_eq!(
+            camp_maps(&container_context(), &mut rng),
+            (15..=22).collect::<Vec<_>>()
+        );
+        let bamboo = LootContext {
+            biome_tags: &BAMBOO,
+            ..container_context()
+        };
+        assert!(!camp_maps(&bamboo, &mut rng).contains(&16));
     }
 
     #[test]

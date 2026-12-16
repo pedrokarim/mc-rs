@@ -212,6 +212,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   `bouclier` et `capteurs` (35 harnais sur 35). Restent les dégâts d'une flèche entre joueurs (10,27 chez BDS, 6 chez
   mc-rs) et l'attaque tournoyante d'Impulsion ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Armes,
   bouclier et capteurs »)
+- Tables de butin et échanges mesurés contre BDS 1.26.70.3 : les 212 tables hors blocs tirées 300 fois chacune par
+  `/loot` (suites `butin-1` à `butin-8`, 207 tables conformes, les cinq autres n'ont pas le `map_uuid` des cartes au
+  trésor), et les offres de 20 villageois de chaque métier et du marchand ambulant (suite `echanges`, 14 harnais sur
+  14) : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers. Restent la recherche des
+  structures pour les cartes et le coffre-fort des chambres d'épreuve
+  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Tables de butin et échanges »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

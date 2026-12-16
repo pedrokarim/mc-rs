@@ -25,6 +25,7 @@ use serde::Deserialize;
 
 use super::state::{keys, set_meta, types, Profession, VillagerData};
 use super::Ctx;
+use crate::enchantments::{EnchantmentInstance, EnchantmentKind};
 
 /// Expérience à atteindre pour chaque niveau (BDS : `TierExpRequirements`).
 pub const TIER_EXP: [i32; 5] = [0, 10, 70, 150, 250];
@@ -47,6 +48,9 @@ pub struct Offer {
     pub trader_exp: i32,
     pub reward_exp: bool,
     pub price_multiplier: f32,
+    /// Multiplicateur du second objet demandé : celui de la table, 0 sans valeur (BDS 1.26.70.3, bibliothécaire
+    /// 0,2/0,2, cartographe 0,05/0 pour la boussole).
+    pub price_multiplier_b: f32,
     pub tier: u8,
 }
 
@@ -66,6 +70,51 @@ struct ItemSpec {
     price_multiplier: Option<f32>,
     #[serde(default)]
     functions: Vec<serde_json::Value>,
+    /// Conditions d'un choix (`in_overworld`, `is_mark_variant`, `all_of`, `any_of`).
+    filters: Option<serde_json::Value>,
+}
+
+/// Ce que les filtres d'une table savent du villageois.
+#[derive(Clone, Copy, Debug)]
+pub struct TradeContext {
+    /// Variante de marque (biome du village : 0 plaines, 1 désert, 2 jungle, 3 savane, 4 neige, 5 marais, 6 taïga).
+    pub mark_variant: i32,
+    pub overworld: bool,
+}
+
+impl Default for TradeContext {
+    fn default() -> Self {
+        Self {
+            mark_variant: 0,
+            overworld: true,
+        }
+    }
+}
+
+/// Filtre d'une table (`filters` d'un choix). Un test inconnu ne laisse rien passer.
+fn filter_passes(filter: &serde_json::Value, ctx: TradeContext) -> bool {
+    if let Some(all) = filter.get("all_of").and_then(|v| v.as_array()) {
+        return all.iter().all(|f| filter_passes(f, ctx));
+    }
+    if let Some(any) = filter.get("any_of").and_then(|v| v.as_array()) {
+        return any.iter().any(|f| filter_passes(f, ctx));
+    }
+    let equal = filter
+        .get("operator")
+        .and_then(|v| v.as_str())
+        .unwrap_or("==");
+    let matches = match filter.get("test").and_then(|v| v.as_str()) {
+        Some("in_overworld") => Some(ctx.overworld == filter["value"].as_bool().unwrap_or(true)),
+        Some("is_mark_variant") => filter["value"]
+            .as_i64()
+            .map(|v| i64::from(ctx.mark_variant) == v),
+        _ => None,
+    };
+    match (matches, equal) {
+        (Some(m), "=" | "==") => m,
+        (Some(m), "!=" | "not") => !m,
+        _ => false,
+    }
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -86,7 +135,8 @@ struct TradeSpec {
 
 #[derive(Deserialize, Clone, Debug)]
 struct Group {
-    num_to_select: Option<usize>,
+    /// Nombre d'offres tirées ; -1 (tailleur de pierre de 1.26.70.3) ou absent : toutes.
+    num_to_select: Option<i64>,
     trades: Vec<TradeSpec>,
 }
 
@@ -134,8 +184,8 @@ fn table_name(profession: Profession, wandering: bool) -> Option<&'static str> {
         Profession::Butcher => "butcher_trades",
         Profession::Leatherworker => "leather_worker_trades",
         Profession::Mason => "stone_mason_trades",
-        // shortcut: pas de table pour le bibliothécaire (livres enchantés), à ajouter avec les enchantements.
-        Profession::Librarian | Profession::Unskilled | Profession::Nitwit => return None,
+        Profession::Librarian => "librarian_trades",
+        Profession::Unskilled | Profession::Nitwit => return None,
     })
 }
 
@@ -208,12 +258,65 @@ fn legacy_bucket(aux: u32) -> Option<&'static str> {
     })
 }
 
+/// Enchantements qu'un bibliothécaire peut vendre.
+// shortcut: liste de Java (enchantements échangeables), sans les trois que le wiki dit absents des échanges de
+// Bedrock ; à resserrer d'après les offres relevées sur BDS (suite `echanges`, 60 bibliothécaires).
+fn tradeable_book_enchantment(kind: EnchantmentKind) -> bool {
+    !matches!(
+        kind,
+        EnchantmentKind::SoulSpeed | EnchantmentKind::SwiftSneak | EnchantmentKind::WindBurst
+    )
+}
+
+/// Enchantements au trésor : leur livre coûte le double.
+fn treasure_enchantment(kind: EnchantmentKind) -> bool {
+    kind.is_curse()
+        || matches!(
+            kind,
+            EnchantmentKind::Mending
+                | EnchantmentKind::FrostWalker
+                | EnchantmentKind::SoulSpeed
+                | EnchantmentKind::SwiftSneak
+                | EnchantmentKind::WindBurst
+        )
+}
+
+/// `enchant_book_for_trading` : un enchantement au hasard, à un niveau au hasard, et le prix du livre.
+/// Prix = `base_cost` + `per_level_cost` × niveau + un tirage dans [0 ; `base_random_cost` +
+/// `per_level_random_cost` × niveau[, doublé au trésor, plafonné à 64.
+fn enchant_book(stack: &ItemStack, f: &serde_json::Value, rng: &mut impl Rng) -> (ItemStack, i32) {
+    let param = |key: &str| f[key].as_i64().unwrap_or(0) as i32;
+    let pool: Vec<EnchantmentKind> = crate::enchantments::ALL
+        .into_iter()
+        .filter(|k| tradeable_book_enchantment(*k))
+        .collect();
+    let kind = pool[rng.gen_range(0..pool.len())];
+    let level = rng.gen_range(1..=kind.max_level().max(1));
+    let l = i32::from(level);
+    let spread = (param("base_random_cost") + param("per_level_random_cost") * l).max(1);
+    let mut cost = param("base_cost") + param("per_level_cost") * l + rng.gen_range(0..spread);
+    if treasure_enchantment(kind) {
+        cost *= 2;
+    }
+    let book =
+        crate::station::enchanting::enchant_item(stack, &[EnchantmentInstance { kind, level }]);
+    (book, cost.clamp(1, 64))
+}
+
+/// Ce que l'objet donné d'une offre change à son prix.
+#[derive(Default)]
+struct PriceChange {
+    /// Niveaux tirés par `enchant_with_levels`, que BDS ajoute au prix.
+    added: i32,
+    /// Prix fixé par `enchant_book_for_trading`.
+    fixed: Option<i32>,
+}
+
 /// Objet d'une offre, et s'il porte une valeur auxiliaire écrite dans la table. `None` si l'objet n'existe
-/// pas dans le registre ou dépend d'une fonction non gérée (potion, carte). `enchant_levels` reçoit les
-/// niveaux tirés par `enchant_with_levels`, que BDS ajoute au prix.
+/// pas dans le registre ou dépend d'une fonction non gérée (potion, carte).
 fn resolve(
     spec: &ItemSpec,
-    enchant_levels: &mut i32,
+    price: &mut PriceChange,
     rng: &mut impl Rng,
 ) -> Option<(ItemStack, bool)> {
     let mut meta: u32 = 0;
@@ -232,7 +335,15 @@ fn resolve(
         name = format!("minecraft:{}", legacy_bucket(meta)?);
         meta = 0;
     }
+    // Anciens noms de la table (`fish`, `clownfish`, `turtle_shell_piece`, `horsearmorleather`, `map`), mis à jour
+    // comme ceux des anciennes sauvegardes.
+    let (upgraded, upgraded_meta) = crate::item_upgrade::upgrade_since(&name, meta as i32, 0);
+    name = upgraded;
+    meta = upgraded_meta.max(0) as u32;
     let mut levels = None;
+    let mut book = None;
+    let mut color = None;
+    let mut map_destination = None;
     for f in &spec.functions {
         match f.get("function").and_then(|v| v.as_str()) {
             Some("random_aux_value") => {
@@ -240,19 +351,21 @@ fn resolve(
                 let max = f["values"]["max"].as_u64().unwrap_or(0) as u32;
                 meta = rng.gen_range(min..=max.max(min));
             }
-            Some("random_dye") => {
-                name = format!(
-                    "minecraft:{}",
-                    LEGACY_DYES[rng.gen_range(0..LEGACY_DYES.len())]
-                );
-            }
+            Some("random_dye") => color = Some(random_dye_color(rng)),
             Some("enchant_with_levels") => {
                 let min = f["levels"]["min"].as_i64().unwrap_or(0) as i32;
                 let max = f["levels"]["max"].as_i64().unwrap_or(0) as i32;
                 let treasure = f["treasure"].as_bool().unwrap_or(false);
                 levels = Some((rng.gen_range(min..=max.max(min)), treasure));
             }
-            // shortcut: potions et cartes d'exploration absentes, offres retirées jusqu'à leur arrivée.
+            Some("enchant_book_for_trading") => book = Some(f),
+            Some("exploration_map") => {
+                map_destination = Some(f["destination"].as_str().unwrap_or("").to_string());
+            }
+            Some("set_potion") => {
+                meta = crate::loot_table::potion_aux(&name, f["id"].as_str()?)? as u32;
+            }
+            // Fonction inconnue : l'offre est retirée plutôt que vendue fausse (aucune dans les tables de 1.26.70.3).
             _ => return None,
         }
     }
@@ -265,34 +378,90 @@ fn resolve(
     stack.meta = meta;
     if let Some((n, treasure)) = levels {
         stack = crate::station::enchanting::enchant_with_levels(&stack, n, treasure, rng);
-        *enchant_levels += n;
+        price.added += n;
+    }
+    if let Some(f) = book {
+        let (enchanted, cost) = enchant_book(&stack, f, rng);
+        stack = enchanted;
+        price.fixed = Some(cost);
+    }
+    if let Some(argb) = color {
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| {
+            nbt.insert("customColor".into(), NbtTag::Int(argb));
+        });
+    }
+    if let Some(destination) = map_destination {
+        if !crate::map::make_exploration_map(&mut stack, &destination) {
+            return None;
+        }
     }
     Some((stack, explicit))
 }
 
-fn pick<'a>(choice: &'a ItemChoice, rng: &mut impl Rng) -> Option<&'a ItemSpec> {
+/// `random_dye` d'une armure de cuir : couleur ARGB opaque, moyenne entière des teintures canal par canal. Les
+/// 91 armures relevées sur BDS 1.26.70.3 (suite `echanges`, 20 maroquiniers) s'expliquent toutes ainsi, avec les
+/// couleurs de [`crate::dyes::DyeColor::rgb`].
+// shortcut: nombre de teintures de Java (une, une deuxième à 30 %, une troisième à 20 %) ; BDS en a mélangé trois
+// sur 9 armures de 91, contre 5,5 attendues : à reprendre quand le banc comparera les couleurs.
+fn random_dye_color(rng: &mut impl Rng) -> i32 {
+    let mut count = 1;
+    if rng.gen::<f32>() > 0.7 {
+        count += 1;
+    }
+    if rng.gen::<f32>() > 0.8 {
+        count += 1;
+    }
+    let all = crate::dyes::DyeColor::all();
+    let dyes: Vec<crate::dyes::DyeColor> = (0..count)
+        .map(|_| all[rng.gen_range(0..all.len())])
+        .collect();
+    mix_dyes(&dyes)
+}
+
+/// Couleur ARGB opaque d'un mélange de teintures : moyenne entière de chaque canal.
+fn mix_dyes(dyes: &[crate::dyes::DyeColor]) -> i32 {
+    let mut sum = [0u32; 3];
+    for dye in dyes {
+        let (r, g, b) = dye.rgb();
+        sum[0] += u32::from(r);
+        sum[1] += u32::from(g);
+        sum[2] += u32::from(b);
+    }
+    let n = dyes.len().max(1) as u32;
+    let [r, g, b] = sum.map(|c| c / n);
+    (0xFF00_0000 | r << 16 | g << 8 | b) as i32
+}
+
+/// Objet tiré parmi les choix dont les filtres passent.
+fn pick<'a>(choice: &'a ItemChoice, ctx: TradeContext, rng: &mut impl Rng) -> Option<&'a ItemSpec> {
+    let passes = |spec: &&ItemSpec| spec.filters.as_ref().is_none_or(|f| filter_passes(f, ctx));
     match choice {
-        ItemChoice::Item(spec) => Some(spec),
-        ItemChoice::Choice { choice } => choice.choose(rng),
+        ItemChoice::Item(spec) => Some(spec).filter(passes),
+        ItemChoice::Choice { choice } => {
+            let open: Vec<&ItemSpec> = choice.iter().filter(passes).collect();
+            open.choose(rng).copied()
+        }
     }
 }
 
-fn build_offer(spec: &TradeSpec, tier: u8, rng: &mut impl Rng) -> Option<Offer> {
-    let mut levels = 0;
-    let a_spec = pick(spec.wants.first()?, rng)?;
-    let (mut want_a, exact_a) = resolve(a_spec, &mut levels, rng)?;
-    let (want_b, exact_b) = match spec.wants.get(1) {
+fn build_offer(spec: &TradeSpec, tier: u8, ctx: TradeContext, rng: &mut impl Rng) -> Option<Offer> {
+    let mut ignored = PriceChange::default();
+    let a_spec = pick(spec.wants.first()?, ctx, rng)?;
+    let (mut want_a, exact_a) = resolve(a_spec, &mut ignored, rng)?;
+    let (want_b, exact_b, multiplier_b) = match spec.wants.get(1) {
         Some(choice) => {
-            let (b, exact) = resolve(pick(choice, rng)?, &mut levels, rng)?;
-            (Some(b), exact)
+            let b_spec = pick(choice, ctx, rng)?;
+            let (b, exact) = resolve(b_spec, &mut ignored, rng)?;
+            (Some(b), exact, b_spec.price_multiplier.unwrap_or(0.0))
         }
-        None => (None, false),
+        None => (None, false, 0.0),
     };
-    let mut gives_levels = 0;
-    let (gives, _) = resolve(pick(spec.gives.first()?, rng)?, &mut gives_levels, rng)?;
+    let mut price = PriceChange::default();
+    let (gives, _) = resolve(pick(spec.gives.first()?, ctx, rng)?, &mut price, rng)?;
     // BDS 1.26.70.3 : une armure enchantée coûte le prix de la table plus les niveaux tirés (8 offres
     // relevées, de 10 à 18 émeraudes de plus pour des niveaux de 5 à 19), comme Java, plafonné à 64.
-    want_a.count = (i32::from(want_a.count) + gives_levels).clamp(1, 64) as u16;
+    let count = price.fixed.unwrap_or(i32::from(want_a.count) + price.added);
+    want_a.count = count.clamp(1, 64) as u16;
     Some(Offer {
         net_id: NEXT_NET_ID.fetch_add(1, Ordering::Relaxed),
         want_a,
@@ -304,28 +473,36 @@ fn build_offer(spec: &TradeSpec, tier: u8, rng: &mut impl Rng) -> Option<Offer> 
         trader_exp: spec.trader_exp.unwrap_or(1),
         reward_exp: spec.reward_exp.unwrap_or(true),
         price_multiplier: a_spec.price_multiplier.unwrap_or(0.05),
+        price_multiplier_b: multiplier_b,
         tier,
     })
 }
 
 /// Tire les offres d'un niveau : toutes celles du niveau, ou `num_to_select` par groupe.
-fn offers_for_tier(table: &str, tier: u8, rng: &mut impl Rng) -> Vec<Offer> {
+fn offers_for_tier(table: &str, tier: u8, ctx: TradeContext, rng: &mut impl Rng) -> Vec<Offer> {
     let Some(spec) = TABLES.get(table).and_then(|t| t.tiers.get(tier as usize)) else {
         return Vec::new();
     };
     let mut out: Vec<Offer> = spec
         .trades
         .iter()
-        .filter_map(|t| build_offer(t, tier, rng))
+        .filter_map(|t| build_offer(t, tier, ctx, rng))
         .collect();
     for group in &spec.groups {
-        let n = group.num_to_select.unwrap_or(group.trades.len());
+        let n = group
+            .num_to_select
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(group.trades.len());
         let mut candidates: Vec<&TradeSpec> = group.trades.iter().collect();
-        candidates.shuffle(rng);
+        // Groupe pris en entier : les offres gardent l'ordre de la table (argile avant briques chez le tailleur de
+        // pierre, BDS 1.26.52.3).
+        if n < candidates.len() {
+            candidates.shuffle(rng);
+        }
         out.extend(
             candidates
                 .into_iter()
-                .filter_map(|t| build_offer(t, tier, rng))
+                .filter_map(|t| build_offer(t, tier, ctx, rng))
                 .take(n),
         );
     }
@@ -334,7 +511,13 @@ fn offers_for_tier(table: &str, tier: u8, rng: &mut impl Rng) -> Vec<Offer> {
 
 /// Tire les offres de tous les niveaux dès que le métier est connu : BDS 1.26.66.1 les envoie
 /// toutes dans l'UpdateTrade, celles des niveaux suivants restent verrouillées à l'écran.
+#[cfg(test)]
 pub fn ensure_offers(data: &mut VillagerData) {
+    ensure_offers_in(data, TradeContext::default());
+}
+
+/// [`ensure_offers`] avec ce que les filtres de la table savent du villageois.
+pub fn ensure_offers_in(data: &mut VillagerData, ctx: TradeContext) {
     let Some(table) = table_name(data.profession, data.wandering) else {
         return;
     };
@@ -342,7 +525,7 @@ pub fn ensure_offers(data: &mut VillagerData) {
     let target = TABLES.get(table).map_or(0, |t| t.tiers.len()) as u8;
     while data.generated_tiers < target {
         let tier = data.generated_tiers;
-        let new = offers_for_tier(table, tier, &mut rng);
+        let new = offers_for_tier(table, tier, ctx, &mut rng);
         data.offers.extend(new);
         data.generated_tiers += 1;
     }
@@ -389,7 +572,10 @@ pub fn recipe_tags(data: &VillagerData, with_net_id: bool, hero: Option<u8>) -> 
                 r.insert("netId".into(), NbtTag::Int(o.net_id));
             }
             r.insert("priceMultiplierA".into(), NbtTag::Float(o.price_multiplier));
-            r.insert("priceMultiplierB".into(), NbtTag::Float(0.0));
+            r.insert(
+                "priceMultiplierB".into(),
+                NbtTag::Float(o.price_multiplier_b),
+            );
             r.insert("rewardExp".into(), NbtTag::Byte(i8::from(o.reward_exp)));
             r.insert("sell".into(), NbtTag::Compound(item_nbt(&o.gives, false)));
             r.insert("tier".into(), NbtTag::Int(i32::from(o.tier)));
@@ -446,6 +632,10 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
             Some(NbtTag::Float(v)) => *v,
             _ => 0.05,
         },
+        price_multiplier_b: match r.get("priceMultiplierB") {
+            Some(NbtTag::Float(v)) => *v,
+            _ => 0.0,
+        },
         tier: int("tier").unwrap_or(0).clamp(0, 4) as u8,
     })
 }
@@ -453,8 +643,13 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
 /// Offres au format de l'UpdateTrade (NBT réseau).
 fn offers_nbt(data: &VillagerData, hero: Option<u8>) -> Vec<u8> {
     let recipes = recipe_tags(data, true, hero);
+    // Un palier par niveau de la table : un seul pour le marchand ambulant (BDS 1.26.70.3, `[{0: 0}]`).
+    let levels = table_name(data.profession, data.wandering)
+        .and_then(|t| TABLES.get(t))
+        .map_or(TIER_EXP.len(), |t| t.tiers.len().min(TIER_EXP.len()));
     let tiers = TIER_EXP
         .iter()
+        .take(levels)
         .enumerate()
         .map(|(i, exp)| {
             let mut t = NbtCompound::new();
@@ -650,10 +845,14 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let Some(mob) = ctx.mobs.get_mut(target) else {
         return;
     };
+    let trade_ctx = TradeContext {
+        mark_variant: super::state::meta_int(&mob.base, keys::MARK_VARIANT).unwrap_or(0),
+        overworld: mob.base.dimension == 0,
+    };
     let Some(data) = mob.state.villager.as_mut() else {
         return;
     };
-    ensure_offers(data);
+    ensure_offers_in(data, trade_ctx);
     if data.offers.is_empty() {
         return;
     }
@@ -851,6 +1050,151 @@ mod tests {
         assert_eq!(data.offers.len(), 9);
         assert_eq!(data.offers.iter().filter(|o| o.tier == 0).count(), 2);
         assert_eq!(data.offers.last().map(|o| o.tier), Some(4));
+    }
+
+    #[test]
+    fn librarian_sells_enchanted_books_at_the_table_price() {
+        let book = crate::item_registry::network_id("minecraft:enchanted_book").unwrap();
+        let mut seen = 0;
+        for _ in 0..200 {
+            let mut data = VillagerData::new(Profession::Librarian, false);
+            ensure_offers(&mut data);
+            assert!(data.offers.iter().any(|o| o.tier == 4));
+            for offer in data.offers.iter().filter(|o| o.gives.id == book) {
+                seen += 1;
+                let enchants = crate::enchantments::enchantments_of(&offer.gives);
+                assert_eq!(enchants.len(), 1);
+                let e = &enchants[0];
+                assert!(tradeable_book_enchantment(e.kind));
+                // 2 + 3 × niveau + [0 ; 5 + 10 × niveau[, doublé au trésor, plafonné à 64.
+                let l = i32::from(e.level);
+                let factor = if treasure_enchantment(e.kind) { 2 } else { 1 };
+                let price = i32::from(offer.want_a.count);
+                assert!(price >= ((2 + 3 * l) * factor).min(64), "{price} {e:?}");
+                assert!(price <= ((6 + 13 * l) * factor).min(64), "{price} {e:?}");
+                assert_eq!(offer.want_b.as_ref().map(|b| b.count), Some(1));
+            }
+        }
+        assert!(seen > 100);
+    }
+
+    #[test]
+    fn legacy_table_names_and_bds_offer_fields() {
+        // BDS 1.26.70.3 (suite `echanges`, 20 villageois par métier).
+        let name = |s: &ItemStack| crate::item_registry::item_name_by_id(s.id).unwrap();
+        for _ in 0..20 {
+            let mut fisherman = VillagerData::new(Profession::Fisherman, false);
+            ensure_offers(&mut fisherman);
+            let wants: Vec<&str> = fisherman.offers.iter().map(|o| name(&o.want_a)).collect();
+            assert!(wants.contains(&"minecraft:cod"), "{wants:?}");
+            assert!(wants.contains(&"minecraft:tropical_fish"), "{wants:?}");
+
+            let mut leather = VillagerData::new(Profession::Leatherworker, false);
+            ensure_offers(&mut leather);
+            let horse = leather
+                .offers
+                .iter()
+                .find(|o| name(&o.gives) == "minecraft:leather_horse_armor")
+                .expect("armure de cheval en cuir au niveau 3");
+            let color = crate::item_extra_data::nbt_int(&horse.gives, "customColor").unwrap();
+            assert_eq!(color as u32 >> 24, 0xFF, "couleur opaque");
+            assert!(leather
+                .offers
+                .iter()
+                .any(|o| name(&o.want_a) == "minecraft:turtle_scute"));
+
+            let mut librarian = VillagerData::new(Profession::Librarian, false);
+            ensure_offers(&mut librarian);
+            for o in librarian.offers.iter().filter(|o| o.want_b.is_some()) {
+                assert_eq!(
+                    o.price_multiplier_b,
+                    o.price_multiplier,
+                    "{}",
+                    name(&o.gives)
+                );
+            }
+
+            let mut fletcher = VillagerData::new(Profession::Fletcher, false);
+            ensure_offers(&mut fletcher);
+            for o in fletcher
+                .offers
+                .iter()
+                .filter(|o| o.tier == 4 && o.want_b.is_some())
+            {
+                // Flèches à effet : identifiant de la potion plus un (BDS : 18 lenteur, 24 dégâts).
+                assert_eq!(name(&o.gives), "minecraft:arrow");
+                assert!(o.gives.meta > 1, "{}", o.gives.meta);
+            }
+
+            let mut cartographer = VillagerData::new(Profession::Cartographer, false);
+            ensure_offers(&mut cartographer);
+            assert_eq!(cartographer.offers.len(), 10);
+            // Deux offres tirées par niveau parmi celles dont les filtres passent : pour un villageois des plaines,
+            // cartes des villages de taïga (8) ou de savane (10) au niveau 1, monument (3) ou chambres des épreuves
+            // (14) au niveau 2, manoir (4) au niveau 4.
+            for o in cartographer
+                .offers
+                .iter()
+                .filter(|o| name(&o.gives) == "minecraft:filled_map")
+            {
+                let allowed: &[u32] = match o.tier {
+                    1 => &[8, 10],
+                    2 => &[3, 14],
+                    4 => &[4],
+                    t => panic!("carte au niveau {t}"),
+                };
+                assert!(
+                    allowed.contains(&o.gives.meta),
+                    "niveau {} : {}",
+                    o.tier,
+                    o.gives.meta
+                );
+            }
+            assert!(cartographer
+                .offers
+                .iter()
+                .any(|o| o.tier == 4 && name(&o.gives) == "minecraft:filled_map"));
+            for o in cartographer.offers.iter().filter(|o| o.want_b.is_some()) {
+                assert_eq!(o.price_multiplier_b, 0.0);
+            }
+        }
+        let mut wandering = VillagerData::new(Profession::Unskilled, true);
+        ensure_offers(&mut wandering);
+        let bytes = offers_nbt(&wandering, None);
+        let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
+        match root.compound.get("TierExpRequirements") {
+            Some(NbtTag::List(tiers)) => assert_eq!(tiers.len(), 1),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn random_dye_averages_whole_channels() {
+        use crate::dyes::DyeColor as D;
+        // Couleurs relevées sur BDS 1.26.70.3 (suite `echanges`, maroquiniers).
+        let hex = |dyes: &[D]| mix_dyes(dyes) as u32 & 0xFF_FFFF;
+        assert_eq!(hex(&[D::Pink]), 0xF38BAA);
+        assert_eq!(hex(&[D::Orange, D::Lime]), 0xBCA31E);
+        assert_eq!(hex(&[D::Magenta, D::Magenta, D::Gray]), 0x9C4E99);
+        assert_eq!(hex(&[D::White, D::Orange, D::Lime]), 0xCDBD64);
+        assert_eq!(hex(&[D::Green, D::Black]), 0x3D4C1B);
+        let mut rng = rand::thread_rng();
+        for _ in 0..200 {
+            assert_eq!(random_dye_color(&mut rng) as u32 >> 24, 0xFF);
+        }
+        assert!(filter_passes(
+            &serde_json::json!({"any_of": [
+                {"test": "is_mark_variant", "subject": "self", "value": 0, "operator": "="},
+                {"test": "is_mark_variant", "subject": "self", "value": 4, "operator": "="}]}),
+            TradeContext::default()
+        ));
+        assert!(!filter_passes(
+            &serde_json::json!({"test": "in_overworld", "subject": "self", "value": true, "operator": "="}),
+            TradeContext {
+                mark_variant: 0,
+                overworld: false
+            }
+        ));
     }
 
     #[test]

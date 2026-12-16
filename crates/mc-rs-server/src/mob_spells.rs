@@ -936,15 +936,12 @@ mod tests {
             "minecraft:evocation_illager",
             crate::loot_table::LootContext {
                 killed_by_player: true,
-                killed_by_pet: false,
-                is_baby: false,
-                on_fire: false,
-                looting_level: 0,
+                ..Default::default()
             },
         );
         assert!(drops
             .iter()
-            .any(|(name, n)| name == "minecraft:totem" && *n == 1));
+            .any(|(name, n)| name == "minecraft:totem_of_undying" && *n == 1));
     }
 
     #[test]

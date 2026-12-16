@@ -266,27 +266,6 @@ pub fn ride(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
 
 // --- /loot ---
 
-/// Nom interne d'une table de butin écrite comme dans un pack (`entities/pig`,
-/// `loot_tables/chests/simple_dungeon.json`).
-fn loot_table_key(name: &str) -> Option<String> {
-    let trimmed = name
-        .trim_start_matches("loot_tables/")
-        .trim_end_matches(".json");
-    let short = trimmed.rsplit('/').next().unwrap_or(trimmed);
-    [format!("minecraft:{trimmed}"), format!("minecraft:{short}")]
-        .into_iter()
-        .find(|key| crate::loot_table::table_exists(key))
-}
-
-fn stacks_of(drops: Vec<(String, u32)>) -> Vec<ItemStack> {
-    drops
-        .into_iter()
-        .filter_map(|(name, count)| {
-            super::player::item_stack(&name, count.min(u32::from(u16::MAX)) as u16, 0)
-        })
-        .collect()
-}
-
 /// Outil de `/loot … [outil|mainhand|offhand]`.
 fn loot_tool(
     env: &Env<'_>,
@@ -314,12 +293,20 @@ pub fn loot(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let stacks = match source.as_str() {
         "loot" => {
             let table = parsed.text("loot_table").unwrap_or_default().to_string();
-            let Some(key) = loot_table_key(&table) else {
+            // Chemin de la table dans le pack (`entities/pig`, `loot_tables/chests/simple_dungeon.json`).
+            let Some(path) = crate::loot_table::table_path(&table) else {
                 cx.out
                     .error("commands.loot.failure.invalidLootTable", vec![table]);
                 return;
             };
-            stacks_of(crate::loot_table::roll_any(&key))
+            // Lieu du tirage : l'origine de la commande, comme `ORIGIN` du `/loot` de Java.
+            let [x, y, z] = cx.origin.position.map(|v| v.floor() as i32);
+            let ctx = crate::loot_table::LootContext {
+                difficulty: Some(env.rt.current_difficulty().clamp(0, 3) as u8),
+                biome_tags: env.rt.biome_tags_at(x, y, z),
+                ..Default::default()
+            };
+            crate::loot_table::roll_items(&path, &ctx, &mut rand::thread_rng())
         }
         "kill" => {
             // `entity` désigne la cible du butin ; pour `replace entity`, c'est le second argument.
@@ -345,12 +332,10 @@ pub fn loot(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             let ctx = crate::loot_table::LootContext {
                 killed_by_player: true,
                 looting_level: u32::from(tool.fortune),
+                difficulty: Some(env.rt.current_difficulty().clamp(0, 3) as u8),
                 ..Default::default()
             };
-            stacks_of(crate::loot_table::roll_entity_loot(
-                &victim.entity_type,
-                ctx,
-            ))
+            crate::loot_table::roll_entity_items(&victim.entity_type, &ctx, &mut rand::thread_rng())
         }
         "mine" => {
             let Some(pos) = super::block_position(cx, parsed, "TargetBlockPosition") else {
