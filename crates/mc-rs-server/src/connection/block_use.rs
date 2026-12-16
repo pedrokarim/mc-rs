@@ -131,6 +131,12 @@ impl Connection {
             }
             _ => {}
         }
+        // shortcut: pinceau sans effet sur le sable et le gravier suspects (BDS 1.26.70.3, `objets/outil-brush` : son
+        // `brush`, puis `brushed_progress` et tuile `BrushableBlock` avec `brush_count` et `brush_direction`), à faire
+        // avec la tuile, son butin et le retour en arrière quand le joueur arrête de brosser.
+        // shortcut: clés des épreuves sans effet sur le coffre-fort (BDS : `vault_state` « unlocking » puis
+        // « ejecting », tuile avec `display_item` et `connected_players`, sons `vault.insert_item` et
+        // `vault.open_shutter`, `objets/sur-bloc-trial_key`), à faire avec la tuile du coffre-fort et son butin.
         if self.try_use_bucket(interaction, responses) || self.try_fill_bottle(interaction) {
             return;
         }
