@@ -24,11 +24,11 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
-| Objets | 525 | 220 | 112 | 104 | 0 | 89 | 63 % |
+| Objets | 525 | 237 | 184 | 104 | 0 | 0 | 80 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 25 | 275 | 5 | 0 | 33 | 89 % |
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
-| Règles d'apparition | 61 | 0 | 53 | 0 | 0 | 8 | 87 % |
+| Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
 | Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
@@ -128,7 +128,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:pale_hanging_moss` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS pour 1/2 états ; écart avec BDS : changements : (liste) : 16 élément(s) chez BDS, 21 chez mc-rs
 - `minecraft:portal` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = "commands.setblock.noChange", mc-rs = "commands.setblock.success"
 - `minecraft:pumpkin` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [7].Block : BDS = "minecraft:pumpkin[minecraft:cardinal_direction=\"west\"]", mc-rs = "minecraft:pumpkin[minecraft:cardinal_direction=\"south\"]"
-- `minecraft:redstone_ore` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = "minecraft:air", mc-rs = "minecraft:lit_redstone_ore"
+- `minecraft:redstone_ore` (partiel) : comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = "minecraft:air", mc-rs = "minecraft:lit_redstone_ore"
 - `minecraft:reinforced_deepslate` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 1008 élément(s) chez BDS, 1010 chez mc-rs
 - `minecraft:repeating_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:sculk` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs
@@ -148,78 +148,40 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Objets
 
-- `minecraft:allay_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:armadillo_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:axolotl_bucket` (partiel) : seau, écart avec BDS (seau-axolotl_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:axolotl_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:bat_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:bee_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:black_bundle` (partiel) : sac, écart avec BDS (pile-02 : inventaire : [19] : BDS = "fenêtre 0, slot 19 : minecraft:black_bundle x1 (nbt map[bundle_id:0])", mc-rs = "fenêtre 0, slot 19 : minecraft:black_bundle x1" (2 é)
 - `minecraft:black_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-black_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:black_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:blaze_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:blue_bundle` (partiel) : sac, écart avec BDS (pile-03 : inventaire : [8] : BDS = "fenêtre 0, slot 8 : minecraft:blue_bundle x1 (nbt map[bundle_id:2])", mc-rs = "fenêtre 0, slot 8 : minecraft:blue_bundle x1" (2 écarts)
 - `minecraft:blue_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:bogged_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:breeze_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:brown_bundle` (partiel) : sac, écart avec BDS (pile-04 : inventaire : [12] : BDS = "fenêtre 0, slot 12 : minecraft:brown_bundle x1 (nbt map[bundle_id:4])", mc-rs = "fenêtre 0, slot 12 : minecraft:brown_bundle x1" (2 é)
 - `minecraft:brown_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-brown_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:brown_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
 - `minecraft:brush` (partiel) : outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushe)
 - `minecraft:bundle` (partiel) : sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])", mc-rs = "fenêtre 0, slot 9 : minecraft:bundle x1" (2 écarts))
-- `minecraft:camel_husk_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:camel_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
-- `minecraft:cat_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:cave_spider_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:chicken_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:cod_bucket` (partiel) : seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:cod_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:compass` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
-- `minecraft:copper_golem_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:cow_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:creaking_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:creeper_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:crossbow` (partiel) : arme, écart avec BDS (arme-crossbow : LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs (3 écarts))
 - `minecraft:cyan_bundle` (partiel) : sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])", mc-rs = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1" (2 éca)
 - `minecraft:cyan_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-cyan_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:cyan_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:dolphin_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:donkey_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:drowned_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:elder_guardian_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:empty_map` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
-- `minecraft:ender_dragon_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:enderman_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:endermite_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:evoker_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:eye_armor_trim_smithing_template` (partiel) : ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))
 - `minecraft:feather` (partiel) : ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))
 - `minecraft:filled_map` (partiel) : objet dont l'usage est rendu par le client, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17"  ; ramassage-13 : objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {"long":-4294967181} (2 écarts))
 - `minecraft:firework_rocket` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17" )
 - `minecraft:firework_star` (partiel) : ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17"  ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {"compound":{"FireworkColor":{"byte_array":[0]},"FireworkFade":{"byte_a)
 - `minecraft:fishing_rod` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-fishing_rod : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
-- `minecraft:fox_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:frog_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:frostbite_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:ghast_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:glow_berries` (partiel) : nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=12]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]")
-- `minecraft:glow_squid_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:goat_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:gray_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:gray_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
 - `minecraft:green_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:green_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-green_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:green_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)
-- `minecraft:guardian_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:happy_ghast_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:hoglin_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:horse_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:husk_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:ice_ball` (partiel) : objet qu'on lance, écart avec BDS (projectile-ice_ball : entités créées : 1 valeur(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:iron_golem_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:lead` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts))
 - `minecraft:light_blue_bundle` (partiel) : sac, écart avec BDS (pile-19 : inventaire : [19] : BDS = "fenêtre 0, slot 19 : minecraft:light_blue_bundle x1 (nbt map[bundle_id:14])", mc-rs = "fenêtre 0, slot 19 : minecraft:light_blue_bund)
 - `minecraft:light_blue_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-light_blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
@@ -230,13 +192,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:lime_bundle` (partiel) : sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = "fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])", mc-rs = "fenêtre 0, slot 5 : minecraft:light_gray_bundle )
 - `minecraft:lime_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-lime_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:lime_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:llama_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:magenta_bundle` (partiel) : sac, écart avec BDS (pile-21 : inventaire : [3] : BDS = "fenêtre 0, slot 3 : minecraft:magenta_bundle x1 (nbt map[bundle_id:20])", mc-rs = "fenêtre 0, slot 3 : minecraft:magenta_bundle x1" (2)
 - `minecraft:magenta_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-magenta_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:magenta_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:magma_cube_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:mooshroom_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:mule_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:music_disc_11` (partiel) : disque, écart avec BDS (disque-music_disc_11 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_13` (partiel) : disque, écart avec BDS (disque-music_disc_13 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_5` (partiel) : disque, écart avec BDS (disque-music_disc_5 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
@@ -260,87 +218,40 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:music_disc_tears` (partiel) : disque, écart avec BDS (disque-music_disc_tears : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_wait` (partiel) : disque, écart avec BDS (disque-music_disc_wait : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_ward` (partiel) : disque, écart avec BDS (disque-music_disc_ward : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
-- `minecraft:nautilus_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:ocelot_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:ominous_bottle` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-ominous_bottle : MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:ominous_trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-ominous_trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0)
 - `minecraft:orange_bundle` (partiel) : sac, écart avec BDS (pile-26 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:orange_bundle x1 (nbt map[bundle_id:22])", mc-rs = "fenêtre 0, slot 9 : minecraft:orange_bundle x1" (2 é)
 - `minecraft:orange_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-orange_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:orange_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:panda_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:parched_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:parrot_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:phantom_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:pig_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:piglin_brute_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:piglin_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:pillager_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:pink_bundle` (partiel) : sac, écart avec BDS (pile-27 : inventaire : [8] : BDS = "fenêtre 0, slot 8 : minecraft:pink_bundle x1 (nbt map[bundle_id:24])", mc-rs = "fenêtre 0, slot 8 : minecraft:pink_bundle x1" (2 écart)
 - `minecraft:pink_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-pink_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:pink_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)
 - `minecraft:pitcher_pod` (partiel) : graine, écart avec BDS (graine-pitcher_pod : blocs [1 198 -1] → [3 202 1] : [21] : BDS = "2 199 0 minecraft:farmland[moisturized_amount=0]", mc-rs = "2 199 0 minecraft:dirt")
-- `minecraft:polar_bear_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:powder_snow_bucket` (partiel) : seau, écart avec BDS (seau-powder_snow_bucket : blocs [1 198 -1] → [3 202 1] : [21] : BDS = "2 199 0 minecraft:powder_snow", mc-rs = "2 199 0 minecraft:air" (4 écarts))
 - `minecraft:pufferfish_bucket` (partiel) : seau, écart avec BDS (seau-pufferfish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:pufferfish_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:purple_bundle` (partiel) : sac, écart avec BDS (pile-29 : inventaire : [4] : BDS = "fenêtre 0, slot 4 : minecraft:purple_bundle x1 (nbt map[bundle_id:26])", mc-rs = "fenêtre 0, slot 4 : minecraft:purple_bundle x1" (2 é)
 - `minecraft:purple_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-purple_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:purple_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:rabbit_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:ravager_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:red_bundle` (partiel) : sac, écart avec BDS (pile-30 : inventaire : [5] : BDS = "fenêtre 0, slot 5 : minecraft:red_bundle x1 (nbt map[bundle_id:28])", mc-rs = "fenêtre 0, slot 5 : minecraft:red_bundle x1" (2 écarts))
 - `minecraft:red_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-red_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:red_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
 - `minecraft:salmon_bucket` (partiel) : seau, écart avec BDS (seau-salmon_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:salmon_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:sheep_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:shulker_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:silverfish_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:skeleton_horse_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:skeleton_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:slime_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:sniffer_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:snow_golem_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:spider_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:squid_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:stray_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:strider_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:string` (partiel) : objet qui pose un bloc, écart avec BDS (pose-de-bloc-string : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:trip_wire[attached_bit=0,disarmed_bit=0,minecraft:connection_east=0,minecraft:connection_north=0,)
 - `minecraft:sulfur_cube_bucket` (partiel) : seau, écart avec BDS (seau-sulfur_cube_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (7 écarts))
-- `minecraft:sulfur_cube_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:suspicious_stew` (partiel) : nourriture, écart avec BDS (nourriture-suspicious_stew : MobEffect : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))
 - `minecraft:tadpole_bucket` (partiel) : seau, écart avec BDS (seau-tadpole_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:tadpole_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:trader_llama_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200)
 - `minecraft:trident` (partiel) : arme, écart avec BDS (arme-trident : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (4 écarts))
 - `minecraft:tropical_fish_bucket` (partiel) : seau, écart avec BDS (seau-tropical_fish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:tropical_fish_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:turtle_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:vex_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:villager_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:vindicator_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:wandering_trader_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:warden_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:warped_fungus_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))
 - `minecraft:white_bundle` (partiel) : sac, écart avec BDS (pile-35 : inventaire : [15] : BDS = "fenêtre 0, slot 15 : minecraft:white_bundle x1 (nbt map[bundle_id:30])", mc-rs = "fenêtre 0, slot 15 : minecraft:white_bundle x1" (2 )
 - `minecraft:white_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-white_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:white_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
 - `minecraft:wind_charge` (partiel) : objet qu'on lance, écart avec BDS (projectile-wind_charge : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (12 écarts))
-- `minecraft:witch_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:wither_skeleton_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:wither_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:wolf_armor` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:bone x60", mc-rs = "fenêtre 0, slot 1 : minecraft:bone x63")
-- `minecraft:wolf_spawn_egg` (absent) : œuf d'apparition
 - `minecraft:yellow_bundle` (partiel) : sac, écart avec BDS (pile-37 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:yellow_bundle x1 (nbt map[bundle_id:32])", mc-rs = "fenêtre 0, slot 0 : minecraft:yellow_bundle x1" (2 é)
 - `minecraft:yellow_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-yellow_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:yellow_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:zoglin_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:zombie_horse_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:zombie_nautilus_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:zombie_pigman_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:zombie_spawn_egg` (absent) : œuf d'apparition
-- `minecraft:zombie_villager_spawn_egg` (absent) : œuf d'apparition
 
 ### Tables de butin
 
@@ -393,14 +304,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Règles d'apparition
 
-- `minecraft:axolotl` (absent) : règle lue, entité inconnue du serveur
-- `minecraft:camel_husk` (absent) : règle lue, entité inconnue du serveur
-- `minecraft:frog` (absent) : règle lue, entité inconnue du serveur
-- `minecraft:frostbite` (absent) : règle lue, entité inconnue du serveur
-- `minecraft:nautilus` (absent) : règle lue, entité inconnue du serveur
-- `minecraft:parched` (absent) : règle lue, entité inconnue du serveur
 - `minecraft:pillager_patrol` (absent) : patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`
-- `minecraft:sulfur_cube` (absent) : règle lue, entité inconnue du serveur
 
 ### Biomes
 

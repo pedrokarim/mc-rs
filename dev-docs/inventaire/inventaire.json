@@ -39,11 +39,11 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 220,
-   "fait": 112,
+   "vérifié": 237,
+   "fait": 184,
    "partiel": 104,
    "à évaluer": 0,
-   "absent": 89
+   "absent": 0
   },
   "Recettes": {
    "vérifié": 74,
@@ -68,10 +68,10 @@
   },
   "Règles d'apparition": {
    "vérifié": 0,
-   "fait": 53,
+   "fait": 60,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 8
+   "absent": 1
   },
   "Biomes": {
    "vérifié": 0,
@@ -2620,7 +2620,7 @@
    "domain": "Entités",
    "id": "minecraft:axolotl",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-axolotl"
   },
   {
@@ -2683,7 +2683,7 @@
    "domain": "Entités",
    "id": "minecraft:camel_husk",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Neutral »",
    "evidence": "banc : entites/invocation-camel_husk"
   },
   {
@@ -2739,7 +2739,7 @@
    "domain": "Entités",
    "id": "minecraft:copper_golem",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-copper_golem"
   },
   {
@@ -2767,7 +2767,7 @@
    "domain": "Entités",
    "id": "minecraft:cushion",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "entité sans IA (objet), créée et sauvegardée",
    "evidence": "banc : entites/invocation-cushion"
   },
   {
@@ -2893,14 +2893,14 @@
    "domain": "Entités",
    "id": "minecraft:frog",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-frog"
   },
   {
    "domain": "Entités",
    "id": "minecraft:frostbite",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Melee »",
    "evidence": "banc : entites/invocation-frostbite"
   },
   {
@@ -2935,7 +2935,7 @@
    "domain": "Entités",
    "id": "minecraft:happy_ghast",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Flying »",
    "evidence": "banc : entites/invocation-happy_ghast"
   },
   {
@@ -2970,7 +2970,7 @@
    "domain": "Entités",
    "id": "minecraft:ice_ball",
    "status": "vérifié",
-   "detail": "projectile lancé par le joueur (projectile/mod.rs)",
+   "detail": "entité non vivante que /summon crée",
    "evidence": "banc : entites/invocation-ice_ball"
   },
   {
@@ -3040,14 +3040,14 @@
    "domain": "Entités",
    "id": "minecraft:nautilus",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-nautilus"
   },
   {
    "domain": "Entités",
    "id": "minecraft:npc",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "entité sans IA (objet), créée et sauvegardée",
    "evidence": "banc : entites/invocation-npc"
   },
   {
@@ -3075,7 +3075,7 @@
    "domain": "Entités",
    "id": "minecraft:parched",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Bow »",
    "evidence": "banc : entites/invocation-parched"
   },
   {
@@ -3201,7 +3201,7 @@
    "domain": "Entités",
    "id": "minecraft:skeleton_horse",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-skeleton_horse"
   },
   {
@@ -3278,14 +3278,14 @@
    "domain": "Entités",
    "id": "minecraft:sulfur_cube",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-sulfur_cube"
   },
   {
    "domain": "Entités",
    "id": "minecraft:tadpole",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Passive »",
    "evidence": "banc : entites/invocation-tadpole"
   },
   {
@@ -3313,7 +3313,7 @@
    "domain": "Entités",
    "id": "minecraft:trader_llama",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Neutral »",
    "evidence": "banc : entites/invocation-trader_llama"
   },
   {
@@ -3348,7 +3348,7 @@
    "domain": "Entités",
    "id": "minecraft:villager",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "/summon crée minecraft:villager_v2, comme BDS",
    "evidence": "banc : entites/invocation-villager"
   },
   {
@@ -3467,7 +3467,7 @@
    "domain": "Entités",
    "id": "minecraft:zombie_nautilus",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "mob, IA « Melee »",
    "evidence": "banc : entites/invocation-zombie_nautilus"
   },
   {
@@ -3481,7 +3481,7 @@
    "domain": "Entités",
    "id": "minecraft:zombie_villager",
    "status": "vérifié",
-   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "detail": "/summon crée minecraft:zombie_villager_v2, comme BDS",
    "evidence": "banc : entites/invocation-zombie_villager"
   },
   {
@@ -4412,14 +4412,14 @@
    "domain": "Blocs",
    "id": "minecraft:brain_coral_block",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:brain_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-1"
   },
   {
@@ -4629,14 +4629,14 @@
    "domain": "Blocs",
    "id": "minecraft:bubble_coral_block",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:bubble_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-1"
   },
   {
@@ -5308,7 +5308,7 @@
    "domain": "Blocs",
    "id": "minecraft:compound_creator",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
@@ -5364,7 +5364,7 @@
    "domain": "Blocs",
    "id": "minecraft:copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-1"
   },
   {
@@ -5469,7 +5469,7 @@
    "domain": "Blocs",
    "id": "minecraft:creeper_head",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -5994,7 +5994,7 @@
    "domain": "Blocs",
    "id": "minecraft:dead_brain_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-1"
   },
   {
@@ -6022,7 +6022,7 @@
    "domain": "Blocs",
    "id": "minecraft:dead_bubble_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-2"
   },
   {
@@ -6050,7 +6050,7 @@
    "domain": "Blocs",
    "id": "minecraft:dead_fire_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-2"
   },
   {
@@ -6078,7 +6078,7 @@
    "domain": "Blocs",
    "id": "minecraft:dead_horn_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-2"
   },
   {
@@ -6106,7 +6106,7 @@
    "domain": "Blocs",
    "id": "minecraft:dead_tube_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
@@ -6225,7 +6225,7 @@
    "domain": "Blocs",
    "id": "minecraft:deepslate_redstone_ore",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-1"
   },
   {
@@ -6365,7 +6365,7 @@
    "domain": "Blocs",
    "id": "minecraft:dragon_head",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -6400,840 +6400,840 @@
    "domain": "Blocs",
    "id": "minecraft:element_0",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_1",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_10",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_100",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_101",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_102",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_103",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_104",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_105",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_106",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_107",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_108",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_109",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_11",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_110",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_111",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_112",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_113",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_114",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_115",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_116",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_117",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_118",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_12",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_13",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_14",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_15",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_16",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_17",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_18",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_19",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_2",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_20",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_21",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_22",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_23",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_24",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_25",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_26",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_27",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_28",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_29",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_3",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_30",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_31",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_32",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_33",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_34",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_35",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_36",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_37",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_38",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_39",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_4",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_40",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_41",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_42",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_43",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_44",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_45",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_46",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_47",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_48",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_49",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_5",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_50",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_51",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_52",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_53",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-6"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_54",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_55",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_56",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_57",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_58",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_59",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_6",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_60",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_61",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_62",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_63",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_64",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-7"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_65",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_66",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_67",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_68",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_69",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_7",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_70",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_71",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_72",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_73",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_74",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_75",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-8"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_76",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_77",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_78",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_79",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_8",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_80",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_81",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_82",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_83",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_84",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_85",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_86",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-9"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_87",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_88",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_89",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_9",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_90",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_91",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_92",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_93",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_94",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_95",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_96",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_97",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-10"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_98",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-11"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_99",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-11"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:element_constructor",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-11"
   },
   {
@@ -7289,7 +7289,7 @@
    "domain": "Blocs",
    "id": "minecraft:end_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sables-et-briques-1"
   },
   {
@@ -7380,7 +7380,7 @@
    "domain": "Blocs",
    "id": "minecraft:exposed_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-1"
   },
   {
@@ -7436,7 +7436,7 @@
    "domain": "Blocs",
    "id": "minecraft:exposed_lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-2"
   },
   {
@@ -7478,14 +7478,14 @@
    "domain": "Blocs",
    "id": "minecraft:fire_coral_block",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:fire_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
@@ -8241,14 +8241,14 @@
    "domain": "Blocs",
    "id": "minecraft:horn_coral_block",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:horn_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
@@ -8269,14 +8269,14 @@
    "domain": "Blocs",
    "id": "minecraft:ice_crystal",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-12"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:icicle",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-12"
   },
   {
@@ -8521,7 +8521,7 @@
    "domain": "Blocs",
    "id": "minecraft:lab_table",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-12"
   },
   {
@@ -8948,7 +8948,7 @@
    "domain": "Blocs",
    "id": "minecraft:lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-2"
   },
   {
@@ -9095,7 +9095,7 @@
    "domain": "Blocs",
    "id": "minecraft:lit_deepslate_redstone_ore",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
   {
@@ -9123,7 +9123,7 @@
    "domain": "Blocs",
    "id": "minecraft:lit_redstone_ore",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
   {
@@ -9410,7 +9410,7 @@
    "domain": "Blocs",
    "id": "minecraft:material_reducer",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/education-12"
   },
   {
@@ -9998,7 +9998,7 @@
    "domain": "Blocs",
    "id": "minecraft:oxidized_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-2"
   },
   {
@@ -10054,7 +10054,7 @@
    "domain": "Blocs",
    "id": "minecraft:oxidized_lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-2"
   },
   {
@@ -10285,7 +10285,7 @@
    "domain": "Blocs",
    "id": "minecraft:piglin_head",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -10453,7 +10453,7 @@
    "domain": "Blocs",
    "id": "minecraft:player_head",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -11580,7 +11580,7 @@
    "domain": "Blocs",
    "id": "minecraft:redstone_ore",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:lit_redstone_ore\"",
+   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:lit_redstone_ore\"",
    "evidence": "banc : blocs-masse/minerais-2"
   },
   {
@@ -11825,7 +11825,7 @@
    "domain": "Blocs",
    "id": "minecraft:skeleton_skull",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -12315,7 +12315,7 @@
    "domain": "Blocs",
    "id": "minecraft:straw_bed",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS pour 8/16 états ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS pour 8/16 états ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -12714,14 +12714,14 @@
    "domain": "Blocs",
    "id": "minecraft:tube_coral_block",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:tube_coral_fan",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/coraux-3"
   },
   {
@@ -12819,7 +12819,7 @@
    "domain": "Blocs",
    "id": "minecraft:underwater_tnt",
    "status": "fait",
-   "detail": "comportement codé ; drops repris de PMMP",
+   "detail": "comportement codé ; drops relevés sur BDS",
    "evidence": ""
   },
   {
@@ -13106,7 +13106,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-3"
   },
   {
@@ -13211,7 +13211,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_exposed_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-3"
   },
   {
@@ -13267,14 +13267,14 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_exposed_lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-4"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:waxed_lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-4"
   },
   {
@@ -13330,7 +13330,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_oxidized_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-4"
   },
   {
@@ -13386,7 +13386,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_oxidized_lightning_rod",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-4"
   },
   {
@@ -13442,7 +13442,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_copper_golem_statue",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-4"
   },
   {
@@ -13498,7 +13498,7 @@
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_lightning_rod",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
@@ -13554,7 +13554,7 @@
    "domain": "Blocs",
    "id": "minecraft:weathered_copper_golem_statue",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
@@ -13610,7 +13610,7 @@
    "domain": "Blocs",
    "id": "minecraft:weathered_lightning_rod",
    "status": "fait",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
@@ -13785,7 +13785,7 @@
    "domain": "Blocs",
    "id": "minecraft:wither_skeleton_skull",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -13939,7 +13939,7 @@
    "domain": "Blocs",
    "id": "minecraft:zombie_head",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/tetes"
   },
   {
@@ -13966,8 +13966,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:allay_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:allay",
    "evidence": ""
   },
   {
@@ -14008,8 +14008,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:armadillo_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:armadillo",
    "evidence": ""
   },
   {
@@ -14043,9 +14043,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:axolotl_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:axolotl",
+   "evidence": "banc : entites/oeuf-axolotl"
   },
   {
    "domain": "Objets",
@@ -14085,15 +14085,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:bat_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:bat",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:bee_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:bee",
    "evidence": ""
   },
   {
@@ -14190,8 +14190,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:blaze_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:blaze",
    "evidence": ""
   },
   {
@@ -14232,8 +14232,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:bogged_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:bogged",
    "evidence": ""
   },
   {
@@ -14302,8 +14302,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:breeze_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:breeze",
    "evidence": ""
   },
   {
@@ -14386,15 +14386,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:camel_husk_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:camel_husk",
+   "evidence": "banc : entites/oeuf-camel_husk"
   },
   {
    "domain": "Objets",
    "id": "minecraft:camel_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:camel",
    "evidence": ""
   },
   {
@@ -14414,15 +14414,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:cat_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:cat",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:cave_spider_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:cave_spider",
    "evidence": ""
   },
   {
@@ -14498,8 +14498,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:chicken_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:chicken",
    "evidence": ""
   },
   {
@@ -14561,8 +14561,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:cod_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:cod",
    "evidence": ""
   },
   {
@@ -14666,9 +14666,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:copper_golem_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:copper_golem",
+   "evidence": "banc : entites/oeuf-copper_golem"
   },
   {
    "domain": "Objets",
@@ -14750,15 +14750,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:cow_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:cow",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:creaking_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:creaking",
    "evidence": ""
   },
   {
@@ -14771,8 +14771,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:creeper_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:creeper",
    "evidence": ""
   },
   {
@@ -14946,15 +14946,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:dolphin_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:dolphin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:donkey_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:donkey",
    "evidence": ""
   },
   {
@@ -14974,8 +14974,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:drowned_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:drowned",
    "evidence": ""
   },
   {
@@ -15002,8 +15002,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:elder_guardian_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:elder_guardian",
    "evidence": ""
   },
   {
@@ -15051,8 +15051,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:ender_dragon_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:ender_dragon",
    "evidence": ""
   },
   {
@@ -15072,23 +15072,23 @@
   {
    "domain": "Objets",
    "id": "minecraft:enderman_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:enderman",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:endermite_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:endermite",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:evoker_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:evocation_illager",
+   "evidence": "banc : entites/oeuf-evoker"
   },
   {
    "domain": "Objets",
@@ -15212,8 +15212,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:fox_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:fox",
    "evidence": ""
   },
   {
@@ -15226,22 +15226,22 @@
   {
    "domain": "Objets",
    "id": "minecraft:frog_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:frog",
+   "evidence": "banc : entites/oeuf-frog"
   },
   {
    "domain": "Objets",
    "id": "minecraft:frostbite_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:frostbite",
+   "evidence": "banc : entites/oeuf-frostbite"
   },
   {
    "domain": "Objets",
    "id": "minecraft:ghast_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:ghast",
    "evidence": ""
   },
   {
@@ -15289,8 +15289,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:glow_squid_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:glow_squid",
    "evidence": ""
   },
   {
@@ -15310,8 +15310,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:goat_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:goat",
    "evidence": ""
   },
   {
@@ -15485,8 +15485,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:guardian_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:guardian",
    "evidence": ""
   },
   {
@@ -15513,9 +15513,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:happy_ghast_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:happy_ghast",
+   "evidence": "banc : entites/oeuf-happy_ghast"
   },
   {
    "domain": "Objets",
@@ -15541,8 +15541,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:hoglin_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:hoglin",
    "evidence": ""
   },
   {
@@ -15569,8 +15569,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:horse_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:horse",
    "evidence": ""
   },
   {
@@ -15590,8 +15590,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:husk_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:husk",
    "evidence": ""
   },
   {
@@ -15632,8 +15632,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:iron_golem_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:iron_golem",
    "evidence": ""
   },
   {
@@ -15891,8 +15891,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:llama_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:llama",
    "evidence": ""
   },
   {
@@ -15947,8 +15947,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:magma_cube_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:magma_cube",
    "evidence": ""
   },
   {
@@ -16017,8 +16017,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:mooshroom_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:mooshroom",
    "evidence": ""
   },
   {
@@ -16031,8 +16031,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:mule_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:mule",
    "evidence": ""
   },
   {
@@ -16227,9 +16227,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:nautilus_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:nautilus",
+   "evidence": "banc : entites/oeuf-nautilus"
   },
   {
    "domain": "Objets",
@@ -16374,8 +16374,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:ocelot_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:ocelot",
    "evidence": ""
   },
   {
@@ -16451,8 +16451,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:panda_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:panda",
    "evidence": ""
   },
   {
@@ -16465,15 +16465,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:parched_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:parched",
+   "evidence": "banc : entites/oeuf-parched"
   },
   {
    "domain": "Objets",
    "id": "minecraft:parrot_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:parrot",
    "evidence": ""
   },
   {
@@ -16486,15 +16486,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:phantom_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:phantom",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:pig_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:pig",
    "evidence": ""
   },
   {
@@ -16507,22 +16507,22 @@
   {
    "domain": "Objets",
    "id": "minecraft:piglin_brute_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:piglin_brute",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:piglin_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:piglin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:pillager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:pillager",
    "evidence": ""
   },
   {
@@ -16577,8 +16577,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:polar_bear_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:polar_bear",
    "evidence": ""
   },
   {
@@ -16675,8 +16675,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:pufferfish_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:pufferfish",
    "evidence": ""
   },
   {
@@ -16752,8 +16752,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:rabbit_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:rabbit",
    "evidence": ""
   },
   {
@@ -16773,8 +16773,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:ravager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:ravager",
    "evidence": ""
   },
   {
@@ -16892,8 +16892,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:salmon_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:salmon",
    "evidence": ""
   },
   {
@@ -16934,8 +16934,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:sheep_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:sheep",
    "evidence": ""
   },
   {
@@ -16962,8 +16962,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:shulker_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:shulker",
    "evidence": ""
   },
   {
@@ -16976,22 +16976,22 @@
   {
    "domain": "Objets",
    "id": "minecraft:silverfish_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:silverfish",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:skeleton_horse_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:skeleton_horse",
+   "evidence": "banc : entites/oeuf-skeleton_horse"
   },
   {
    "domain": "Objets",
    "id": "minecraft:skeleton_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:skeleton",
    "evidence": ""
   },
   {
@@ -17018,15 +17018,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:slime_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:slime",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:sniffer_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:sniffer",
    "evidence": ""
   },
   {
@@ -17046,8 +17046,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:snow_golem_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:snow_golem",
    "evidence": ""
   },
   {
@@ -17067,8 +17067,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:spider_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:spider",
    "evidence": ""
   },
   {
@@ -17116,8 +17116,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:squid_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:squid",
    "evidence": ""
   },
   {
@@ -17172,15 +17172,15 @@
   {
    "domain": "Objets",
    "id": "minecraft:stray_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:stray",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:strider_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:strider",
    "evidence": ""
   },
   {
@@ -17214,9 +17214,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:sulfur_cube_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:sulfur_cube",
+   "evidence": "banc : entites/oeuf-sulfur_cube"
   },
   {
    "domain": "Objets",
@@ -17242,9 +17242,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tadpole_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:tadpole",
+   "evidence": "banc : entites/oeuf-tadpole"
   },
   {
    "domain": "Objets",
@@ -17277,9 +17277,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:trader_llama_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:trader_llama",
+   "evidence": "banc : entites/oeuf-trader_llama"
   },
   {
    "domain": "Objets",
@@ -17312,9 +17312,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:tropical_fish_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:tropicalfish",
+   "evidence": "banc : entites/oeuf-tropical_fish"
   },
   {
    "domain": "Objets",
@@ -17333,8 +17333,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:turtle_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:turtle",
    "evidence": ""
   },
   {
@@ -17347,29 +17347,29 @@
   {
    "domain": "Objets",
    "id": "minecraft:vex_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:vex",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:villager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:villager_v2",
+   "evidence": "banc : entites/oeuf-villager"
   },
   {
    "domain": "Objets",
    "id": "minecraft:vindicator_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:vindicator",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wandering_trader_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:wandering_trader",
    "evidence": ""
   },
   {
@@ -17382,8 +17382,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:warden_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:warden",
    "evidence": ""
   },
   {
@@ -17466,22 +17466,22 @@
   {
    "domain": "Objets",
    "id": "minecraft:witch_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:witch",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wither_skeleton_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:wither_skeleton",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:wither_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:wither",
    "evidence": ""
   },
   {
@@ -17494,8 +17494,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:wolf_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:wolf",
    "evidence": ""
   },
   {
@@ -17578,44 +17578,44 @@
   {
    "domain": "Objets",
    "id": "minecraft:zoglin_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:zoglin",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_horse_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:zombie_horse",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_nautilus_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:zombie_nautilus",
+   "evidence": "banc : entites/oeuf-zombie_nautilus"
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_pigman_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:zombie_pigman",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
+   "status": "fait",
+   "detail": "œuf d'apparition de minecraft:zombie",
    "evidence": ""
   },
   {
    "domain": "Objets",
    "id": "minecraft:zombie_villager_spawn_egg",
-   "status": "absent",
-   "detail": "œuf d'apparition",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "œuf d'apparition de minecraft:zombie_villager_v2",
+   "evidence": "banc : entites/oeuf-zombie_villager"
   },
   {
    "domain": "Recettes",
@@ -33804,8 +33804,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:axolotl",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -33846,8 +33846,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:camel_husk",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -33930,15 +33930,15 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frog",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frostbite",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34014,8 +34014,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:nautilus",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34035,8 +34035,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:parched",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
@@ -34161,8 +34161,8 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:sulfur_cube",
-   "status": "absent",
-   "detail": "règle lue, entité inconnue du serveur",
+   "status": "fait",
+   "detail": "appliquée par le spawner",
    "evidence": ""
   },
   {
