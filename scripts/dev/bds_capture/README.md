@@ -122,8 +122,11 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
   Lecture et comparaison :
   `scripts/dev/check_connections.py`.
 - La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
-  exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. Le jeton est enregistré dans
-  `%APPDATA%\mc-rs\bds-capture-token.json`, hors du dépôt.
+  exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. `bds-capture login` fait seulement
+  cette étape, sans se connecter à un serveur. Le bot se présente à Xbox Live comme le Minecraft d'iOS
+  (`xblConfig`, `auth.go`) : depuis le 16 décembre 2026, Xbox Live refuse les appareils Android de la machine. Le
+  jeton est enregistré dans `%APPDATA%\mc-rs\bds-capture-token-ios.json`, et l'appareil Xbox Live (valable
+  14 jours, partagé par tous les processus du banc) dans `bds-capture-device-ios.json`, hors du dépôt.
 - `scenario` joue un scénario de joueur (JSON : liste d'étapes) contre BDS (lancé par l'outil avec `-exe`, commandes
   passées sur sa console) ou contre mc-rs (`-network raknet`, `-offline`, commandes envoyées en `CommandRequest`).
   Étapes : `{"cmd": "summon cow 6 -60 0"}`, `{"wait": 2}` (secondes), `{"mark": "étiquette"}` (heure écrite dans

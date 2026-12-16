@@ -19,7 +19,8 @@ binaire, et on compare avec mc-rs. Chaque étape est consignée ici ; les fichie
 | REA (rétro-ingénierie par agent) | `.reference/rea`, serveur MCP `rea` de Claude Code | non |
 
 Le jeton Microsoft de l'outil de capture est rangé dans le dossier de configuration de l'utilisateur
-(`%APPDATA%\mc-rs\bds-capture-token.json`), jamais dans le dépôt.
+(`%APPDATA%\mc-rs\bds-capture-token-ios.json`, avec l'appareil Xbox Live dans `bds-capture-device-ios.json`), jamais
+dans le dépôt.
 
 ## 2. BDS 1.26.52.3
 

@@ -27,9 +27,10 @@ import (
 
 // Jetons Xbox Live du banc. Le 16 décembre 2026, après quelques centaines de demandes d'appareil des bancs (une par
 // connexion, avec une clé neuve), device.auth.xboxlive.com répondait 400 aux appareils Android de la machine, et ne
-// laissait passer qu'une demande de temps en temps. Le jeton d'appareil, valable 14 jours, et sa clé sont donc gardés
-// sur disque à côté du jeton Microsoft, partagés par tous les processus du banc ; chaque processus garde en plus sa
-// session SISU (jetons utilisateur, titre et XSTS) par source de jeton Microsoft.
+// laissait passer qu'une demande de temps en temps (le banc est depuis passé sur iOS, voir xblConfig). Le jeton
+// d'appareil, valable 14 jours, et sa clé sont donc gardés sur disque à côté du jeton Microsoft, partagés par tous
+// les processus du banc ; chaque processus garde en plus sa session SISU (jetons utilisateur, titre et XSTS) par
+// source de jeton Microsoft.
 
 // errDeviceRefused : XASD a refusé la demande d'appareil. Le banc s'arrête au lieu de réessayer.
 var errDeviceRefused = errors.New("Xbox Live refuse la demande d'appareil (device/authenticate)")
@@ -42,7 +43,7 @@ func xblDeviceRefused() bool { return deviceRefused.Load() != nil }
 
 var (
 	xblMu       sync.Mutex
-	xblDevice   = &diskDeviceSource{conf: auth.AndroidConfig.Config.Config}
+	xblDevice   = &diskDeviceSource{conf: xblConfig.Config.Config}
 	xblSessions = map[oauth2.TokenSource]*auth.XBLTokenCache{}
 )
 
@@ -69,8 +70,8 @@ func xblCache(src oauth2.TokenSource) *auth.XBLTokenCache {
 	defer xblMu.Unlock()
 	cache, ok := xblSessions[src]
 	if !ok {
-		session := auth.AndroidConfig.New(src, &sisu.SessionConfig{DeviceTokenSource: xblDevice})
-		cache = auth.AndroidConfig.ReuseTokenCache(session)
+		session := xblConfig.New(src, &sisu.SessionConfig{DeviceTokenSource: xblDevice})
+		cache = xblConfig.ReuseTokenCache(session)
 		xblSessions[src] = cache
 	}
 	return cache
@@ -93,7 +94,7 @@ type diskDeviceSource struct {
 }
 
 func deviceTokenPath() string {
-	return filepath.Join(filepath.Dir(defaultTokenPath()), "bds-capture-device-android.json")
+	return filepath.Join(filepath.Dir(defaultTokenPath()), "bds-capture-device-"+xblConfigName+".json")
 }
 
 func (s *diskDeviceSource) DeviceToken(ctx context.Context) (*xasd.Token, error) {

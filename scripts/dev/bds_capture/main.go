@@ -15,7 +15,8 @@
 //	bds-capture load [options]     : mesure mc-rs et BDS sous charge (bots qui volent, mobs) ;
 //	bds-capture genbench [options] : compare le chargement des chunks de mc-rs et de BDS vu d'un client
 //	                                 (arrivée, vol, téléportation) ;
-//	bds-capture nethernet [options] : ouvre des connexions NetherNet en boucle (transport seul) contre mc-rs ou BDS.
+//	bds-capture nethernet [options] : ouvre des connexions NetherNet en boucle (transport seul) contre mc-rs ou BDS ;
+//	bds-capture login [options]    : demande le jeton Microsoft (code d'appareil) s'il manque, sans se connecter.
 //
 // Les enregistrements suivent le format de MCRS_DUMP_PACKETS=full de mc-rs (little-endian
 // [u64 ms][u32 id][u32 longueur][charge utile]), ce qui permet de comparer BDS et mc-rs avec les mêmes outils.
@@ -29,7 +30,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|palette|parity|load|genbench|nethernet [options]  (-h pour l'aide de chaque commande)")
+		fmt.Fprintln(os.Stderr, "usage : bds-capture capture|decode|drops|scenario|blocks|connections|palette|parity|load|genbench|nethernet|login [options]  (-h pour l'aide de chaque commande)")
 		os.Exit(2)
 	}
 	switch os.Args[1] {
@@ -55,6 +56,8 @@ func main() {
 		paletteProbe(os.Args[2:])
 	case "nethernet":
 		nethernetStress(os.Args[2:])
+	case "login":
+		loginCommand(os.Args[2:])
 	default:
 		fmt.Fprintf(os.Stderr, "commande inconnue : %s\n", os.Args[1])
 		os.Exit(2)
