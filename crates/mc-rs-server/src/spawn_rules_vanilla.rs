@@ -8,7 +8,7 @@
 //! au joueur.
 
 use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -50,6 +50,23 @@ pub struct Brightness {
     pub adjust_for_weather: bool,
 }
 
+/// `minecraft:delay_filter` : la condition n'est ouverte qu'une fois son minuteur écoulé (secondes), puis selon
+/// `spawn_chance` (pourcentage). Les conditions de même `identifier` partagent le minuteur.
+#[derive(Debug, Clone)]
+pub struct DelayFilter {
+    pub identifier: String,
+    pub min: u32,
+    pub max: u32,
+    pub spawn_chance: u32,
+}
+
+/// `minecraft:player_in_village_filter` : la condition est fermée quand le joueur est dans un village.
+#[derive(Debug, Clone, Copy)]
+pub struct VillageFilter {
+    pub distance: f32,
+    pub border_tolerance: f32,
+}
+
 /// Une condition d'apparition.
 #[derive(Debug, Clone)]
 pub struct Condition {
@@ -76,8 +93,19 @@ pub struct Condition {
     /// `permute_type` : poids et variante. `None` garde l'entité du membre précédent du groupe.
     pub permute: Vec<(u32, Option<String>)>,
     /// Condition déclenchée par un événement (patrouille de pillards : `mob_event_filter`,
-    /// `delay_filter`, `world_age_filter`, `player_in_village_filter`), hors du cycle normal.
+    /// `delay_filter`, `world_age_filter`, `player_in_village_filter`), tirée avant le cycle normal quand
+    /// tous ces filtres l'ouvrent (`crate::raid::patrol`).
     pub event_driven: bool,
+    /// Événement de mob (`/mobevent`) qui doit être actif.
+    pub mob_event: Option<String>,
+    /// Âge minimal du monde, en secondes.
+    pub world_age_min: Option<u64>,
+    pub delay: Option<DelayFilter>,
+    pub village: Option<VillageFilter>,
+    /// Événement d'apparition des premiers membres du groupe (`initial_event`, `initial_event_count`).
+    pub herd_initial_event: Option<(String, u32)>,
+    /// Membres du début du groupe qui ne reçoivent pas `herd_event` (`event_skip_count`).
+    pub herd_event_skip: u32,
 }
 
 /// Règle d'une entité.
@@ -87,7 +115,7 @@ pub struct Rule {
     pub conditions: Vec<Condition>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct RawRule {
     population_control: String,
     conditions: Vec<serde_json::Map<String, Value>>,
@@ -205,6 +233,38 @@ fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
                     .collect()
             })
             .unwrap_or_default(),
+        mob_event: get("mob_event_filter")
+            .and_then(|f| f.get("event"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        world_age_min: get("world_age_filter")
+            .and_then(|f| int(f, "min"))
+            .map(|v| v.max(0) as u64),
+        delay: get("delay_filter").map(|f| DelayFilter {
+            identifier: f
+                .get("identifier")
+                .and_then(Value::as_str)
+                .unwrap_or(id)
+                .to_owned(),
+            min: int(f, "min").unwrap_or(0).max(0) as u32,
+            max: int(f, "max").unwrap_or(0).max(0) as u32,
+            spawn_chance: int(f, "spawn_chance").unwrap_or(100).clamp(0, 100) as u32,
+        }),
+        village: get("player_in_village_filter").map(|f| VillageFilter {
+            distance: int(f, "distance").unwrap_or(0) as f32,
+            border_tolerance: int(f, "village_border_tolerance").unwrap_or(0) as f32,
+        }),
+        herd_initial_event: get("herd").and_then(|h| {
+            let event = h.get("initial_event").and_then(Value::as_str)?;
+            Some((
+                event.to_owned(),
+                int(h, "initial_event_count").unwrap_or(1).max(0) as u32,
+            ))
+        }),
+        herd_event_skip: get("herd")
+            .and_then(|h| int(h, "event_skip_count"))
+            .unwrap_or(0)
+            .max(0) as u32,
         event_driven: [
             "mob_event_filter",
             "delay_filter",
@@ -216,9 +276,79 @@ fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
     }
 }
 
+/// Règles des packs de comportement du monde (`[world] behavior_packs`), lues au démarrage.
+static PACK_RULES: OnceLock<Vec<(String, RawRule)>> = OnceLock::new();
+
+/// Lit les règles d'apparition (`spawn_rules/*.json`) des packs de comportement `dirs`. À appeler avant le premier
+/// tirage : elles remplacent ensuite les règles du jeu de même identifiant.
+pub fn load_behavior_packs(dirs: &[String]) {
+    let mut rules = Vec::new();
+    for dir in dirs {
+        let folder = std::path::Path::new(dir).join("spawn_rules");
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            tracing::warn!(
+                "pack de comportement sans règles d'apparition lisibles : {}",
+                folder.display()
+            );
+            continue;
+        };
+        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for path in paths
+            .iter()
+            .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        {
+            match std::fs::read_to_string(path)
+                .map_err(|e| e.to_string())
+                .and_then(|text| parse_pack_rule(&text))
+            {
+                Ok((id, rule)) => {
+                    tracing::info!("règle d'apparition {id} lue dans {}", path.display());
+                    rules.push((id, rule));
+                }
+                Err(e) => tracing::warn!("règle d'apparition illisible ({}) : {e}", path.display()),
+            }
+        }
+    }
+    let _ = PACK_RULES.set(rules);
+}
+
+/// Fichier de règle d'un pack (`{"minecraft:spawn_rules": {"description": …, "conditions": […]}}`).
+fn parse_pack_rule(text: &str) -> Result<(String, RawRule), String> {
+    let value: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let rules = value
+        .get("minecraft:spawn_rules")
+        .ok_or("pas de minecraft:spawn_rules")?;
+    let description = rules.get("description").ok_or("pas de description")?;
+    let id = description
+        .get("identifier")
+        .and_then(Value::as_str)
+        .ok_or("pas d'identifiant")?;
+    let population_control = description
+        .get("population_control")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let conditions = rules
+        .get("conditions")
+        .and_then(Value::as_array)
+        .map(|c| c.iter().filter_map(|c| c.as_object().cloned()).collect())
+        .unwrap_or_default();
+    Ok((
+        id.to_owned(),
+        RawRule {
+            population_control,
+            conditions,
+        },
+    ))
+}
+
 static SPAWN_RULES: LazyLock<Vec<(String, Rule)>> = LazyLock::new(|| {
-    let raw: HashMap<String, RawRule> =
+    let mut raw: HashMap<String, RawRule> =
         serde_json::from_str(SPAWN_RULES_JSON).expect("spawn_rules.json valide");
+    for (id, rule) in PACK_RULES.get().into_iter().flatten() {
+        raw.insert(id.clone(), rule.clone());
+    }
     let mut rules: Vec<(String, Rule)> = raw
         .into_iter()
         .filter_map(|(id, r)| {
@@ -363,5 +493,26 @@ mod tests {
     fn patrols_are_event_driven() {
         let patrol = for_entity("minecraft:pillager_patrol").expect("patrouille");
         assert!(patrol.conditions.iter().all(|c| c.event_driven));
+        let normal = &patrol.conditions[1];
+        assert_eq!(
+            normal.mob_event.as_deref(),
+            Some("minecraft:pillager_patrols_event")
+        );
+        assert_eq!(normal.world_age_min, Some(6000));
+        let delay = normal.delay.as_ref().expect("délai");
+        assert_eq!(
+            (
+                delay.identifier.as_str(),
+                delay.min,
+                delay.max,
+                delay.spawn_chance
+            ),
+            ("minecraft:pillager_patrol_normal", 600, 660, 20)
+        );
+        assert_eq!(
+            normal.herd_initial_event,
+            Some(("minecraft:promote_to_patrol_captain".to_owned(), 1))
+        );
+        assert_eq!(normal.herd_event_skip, 1);
     }
 }

@@ -126,16 +126,20 @@ struct Pass<'a> {
     thunder: bool,
     world_time: i32,
     dimension: i32,
+    /// Filtres des conditions déclenchées par un événement (patrouilles).
+    events: crate::raid::patrol::EventContext<'a>,
 }
 
 /// Tick du spawner naturel d'une dimension, une fois par tick de jeu.
+#[allow(clippy::too_many_arguments)]
 pub fn tick<R: Rng>(
     rng: &mut R,
     registry: &PlayerRegistry,
     cache: &mut ChunkCache,
     mobs: &mut MobEntityManager,
     difficulty: i32,
-    world: &WorldState,
+    world: &mut WorldState,
+    mob_events: &crate::commands::MobEvents,
     phantom_players: &[phantom::PhantomPlayer],
 ) {
     let dimension = cache.dimension();
@@ -196,6 +200,11 @@ pub fn tick<R: Rng>(
         thunder: world.is_thunderstorm(),
         world_time: world.time,
         dimension,
+        events: crate::raid::patrol::EventContext {
+            mob_events,
+            age: world.age,
+            timers: &mut world.spawn_delays,
+        },
     };
     for (cx, cz) in chunks {
         if !rng.gen_ratio(ATTEMPT_CHANCE.0, ATTEMPT_CHANCE.1) {
@@ -272,8 +281,22 @@ impl Pass<'_> {
         // BDS 1.26.66.1, 0x14175e270 : la liste du biome passe par le validateur avant le tirage.
         // Les populations partagent cette liste et n'interviennent que dans le calcul des plafonds.
         let mut candidates: Vec<(MobKind, Population, &'static Condition)> = Vec::new();
+        // Condition déclenchée par un événement et ouverte : elle passe avant le tirage au poids.
+        let mut event_choice: Option<(MobKind, Population, &'static Condition)> = None;
+        let nearest_player = self.players.iter().copied().min_by(|a, b| {
+            let d = |p: &[f32; 3]| (0..3).map(|i| (p[i] - feet[i]).powi(2)).sum::<f32>();
+            d(a).total_cmp(&d(b))
+        });
         for (id, rule) in rules::all() {
-            let Some(kind) = MobKind::parse(id) else {
+            // `minecraft:pillager_patrol` n'est pas une entité : elle donne celle de son `permute_type`.
+            let Some(kind) = MobKind::parse(id).or_else(|| {
+                rule.conditions
+                    .iter()
+                    .find(|c| c.event_driven)
+                    .and_then(|c| c.permute.first())
+                    .and_then(|(_, other)| other.as_deref())
+                    .and_then(|other| MobKind::parse(other.split('<').next().unwrap_or(other)))
+            }) else {
                 continue;
             };
             if (kind == MobKind::Phantom && self.dimension != 0)
@@ -282,7 +305,7 @@ impl Pass<'_> {
                 continue;
             }
             for c in &rule.conditions {
-                if c.event_driven || c.weight == 0 || c.underwater != underwater {
+                if (!c.event_driven && c.weight == 0) || c.underwater != underwater {
                     continue;
                 }
                 let place_ok = match place {
@@ -317,23 +340,46 @@ impl Pass<'_> {
                 {
                     continue;
                 }
+                if c.event_driven {
+                    if event_choice.is_none()
+                        && !c.village.is_some_and(|filter| {
+                            nearest_player.is_some_and(|player| {
+                                crate::raid::patrol::player_in_village(
+                                    self.mobs.villages.get(&self.dimension),
+                                    player,
+                                    filter,
+                                )
+                            })
+                        })
+                        && self.events.opens(rng, c)
+                    {
+                        event_choice = Some((kind, rule.population, c));
+                    }
+                    continue;
+                }
                 candidates.push((kind, rule.population, c));
             }
         }
-        let total: u32 = candidates.iter().map(|(_, _, c)| c.weight).sum();
-        if total == 0 {
-            return;
-        }
-        let mut roll = rng.gen_range(0..total);
-        let Some(&(kind, population, condition)) = candidates.iter().find(|(_, _, c)| {
-            if roll < c.weight {
-                true
-            } else {
-                roll -= c.weight;
-                false
+        let (kind, population, condition) = match event_choice {
+            Some(choice) => choice,
+            None => {
+                let total: u32 = candidates.iter().map(|(_, _, c)| c.weight).sum();
+                if total == 0 {
+                    return;
+                }
+                let mut roll = rng.gen_range(0..total);
+                let Some(&choice) = candidates.iter().find(|(_, _, c)| {
+                    if roll < c.weight {
+                        true
+                    } else {
+                        roll -= c.weight;
+                        false
+                    }
+                }) else {
+                    return;
+                };
+                choice
             }
-        }) else {
-            return;
         };
 
         // BDS revalide la règle retenue à 0x141da13e2. Ici, seul le test du slime de marais
@@ -399,7 +445,8 @@ impl Pass<'_> {
             if present >= cap {
                 break;
             }
-            member = permuted(rng, member, &condition.permute);
+            let member_event;
+            (member, member_event) = permuted(rng, member, &condition.permute);
             // vanilla_1.26.0/__brarchive/spawn_rules.brarchive, zombie_horse.json.
             let with_rider = member == MobKind::ZombieHorse
                 && condition.herd_event.as_deref()
@@ -409,8 +456,12 @@ impl Pass<'_> {
                     continue;
                 };
                 position
-            } else if matches!(member, MobKind::Bat | MobKind::ZombieHorse) {
-                // AddActor de BDS 1.26.66.1, cx-bat-cave-bds-02 et cx-rythme-nuit-base-bds-01.
+            } else if matches!(
+                member,
+                MobKind::Bat | MobKind::ZombieHorse | MobKind::Pillager
+            ) {
+                // AddActor de BDS 1.26.66.1, cx-bat-cave-bds-02 et cx-rythme-nuit-base-bds-01 ; patrouilles de
+                // BDS 1.26.70.3 (suite patrouilles-apparition).
                 [pos[0] as f32 + 0.49, feet[1], pos[2] as f32 + 0.49]
             } else {
                 feet
@@ -444,6 +495,25 @@ impl Pass<'_> {
             self.mobs.insert(entity);
             if let Some(mob) = self.mobs.get_mut(rid) {
                 mob.spawned_in_world(biome_tags, self.difficulty);
+                // Événements du groupe : celui de `permute_type`, puis `initial_event` pour les premiers membres
+                // et `event` après les `event_skip_count` premiers (capitaine puis suiveurs d'une patrouille).
+                let index = spawned as u32;
+                let events =
+                    member_event
+                        .into_iter()
+                        .chain(
+                            condition
+                                .herd_initial_event
+                                .as_ref()
+                                .filter(|(_, count)| index < *count)
+                                .map(|(event, _)| event.as_str()),
+                        )
+                        .chain(condition.herd_event.as_deref().filter(|_| {
+                            condition.event_driven && index >= condition.herd_event_skip
+                        }));
+                for event in events {
+                    crate::raid::captain::apply_spawn_event(mob, Some(event), self.difficulty);
+                }
             }
             self.mobs.set_dimension(rid, self.dimension);
             self.mobs.mark_natural(rid, place);
@@ -460,6 +530,11 @@ impl Pass<'_> {
             }
             spawned += 1;
         }
+        if spawned > 0 {
+            if let Some(filter) = &condition.delay {
+                self.events.consume(rng, filter);
+            }
+        }
         tracing::debug!(
             "[spawner] {:?} ×{} en ({x},{y},{z}) ({:?}, {:?})",
             kind,
@@ -475,24 +550,32 @@ fn herd_size((min, max): (u32, u32), roll: f32) -> u32 {
     min + (roll * roll * (max - min) as f32).round() as u32
 }
 
-/// BDS 1.26.66.1, 0x141da1915 : un choix sans identifiant conserve la variante du groupe.
-fn permuted<R: Rng>(rng: &mut R, current: MobKind, permute: &[(u32, Option<String>)]) -> MobKind {
+/// BDS 1.26.66.1, 0x141da1915 : un choix sans identifiant conserve la variante du groupe. Renvoie aussi
+/// l'événement d'apparition du choix (`minecraft:pillager<minecraft:spawn_as_patrol_follower>`).
+fn permuted<'a, R: Rng>(
+    rng: &mut R,
+    current: MobKind,
+    permute: &'a [(u32, Option<String>)],
+) -> (MobKind, Option<&'a str>) {
     let total: u32 = permute.iter().map(|(w, _)| *w).sum();
     if total == 0 {
-        return current;
+        return (current, None);
     }
     let mut roll = rng.gen_range(0..total);
     for (weight, other) in permute {
         if roll < *weight {
-            return other
-                .as_deref()
-                .map(|id| id.split('<').next().unwrap_or(id))
-                .and_then(MobKind::parse)
-                .unwrap_or(current);
+            let Some(id) = other.as_deref() else {
+                return (current, None);
+            };
+            let (entity, event) = match id.split_once('<') {
+                Some((entity, rest)) => (entity, rest.strip_suffix('>')),
+                None => (id, None),
+            };
+            return (MobKind::parse(entity).unwrap_or(current), event);
         }
         roll -= weight;
     }
-    current
+    (current, None)
 }
 
 /// Délai moyen (game ticks) entre deux salves d'un spawner actif. Vanilla : aléatoire
@@ -621,14 +704,14 @@ mod tests {
             .permute;
         let mut rng = rand::thread_rng();
         let villagers = (0..4000)
-            .filter(|_| permuted(&mut rng, MobKind::Zombie, permute) != MobKind::Zombie)
+            .filter(|_| permuted(&mut rng, MobKind::Zombie, permute).0 != MobKind::Zombie)
             .count();
         // 5 % attendus.
         assert!((120..=280).contains(&villagers), "{villagers}");
 
         let mut default_roll = rand::rngs::mock::StepRng::new(0, 0);
         assert_eq!(
-            permuted(&mut default_roll, MobKind::ZombieVillager, permute),
+            permuted(&mut default_roll, MobKind::ZombieVillager, permute).0,
             MobKind::ZombieVillager
         );
         assert!(Counted::new(MobKind::ZombieVillager, SpawnPlace::Surface, [0.0; 3]).is_none());
@@ -660,6 +743,7 @@ mod tests {
             thunder: false,
             world_time: 18_000,
             dimension: 0,
+            events: crate::raid::patrol::EventContext::for_tests(),
         };
         // Le dernier poids de la liste des plaines est celui du cheval zombie.
         let mut rng = rand::rngs::mock::StepRng::new(0xff00_0000, 0);
@@ -736,6 +820,7 @@ mod tests {
             thunder: false,
             world_time: 18_000,
             dimension: 0,
+            events: crate::raid::patrol::EventContext::for_tests(),
         };
         for (kind, present, roll) in [(MobKind::Zombie, 7, 0xe000_0000), (MobKind::Creeper, 4, 0)] {
             pass.counted = (0..present)
@@ -779,6 +864,7 @@ mod tests {
             thunder: false,
             world_time: 6_000,
             dimension: 0,
+            events: crate::raid::patrol::EventContext::for_tests(),
         };
         assert_eq!(pass.cache.full_light_at(8, -60, -24, 0), 15);
         // À midi, le premier poids est celui de la poule. Le sol de pierre la refuse, même
@@ -847,7 +933,16 @@ mod tests {
         let mut world = WorldState::new(false, false);
         world.time = 18_000;
         for _ in 0..2000 {
-            tick(&mut rng, &registry, &mut cache, &mut mobs, 2, &world, &[]);
+            tick(
+                &mut rng,
+                &registry,
+                &mut cache,
+                &mut mobs,
+                2,
+                &mut world,
+                &Default::default(),
+                &[],
+            );
         }
         let spawned: Vec<_> = mobs.all().collect();
         assert!(!spawned.is_empty(), "aucun mob");

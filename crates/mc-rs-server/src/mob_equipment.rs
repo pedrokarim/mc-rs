@@ -97,9 +97,16 @@ impl Equipment {
         }
     }
 
-    /// Paquets qui montrent l'équipement à un joueur qui découvre le mob, après son AddActor.
+    /// Paquets qui montrent l'équipement à un joueur qui découvre le mob, après son AddActor : l'armure d'abord,
+    /// puis les mains (BDS 1.26.70.3, capitaines de la suite `patrouilles`).
     pub fn show_packets(&self, runtime_id: u64) -> Vec<(u32, Vec<u8>)> {
         let mut out = Vec::new();
+        if self.has_armor() {
+            out.push((
+                packet_id::MOB_ARMOR_EQUIPMENT,
+                self.armor_packet(runtime_id),
+            ));
+        }
         if self.mainhand.is_some() {
             out.push((
                 packet_id::MOB_EQUIPMENT,
@@ -110,12 +117,6 @@ impl Equipment {
             out.push((
                 packet_id::MOB_EQUIPMENT,
                 hand_packet(runtime_id, &self.offhand, 1, 1, OFFHAND_WINDOW),
-            ));
-        }
-        if self.has_armor() {
-            out.push((
-                packet_id::MOB_ARMOR_EQUIPMENT,
-                self.armor_packet(runtime_id),
             ));
         }
         out
@@ -176,14 +177,14 @@ impl Equipment {
         })
     }
 
-    /// Range un objet tiré : l'armure à sa place (une bannière sur la tête, comme le capitaine
-    /// pillard), la coquille de nautile, le bouclier et le totem dans l'autre main, le reste dans la
-    /// main.
+    /// Range un objet tiré : l'armure à sa place (la bannière du capitaine sur la poitrine, comme chez
+    /// BDS 1.26.70.3, suite `patrouilles`), la coquille de nautile, le bouclier et le totem dans l'autre
+    /// main, le reste dans la main.
     fn put(&mut self, name: &str, stack: ItemStack) {
         let item = name.trim_start_matches("minecraft:");
-        let armor_slot = if item.ends_with("_helmet") || item == "banner" {
+        let armor_slot = if item.ends_with("_helmet") {
             Some(0)
-        } else if item.ends_with("_chestplate") {
+        } else if item.ends_with("_chestplate") || item == "banner" {
             Some(1)
         } else if item.ends_with("_leggings") {
             Some(2)

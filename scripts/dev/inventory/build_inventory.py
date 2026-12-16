@@ -808,14 +808,15 @@ def trading():
     return out
 
 
-# Règles qui ne décrivent pas une espèce mais un groupe lancé par un événement du monde.
+# Règles qui ne décrivent pas une espèce mais un groupe lancé par un événement du monde : suite du banc qui les
+# mesure, et ce qu'elle vérifie.
 SPAWN_EVENTS = {
-    "minecraft:pillager_patrol": "patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière "
-    "et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`",
+    "minecraft:pillager_patrol": ("patrouilles-apparition", "patrouille lancée par `minecraft:pillager_patrols_event` "
+                                  "(capitaine à bannière et suiveurs), comme BDS"),
 }
 
 
-def spawn_rules(dump):
+def spawn_rules(dump, harnesses=()):
     have = set(read_json(os.path.join(DATA, "spawn_rules.json")))
     out = []
     for path in sorted(glob.glob(os.path.join(SAMPLES, "behavior_pack", "spawn_rules", "*.json"))):
@@ -824,7 +825,16 @@ def spawn_rules(dump):
         if ident not in have:
             out.append(item("Règles d'apparition", ident, "absent", "règle absente des données"))
         elif ident in SPAWN_EVENTS:
-            out.append(item("Règles d'apparition", ident, "absent", SPAWN_EVENTS[ident]))
+            suite, detail = SPAWN_EVENTS[ident]
+            played = [h for h in harnesses if h["suite"] == suite and h["passed"] is not None]
+            if played and all(h["passed"] for h in played):
+                out.append(item("Règles d'apparition", ident, "vérifié", detail, f"banc : {suite}"))
+            elif played:
+                failed = next(h for h in played if not h["passed"])
+                out.append(item("Règles d'apparition", ident, "partiel", f"écart avec BDS : {failed['gap']}",
+                                proof(failed)))
+            else:
+                out.append(item("Règles d'apparition", ident, "fait", detail))
         elif ident not in dump["mobs"]:
             out.append(item("Règles d'apparition", ident, "absent", "règle lue, entité inconnue du serveur"))
         else:
@@ -1193,7 +1203,7 @@ def main():
         + recipes(harnesses)
         + loot_tables(dump, harnesses)
         + trading()
-        + spawn_rules(dump)
+        + spawn_rules(dump, harnesses)
         + biomes(dump)
         + kinds(
             "Effets",

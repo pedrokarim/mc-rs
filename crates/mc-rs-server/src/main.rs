@@ -133,6 +133,7 @@ pub mod position;
 pub mod projectile;
 #[allow(dead_code)]
 pub mod query_protocol;
+mod raid;
 #[allow(dead_code)]
 pub mod rcon;
 pub mod recipes_bds;
@@ -233,6 +234,7 @@ async fn main() {
     }
     crate::scheduling::opt_out_of_power_throttling();
     bootstrap_notes.flush();
+    crate::spawn_rules_vanilla::load_behavior_packs(&config.world.behavior_packs);
     let world_dir = config.world_dir();
     let level = crate::level_dat::LevelData::load(&world_dir);
     crate::player_data::warn_legacy_players_dir();
@@ -460,6 +462,7 @@ async fn main() {
     // Restore level.dat metadata si présent (sinon reste sur défauts).
     if let Some(level) = level {
         world_state.time = level.time;
+        world_state.age = level.current_tick;
         world_state.restore_weather(level.is_raining, level.is_thundering);
         tracing::info!(
             "Restored level.dat : time={}, rain={}, thunder={}",
@@ -681,6 +684,7 @@ async fn main() {
                     .map(|d| d.as_secs())
                     .unwrap_or(0),
                 world_name: config.world.name.clone(),
+                current_tick: world_state.age,
             };
             if let Err(e) = level.save(&world_dir) {
                 warn!("level.dat save failed: {e}");
@@ -1115,7 +1119,8 @@ async fn main() {
                                 &mut cache,
                                 &mut mob_entities,
                                 difficulty,
-                                &world_state,
+                                &mut world_state,
+                                &server_state.command_state.mob_events,
                                 &phantom_players,
                             );
                             // Spawners (block entities) : forteresse → blazes.

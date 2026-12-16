@@ -1,0 +1,274 @@
+{
+ "suite": "patrouilles",
+ "description": "Capitaines et suiveurs des pillards et des vindicateurs sur BDS 1.26.70.3, invoqués avec les événements de leur définition : variante, drapeau de capitaine, bannière sur la poitrine, arme, butin à la mort. L'apparition des patrouilles est dans la suite patrouilles-apparition.",
+ "world": {
+  "generator": "flat",
+  "gamemode": "creative",
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "time set 6000"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/tp @s 0.5 -60 0.5"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "capitaine-pillard",
+   "domain": "patrouilles",
+   "description": "/summon pillager avec minecraft:promote_to_patrol_captain : variante 1, bannière sinistre et arbalète.",
+   "steps": [
+    {
+     "command": "/summon pillager 4.5 -60 0.5 0 0 minecraft:promote_to_patrol_captain"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "EntityType",
+      "EntityMetadata"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    },
+    {
+     "packets": [
+      "MobArmourEquipment",
+      "MobEquipment"
+     ],
+     "fields": [
+      "Helmet",
+      "Chestplate",
+      "Leggings",
+      "Boots",
+      "Body",
+      "NewItem",
+      "InventorySlot",
+      "HotBarSlot",
+      "WindowID"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "suiveur-pillard",
+   "domain": "patrouilles",
+   "description": "/summon pillager avec minecraft:spawn_as_patrol_follower : pillard ordinaire, arbalète seule.",
+   "steps": [
+    {
+     "command": "/summon pillager 4.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "EntityType",
+      "EntityMetadata"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    },
+    {
+     "packets": [
+      "MobArmourEquipment",
+      "MobEquipment"
+     ],
+     "fields": [
+      "Helmet",
+      "Chestplate",
+      "Leggings",
+      "Boots",
+      "Body",
+      "NewItem",
+      "InventorySlot",
+      "HotBarSlot",
+      "WindowID"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "capitaine-vindicateur",
+   "domain": "patrouilles",
+   "description": "/summon vindicator avec minecraft:spawn_as_illager_captain : variante 1, bannière sinistre et hache de fer.",
+   "steps": [
+    {
+     "command": "/summon vindicator 4.5 -60 0.5 0 0 minecraft:spawn_as_illager_captain"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:vindicator",
+     "fields": [
+      "EntityType",
+      "EntityMetadata"
+     ],
+     "mask": {
+      "EntityMetadata.0": 65536
+     }
+    },
+    {
+     "packets": [
+      "MobArmourEquipment",
+      "MobEquipment"
+     ],
+     "fields": [
+      "Helmet",
+      "Chestplate",
+      "Leggings",
+      "Boots",
+      "Body",
+      "NewItem",
+      "InventorySlot",
+      "HotBarSlot",
+      "WindowID"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "capitaine-butin",
+   "domain": "patrouilles",
+   "description": "Capitaine tué par /kill, puis par /damage attribué au joueur : bannière sinistre lâchée à chaque mort (chance 1 sur la poitrine), fiole sinistre seulement quand le joueur tue. L'arbalète (8,5 %) et les flèches sont aléatoires et ne sont pas comparées.",
+   "steps": [
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "console": "gamerule doMobLoot true"
+    },
+    {
+     "command": "/summon pillager 4.5 -60 0.5 0 0 minecraft:promote_to_patrol_captain"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "command": "/summon pillager 4.5 -60 0.5 0 0 minecraft:promote_to_patrol_captain"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/damage @e[type=pillager] 100 entity_attack entity @s"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=item]"
+    },
+    {
+     "console": "gamerule doMobLoot false"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "bannière lâchée",
+     "packets": [
+      "AddItemActor"
+     ],
+     "where": {
+      "Item.Stack.ItemType.NetworkID": 577
+     },
+     "fields": [
+      "Item.Stack.ItemType",
+      "Item.Stack.Count",
+      "Item.Stack.NBTData"
+     ]
+    },
+    {
+     "label": "fiole sinistre",
+     "packets": [
+      "AddItemActor"
+     ],
+     "where": {
+      "Item.Stack.ItemType.NetworkID": 605
+     },
+     "fields": [
+      "Item.Stack.ItemType.NetworkID",
+      "Item.Stack.Count"
+     ]
+    }
+   ]
+  }
+ ]
+}

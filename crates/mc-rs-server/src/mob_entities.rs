@@ -3383,7 +3383,7 @@ impl MobEntityManager {
                 Some(table) => table,
                 // vanilla_1.26.50/__brarchive/entities.brarchive, zombie.json, zombie_rider.
                 None if entity.zombie_rider => Some("minecraft:zombie_rider"),
-                None => Some(actor_type),
+                None => crate::raid::captain::loot_table(&entity).or(Some(actor_type)),
             };
             let mut drops = if !self.mob_loot {
                 Vec::new()
@@ -3401,9 +3401,10 @@ impl MobEntityManager {
             } else {
                 entity.kind.default_loot()
             };
-            let dropped = entity
+            let mut dropped = entity
                 .equipment
                 .drop_on_death(actor_type, &mut rand::thread_rng());
+            dropped.extend(crate::raid::captain::death_drops(&entity));
             let carried = crate::entity_interact::entity_inventory::take_on_death(&mut entity);
             if self.mob_loot {
                 drops.extend(dropped);

@@ -2047,6 +2047,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
             entity.spawned_in_world(tags, self.current_difficulty());
         }
+        crate::raid::captain::apply_spawn_event(&mut entity, event, self.current_difficulty());
         entity.roll_health();
         entity.base.yaw = rotation[0];
         entity.base.head_yaw = rotation[0];

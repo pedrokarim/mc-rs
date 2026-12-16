@@ -44,6 +44,63 @@ type worldConfig struct {
 	// BDS, default_permission_level de mc-rs) : « member » ou « operator » (défaut). En « member », le banc ne
 	// nomme pas le bot opérateur sur mc-rs.
 	DefaultPermission string `json:"default_permission"`
+	// Règles d'apparition qui remplacent celles du jeu (fichiers `spawn_rules/*.json` entiers), par un pack de
+	// comportement appliqué au monde chez BDS et par `[world] behavior_packs` chez mc-rs. La suite patrouilles
+	// raccourcit ainsi le délai de 10 minutes de minecraft:pillager_patrol.
+	SpawnRules []json.RawMessage `json:"spawn_rules"`
+}
+
+// Pack de comportement des règles d'apparition d'une suite (worldConfig.SpawnRules).
+const (
+	rulesPackDir     = "development_behavior_packs/mcrs_parity_rules"
+	rulesPackUUID    = "0b7d2f64-91c3-4a5e-8f1d-6e2a9c4b7d35"
+	rulesModuleUUID  = "c84e1a97-2f5b-4d63-a0e8-3b9f6d2c1e74"
+	rulesPackVersion = "[1, 0, 0]"
+)
+
+// writeRulesPack écrit le pack des règles `rules` dans `dir` (vide : le retire) et renvoie vrai s'il existe.
+func writeRulesPack(dir string, rules []json.RawMessage) (bool, error) {
+	if err := os.RemoveAll(dir); err != nil {
+		return false, err
+	}
+	if len(rules) == 0 {
+		return false, nil
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "spawn_rules"), 0o755); err != nil {
+		return false, err
+	}
+	manifest := fmt.Sprintf(`{
+  "format_version": 2,
+  "header": {
+    "name": "mc-rs parity rules",
+    "description": "Règles d'apparition d'une suite de bds-capture parity",
+    "uuid": "%s",
+    "version": %s,
+    "min_engine_version": [1, 26, 50]
+  },
+  "modules": [{"type": "data", "uuid": "%s", "version": %s}]
+}
+`, rulesPackUUID, rulesPackVersion, rulesModuleUUID, rulesPackVersion)
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(manifest), 0o644); err != nil {
+		return false, err
+	}
+	for i, rule := range rules {
+		var parsed struct {
+			Rules struct {
+				Description struct {
+					Identifier string `json:"identifier"`
+				} `json:"description"`
+			} `json:"minecraft:spawn_rules"`
+		}
+		if err := json.Unmarshal(rule, &parsed); err != nil || parsed.Rules.Description.Identifier == "" {
+			return false, fmt.Errorf("règle d'apparition %d sans identifiant : %v", i, err)
+		}
+		name := strings.TrimPrefix(parsed.Rules.Description.Identifier, "minecraft:") + ".json"
+		if err := os.WriteFile(filepath.Join(dir, "spawn_rules", name), rule, 0o644); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 // cheats : commandes de triche permises dans la suite.
@@ -287,6 +344,20 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 	if err := os.RemoveAll(filepath.Join(dir, "worlds", b.levelName)); err != nil {
 		return nil, err
 	}
+	rulesPack, err := writeRulesPack(filepath.Join(dir, filepath.FromSlash(rulesPackDir)), w.SpawnRules)
+	if err != nil {
+		return nil, err
+	}
+	if rulesPack {
+		world := filepath.Join(dir, "worlds", b.levelName)
+		if err := os.MkdirAll(world, 0o755); err != nil {
+			return nil, err
+		}
+		applied := fmt.Sprintf(`[{"pack_id": "%s", "version": %s}]`+"\n", rulesPackUUID, rulesPackVersion)
+		if err := os.WriteFile(filepath.Join(world, "world_behavior_packs.json"), []byte(applied), 0o644); err != nil {
+			return nil, err
+		}
+	}
 	// Opérateurs et liste d'autorisation repartent de zéro : `op` et `allowlist` à la console les écrivent dans ces
 	// fichiers, que BDS relit au démarrage suivant (le 16 décembre 2026, le bot nommé opérateur par la suite
 	// `administration` restait opérateur dans `membre-par-defaut`).
@@ -320,6 +391,14 @@ func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverP
 			return nil, err
 		}
 	}
+	behaviorPacks := "[]"
+	rulesPack, err := writeRulesPack(filepath.Join(m.dir, "parity_rules_pack"), w.SpawnRules)
+	if err != nil {
+		return nil, err
+	}
+	if rulesPack {
+		behaviorPacks = `["parity_rules_pack"]`
+	}
 	maxPlayers := max(m.maxPlayers, 4)
 	if w.MaxPlayers > 0 {
 		maxPlayers = w.MaxPlayers
@@ -339,6 +418,7 @@ default_permission_level = %q
 name = %q
 generator = %q
 seed = %s
+behavior_packs = %s
 
 [gameplay]
 gamemode = %q
@@ -375,7 +455,7 @@ enabled = false
 lan_visibility = %t
 lan_discovery_port = %d
 `, m.port, maxPlayers, w.OnlineMode, m.viewDistance, w.DefaultPermission, m.world, w.Generator,
-		w.Seed, w.Gamemode, w.Difficulty, w.cheats(), w.LanVisibility, mcrsLanPort(m.port))
+		w.Seed, behaviorPacks, w.Gamemode, w.Difficulty, w.cheats(), w.LanVisibility, mcrsLanPort(m.port))
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

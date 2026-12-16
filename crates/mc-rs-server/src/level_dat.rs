@@ -37,6 +37,9 @@ pub struct LevelData {
     pub last_played_unix: u64,
     #[serde(default)]
     pub world_name: String,
+    /// Âge du monde en ticks de jeu (`currentTick` du level.dat de BDS).
+    #[serde(default)]
+    pub current_tick: u64,
 }
 
 impl LevelData {
@@ -105,6 +108,7 @@ mod tests {
             is_thundering: false,
             last_played_unix: 1234567890,
             world_name: "world".into(),
+            current_tick: 120_000,
         };
         data.save(&tmp).unwrap();
         let loaded = LevelData::load(&tmp).unwrap();

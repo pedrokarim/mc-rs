@@ -53,6 +53,10 @@ seed = 0
 # Threads de chargement et de génération des chunks (0 = automatique : cœurs moins deux, au moins un)
 generation_threads = 0
 
+# Packs de comportement du monde (dossiers). Leurs règles d'apparition (spawn_rules/*.json) remplacent celles
+# du jeu de même identifiant.
+# behavior_packs = ["../behavior_packs/mon_pack"]
+
 [gameplay]
 # Mode de jeu par défaut : "survival", "creative", "adventure", "spectator"
 # (survie, comme BDS et PocketMine-MP ; une valeur inconnue donne aussi la survie)
@@ -526,6 +530,10 @@ pub struct WorldSection {
     /// Threads de chargement et de génération des chunks ; 0 : automatique.
     #[serde(default)]
     pub generation_threads: usize,
+    /// Packs de comportement du monde (dossiers, relatifs au dossier d'exécution). Leurs règles d'apparition
+    /// (`spawn_rules/*.json`) remplacent celles du jeu de même identifiant, comme un pack appliqué au monde de BDS.
+    #[serde(default)]
+    pub behavior_packs: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -674,6 +682,7 @@ impl Default for WorldSection {
             generator: default_generator(),
             seed: 0,
             generation_threads: 0,
+            behavior_packs: Vec::new(),
         }
     }
 }

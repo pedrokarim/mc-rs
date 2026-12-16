@@ -131,6 +131,17 @@ impl MobEntity {
                 ]),
             );
         }
+        if let Some(role) = self.state.illager_role {
+            // Groupe du capitaine ou du suiveur, rendu au chargement (`crate::raid::captain`).
+            put(
+                &mut c,
+                "definitions",
+                NbtTag::List(vec![
+                    NbtTag::String(format!("+{}", self.kind.actor_type())),
+                    NbtTag::String(format!("+{}", role.component_group())),
+                ]),
+            );
+        }
         if is_vehicle(self.kind) {
             if self.kind == MobKind::HopperMinecart {
                 // Les 5 cases aspirées (`hopper_minecart.rs`), sous la clé des autres coffres d'entité.
@@ -472,6 +483,17 @@ impl MobEntity {
     }
 
     fn load_living(&mut self, c: &NbtCompound) {
+        if crate::raid::captain::has_captains(self.kind) {
+            let role = n::list(c, "definitions").iter().find_map(|tag| match tag {
+                NbtTag::String(group) => group
+                    .strip_prefix('+')
+                    .and_then(crate::raid::captain::IllagerRole::from_component_group),
+                _ => None,
+            });
+            if let Some(role) = role {
+                crate::raid::captain::restore_role(self, role);
+            }
+        }
         self.zombie_rider = self.kind == MobKind::Zombie
             && n::list(c, "definitions").iter().any(
                 |tag| matches!(tag, NbtTag::String(group) if group == "+minecraft:zombie_rider"),

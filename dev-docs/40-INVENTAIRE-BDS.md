@@ -19,16 +19,16 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 68 | 95 | 0 | 51 | 9 | 73 % |
-| Commandes | 82 | 23 | 53 | 0 | 0 | 6 | 93 % |
+| Paquets | 223 | 69 | 94 | 0 | 51 | 9 | 73 % |
+| Commandes | 82 | 24 | 52 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
-| Entités | 131 | 50 | 78 | 2 | 0 | 1 | 98 % |
+| Entités | 131 | 51 | 77 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 239 | 187 | 99 | 0 | 0 | 81 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
-| Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
+| Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
 | Effets | 38 | 1 | 34 | 3 | 0 | 0 | 92 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
@@ -38,7 +38,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
 | Mécaniques : Mobs | 14 | 2 | 7 | 5 | 0 | 0 | 64 % |
-| Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
+| Mécaniques : Villages | 4 | 0 | 0 | 4 | 0 | 0 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
 
@@ -264,10 +264,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `chests/underwater_ruin_big` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 142 sur 300 (p = 3.6e-43)
 - `chests/underwater_ruin_small` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 108 sur 300 (p = 6.2e-33)
 
-### Règles d'apparition
-
-- `minecraft:pillager_patrol` (absent) : patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`
-
 ### Biomes
 
 - `minecraft:dappled_forest` (absent) : inconnu de mc-rs ; pas vu dans le relevé de BDS
@@ -310,7 +306,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; villages et points pris gardés au redémarrage comme BDS, points libres oubliés (suite de parité redemarrage) ; restent l'ordre des postes de BDS, les golems et les chats comme habitants
 - `Commerce avec les villageois` (partiel) : UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées
-- `Raids et patrouilles de pillards` (absent) : la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu
+- `Raids et patrouilles de pillards` (partiel) : patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; restent la marche des patrouilles vers un bloc lointain et les raids (in_raid toujours faux, raid_omen sans effet)
 - `Zombification et guérison des villageois` (partiel) : zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; restent la remise appliquée aux prix, la sauvegarde des offres gardées et de la guérison, le noyé limité à l'eau et à la nuit
 
 ### Mécaniques : Réseau et serveur

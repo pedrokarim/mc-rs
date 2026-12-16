@@ -1,0 +1,267 @@
+{
+ "suite": "patrouilles-apparition",
+ "description": "Patrouilles de pillards sur BDS 1.26.70.3, lancées par une copie de la condition « normal » de la règle minecraft:pillager_patrol (événement pillager_patrols_event, délai, groupe avec capitaine). Le pack de la suite la porte sous l'identifiant minecraft:pillager, délai ramené à 2 s, chance à 100 et âge du monde à 0 : BDS ignore une règle minecraft:pillager_patrol venue d'un pack, et le minuteur minecraft:pillager_patrol_normal reste celui de la règle du jeu (10 minutes), d'où l'identifiant de délai propre à la suite.",
+ "world": {
+  "generator": "flat",
+  "gamemode": "creative",
+  "difficulty": "normal",
+  "spawn_rules": [
+   {
+    "format_version": "1.11.0",
+    "minecraft:spawn_rules": {
+     "description": {
+      "identifier": "minecraft:pillager",
+      "population_control": "pillager"
+     },
+     "conditions": [
+      {
+       "minecraft:mob_event_filter": {
+        "event": "minecraft:pillager_patrols_event"
+       },
+       "minecraft:world_age_filter": {
+        "min": 0
+       },
+       "minecraft:delay_filter": {
+        "min": 2,
+        "max": 2,
+        "identifier": "mcrs:pillager_patrol_test",
+        "spawn_chance": 100
+       },
+       "minecraft:spawns_on_surface": {},
+       "minecraft:distance_filter": {
+        "min": 24,
+        "max": 48
+       },
+       "minecraft:difficulty_filter": {
+        "min": "normal",
+        "max": "normal"
+       },
+       "minecraft:brightness_filter": {
+        "min": 0,
+        "max": 7,
+        "adjust_for_weather": false
+       },
+       "minecraft:herd": {
+        "min_size": 2,
+        "max_size": 5,
+        "initial_event": "minecraft:promote_to_patrol_captain",
+        "initial_event_count": 1,
+        "event": "minecraft:spawn_as_patrol_follower",
+        "event_skip_count": 1
+       },
+       "minecraft:permute_type": [
+        {
+         "weight": 100,
+         "entity_type": "minecraft:pillager<minecraft:spawn_as_patrol_follower>"
+        }
+       ],
+       "minecraft:biome_filter": {
+        "all_of": [
+         {
+          "test": "has_biome_tag",
+          "operator": "!=",
+          "value": "mooshroom_island"
+         },
+         {
+          "test": "has_biome_tag",
+          "operator": "!=",
+          "value": "nether"
+         },
+         {
+          "test": "has_biome_tag",
+          "operator": "!=",
+          "value": "the_end"
+         }
+        ]
+       },
+       "minecraft:player_in_village_filter": {
+        "distance": 48,
+        "village_border_tolerance": 32
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "time set 18000"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/tp @s 0.5 -60 0.5"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "patrouille-nuit",
+   "description": "Nuit, joueur sur la surface : la règle raccourcie (2 s, chance 100) fait apparaître des patrouilles de 2 à 5 pillards, un capitaine et ses suiveurs.",
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "wait": "25s"
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "capitaines et suiveurs",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "EntityType",
+      "EntityMetadata.92",
+      "EntityMetadata.2"
+     ],
+     "order": "set",
+     "bits": {
+      "EntityMetadata.92": [
+       18
+      ]
+     }
+    },
+    {
+     "label": "équipement",
+     "packets": [
+      "MobArmourEquipment",
+      "MobEquipment"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "Chestplate.Stack.ItemType.NetworkID",
+      "NewItem.Stack.ItemType.NetworkID"
+     ],
+     "order": "set"
+    }
+   ],
+   "domain": "patrouilles"
+  },
+  {
+   "name": "patrouille-jour",
+   "description": "Même règle de jour (lumière 15 à la surface) : le filtre de luminosité 0 à 7.",
+   "steps": [
+    {
+     "console": "time set 6000"
+    },
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "wait": "15s"
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "console": "time set 18000"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "pillards",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "EntityType"
+     ],
+     "order": "count"
+    }
+   ],
+   "domain": "patrouilles"
+  },
+  {
+   "name": "patrouille-evenement-coupe",
+   "description": "Nuit, /mobevent minecraft:pillager_patrols_event false : aucune patrouille.",
+   "steps": [
+    {
+     "command": "/mobevent minecraft:pillager_patrols_event false"
+    },
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "wait": "15s"
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "command": "/mobevent minecraft:pillager_patrols_event true"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "pillards",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:pillager",
+     "fields": [
+      "EntityType"
+     ],
+     "order": "count"
+    }
+   ],
+   "domain": "patrouilles"
+  }
+ ]
+}

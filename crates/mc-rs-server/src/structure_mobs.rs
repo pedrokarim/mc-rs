@@ -94,6 +94,8 @@ fn spawn(cache: &ChunkCache, mobs: &mut MobEntityManager, mob: &StructureMob, di
     let tags = crate::entity_properties::biome_tags_at(cache, x, y, z);
     entity.spawned_in_world(tags, difficulty);
     apply_spawn_event(&mut entity, mob, tags, &mut rand::thread_rng());
+    // Capitaine de l'avant-poste (`minecraft:spawn_as_illager_captain`).
+    crate::raid::captain::apply_spawn_event(&mut entity, mob.event.as_deref(), difficulty);
     entity.roll_health();
     // Wagonnet à coffre des mines : coffre vide, table de butin tirée à la première ouverture.
     if let Some(loot) = &mob.loot {
@@ -211,8 +213,8 @@ fn villager_biome_type(tags: &[String]) -> Option<i32> {
 ///
 /// shortcut: le petit zombie-villageois cavalier (75 sur 10 000, `jockey`) ne cherche pas de monture, à
 /// reprendre avec `minecraft:behavior.find_mount`.
-/// shortcut: le capitaine des pillards et le golem né du village ne sont pas rendus, mc-rs n'ayant pas leurs
-/// groupes de composants, à reprendre avec les comportements des illageois et du golem.
+/// shortcut: le golem né du village n'est pas rendu, mc-rs n'ayant pas ses groupes de composants, à reprendre avec
+/// les comportements du golem.
 fn baby_chance(identifier: &str, event: Option<&str>) -> Option<f64> {
     match (identifier, event?) {
         ("minecraft:villager_v2", "minecraft:spawn_from_village") => Some(5.0 / 100.0),

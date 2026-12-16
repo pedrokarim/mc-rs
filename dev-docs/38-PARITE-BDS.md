@@ -792,6 +792,39 @@ Restent :
 - le nombre de teintures de `random_dye` suit Java (deuxième à 30 %, troisième à 20 %) : BDS en a mélangé trois sur
   9 armures de 91, contre 5,5 attendues, écart que le banc ne mesure pas encore.
 
+### Patrouilles de pillards
+
+Suite `patrouilles` (`88-patrouilles.json`) : pillards et vindicateurs invoqués avec les événements de leur
+définition. Le capitaine (`minecraft:promote_to_patrol_captain`, `minecraft:spawn_as_illager_captain`) a chez BDS
+1.26.70.3 la variante 1 et le drapeau d'entité 82 (`Captain`, bit 18 de la clé 92). Il porte la bannière sinistre sur la
+poitrine : MobArmourEquipment juste après l'AddActor, avant le MobEquipment de son arme, arbalète ou hache de fer. À sa
+mort, la bannière tombe toujours (`slot_drop_chance` 1 de la poitrine) et la table `pillager_captain` donne une fiole
+sinistre s'il est tué par un joueur. Le suiveur (`minecraft:spawn_as_patrol_follower`) reste un pillard ordinaire.
+mc-rs garde le rôle dans les groupes `definitions` de la sauvegarde. La bannière allait sur la tête : elle va
+maintenant sur la poitrine, et l'armure part avant les mains pour tous les mobs.
+
+Suite `patrouilles-apparition` (`88-patrouilles-apparition.json`) : la règle `minecraft:pillager_patrol` attend
+6 000 secondes d'âge du monde, puis tire une chance de 20 % toutes les 600 à 660 secondes, d'où une patrouille par
+heure environ en moyenne. Le banc porte une copie de sa condition « normal » dans un pack de comportement (`spawn_rules`
+du monde de la suite, `[world] behavior_packs` chez mc-rs), avec un délai de 2 s, une chance de 100 et un âge de 0.
+BDS ignore une règle `minecraft:pillager_patrol` venue d'un pack, même sans délai : la copie est rangée sous
+l'identifiant `minecraft:pillager`. Le minuteur du délai est partagé par identifiant : celui de
+`minecraft:pillager_patrol_normal` reste celui de la règle du jeu, et la copie a son propre identifiant de délai. Chez
+BDS, la patrouille naît sur un point de surface à 24 à 48 blocs du joueur, tous ses membres sur le même bloc, à
+0,49 bloc du coin. Le premier membre est capitaine, les autres sont suiveurs. Les patrouilles relevées comptaient 1 à
+4 pillards, de nuit seulement (luminosité 0 à 7), et aucune quand `/mobevent minecraft:pillager_patrols_event false`.
+
+mc-rs lit maintenant les conditions déclenchées par un événement (`crate::raid::patrol`) : événement de `/mobevent`,
+âge du monde (`current_tick` de `level.dat.json`), minuteur par identifiant, joueur hors d'un village. Une condition
+ouverte passe avant le tirage au poids. Écarts restants :
+
+- le capitaine ne marche pas vers un bloc lointain et ses suiveurs ne le suivent pas ;
+- le filtre du village ne lit que les bornes élargies de `village_border_tolerance`, pas la portée `distance` ;
+- les minuteurs des délais ne sont pas sauvegardés : un redémarrage les relance ;
+- à la mort d'un capitaine, BDS lâche son équipement avant la fiole de la table de butin, mc-rs la fiole d'abord ;
+- chez BDS, les patrouilles de la copie sont arrivées toutes les 3 à 5 s, contre 2 à 4 s chez mc-rs. Le banc ne compare
+  pas ce rythme : la règle du jeu le règle à dix minutes.
+
 ### Four et meule
 
 `survie-outils/four` échouait par contrecoup : chez BDS, la casse d'un bloc de `pierre` aboutissait parfois au

@@ -596,9 +596,9 @@ evidence = "dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; commit d8e7e42 ; crates/mc
 [[mechanic]]
 group = "Villages"
 name = "Raids et patrouilles de pillards"
-status = "absent"
-detail = "la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu"
-evidence = "crates/mc-rs-server/src/mob_spawner.rs (test des règles sans MobKind) ; crates/mc-rs-server/src/connection/health.rs"
+status = "partiel"
+detail = "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; restent la marche des patrouilles vers un bloc lointain et les raids (in_raid toujours faux, raid_omen sans effet)"
+evidence = "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md) ; crates/mc-rs-server/src/raid/"
 
 [[mechanic]]
 group = "Villages"

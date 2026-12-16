@@ -202,6 +202,7 @@ name = "world"
 generator = "flat"
 seed = 0
 generation_threads = 0  # threads de génération des chunks, 0 = automatique
+behavior_packs = []  # packs de comportement du monde : leurs spawn_rules/*.json remplacent celles du jeu
 
 [gameplay]
 gamemode = "survival"

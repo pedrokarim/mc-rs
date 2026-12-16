@@ -108,6 +108,7 @@ mod tests {
             thunder: false,
             world_time: 18_000,
             dimension: 0,
+            events: crate::raid::patrol::EventContext::for_tests(),
         };
         let initial = [8.5, -60.0, 40.5];
         let mut rng = StepRng::new(0x8000_0000_8000_0000, 0);

@@ -217,6 +217,15 @@ pub(crate) struct Villages {
 }
 
 impl Villages {
+    /// `pos` est-il dans les bornes d'un village élargies de `tolerance` blocs sur chaque axe ?
+    pub(crate) fn within_border(&self, pos: BlockPos, tolerance: i32) -> bool {
+        self.list.iter().any(|village| {
+            (0..3).all(|axis| {
+                (village.min[axis] - tolerance..=village.max[axis] + tolerance).contains(&pos[axis])
+            })
+        })
+    }
+
     fn get_mut(&mut self, id: u64) -> Option<&mut Village> {
         self.list.iter_mut().find(|village| village.id == id)
     }

@@ -4,15 +4,15 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 68,
-   "fait": 95,
+   "vérifié": 69,
+   "fait": 94,
    "partiel": 0,
    "à évaluer": 51,
    "absent": 9
   },
   "Commandes": {
-   "vérifié": 23,
-   "fait": 53,
+   "vérifié": 24,
+   "fait": 52,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
@@ -25,8 +25,8 @@
    "absent": 5
   },
   "Entités": {
-   "vérifié": 50,
-   "fait": 78,
+   "vérifié": 51,
+   "fait": 77,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 1
@@ -67,11 +67,11 @@
    "absent": 0
   },
   "Règles d'apparition": {
-   "vérifié": 0,
+   "vérifié": 1,
    "fait": 60,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 1
+   "absent": 0
   },
   "Biomes": {
    "vérifié": 0,
@@ -139,9 +139,9 @@
   "Mécaniques : Villages": {
    "vérifié": 0,
    "fait": 0,
-   "partiel": 3,
+   "partiel": 4,
    "à évaluer": 0,
-   "absent": 1
+   "absent": 0
   },
   "Mécaniques : Dimensions": {
    "vérifié": 4,
@@ -358,9 +358,9 @@
   {
    "domain": "Paquets",
    "id": "PlayerEquipment (31)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_EQUIPMENT)",
-   "evidence": ""
+   "evidence": "banc : patrouilles-apparition/patrouille-nuit"
   },
   {
    "domain": "Paquets",
@@ -1961,9 +1961,9 @@
   {
    "domain": "Commandes",
    "id": "mobevent",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : patrouilles-apparition/patrouille-evenement-coupe"
   },
   {
    "domain": "Commandes",
@@ -3361,9 +3361,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:vindicator",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : patrouilles/capitaine-vindicateur"
   },
   {
    "domain": "Entités",
@@ -34077,9 +34077,9 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:pillager_patrol",
-   "status": "absent",
-   "detail": "patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière et suiveurs) : événement non porté, le spawner ignore les conditions `mob_event_filter`",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "patrouille lancée par `minecraft:pillager_patrols_event` (capitaine à bannière et suiveurs), comme BDS",
+   "evidence": "banc : patrouilles-apparition"
   },
   {
    "domain": "Règles d'apparition",
@@ -35974,9 +35974,9 @@
   {
    "domain": "Mécaniques : Villages",
    "id": "Raids et patrouilles de pillards",
-   "status": "absent",
-   "detail": "la règle d'apparition minecraft:pillager_patrol n'a pas de mob, aucun raid (in_raid toujours faux) ; seul l'effet raid_omen est connu",
-   "evidence": "crates/mc-rs-server/src/mob_spawner.rs (test des règles sans MobKind) ; crates/mc-rs-server/src/connection/health.rs"
+   "status": "partiel",
+   "detail": "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; restent la marche des patrouilles vers un bloc lointain et les raids (in_raid toujours faux, raid_omen sans effet)",
+   "evidence": "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md) ; crates/mc-rs-server/src/raid/"
   },
   {
    "domain": "Mécaniques : Villages",

@@ -30,6 +30,11 @@ pub struct WorldState {
     pub do_weather_cycle: bool,
     /// LevelEvent de météo produits par le cycle automatique, diffusés au prochain tick.
     pending_weather_events: Vec<(i32, i32)>,
+    /// Âge du monde en ticks de jeu (`currentTick` de BDS), qui avance même heure figée ; sauvegardé dans
+    /// `level.dat.json`. Lu par `minecraft:world_age_filter`.
+    pub age: u64,
+    /// Minuteurs des `minecraft:delay_filter` des règles d'apparition (patrouilles).
+    pub spawn_delays: crate::raid::patrol::DelayTimers,
 }
 
 /// LevelEvent de météo (PMMP `LevelEvent::START_RAIN`…).
@@ -58,6 +63,8 @@ impl WorldState {
             weather_duration: 12000, // 10 minutes
             do_weather_cycle,
             pending_weather_events: Vec::new(),
+            age: 0,
+            spawn_delays: Default::default(),
         }
     }
 
@@ -76,6 +83,9 @@ impl WorldState {
         // Server runs at 100 TPS, Minecraft game logic at 20 TPS
         // 24000 game ticks / 20 TPS = 1200 seconds = 20 minutes (correct MC cycle)
         self.time_broadcast_counter += 1;
+        if self.time_broadcast_counter.is_multiple_of(5) {
+            self.age += 1;
+        }
         if self.do_daylight_cycle
             && !self.time_paused
             && self.time_broadcast_counter.is_multiple_of(5)

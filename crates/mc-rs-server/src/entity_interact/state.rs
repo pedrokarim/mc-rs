@@ -221,6 +221,8 @@ pub struct MobState {
     pub former_villager: Option<Box<VillagerData>>,
     /// Guérison en cours (pomme d'or donnée sous Faiblesse).
     pub cure: Option<crate::zombification::Cure>,
+    /// Capitaine ou suiveur d'un groupe d'illageois (`crate::raid::captain`).
+    pub illager_role: Option<crate::raid::captain::IllagerRole>,
 }
 
 impl MobState {
