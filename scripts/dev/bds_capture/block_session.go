@@ -91,7 +91,7 @@ func openBlockSession(addr, name, out, exe, tokenPath string) *blockSession {
 				break
 			}
 			log.Printf("connexion, essai %d : %v", attempt, err)
-			if xblDeviceRefused() {
+			if xblRefused() {
 				break
 			}
 		}

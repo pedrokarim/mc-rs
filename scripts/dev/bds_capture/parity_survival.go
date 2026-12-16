@@ -379,7 +379,7 @@ func (b *botSession) redial(pause time.Duration) string {
 			break
 		}
 		log.Printf("[%s] reconnexion, essai %d : %v", b.target, attempt, err)
-		if xblDeviceRefused() {
+		if xblRefused() {
 			break
 		}
 		// Le serveur a répondu puis refusé (liste d'autorisation, bannissement) : ses paquets, Disconnect

@@ -129,9 +129,9 @@ func parity(args []string) {
 	for _, s := range suites {
 		log.Printf("== suite %s (%d harnais)", s.Suite, len(s.Harnesses))
 		got := runSuite(cfg, s)
-		if xblDeviceRefused() {
+		if xblRefused() {
 			// Les verdicts de la suite ne disent rien du serveur : ceux de la passe précédente restent en place.
-			log.Fatalf("suite %s : %v ; banc arrêté, sans verdicts ni rapport", s.Suite, errDeviceRefused)
+			log.Fatalf("suite %s : %v ; banc arrêté, sans verdicts ni rapport", s.Suite, xblRefusalError())
 		}
 		results = append(results, got...)
 		// Verdicts complets (écarts non tronqués), lus par les scripts qui attribuent un écart à son bloc

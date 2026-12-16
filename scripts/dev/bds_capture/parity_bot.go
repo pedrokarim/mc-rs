@@ -155,7 +155,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 			break
 		}
 		log.Printf("[%s] connexion, essai %d : %v", target, attempt, err)
-		if xblDeviceRefused() {
+		if xblRefused() {
 			break
 		}
 	}

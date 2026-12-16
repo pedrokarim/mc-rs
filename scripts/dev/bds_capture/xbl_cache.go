@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -31,15 +32,63 @@ import (
 // d'appareil, valable 14 jours, et sa clé sont donc gardés sur disque à côté du jeton Microsoft, partagés par tous
 // les processus du banc ; chaque processus garde en plus sa session SISU (jetons utilisateur, titre et XSTS) par
 // source de jeton Microsoft.
+//
+// Le même jour, deux bancs lancés depuis deux onglets se sont connectés en même temps avec le même compte : PlayFab a
+// répondu 1133 (modifications simultanées du même joueur), puis multiplayer.minecraft.net 429. Toute connexion
+// authentifiée (SISU, PlayFab, chaîne Minecraft) passe donc sous un verrou de fichier commun à tous les processus,
+// et un 429 de la chaîne arrête le processus comme un refus d'appareil.
 
 // errDeviceRefused : XASD a refusé la demande d'appareil. Le banc s'arrête au lieu de réessayer.
 var errDeviceRefused = errors.New("Xbox Live refuse la demande d'appareil (device/authenticate)")
 
-// deviceRefused garde le premier refus du processus : les connexions suivantes échouent sans requête.
-var deviceRefused atomic.Pointer[error]
+// errAuthChainRefused : multiplayer.minecraft.net limite les demandes de chaîne Minecraft (429).
+var errAuthChainRefused = errors.New("multiplayer.minecraft.net/authentication refuse la demande (429 Too Many Requests)")
 
-// xblDeviceRefused dit si XASD a refusé une demande d'appareil dans ce processus.
-func xblDeviceRefused() bool { return deviceRefused.Load() != nil }
+// authChainTooMany : fin du message de gophertunnel (`auth.RequestMinecraftChain`, erreur sans type) pour un 429.
+const authChainTooMany = "multiplayer.minecraft.net/authentication: 429"
+
+// xblRefusal garde le premier refus du processus : les connexions suivantes échouent sans requête.
+var xblRefusal atomic.Pointer[error]
+
+// xblRefused dit si Xbox Live ou Minecraft a refusé une demande dans ce processus.
+func xblRefused() bool { return xblRefusal.Load() != nil }
+
+// xblRefusalError rend le premier refus du processus, nil s'il n'y en a pas.
+func xblRefusalError() error {
+	if refused := xblRefusal.Load(); refused != nil {
+		return *refused
+	}
+	return nil
+}
+
+// refuseXBL garde le refus err (le premier seulement) et le rend.
+func refuseXBL(err error) error {
+	if xblRefusal.CompareAndSwap(nil, &err) {
+		log.Printf("%v ; plus aucune connexion Xbox Live dans ce processus", err)
+	}
+	return xblRefusalError()
+}
+
+// isAuthChainTooMany dit si err est le 429 de multiplayer.minecraft.net/authentication.
+func isAuthChainTooMany(err error) bool {
+	return err != nil && strings.Contains(err.Error(), authChainTooMany)
+}
+
+// dialLockMargin : marge ajoutée au délai de connexion avant de reprendre le verrou d'un processus tué.
+const dialLockMargin = 30 * time.Second
+
+// dialLongestTimeout : plus long délai passé à dialXBL dans le banc. Celui qui attend le verrou ne connaît pas le
+// délai de celui qui le tient : il ne reprend qu'un verrou plus vieux que ce délai, ou que le sien s'il est plus long.
+const dialLongestTimeout = time.Minute
+
+// dialLockStale : âge à partir duquel le verrou de connexion est celui d'un processus tué.
+func dialLockStale(timeout time.Duration) time.Duration {
+	return max(timeout, dialLongestTimeout) + dialLockMargin
+}
+
+func dialLockPath() string {
+	return filepath.Join(filepath.Dir(defaultTokenPath()), "bds-capture-dial-"+xblConfigName+".lock")
+}
 
 var (
 	xblMu       sync.Mutex
@@ -47,10 +96,21 @@ var (
 	xblSessions = map[oauth2.TokenSource]*auth.XBLTokenCache{}
 )
 
-// dialXBL : Dialer.DialContext avec la session SISU de la source de jeton du dialer et l'appareil partagé.
+// dialXBL : Dialer.DialContext avec la session SISU de la source de jeton du dialer et l'appareil partagé. Une
+// connexion authentifiée attend le verrou commun à tous les processus du banc ; le délai court une fois le verrou
+// pris. Un verrou plus vieux que le délai de connexion et sa marge (dialLockStale) est celui d'un processus tué : il
+// est repris.
 func dialXBL(d minecraft.Dialer, network, addr string, timeout time.Duration) (*minecraft.Conn, error) {
-	if refused := deviceRefused.Load(); refused != nil {
-		return nil, *refused
+	if refused := xblRefusalError(); refused != nil {
+		return nil, refused
+	}
+	if d.TokenSource != nil {
+		stale := dialLockStale(timeout)
+		unlock, err := lockFile(dialLockPath(), stale, 3*stale)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -58,8 +118,11 @@ func dialXBL(d minecraft.Dialer, network, addr string, timeout time.Duration) (*
 		ctx = auth.WithXBLTokenCache(ctx, xblCache(d.TokenSource))
 	}
 	conn, err := d.DialContext(ctx, network, addr)
-	if err != nil && xblDeviceRefused() {
-		return nil, fmt.Errorf("%w : %v", errDeviceRefused, err)
+	if isAuthChainTooMany(err) {
+		return nil, refuseXBL(fmt.Errorf("%w : %v", errAuthChainRefused, err))
+	}
+	if err != nil && xblRefused() {
+		return nil, fmt.Errorf("%w : %v", xblRefusalError(), err)
 	}
 	return conn, err
 }
@@ -100,14 +163,14 @@ func deviceTokenPath() string {
 func (s *diskDeviceSource) DeviceToken(ctx context.Context) (*xasd.Token, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if refused := deviceRefused.Load(); refused != nil {
-		return nil, *refused
+	if refused := xblRefusalError(); refused != nil {
+		return nil, refused
 	}
 	if s.t.Valid() {
 		return s.t, nil
 	}
 	path := deviceTokenPath()
-	unlock, err := lockFile(path + ".lock")
+	unlock, err := lockFile(path+".lock", deviceLockStale, deviceLockWait)
 	if err != nil {
 		return nil, err
 	}
@@ -129,10 +192,7 @@ func (s *diskDeviceSource) DeviceToken(ctx context.Context) (*xasd.Token, error)
 	if err != nil {
 		var status *xal.StatusError
 		if errors.As(err, &status) && (status.StatusCode == http.StatusBadRequest || status.StatusCode == http.StatusTooManyRequests) {
-			refused := fmt.Errorf("%w : %v", errDeviceRefused, err)
-			deviceRefused.Store(&refused)
-			log.Printf("%v ; plus aucune connexion Xbox Live dans ce processus", refused)
-			return nil, refused
+			return nil, refuseXBL(fmt.Errorf("%w : %v", errDeviceRefused, err))
 		}
 		return nil, err
 	}
@@ -199,13 +259,20 @@ func writeFileAtomic(path string, data []byte) error {
 	return os.Rename(tmp, path)
 }
 
-// lockFile prend le verrou par création exclusive du fichier. Une demande d'appareil dure au plus 30 s (délai du
-// client HTTP de go-xsapi) : un verrou plus vieux que 2 min est celui d'un processus tué, il est repris.
-func lockFile(path string) (func(), error) {
+// Une demande d'appareil dure au plus 30 s (délai du client HTTP de go-xsapi) : un verrou de l'appareil plus vieux
+// que 2 min est celui d'un processus tué.
+const (
+	deviceLockStale = 2 * time.Minute
+	deviceLockWait  = 3 * time.Minute
+)
+
+// lockFile prend le verrou par création exclusive du fichier. Un verrou plus vieux que stale est celui d'un processus
+// tué : il est repris. Au-delà de wait sans verrou, l'attente échoue.
+func lockFile(path string, stale, wait time.Duration) (func(), error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	deadline := time.Now().Add(3 * time.Minute)
+	deadline := time.Now().Add(wait)
 	for {
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
@@ -216,12 +283,12 @@ func lockFile(path string) (func(), error) {
 		if !errors.Is(err, os.ErrExist) {
 			return nil, err
 		}
-		if info, statErr := os.Stat(path); statErr == nil && time.Since(info.ModTime()) > 2*time.Minute {
+		if info, statErr := os.Stat(path); statErr == nil && time.Since(info.ModTime()) > stale {
 			os.Remove(path)
 			continue
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("verrou de l'appareil Xbox Live toujours pris : %s", path)
+			return nil, fmt.Errorf("verrou Xbox Live toujours pris : %s", path)
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
