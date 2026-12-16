@@ -1482,6 +1482,14 @@ impl Connection {
         // Gel dans la neige poudreuse (Allay `tickFreeze`).
         self.tick_freeze();
 
+        // Fin de l'attaque tournoyante (Impulsion).
+        if self.player.spin_attack_ticks > 0 {
+            self.player.spin_attack_ticks -= 1;
+            if self.player.spin_attack_ticks == 0 {
+                self.player.metadata_dirty = true;
+            }
+        }
+
         // Human::entityBaseTick : faim.
         self.hunger.enabled = self.has_finite_resources();
         let tick = self.hunger.tick(
@@ -1911,6 +1919,7 @@ impl Connection {
         set(&mut flags, flag::BREATHING, player.breathing);
         set(&mut flags, flag::GLIDING, player.gliding);
         set(&mut flags, flag::SWIMMING, self.is_swimming);
+        set(&mut flags, flag::SPIN_ATTACK, player.spin_attack_ticks > 0);
         set(
             &mut flags,
             flag::AFFECTED_BY_GRAVITY,
@@ -1928,6 +1937,10 @@ impl Connection {
             None => md.push((key, ty, value)),
         };
         put(7, 1, MetadataValue::Short(player.air_ticks as i16));
+        // Attaque tournoyante : boîte haute de 0,6 bloc (BDS 1.26.70.3, `armes/trident-impulsion`).
+        if player.spin_attack_ticks > 0 {
+            put(54, 3, MetadataValue::Float(0.6));
+        }
         // `Player::syncNetworkData` : `PLAYER_FLAGS` (bit `SLEEP`) et `PLAYER_BED_POSITION`.
         put(
             26,
@@ -2069,6 +2082,7 @@ mod flag {
     pub const GLIDING: u32 = 32;
     pub const BREATHING: u32 = 35;
     pub const AFFECTED_BY_GRAVITY: u32 = 49;
+    pub const SPIN_ATTACK: u32 = 56;
     pub const SWIMMING: u32 = 57;
     pub const BLOCKING: u32 = 72;
 }

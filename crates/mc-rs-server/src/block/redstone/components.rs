@@ -3,8 +3,8 @@
 use std::sync::LazyLock;
 
 use super::{
-    consumers, diode, dispenser, hopper, lectern, observer, piston, rail, sources, torch, tripwire,
-    wire,
+    consumers, diode, dispenser, hopper, lectern, observer, piston, rail, sculk, sources, torch,
+    tripwire, wire,
 };
 use crate::block::behavior::Behavior;
 use crate::block::state;
@@ -29,6 +29,7 @@ static HOPPER: hopper::Hopper = hopper::Hopper;
 static DISPENSER: dispenser::Dispenser = dispenser::Dispenser;
 static LECTERN: lectern::Lectern = lectern::Lectern;
 static PISTON_ARM: piston::ArmCollision = piston::ArmCollision;
+static SCULK_SENSOR: sculk::SculkSensor = sculk::SculkSensor;
 
 /// Comportement de redstone d'un état, s'il en a un (`short` : nom sans `minecraft:`).
 pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
@@ -50,6 +51,7 @@ pub fn behavior_for(short: &str, _id: u32) -> Option<&'static dyn Behavior> {
         "hopper" => &HOPPER,
         "dispenser" | "dropper" => &DISPENSER,
         "lectern" => &LECTERN,
+        "sculk_sensor" | "calibrated_sculk_sensor" => &SCULK_SENSOR,
         "piston_arm_collision" | "sticky_piston_arm_collision" => &PISTON_ARM,
         s if s.ends_with("pressure_plate") => &PRESSURE_PLATE,
         s if consumers::is_copper_bulb(s) => &COPPER_BULB,

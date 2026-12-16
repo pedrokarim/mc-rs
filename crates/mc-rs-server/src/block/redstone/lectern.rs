@@ -1,6 +1,6 @@
 //! Pupitre : reçoit un livre (livre et plume, livre écrit), l'ouvre au clic suivant, et émet une impulsion de
-//! puissance 15 pendant 4 ticks de jeu quand un joueur tourne une page (paquet `LecternUpdate`). Un comparateur
-//! lit la page ouverte.
+//! puissance 15 pendant 2 ticks de jeu quand un joueur tourne une page (paquet `LecternUpdate`). Un comparateur
+//! lit 15 s'il porte un livre.
 //!
 //! Port d'Allay (`BlockLecternBaseComponentImpl`, `LecternUpdatePacketProcessor`), PMMP `Lectern` pour la pose
 //! du livre et le block entity (`tile\Lectern`). Le livre est `items[0]` du block entity `Lectern`.
@@ -18,8 +18,8 @@ use crate::world::chunk_cache::ChunkCache;
 use mc_rs_nbt::NbtTag;
 use mc_rs_proto::packets::player::ItemStack;
 
-/// Durée de l'impulsion d'une page tournée (Allay `executeRedstonePulse`).
-const PULSE: u64 = 4;
+/// Durée de l'impulsion d'une page tournée : 2 ticks chez BDS 1.26.70.3 (`capteurs/pupitre-page`), 4 chez Allay.
+const PULSE: u64 = 2;
 
 /// Distance maximale entre les yeux du joueur et le centre du pupitre (Allay `MAX_INTERACTION_DISTANCE`).
 const MAX_DISTANCE: f32 = 6.0;
@@ -54,19 +54,15 @@ fn book<'w>(w: &'w BlockWorld, pos: [i32; 3]) -> Option<(&'w ItemStack, u32)> {
         .map(|b| (b, be.page))
 }
 
-/// Allay `getComparatorInputOverride` : 0 sans livre, sinon 1 à 15 selon la page ouverte.
+/// Sortie du comparateur : 0 sans livre, 15 avec un livre, quelle que soit la page ouverte. BDS 1.26.70.3 rend 15
+/// aux pages 0, 1 et 2 d'un livre de trois pages, même pour un comparateur posé après la page tournée
+/// (`capteurs/pupitre-livre`, `pupitre-relecture`) ; Java et Allay suivent la page (1 + 14 x la part tournée).
 pub fn comparator_value(w: &BlockWorld, pos: [i32; 3]) -> u8 {
-    let Some((book, page)) = book(w, pos) else {
-        return 0;
-    };
-    let total = page_count(book);
-    if total == 0 {
-        return 0;
+    if book(w, pos).is_some() {
+        MAX_POWER
+    } else {
+        0
     }
-    if total == 1 {
-        return 1;
-    }
-    1 + (page as f32 / (total - 1) as f32 * 14.0) as u8
 }
 
 impl Behavior for Lectern {
@@ -95,7 +91,8 @@ impl Behavior for Lectern {
             ..ctx.item.clone()
         }];
         w.set_block_entity(be);
-        w.send_block_entity(pos);
+        // BDS renvoie le pupitre et sa tuile au tick suivant (banc `capteurs/pupitre-livre`).
+        w.resend_with_tile_next_tick(pos);
         w.world_sound("item.book.put", center(pos));
         ctx.item_change = ItemChange::Consume(1);
         notify_around(w, pos);
@@ -109,7 +106,7 @@ impl Behavior for Lectern {
             let book = book.clone();
             w.drop_item(center(pos), book);
             w.set_block_entity(BlockEntity::new(BlockEntityKind::Lectern, pos));
-            w.send_block_entity(pos);
+            w.resend_with_tile_next_tick(pos);
             notify_around(w, pos);
         }
         false
@@ -125,11 +122,16 @@ impl Behavior for Lectern {
         w.remove(pos);
     }
 
+    /// Seule `turn_page` programme le pupitre : éteint, il commence l'impulsion ; allumé, il la termine. BDS
+    /// renvoie la tuile avec chaque état (`capteurs/pupitre-page`).
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
-        if powered(id) {
-            if let Some(off) = state::with_bool(id, "powered_bit", false) {
-                w.set(pos, off);
-            }
+        let Some(next) = state::with_bool(id, "powered_bit", !powered(id)) else {
+            return;
+        };
+        w.set(pos, next);
+        w.send_block_entity(pos);
+        if !powered(id) {
+            w.schedule(pos, PULSE);
         }
     }
 
@@ -150,7 +152,7 @@ impl Behavior for Lectern {
     }
 }
 
-/// Allay `onPageTurn` : la page change, le pupitre émet une impulsion. Refermer le livre renvoie la page en
+/// Allay `onPageTurn` : la page change, le pupitre émet une impulsion au tick suivant. Refermer le livre renvoie la page en
 /// cours, qui ne déclenche rien. `player` : position du joueur qui lit, à 6 blocs au plus.
 pub fn turn_page(cache: &mut ChunkCache, pos: [i32; 3], page: u8, player: [f32; 3]) {
     let c = center(pos);
@@ -173,10 +175,11 @@ pub fn turn_page(cache: &mut ChunkCache, pos: [i32; 3], page: u8, player: [f32; 
     if let Some(be) = w.block_entity_mut(pos) {
         be.page = page;
     }
-    if let Some(on) = state::with_bool(id, "powered_bit", true) {
-        w.set(pos, on);
-    }
-    w.schedule(pos, PULSE);
+    // BDS 1.26.70.3 (`capteurs/pupitre-page`) : le pupitre et sa tuile repartent tout de suite avec la nouvelle page,
+    // l'impulsion commence au tick suivant.
+    w.resend(pos, None);
+    w.send_block_entity(pos);
+    w.schedule(pos, 1);
 }
 
 #[cfg(test)]
@@ -199,7 +202,7 @@ mod tests {
     }
 
     #[test]
-    fn page_turn_sends_a_four_tick_pulse_and_sets_the_comparator() {
+    fn page_turn_sends_a_two_tick_pulse_and_keeps_the_comparator() {
         let mut cache = flat_cache("lectern");
         let y = ground(&mut cache);
         let pos = [0, y, 0];
@@ -217,25 +220,29 @@ mod tests {
         assert!(Lectern.on_interact(&mut w, pos, id, &mut ctx));
         assert!(matches!(ctx.item_change, ItemChange::Consume(1)));
         let w = BlockWorld::new(&mut cache);
-        assert_eq!(comparator_value(&w, pos), 1);
+        assert_eq!(comparator_value(&w, pos), 15);
 
         turn_page(&mut cache, pos, 2, [0.5, y as f32 + 1.6, 2.0]);
-        run(&mut cache, 1);
-        assert!(powered(block(&cache, pos)));
-        // Le fil le voit à l'évaluation suivante du circuit (au plus deux ticks).
-        run(&mut cache, 2);
-        assert_eq!(
-            state::get_int(block(&cache, [1, y, 0]), "redstone_signal"),
-            Some(15)
-        );
-        let w = BlockWorld::new(&mut cache);
-        assert_eq!(comparator_value(&w, pos), 15);
-        run(&mut cache, 4);
         assert!(!powered(block(&cache, pos)));
+        // Impulsion au tick suivant, pendant deux ticks ; le fil la voit tant qu'elle dure.
+        let mut lit = Vec::new();
+        let mut wire = 0;
+        for _ in 0..8 {
+            run(&mut cache, 1);
+            lit.push(powered(block(&cache, pos)));
+            let signal = state::get_int(block(&cache, [1, y, 0]), "redstone_signal").unwrap_or(0);
+            wire = wire.max(signal);
+        }
+        assert_eq!(lit.iter().filter(|&&on| on).count(), 2, "{lit:?}");
+        assert!(!lit[lit.len() - 1]);
+        assert_eq!(wire, 15);
         assert_eq!(
             state::get_int(block(&cache, [1, y, 0]), "redstone_signal"),
             Some(0)
         );
+        let w = BlockWorld::new(&mut cache);
+        assert_eq!(comparator_value(&w, pos), 15);
+
         // Même page : aucune impulsion.
         turn_page(&mut cache, pos, 2, [0.5, y as f32 + 1.6, 2.0]);
         run(&mut cache, 1);

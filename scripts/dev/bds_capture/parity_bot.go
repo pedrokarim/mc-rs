@@ -1102,6 +1102,26 @@ func (b *botSession) useBlock(pos protocol.BlockPos, face int32, at *[3]float32)
 // editSign renvoie le texte d'une face de panneau comme le client à la fermeture de l'éditeur : BlockActorData
 // avec la NBT de la tuile reçue en dernier, dont seul le texte de la face éditée change (PMMP
 // `InGamePacketHandler::handleBlockActorData` lit FrontText, puis BackText si le recto n'a pas changé).
+// writeBookPage écrit une page du livre et plume tenu, comme le client qui tape sur une page (BookEdit,
+// action ReplacePage : le client n'envoie rien en ouvrant une page vierge, PMMP crée les pages manquantes).
+func (b *botSession) writeBookPage(page int32, text string, add bool) {
+	b.mu.Lock()
+	slot := int32(b.held)
+	b.mu.Unlock()
+	action := uint32(packet.BookActionReplacePage)
+	if add {
+		action = packet.BookActionAddPage
+	}
+	b.conn.WritePacket(&packet.BookEdit{
+		InventorySlot: slot, ActionType: action, PageNumber: page, Text: text,
+	})
+}
+
+// turnLecternPage tourne la page d'un livre posé sur un pupitre, comme le client (LecternUpdate).
+func (b *botSession) turnLecternPage(pos protocol.BlockPos, page, count int32) {
+	b.conn.WritePacket(&packet.LecternUpdate{Page: byte(page), PageCount: byte(count), Position: pos})
+}
+
 func (b *botSession) editSign(pos protocol.BlockPos, back bool, text string) {
 	side := "FrontText"
 	if back {

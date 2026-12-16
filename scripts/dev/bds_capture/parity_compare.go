@@ -324,6 +324,58 @@ func canonical(v any) string {
 	return string(b)
 }
 
+// lessValue ordonne deux valeurs normalisées en comparant les nombres par leur valeur, pour que les listes
+// `any` et `set` comparées à tolérance s'apparient : triés en texte, `-0` passe avant `-0.5` et `0.006` après,
+// d'où trois flèches d'arbalète mal appariées quand le tir de BDS dévie de quelques millièmes.
+func lessValue(a, b any) bool {
+	switch x := a.(type) {
+	case float64:
+		if y, ok := b.(float64); ok {
+			return x < y
+		}
+	case []any:
+		if y, ok := b.([]any); ok {
+			for i := 0; i < len(x) && i < len(y); i++ {
+				if lessValue(x[i], y[i]) {
+					return true
+				}
+				if lessValue(y[i], x[i]) {
+					return false
+				}
+			}
+			return len(x) < len(y)
+		}
+	case map[string]any:
+		if y, ok := b.(map[string]any); ok {
+			keys := make([]string, 0, len(x)+len(y))
+			for k := range x {
+				keys = append(keys, k)
+			}
+			for k := range y {
+				if _, dup := x[k]; !dup {
+					keys = append(keys, k)
+				}
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				xv, xok := x[k]
+				yv, yok := y[k]
+				if xok != yok {
+					return !xok
+				}
+				if lessValue(xv, yv) {
+					return true
+				}
+				if lessValue(yv, xv) {
+					return false
+				}
+			}
+			return false
+		}
+	}
+	return canonical(a) < canonical(b)
+}
+
 // decodedPacket : paquet d'un enregistrement, décodé et normalisé.
 type decodedPacket struct {
 	ms   uint64
@@ -451,7 +503,7 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 	}
 	switch c.Order {
 	case "any":
-		sort.SliceStable(items, func(i, j int) bool { return canonical(items[i]) < canonical(items[j]) })
+		sort.SliceStable(items, func(i, j int) bool { return lessValue(items[i], items[j]) })
 	case "set":
 		seen := map[string]bool{}
 		var uniq []any
@@ -461,7 +513,7 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 				uniq = append(uniq, it)
 			}
 		}
-		sort.SliceStable(uniq, func(i, j int) bool { return canonical(uniq[i]) < canonical(uniq[j]) })
+		sort.SliceStable(uniq, func(i, j int) bool { return lessValue(uniq[i], uniq[j]) })
 		items = uniq
 	case "first":
 		if len(items) > 1 {

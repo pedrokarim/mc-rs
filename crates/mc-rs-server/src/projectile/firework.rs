@@ -38,6 +38,8 @@ const TYPE_LONG: u32 = 7;
 /// Fusée de `/summon` : vitesse de l'AddActor et durée avant l'explosion, identiques sur les quatre invocations
 /// relevées sur BDS 1.26.66.1 (explosion 28 ticks après l'AddActor, retrait au tick suivant).
 const SUMMONED_VELOCITY: f64 = 0.02;
+/// Vitesse de l'AddActor d'une fusée tirée à l'arbalète (BDS 1.26.70.3, `armes/arbalete-fusee`).
+const CROSSBOW_VELOCITY: f64 = 0.031;
 const SUMMONED_LIFETIME: u32 = 28;
 
 /// Une étoile de la fusée : sa forme et son scintillement, seuls utiles au serveur.
@@ -67,6 +69,8 @@ pub struct Firework {
     send_move: bool,
     /// Fusée de `/summon` (`Firework::summoned`).
     summoned: bool,
+    /// Son `launch` au premier tick de vol (fusée tirée à l'arbalète).
+    launch_next_tick: bool,
     /// Paquets pour ceux qui voient la fusée, envoyés au prochain `sync`.
     pending: Vec<(u32, Vec<u8>)>,
 }
@@ -115,6 +119,17 @@ fn read_fireworks(item: &ItemStack) -> (NbtCompound, u8, Vec<Explosion>) {
     (fireworks, flight, explosions)
 }
 
+/// L'objet avec son compound `Fireworks` complété (`Flight` 1 et `Explosions` vide s'ils manquent), comme BDS
+/// 1.26.70.3 le récrit sur la pile d'où l'arbalète prend une fusée (`armes/arbalete-fusee`).
+pub fn with_default_fireworks(item: &ItemStack) -> ItemStack {
+    let (fireworks, _, _) = read_fireworks(item);
+    let mut item = item.clone();
+    crate::item_extra_data::edit_nbt(&mut item, |nbt| {
+        nbt.insert("Fireworks".to_string(), NbtTag::Compound(fireworks));
+    });
+    item
+}
+
 /// Durée de vol en ticks : dragonfly `Firework::DecodeNBT` puis `RandomisedDuration`, `(Flight + 1) × 10` et
 /// 0 à 11 ticks de plus (Allay compte `Flight × 20`, ce qui ne change rien pour un vol de 1).
 fn lifetime(flight: u8, rng: &mut impl Rng) -> u32 {
@@ -153,8 +168,26 @@ impl Firework {
             despawn: false,
             send_move: false,
             summoned: false,
+            launch_next_tick: false,
             pending: Vec::new(),
         }
+    }
+
+    /// Fusée tirée à l'arbalète, partie des yeux du tireur. BDS 1.26.70.3 (`armes/arbalete-fusee`) : AddActor aux
+    /// yeux à 0,031 bloc par tick dans la direction du regard, son `launch` au tick suivant, explosion à la fin du
+    /// vol de l'objet.
+    pub fn from_crossbow(
+        item: &ItemStack,
+        eyes: Vec3,
+        direction: Vec3,
+        yaw: f64,
+        pitch: f64,
+        dimension: i32,
+    ) -> Self {
+        let mut firework = Self::new(item, eyes, yaw, pitch, dimension, None);
+        firework.motion = direction.map(|c| c * CROSSBOW_VELOCITY);
+        firework.launch_next_tick = true;
+        firework
     }
 
     /// Fusée de `/summon` aux pieds donnés, sous l'identifiant réservé par la commande. BDS 1.26.66.1 : AddActor
@@ -212,6 +245,13 @@ impl Firework {
         }
         self.send_move = true;
         self.age += 1;
+        if self.launch_next_tick && self.age == 1 {
+            self.pending.push((
+                packet_id::LEVEL_SOUND_EVENT,
+                LevelSoundEvent::world_sound(LevelSoundEvent::LAUNCH, to_f32(self.position))
+                    .encode(),
+            ));
+        }
         if self.age <= self.lifetime {
             return None;
         }

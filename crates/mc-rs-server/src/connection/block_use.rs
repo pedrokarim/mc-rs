@@ -73,6 +73,12 @@ impl Connection {
                 ];
                 self.mark_predicted(&[clicked, other]);
             }
+            // Livre posé sur un pupitre : BDS renvoie les blocs du clic (`capteurs/pupitre-livre`).
+            if crate::block::state::short_name(clicked_id) == "lectern"
+                && matches!(outcome.ctx.item_change, ItemChange::Consume(_))
+            {
+                self.sync_used_blocks(clicked, interaction.face, responses);
+            }
             self.apply_interaction(clicked, outcome.ctx, responses);
             return;
         }
@@ -182,6 +188,11 @@ impl Connection {
             };
             let mut world = BlockWorld::new(&mut cache);
             let placed = interact::apply_placement(&mut world, &tx, block);
+            crate::block::redstone::sculk::vibrate(
+                &mut world,
+                main.0,
+                crate::block::redstone::sculk::BLOCK_PLACE,
+            );
             crate::station::on_placed(&mut world, main.0, &item, ctx.face);
             crate::block::command_tiles::on_player_placed(
                 &mut world,

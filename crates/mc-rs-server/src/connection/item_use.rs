@@ -29,8 +29,56 @@ const ARROW: &str = "minecraft:arrow";
 const CROSSBOW: &str = "minecraft:crossbow";
 /// Clé NBT de la flèche chargée dans une arbalète.
 const CHARGED_ITEM: &str = "chargedItem";
+/// Durée de l'attaque tournoyante d'Impulsion (BDS 1.26.70.3 : drapeau posé 20 ticks).
+const RIPTIDE_SPIN_TICKS: u32 = 20;
+/// Vitesse d'un trident lancé, en blocs par tick.
+const TRIDENT_SPEED: f64 = 4.0;
+const FIREWORK_ROCKET: &str = "minecraft:firework_rocket";
+/// Usure d'une arbalète qui tire une fusée (BDS 1.26.70.3, `armes/arbalete-fusee` : 3 points).
+const CROSSBOW_FIREWORK_WEAR: u32 = 3;
+
+/// De quoi charger une arbalète.
+enum CrossbowAmmo {
+    /// Une flèche, prise à cet endroit (`None` : offerte en créatif).
+    Arrow(Option<InvKey>),
+    /// Une fusée d'artifice, prise dans la main secondaire.
+    Firework,
+}
+
+/// `chargedItem` d'une fusée : nom, nombre, dommage et compound de l'objet, comme celui d'une flèche.
+fn charged_firework(stack: &ItemStack) -> mc_rs_nbt::NbtTag {
+    use mc_rs_nbt::{NbtCompound, NbtTag};
+    let mut charged = NbtCompound::new();
+    charged.insert("Count".into(), NbtTag::Byte(1));
+    charged.insert("Damage".into(), NbtTag::Short(0));
+    charged.insert("Name".into(), NbtTag::String(FIREWORK_ROCKET.into()));
+    charged.insert("WasPickedUp".into(), NbtTag::Byte(0));
+    if let Some(nbt) = crate::item_extra_data::nbt_of(stack) {
+        charged.insert("tag".into(), NbtTag::Compound(nbt));
+    }
+    NbtTag::Compound(charged)
+}
+
+/// La fusée chargée dans une arbalète, reconstruite depuis son `chargedItem`.
+fn charged_firework_item(crossbow: &ItemStack) -> Option<ItemStack> {
+    use mc_rs_nbt::NbtTag;
+    let nbt = crate::item_extra_data::nbt_of(crossbow)?;
+    let Some(NbtTag::Compound(charged)) = nbt.get(CHARGED_ITEM) else {
+        return None;
+    };
+    if !matches!(charged.get("Name"), Some(NbtTag::String(name)) if name == FIREWORK_ROCKET) {
+        return None;
+    }
+    let mut stack = crate::block::world::item_stack(FIREWORK_ROCKET, 1)?;
+    if let Some(NbtTag::Compound(tag)) = charged.get("tag") {
+        let tag = tag.clone();
+        crate::item_extra_data::edit_nbt(&mut stack, |nbt| *nbt = tag);
+    }
+    Some(stack)
+}
 /// Allay `ARROW_VELOCITY` et `ARROW_BASE_DAMAGE`.
-const CROSSBOW_ARROW_SPEED: f64 = 5.25;
+/// Vitesse d'une flèche d'arbalète, en blocs par tick (BDS 1.26.70.3, `armes/arbalete-charge` : 3,15 dans l'axe).
+const CROSSBOW_ARROW_SPEED: f64 = 3.15;
 const CROSSBOW_ARROW_DAMAGE: f64 = 9.0;
 /// Usure d'un trident lancé (`Trident::DAMAGE_ON_THROW`).
 const TRIDENT_THROW_WEAR: u32 = 1;
@@ -657,7 +705,7 @@ impl Connection {
         let direction = projectile::direction(self.yaw, self.pitch);
         let mut arrow = Projectile::new(
             ProjectileKind::Arrow,
-            to_f64(self.position),
+            self.launch_origin(),
             direction.map(|c| c * base_force * 3.0),
             yaw,
             pitch,
@@ -672,7 +720,7 @@ impl Connection {
         arrow.apply_bow(item);
         self.player.launched.push(arrow);
         // BDS 1.26.66.1 (`fleches/tir-arc`) : `bow` sans type à 0,9 bloc au-dessus des pieds, puis
-        // `disappeared` au type de la flèche à 0,9 bloc au-dessus des yeux. PMMP jouait `bow` aux pieds.
+        // `disappeared` au type de la flèche un bloc au-dessus de son départ. PMMP jouait `bow` aux pieds.
         let feet = self.feet_position();
         self.broadcast_sound_all(LevelSoundEvent::non_actor(
             LevelSoundEvent::BOW,
@@ -697,6 +745,17 @@ impl Connection {
             crate::durability::apply_damage_with_unbreaking(item, 1, &mut rand::thread_rng());
         }
         UseResult::Success
+    }
+
+    /// Départ des projectiles tirés par le joueur (flèche d'arc ou d'arbalète, trident) : 0,1 bloc sous les yeux
+    /// (BDS 1.26.70.3, `capteurs/cible-centre`, `armes/arbalete-charge`, `armes/trident-lancer`).
+    fn launch_origin(&self) -> [f64; 3] {
+        let feet = self.feet_position();
+        [
+            f64::from(feet[0]),
+            f64::from(feet[1]) + f64::from(crate::player::EYE_HEIGHT) - 0.1,
+            f64::from(feet[2]),
+        ]
     }
 
     /// Retire une flèche de la main secondaire ou du premier emplacement qui en a.
@@ -748,16 +807,19 @@ impl Connection {
             return UseResult::Fail;
         }
         let (yaw, pitch) = self.launch_rotation();
-        let force = Self::draw_force(diff) * 2.4;
+        // BDS 1.26.70.3 (`armes/trident-lancer`) : départ 0,1 bloc sous les yeux, à 4 blocs par tick (`power` du
+        // projectile `thrown_trident` du pack vanilla), quelle que soit la tension.
+        let start = self.launch_origin();
         let mut trident = Projectile::new(
             ProjectileKind::Trident,
-            to_f64(self.position),
-            projectile::direction(self.yaw, self.pitch).map(|c| c * force),
+            start,
+            projectile::direction(self.yaw, self.pitch).map(|c| c * TRIDENT_SPEED),
             yaw,
             pitch,
             self.entity_runtime_id,
             self.current_dimension,
         );
+        trident.reappears = true;
         trident.item = thrown;
         // `Trident::onFirstUpdate`.
         trident.spawned_in_creative = self.is_creative();
@@ -767,15 +829,30 @@ impl Connection {
             trident.favored_slot = Some(self.inventory.held_slot);
         }
         self.player.launched.push(trident);
+        // `throw` à 0,9 bloc au-dessus des pieds, puis `disappeared` au type du trident un bloc au-dessus de son
+        // départ ; `reappeared` suit deux ticks plus tard (`projectile`).
+        let feet = self.feet_position();
         self.broadcast_sound_all(LevelSoundEvent::non_actor(
             LevelSoundEvent::ITEM_TRIDENT_THROW,
-            self.feet_position(),
+            [feet[0], feet[1] + 0.9, feet[2]],
         ));
+        self.broadcast(
+            packet_id::LEVEL_SOUND_EVENT,
+            LevelSoundEvent::actor_sound(
+                LevelSoundEvent::DISAPPEARED,
+                [start[0] as f32, start[1] as f32 + 1.0, start[2] as f32],
+                ProjectileKind::Trident.actor_type(),
+                -1,
+                false,
+            )
+            .encode(),
+        );
         UseResult::Success
     }
 
     /// Allay `handleRiptide` : le joueur est propulsé dans son regard à `1,5 + niveau`, le trident
-    /// reste en main et s'use d'un point.
+    /// reste en main. BDS 1.26.70.3 (`armes/trident-impulsion`) : le trident ne s'use pas, le son part à 0,9
+    /// bloc au-dessus des pieds, et le joueur tournoie 20 ticks (drapeau SPIN_ATTACK, boîte de 0,6 bloc).
     fn riptide(&mut self, item: &mut ItemStack, level: u8) -> UseResult {
         // shortcut: la pluie (temps non clair et ciel visible) devrait aussi permettre l'impulsion ; la
         // connexion ne connaît pas la météo, à brancher quand l'état du monde lui sera accessible.
@@ -802,12 +879,15 @@ impl Connection {
             2 => LevelSoundEvent::ITEM_TRIDENT_RIPTIDE_2,
             _ => LevelSoundEvent::ITEM_TRIDENT_RIPTIDE_3,
         };
-        self.broadcast_sound_all(LevelSoundEvent::non_actor(sound, self.feet_position()));
-        if finite {
-            crate::durability::apply_damage_with_unbreaking(item, 1, &mut rand::thread_rng());
-        }
-        // shortcut: l'attaque tournoyante (drapeau d'entité, dégâts aux entités touchées) n'est pas portée ;
-        // à faire avec les drapeaux d'état du joueur.
+        let feet = self.feet_position();
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            sound,
+            [feet[0], feet[1] + 0.9, feet[2]],
+        ));
+        self.player.spin_attack_ticks = RIPTIDE_SPIN_TICKS;
+        self.player.metadata_dirty = true;
+        // shortcut: l'attaque tournoyante ne blesse pas les entités touchées, à mesurer avec un harnais qui
+        // propulse le joueur sur un mob
         UseResult::Success
     }
 
@@ -825,10 +905,12 @@ impl Connection {
 
     // ── Arbalète (dragonfly `item/crossbow.go`, Allay `ItemCrossbowBaseComponentImpl`) ──
 
-    /// Ticks de chargement : 25, moins 5 par niveau de Charge rapide, 10 au moins (Allay).
+    /// Ticks de chargement : 20, moins 4 par niveau de Charge rapide. BDS 1.26.70.3 charge en 20 ticks sans
+    /// l'enchantement (`armes/arbalete-charge`), 16 au niveau I (`arbalete-charge-rapide-1`) et 8 au niveau III
+    /// (`arbalete-charge-rapide`) ; Allay donne 25 et 10.
     fn crossbow_charge_ticks(item: &ItemStack) -> i64 {
         let quick = i64::from(enchantment_level(item, EnchantmentKind::QuickCharge));
-        (25 - 5 * quick).max(10)
+        (20 - 4 * quick).max(0)
     }
 
     /// La flèche chargée (`chargedItem`), `None` si l'arbalète est vide.
@@ -840,14 +922,15 @@ impl Connection {
         })
     }
 
-    /// Où prendre de quoi charger : main secondaire, puis inventaire, et une flèche offerte en
-    /// créatif (`findProjectile`). `None` pour la flèche offerte.
-    // shortcut: l'arbalète ne charge que des flèches ; les fusées d'artifice en main secondaire attendent
-    // l'entité fusée.
-    fn crossbow_ammo(&self) -> Option<Option<InvKey>> {
+    /// Où prendre de quoi charger (`findProjectile`) : une fusée d'artifice en main secondaire, sinon une flèche
+    /// (main secondaire, puis inventaire), et une flèche offerte en créatif.
+    fn crossbow_ammo(&self) -> Option<CrossbowAmmo> {
+        if item_name(&self.inventory.offhand.item) == Some(FIREWORK_ROCKET) {
+            return Some(CrossbowAmmo::Firework);
+        }
         match self.arrow_source() {
-            Some(source) => Some(Some(source)),
-            None if !self.has_finite_resources() => Some(None),
+            Some(source) => Some(CrossbowAmmo::Arrow(Some(source))),
+            None if !self.has_finite_resources() => Some(CrossbowAmmo::Arrow(None)),
             None => None,
         }
     }
@@ -862,16 +945,33 @@ impl Connection {
         if self.player.item_use_duration() < Self::crossbow_charge_ticks(&item) {
             return;
         }
-        let Some(source) = self.crossbow_ammo() else {
+        let Some(ammo) = self.crossbow_ammo() else {
             return;
         };
-        if self.has_finite_resources() {
-            if let Some(source) = source {
-                self.remove_one_arrow(source);
+        let charged = match ammo {
+            CrossbowAmmo::Arrow(source) => {
+                if self.has_finite_resources() {
+                    if let Some(source) = source {
+                        self.remove_one_arrow(source);
+                    }
+                }
+                crate::mob_crossbow::charged_arrow()
             }
-        }
+            CrossbowAmmo::Firework => {
+                // BDS récrit la pile de fusées avec son compound `Fireworks` complet (`armes/arbalete-fusee`).
+                let stack =
+                    projectile::firework::with_default_fireworks(&self.inventory.offhand.item);
+                let charged = charged_firework(&stack);
+                if self.has_finite_resources() {
+                    let rest = popped(&stack);
+                    self.inventory_manager
+                        .set_slot(&mut self.inventory, InvKey::Offhand, 0, rest);
+                }
+                charged
+            }
+        };
         crate::item_extra_data::edit_nbt(&mut item, |nbt| {
-            nbt.insert(CHARGED_ITEM.into(), crate::mob_crossbow::charged_arrow());
+            nbt.insert(CHARGED_ITEM.into(), charged);
         });
         self.set_held_item(item);
         let payload = combat_packets::encode_actor_event(
@@ -886,19 +986,24 @@ impl Connection {
     }
 
     /// Tir d'une arbalète chargée (Allay `shoot`) : une flèche, trois avec Tir multiple (les deux
-    /// de côté, à ±10°, ne se ramassent pas), usure d'un point hors créatif.
+    /// de côté, à ±10°, ne se ramassent pas), usure d'un point hors créatif. BDS 1.26.70.3
+    /// (`armes/arbalete-charge`, `arbalete-tir-multiple`) : flèches lancées de gauche à droite, un son
+    /// `disappeared` par flèche un bloc au-dessus de son départ, puis `crossbow.shoot` à 0,9 bloc au-dessus des
+    /// pieds ; chaque flèche rejoue `reappeared` deux ticks plus tard (`projectile`).
+    // shortcut: pas de dispersion aléatoire du tir (BDS écarte la flèche de quelques centièmes de bloc par tick),
+    // à reprendre si un harnais compare l'élan à moins de 0,1 près
     fn fire_crossbow(&mut self, item: &mut ItemStack) {
+        if let Some(firework) = charged_firework_item(item) {
+            self.fire_crossbow_firework(item, &firework);
+            return;
+        }
         let multishot = enchantment_level(item, EnchantmentKind::Multishot) > 0;
         let piercing = enchantment_level(item, EnchantmentKind::Piercing);
         let creative = !self.has_finite_resources();
         let feet = self.feet_position();
-        let origin = [
-            f64::from(feet[0]),
-            f64::from(feet[1]) + f64::from(crate::player::EYE_HEIGHT) - 0.1,
-            f64::from(feet[2]),
-        ];
+        let origin = self.launch_origin();
         let offsets: &[f32] = if multishot {
-            &[0.0, -10.0, 10.0]
+            &[10.0, 0.0, -10.0]
         } else {
             &[0.0]
         };
@@ -925,19 +1030,64 @@ impl Connection {
             self.player.launched.push(arrow);
         }
         if !creative {
-            crate::durability::apply_damage_with_unbreaking(item, 1, &mut rand::thread_rng());
+            // Tir multiple : trois points d'usure (BDS 1.26.70.3, `armes/arbalete-tir-multiple`).
+            let wear = if multishot { 3 } else { 1 };
+            crate::durability::apply_damage_with_unbreaking(item, wear, &mut rand::thread_rng());
+        }
+        crate::item_extra_data::edit_nbt(item, |nbt| {
+            nbt.remove(CHARGED_ITEM);
+        });
+        for _ in offsets {
+            self.broadcast(
+                packet_id::LEVEL_SOUND_EVENT,
+                projectile::arrow_sound(
+                    LevelSoundEvent::DISAPPEARED,
+                    [origin[0] as f32, origin[1] as f32 + 1.0, origin[2] as f32],
+                ),
+            );
+        }
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            LevelSoundEvent::CROSSBOW_SHOOT,
+            [feet[0], feet[1] + 0.9, feet[2]],
+        ));
+    }
+
+    /// Tir d'une fusée chargée : la fusée part des yeux, `crossbow.shoot` à 0,9 bloc au-dessus des pieds, trois
+    /// points d'usure hors créatif (BDS 1.26.70.3, `armes/arbalete-fusee`).
+    fn fire_crossbow_firework(&mut self, item: &mut ItemStack, firework: &ItemStack) {
+        let feet = self.feet_position();
+        let eyes = to_f64(self.position);
+        let (yaw, pitch) = self.launch_rotation();
+        self.player
+            .fireworks
+            .push(projectile::firework::Firework::from_crossbow(
+                firework,
+                eyes,
+                projectile::direction(self.yaw, self.pitch),
+                f64::from(yaw),
+                f64::from(pitch),
+                self.current_dimension,
+            ));
+        if self.has_finite_resources() {
+            crate::durability::apply_damage_with_unbreaking(
+                item,
+                CROSSBOW_FIREWORK_WEAR,
+                &mut rand::thread_rng(),
+            );
         }
         crate::item_extra_data::edit_nbt(item, |nbt| {
             nbt.remove(CHARGED_ITEM);
         });
         self.broadcast_sound_all(LevelSoundEvent::non_actor(
             LevelSoundEvent::CROSSBOW_SHOOT,
-            [origin[0] as f32, origin[1] as f32, origin[2] as f32],
+            [feet[0], feet[1] + 0.9, feet[2]],
         ));
     }
 
-    /// Sons du chargement (Allay `onUseInAirTick`) : début, milieu tous les 16 ticks ramenés à la
-    /// vitesse de base, fin une fois chargée.
+    /// Sons du chargement, relevés sur BDS 1.26.70.3 (`armes/arbalete-charge`, `arbalete-charge-rapide`,
+    /// `arbalete-charge-rapide-1`) : début au premier tick d'usage, milieu une demi-charge plus tard, fin une charge
+    /// entière après le début (20, 16 et 8 ticks), à 0,9 bloc au-dessus des pieds ; les sons `quick_charge` dès le
+    /// niveau I de Charge rapide.
     fn crossbow_loading_sounds(&mut self, held: &ItemStack) {
         if Self::crossbow_loaded(held) || self.crossbow_ammo().is_none() {
             return;
@@ -945,8 +1095,6 @@ impl Connection {
         let used = self.player.item_use_duration();
         let quick = enchantment_level(held, EnchantmentKind::QuickCharge);
         let charge = Self::crossbow_charge_ticks(held);
-        let multiplier = 25.0 / f64::from((25 - 5 * i32::from(quick)).max(1));
-        let adjusted = (used as f64 * multiplier) as i64;
         let (start, middle, end) = if quick > 0 {
             (
                 LevelSoundEvent::CROSSBOW_QUICK_CHARGE_START,
@@ -960,21 +1108,21 @@ impl Connection {
                 LevelSoundEvent::CROSSBOW_LOADING_END,
             )
         };
-        // Allay retient ce qu'il a joué ; ici chaque son tombe sur un seul tick d'usage.
         let sound = if used == 1 {
             Some(start)
-        } else if adjusted > 0
-            && adjusted % 16 == 0
-            && ((used - 1) as f64 * multiplier) as i64 != adjusted
-        {
-            Some(middle)
-        } else if used == charge {
+        } else if used == charge + 1 {
             Some(end)
+        } else if used == charge / 2 + 1 {
+            Some(middle)
         } else {
             None
         };
         if let Some(sound) = sound {
-            self.broadcast_sound_all(LevelSoundEvent::non_actor(sound, self.feet_position()));
+            let feet = self.feet_position();
+            self.broadcast_sound_all(LevelSoundEvent::non_actor(
+                sound,
+                [feet[0], feet[1] + 0.9, feet[2]],
+            ));
         }
     }
 
@@ -1147,7 +1295,7 @@ impl Connection {
         }
         if item_name(&held) == Some(CROSSBOW) {
             self.crossbow_loading_sounds(&held);
-            if self.player.item_use_duration() >= Self::crossbow_charge_ticks(&held) {
+            if self.player.item_use_duration() > Self::crossbow_charge_ticks(&held) {
                 // BDS annonce `chargedItem` au terme de la tension, avant le relâchement.
                 self.charge_crossbow();
                 self.set_using_item(false);

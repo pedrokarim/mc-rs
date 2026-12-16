@@ -20,6 +20,7 @@ pub mod lectern;
 pub mod observer;
 pub mod piston;
 pub mod rail;
+pub mod sculk;
 pub mod sources;
 pub mod torch;
 pub mod tripwire;
@@ -49,6 +50,8 @@ pub struct RedstoneState {
     pub torch_offs: HashMap<[i32; 3], Vec<u64>>,
     /// Puissance des blocs cibles touchés (Bedrock n'a pas de propriété d'état pour elle).
     pub target_power: HashMap<[i32; 3], u8>,
+    /// Vibrations des capteurs sculk, en route puis lues pendant la phase active (`sculk`).
+    pub vibrations: HashMap<[i32; 3], sculk::Vibration>,
     /// Boîtes des entités de la dimension, relevées par la boucle principale avant chaque tick (plaques de
     /// pression, fil de déclenchement, rail détecteur).
     pub entities: Vec<sources::EntityBox>,

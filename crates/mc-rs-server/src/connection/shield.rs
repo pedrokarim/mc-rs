@@ -99,6 +99,11 @@ impl Connection {
             self.damage_shield(slot, blocked as u32 + 1);
         }
 
+        // BDS 1.26.70.3 (`bouclier/pare-zombie`, `hache`) : son du bouclier aux yeux, sans type d'entité.
+        self.broadcast_sound_all(LevelSoundEvent::non_actor(
+            LevelSoundEvent::ITEM_SHIELD_BLOCK,
+            self.position,
+        ));
         let warden = matches!(
             source.attacker.as_ref().map(|a| &a.kind),
             Some(AttackerKind::Mob { actor_type }) if actor_type == "minecraft:warden"
@@ -115,6 +120,12 @@ impl Connection {
                 .to_self
                 .push((packet_id::PLAYER_START_ITEM_COOLDOWN, payload));
             self.update_blocking_flag();
+            // Bouclier désactivé : `break` au type du joueur, 0,745 bloc au-dessus des pieds (BDS 1.26.70.3,
+            // `bouclier/hache`).
+            self.broadcast_sound_all(LevelSoundEvent::player_sound(
+                LevelSoundEvent::BREAK,
+                [feet[0], feet[1] + 0.745, feet[2]],
+            ));
         }
 
         // Le porteur du coup recule, s'il l'a donné lui-même.
@@ -133,10 +144,6 @@ impl Connection {
             }
         }
 
-        self.broadcast_sound_all(LevelSoundEvent::player_sound(
-            LevelSoundEvent::ITEM_SHIELD_BLOCK,
-            feet,
-        ));
         true
     }
 

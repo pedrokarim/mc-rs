@@ -1198,14 +1198,87 @@ impl LecternUpdate {
     pub fn decode(r: &mut ProtoReader) -> Result<Self, ProtoReadError> {
         let page = r.read_u8()?;
         let page_count = r.read_u8()?;
+        // `BlockPos` du schéma Mojang : trois VarInt signés (pas la `NetworkBlockPosition` à Y non signé).
         let x = r.read_var_i32()?;
-        let y = r.read_var_u32()? as i32;
+        let y = r.read_var_i32()?;
         let z = r.read_var_i32()?;
         Ok(Self {
             page,
             page_count,
             position: [x, y, z],
         })
+    }
+}
+
+/// Modification du livre et plume d'un emplacement (PMMP `BookEditPacket`, gophertunnel `BookEdit`, schéma
+/// Mojang `BookEditPacketPayload`) : emplacement (VarInt), action (variante, index VarUInt32), puis ses champs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookEdit {
+    pub slot: i32,
+    pub action: BookEditAction,
+}
+
+/// Action de `BookEdit`, dans l'ordre des variantes du schéma Mojang.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BookEditAction {
+    ReplacePage {
+        page: i32,
+        text: String,
+        photo: String,
+    },
+    AddPage {
+        page: i32,
+        text: String,
+        photo: String,
+    },
+    DeletePage {
+        page: i32,
+    },
+    SwapPages {
+        page: i32,
+        other: i32,
+    },
+    Sign {
+        title: String,
+        author: String,
+        xuid: String,
+    },
+}
+
+impl BookEdit {
+    pub fn decode(r: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let slot = r.read_var_i32()?;
+        let action = match r.read_var_u32()? {
+            0 => BookEditAction::ReplacePage {
+                page: r.read_var_i32()?,
+                text: r.read_string()?,
+                photo: r.read_string()?,
+            },
+            1 => BookEditAction::AddPage {
+                page: r.read_var_i32()?,
+                text: r.read_string()?,
+                photo: r.read_string()?,
+            },
+            2 => BookEditAction::DeletePage {
+                page: r.read_var_i32()?,
+            },
+            3 => BookEditAction::SwapPages {
+                page: r.read_var_i32()?,
+                other: r.read_var_i32()?,
+            },
+            4 => BookEditAction::Sign {
+                title: r.read_string()?,
+                author: r.read_string()?,
+                xuid: r.read_string()?,
+            },
+            other => {
+                return Err(ProtoReadError::InvalidValue {
+                    what: "BookEdit action",
+                    value: i64::from(other),
+                })
+            }
+        };
+        Ok(Self { slot, action })
     }
 }
 

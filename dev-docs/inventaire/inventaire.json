@@ -5,9 +5,9 @@
  "domains": {
   "Paquets": {
    "vérifié": 46,
-   "fait": 81,
+   "fait": 82,
    "partiel": 0,
-   "à évaluer": 92,
+   "à évaluer": 91,
    "absent": 4
   },
   "Commandes": {
@@ -109,17 +109,17 @@
    "absent": 0
   },
   "Mécaniques : Combat": {
-   "vérifié": 4,
+   "vérifié": 8,
    "fait": 1,
-   "partiel": 2,
-   "à évaluer": 2,
+   "partiel": 0,
+   "à évaluer": 0,
    "absent": 0
   },
   "Mécaniques : Redstone": {
-   "vérifié": 6,
+   "vérifié": 8,
    "fait": 0,
-   "partiel": 1,
-   "à évaluer": 1,
+   "partiel": 0,
+   "à évaluer": 0,
    "absent": 0
   },
   "Mécaniques : Postes de travail": {
@@ -785,8 +785,8 @@
   {
    "domain": "Paquets",
    "id": "BookEdit (97)",
-   "status": "à évaluer",
-   "detail": "envoyé par le client ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le client ; utilisé par le serveur (BOOK_EDIT)",
    "evidence": ""
   },
   {
@@ -4727,7 +4727,7 @@
    "domain": "Blocs",
    "id": "minecraft:calibrated_sculk_sensor",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs",
+   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
@@ -11748,7 +11748,7 @@
    "domain": "Blocs",
    "id": "minecraft:sculk_sensor",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs",
+   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
@@ -35673,9 +35673,9 @@
   {
    "domain": "Mécaniques : Combat",
    "id": "Corps à corps contre un mob",
-   "status": "partiel",
-   "detail": "coups-sur-zombie échoué au dernier lancement",
-   "evidence": "doc 38, survie-combat"
+   "status": "vérifié",
+   "detail": "",
+   "evidence": "banc : survie-combat/coups-sur-zombie, survie-combat/zombie-attaque, bouclier/pare-zombie"
   },
   {
    "domain": "Mécaniques : Combat",
@@ -35694,9 +35694,9 @@
   {
    "domain": "Mécaniques : Combat",
    "id": "Usure des armes et armures",
-   "status": "partiel",
-   "detail": "usure-epee et armure-brisee échoués au dernier lancement",
-   "evidence": "doc 38, survie-combat"
+   "status": "vérifié",
+   "detail": "",
+   "evidence": "banc : survie-combat/usure-epee, survie-combat/armure-brisee, armes/lance-coup, armes/arbalete-tir-multiple"
   },
   {
    "domain": "Mécaniques : Combat",
@@ -35715,16 +35715,16 @@
   {
    "domain": "Mécaniques : Combat",
    "id": "Arbalète, trident, lance",
-   "status": "à évaluer",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "attaque tournoyante d'Impulsion sans dégât aux entités touchées ; éclaboussure du zombie mouillé par le trident non comparée",
+   "evidence": "banc : armes/arbalete-charge, armes/arbalete-perforation, armes/trident-loyaute, armes/trident-impulsion, armes/lance-ruee"
   },
   {
    "domain": "Mécaniques : Combat",
    "id": "Bouclier",
-   "status": "à évaluer",
+   "status": "vérifié",
    "detail": "",
-   "evidence": ""
+   "evidence": "banc : bouclier/pare-zombie, bouclier/zombie-de-dos, bouclier/fleche-renvoyee, bouclier/hache"
   },
   {
    "domain": "Mécaniques : Combat",
@@ -35757,9 +35757,9 @@
   {
    "domain": "Mécaniques : Redstone",
    "id": "Boutons et plaques de pression",
-   "status": "partiel",
-   "detail": "plaque-bois échoué au dernier lancement",
-   "evidence": "doc 38, survie-redstone"
+   "status": "vérifié",
+   "detail": "",
+   "evidence": "banc : survie-redstone/bouton-bois, survie-redstone/plaque, survie-redstone/plaque-bois"
   },
   {
    "domain": "Mécaniques : Redstone",
@@ -35785,9 +35785,9 @@
   {
    "domain": "Mécaniques : Redstone",
    "id": "Capteur de lumière, cible, lutrin, sculk",
-   "status": "à évaluer",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "impulsion du lutrin à la page tournée non comparée (irrégulière chez BDS) ; cible non mesurée dans ses coins",
+   "evidence": "banc : capteurs/lumiere-pluie, capteurs/cible-bord, capteurs/pupitre-page, capteurs/sculk-calibre"
   },
   {
    "domain": "Mécaniques : Postes de travail",

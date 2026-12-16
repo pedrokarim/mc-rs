@@ -234,6 +234,8 @@ pub struct Projectile {
     /// Nombre de cibles que la flèche peut traverser avant son dernier impact.
     pub piercing_level: u8,
     piercing_passes: u8,
+    /// Entités déjà traversées : la flèche peut les retoucher au tick suivant, sans dégât ni traversée de plus.
+    pierced: Vec<u64>,
     can_collide: bool,
     no_client_predictions: bool,
     despawn: bool,
@@ -244,8 +246,9 @@ pub struct Projectile {
     send_motion: bool,
     /// Cible poursuivie par une charge à tête chercheuse (balle du shulker).
     homing: Option<u64>,
-    /// Son `reappeared` deux ticks après le tir : flèches hors arbalète du joueur, flèches et potions des mobs.
-    reappears: bool,
+    /// Son `reappeared` deux ticks après le tir : flèches d'arc et d'arbalète, trident du joueur, flèches et
+    /// potions des mobs.
+    pub reappears: bool,
     /// Projectile d'un distributeur : montré aux joueurs seulement après son premier tick. BDS 1.26.70.3 envoie le
     /// premier AddActor d'une flèche à sa position après un tick, et jamais celui d'une boule de neige ou d'un œuf
     /// qui touche un pot dès ce tick (harnais `survie-regles/projectiles-cassent` et `distributeur-projectiles`).
@@ -451,6 +454,7 @@ impl Projectile {
             crossbow: false,
             piercing_level: 0,
             piercing_passes: 0,
+            pierced: Vec::new(),
             can_collide: true,
             no_client_predictions: false,
             despawn: false,
@@ -775,8 +779,17 @@ impl Projectile {
         self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
+    /// Son du trident (lancé, planté, de retour), au type `minecraft:thrown_trident` comme BDS 1.26.70.3
+    /// (`armes/trident-lancer`).
     fn sound(&self, events: &mut Vec<Event>, sound: &'static str) {
-        let payload = LevelSoundEvent::non_actor(sound, to_f32(self.position)).encode();
+        let payload = LevelSoundEvent::actor_sound(
+            sound,
+            to_f32(self.position),
+            self.actor_type(),
+            -1,
+            false,
+        )
+        .encode();
         self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
@@ -863,9 +876,9 @@ impl Projectile {
         }
         self.update_movement();
         self.base_tick(cache);
-        // shortcut: seul l'arc est relevé, l'arbalète garde le comportement de PMMP ; à mesurer avec un
-        // harnais d'arbalète.
-        if self.reappears && !self.crossbow && self.ticks_lived == ARROW_REAPPEARED_TICKS {
+        // Flèches d'arc et d'arbalète : `reappeared` deux ticks après le tir (BDS 1.26.70.3, `fleches/tir-arc`,
+        // `armes/arbalete-charge`).
+        if self.reappears && self.ticks_lived == ARROW_REAPPEARED_TICKS {
             let payload = LevelSoundEvent::actor_sound(
                 LevelSoundEvent::REAPPEARED,
                 to_f32(self.position),
@@ -1061,7 +1074,7 @@ impl Projectile {
                     }
                 }
                 HitObject::Block(block) => {
-                    if self.on_hit_block(block, cache, events) {
+                    if self.on_hit_block(block, &result, cache, events) {
                         // Bloc cassé par le projectile : la flèche poursuit sa course (BDS 1.26.70.3, flèche qui
                         // brise un pot puis se plante dans le mur derrière).
                         break;
@@ -1298,6 +1311,11 @@ impl Projectile {
         events: &mut Vec<Event>,
     ) -> bool {
         let is_trident = self.kind == ProjectileKind::Trident;
+        // Cible déjà traversée, retouchée au tick suivant : BDS 1.26.70.3 joue `bow.hit` sans blesser ni user la
+        // perforation (`armes/arbalete-perforation` : 7 contacts pour 5 zombies blessés en Perforation IV).
+        if self.kind == ProjectileKind::Arrow && self.pierced.contains(&target.runtime_id) {
+            return true;
+        }
         let mut damage = self.result_damage(&mut rand::thread_rng()) as f32;
         // Boule de neige sur un blaze : 3 points (BDS 1.26.66.1, `/summon snowball` au-dessus d'un blaze ; Java
         // `Snowball::onHitEntity`).
@@ -1327,6 +1345,7 @@ impl Projectile {
         }
         if self.kind == ProjectileKind::Arrow && self.piercing_passes < self.piercing_level {
             self.piercing_passes += 1;
+            self.pierced.push(target.runtime_id);
             return true;
         }
         if is_trident {
@@ -1369,11 +1388,12 @@ impl Projectile {
     fn on_hit_block(
         &mut self,
         block: [i32; 3],
+        result: &RayHit,
         cache: &mut ChunkCache,
         events: &mut Vec<Event>,
     ) -> bool {
-        // shortcut: les autres `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cloche, cible) ne
-        // sont pas branchés, à ajouter dans `block::projectile_hit` quand un harnais les mesurera
+        // shortcut: les autres `Block::onProjectileHit` (TNT allumée par une flèche enflammée, cloche) ne sont pas
+        // branchés, à ajouter dans `block::projectile_hit` quand un harnais les mesurera
         let broken = crate::block::projectile_hit::break_on_impact(
             &mut crate::block::world::BlockWorld::new(cache),
             block,
@@ -1383,6 +1403,17 @@ impl Projectile {
             return true;
         }
         self.block_hit = Some(block);
+        // Bloc cible : puissance selon le point touché, 20 ticks pour une flèche ou un trident, 8 sinon
+        // (banc `capteurs/cible-centre` et `cible-bord`).
+        if let Some(face) = crate::block::facing::Facing::from_index(i32::from(result.face)) {
+            crate::block::redstone::sources::Target::hit(
+                &mut crate::block::world::BlockWorld::new(cache),
+                block,
+                face,
+                result.point.map(|v| v as f32),
+                matches!(self.kind, ProjectileKind::Arrow | ProjectileKind::Trident),
+            );
+        }
         match self.kind {
             ProjectileKind::Arrow => {
                 let payload = combat_packets::encode_actor_event(
@@ -2544,6 +2575,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn piercing_four_wounds_five_still_targets_in_a_row() {
+        // Six cibles immobiles alignées, comme `armes/arbalete-perforation` : Perforation IV en blesse cinq.
+        let targets: Vec<Target> = (0..6)
+            .map(|i| Target {
+                runtime_id: 10 + i,
+                bbox: Aabb::of_entity([0.5, 200.0, 3.5 + i as f64], 0.6, 1.9),
+                eye: [0.5, 201.6, 3.5 + i as f64],
+                is_player: false,
+                actor_type: "minecraft:zombie",
+            })
+            .collect();
+        let mut arrow = Projectile::new(
+            ProjectileKind::Arrow,
+            [0.5, 201.52, 0.5],
+            [0.0, 0.0, 3.15],
+            0.0,
+            0.0,
+            1,
+            0,
+        );
+        arrow.crossbow = true;
+        arrow.piercing_level = 4;
+        let mut cache = crate::block::testing::flat_cache("cx-piercing-row");
+        let mut events = Vec::new();
+        for _ in 0..8 {
+            arrow.update(&mut cache, &targets, false, &mut events);
+        }
+        let wounded: Vec<u64> = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::Damage { target, .. } => Some(target.runtime_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(wounded, [10, 11, 12, 13, 14]);
+    }
+
+    #[test]
     fn piercing_spends_one_pass_per_impact_and_stops_at_its_limit() {
         let target = |runtime_id, z| Target {
             runtime_id,
@@ -2568,6 +2637,10 @@ mod tests {
         assert_eq!(first.runtime_id, 2);
         assert!(arrow.on_hit_entity(first, &cache, false, &mut events));
         assert!(!arrow.despawn);
+        // Retouchée au tick suivant : ni dégât ni traversée de plus.
+        let damages = events.len();
+        assert!(arrow.on_hit_entity(first, &cache, false, &mut events));
+        assert_eq!(events.len(), damages);
         let Some((HitObject::Entity(second), _)) =
             arrow.first_entity_hit(start, end, search, &targets, &[first.runtime_id])
         else {

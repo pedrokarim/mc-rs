@@ -184,7 +184,7 @@ impl Behavior for TrappedChest {
 // ------------------------------------------------------------------------------------------- Bloc cible
 
 /// Bloc cible : touché par un projectile, il émet une puissance d'autant plus forte que le coup est près du
-/// centre, 20 ticks pour une flèche ou un trident, 8 sinon (vanilla `TargetBlock`). Bedrock n'a pas de propriété
+/// centre, 20 ticks pour une flèche ou un trident, 8 sinon (durées de vanilla `TargetBlock`). Bedrock n'a pas de propriété
 /// d'état : la puissance est gardée dans l'état passager du moteur.
 pub struct Target;
 
@@ -194,11 +194,15 @@ impl Target {
         if state::short_name(w.get(pos)) != "target" {
             return;
         }
-        // Vanilla `getRedstoneStrength` : distance au centre de la face touchée, sur les deux axes de la face.
+        // BDS 1.26.70.3 : `ceil(15 x (1 - 1,5 x d))`, d étant la distance euclidienne du point touché au centre de la
+        // face. Onze tirs mesurés (`capteurs/cible-*`, d de 0,10 à 0,44, sur un axe ou les deux) ; Java prend le
+        // plus grand des deux écarts avec une pente de 2, Allay la moyenne des deux avec une pente de 1.
+        // shortcut: au-delà de d = 0,44 (coins de la face) la puissance n'est pas mesurée, bornée à 1 comme Java ;
+        // à reprendre avec un tir dans un coin
         let local = [
-            (hit[0] - pos[0] as f32 - 0.5).abs(),
-            (hit[1] - pos[1] as f32 - 0.5).abs(),
-            (hit[2] - pos[2] as f32 - 0.5).abs(),
+            hit[0] - pos[0] as f32 - 0.5,
+            hit[1] - pos[1] as f32 - 0.5,
+            hit[2] - pos[2] as f32 - 0.5,
         ];
         let axis = match face {
             Facing::Down | Facing::Up => 1,
@@ -207,56 +211,14 @@ impl Target {
         };
         let distance = (0..3)
             .filter(|&i| i != axis)
-            .map(|i| local[i])
-            .fold(0.0f32, f32::max);
-        let strength = ((0.5 - distance) / 0.5 * 15.0).ceil().clamp(1.0, 15.0) as u8;
+            .map(|i| local[i] * local[i])
+            .sum::<f32>()
+            .sqrt();
+        let strength = (15.0 * (1.0 - 1.5 * distance)).ceil().clamp(1.0, 15.0) as u8;
         w.redstone().target_power.insert(pos, strength);
         notify_source(w, pos);
         w.schedule(pos, if arrow { 20 } else { 8 });
     }
-}
-
-/// Un projectile allant de `start` à `end` s'arrête dans le bloc `pos` (flèche plantée, boule de feu) : si c'est
-/// un bloc cible, il s'allume selon le point d'entrée. `arrow` : flèche ou trident (impulsion de 20 ticks).
-pub fn projectile_hit(
-    cache: &mut ChunkCache,
-    pos: [i32; 3],
-    start: [f32; 3],
-    end: [f32; 3],
-    arrow: bool,
-) {
-    let mut w = BlockWorld::new(cache);
-    if state::short_name(w.get(pos)) != "target" {
-        return;
-    }
-    // Entrée du segment dans le cube (méthode des tranches) : la face est celle de l'axe qui entre en dernier.
-    let dir = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
-    let mut entry = (0.0f32, Facing::Up);
-    for (axis, faces) in [
-        (0, (Facing::West, Facing::East)),
-        (1, (Facing::Down, Facing::Up)),
-        (2, (Facing::North, Facing::South)),
-    ] {
-        if dir[axis].abs() < 1e-6 {
-            continue;
-        }
-        let (near, face) = if dir[axis] > 0.0 {
-            (pos[axis] as f32, faces.0)
-        } else {
-            (pos[axis] as f32 + 1.0, faces.1)
-        };
-        let t = (near - start[axis]) / dir[axis];
-        if t > entry.0 || entry.0 == 0.0 {
-            entry = (t, face);
-        }
-    }
-    let t = entry.0.clamp(0.0, 1.0);
-    let hit = [
-        start[0] + dir[0] * t,
-        start[1] + dir[1] * t,
-        start[2] + dir[2] * t,
-    ];
-    Target::hit(&mut w, pos, entry.1, hit, arrow);
 }
 
 impl Behavior for Target {
@@ -352,9 +314,15 @@ impl Behavior for DaylightDetector {
         } else {
             "minecraft:daylight_detector"
         };
+        // BDS pose directement le capteur inversé à sa nouvelle puissance, sans état intermédiaire (banc
+        // `capteurs/lumiere-inversion`).
         if let Some(new_id) = state::convert(id, name) {
-            w.set(pos, new_id);
-            Self::update(w, pos, new_id);
+            let sky = w.potential_sky_light(pos);
+            let power = Self::power(sky, w.rules(), name.ends_with("inverted"));
+            w.set(
+                pos,
+                state::with_int(new_id, SIGNAL, power as i32).unwrap_or(new_id),
+            );
         }
         true
     }
@@ -553,6 +521,9 @@ pub fn comparator_value(w: &BlockWorld, pos: [i32; 3], id: u32) -> Option<u8> {
         }
         "beehive" | "bee_nest" => Some(state::get_int(id, "honey_level").unwrap_or(0) as u8),
         "lectern" => Some(super::lectern::comparator_value(w, pos)),
+        "sculk_sensor" | "calibrated_sculk_sensor" => {
+            Some(super::sculk::comparator_value(w, pos, id))
+        }
         s if crate::block::shelf::is_shelf_name(s) => {
             Some(crate::block::shelf::comparator_value(w, pos))
         }

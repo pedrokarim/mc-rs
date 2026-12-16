@@ -113,6 +113,8 @@ pub struct PlayerState {
     pub breathing: bool,
     /// Ticks de gel dans la neige poudreuse (Allay `freezeTicks`, 140 = gelé).
     pub freeze_ticks: i32,
+    /// Ticks restants de l'attaque tournoyante d'un trident à Impulsion (drapeau SPIN_ATTACK).
+    pub spin_attack_ticks: u32,
     /// Compteur de ticks de jeu, horloge de l'usage des objets.
     pub game_tick: u64,
     /// Début de l'usage de l'objet tenu (`Player::$startAction`), `None` si aucun.
@@ -189,6 +191,7 @@ impl Default for PlayerState {
             air_ticks: MAX_AIR_TICKS,
             breathing: true,
             freeze_ticks: 0,
+            spin_attack_ticks: 0,
             game_tick: 0,
             using_item_since: None,
             using_item_stack: None,

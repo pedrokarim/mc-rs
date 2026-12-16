@@ -1,0 +1,311 @@
+{
+  "suite": "capteurs",
+  "description": "Capteurs de redstone mesurés contre BDS, chacun sur sa rangée d'une plateforme à ciel ouvert, avec un fil dont la puissance se lit bloc par bloc : capteur de lumière et capteur inversé selon l'heure, inversion au clic, cible touchée par une flèche au centre et au bord, pupitre et comparateur selon la page ouverte, capteurs sculk (simple et calibré) réveillés par un bloc posé ou cassé à quelques blocs. Les capteurs sculk sont loin des autres rangées (au-delà de 8 blocs pour le simple, de 16 pour le calibré) et l'un de l'autre, pour n'entendre que les vibrations de leur harnais.",
+  "world": {"difficulty": "peaceful"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doTileDrops false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -4 199 -2 24 199 33 stone"},
+    {"command": "/fill -4 200 -2 24 204 33 air"},
+    {"command": "/tp @s -1.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 18000"},
+    {"command": "/weather clear"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/setblock 1 200 2 daylight_detector"},
+    {"command": "/fill 2 200 2 4 200 2 redstone_wire"},
+    {"command": "/setblock 5 200 2 redstone_lamp"},
+    {"command": "/setblock 1 200 4 daylight_detector_inverted"},
+    {"command": "/fill 2 200 4 4 200 4 redstone_wire"},
+    {"command": "/setblock 5 200 4 redstone_lamp"},
+    {"command": "/setblock 10 200 8 target"},
+    {"command": "/fill 11 200 8 14 200 8 redstone_wire"},
+    {"command": "/setblock 15 200 8 redstone_lamp"},
+    {"command": "/setblock 1 200 11 lectern"},
+    {"command": "/setblock 2 200 11 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"},
+    {"command": "/fill 3 200 11 6 200 11 redstone_wire"},
+    {"command": "/setblock 1 200 28 sculk_sensor"},
+    {"command": "/fill 2 200 28 4 200 28 redstone_wire"},
+    {"command": "/setblock 0 200 28 unpowered_comparator [\"minecraft:cardinal_direction\"=\"east\"]"},
+    {"command": "/fill -3 200 28 -1 200 28 redstone_wire"},
+    {"command": "/setblock 19 200 28 calibrated_sculk_sensor"},
+    {"command": "/fill 20 200 28 22 200 28 redstone_wire"},
+    {"wait": "3s"}
+  ],
+  "harnesses": [
+    {
+      "name": "lumiere-midi",
+      "domain": "redstone",
+      "description": "Midi (/time set 6000) : le capteur de lumière émet, l'inversé s'éteint ; états des deux capteurs, des fils et des lampes 3 s plus tard.",
+      "steps": [
+        {"command": "/time set 6000"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 4]}}
+      ]
+    },
+    {
+      "name": "lumiere-matin",
+      "domain": "redstone",
+      "description": "Matin (/time set 1000) : puissance intermédiaire du capteur et de son inverse.",
+      "steps": [
+        {"command": "/time set 1000"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 4]}}
+      ]
+    },
+    {
+      "name": "lumiere-soir",
+      "domain": "redstone",
+      "description": "Soir (/time set 12500), au coucher du soleil.",
+      "steps": [
+        {"command": "/time set 12500"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 4]}}
+      ]
+    },
+    {
+      "name": "lumiere-nuit",
+      "domain": "redstone",
+      "description": "Nuit (/time set 18000) : le capteur s'éteint, l'inversé émet.",
+      "steps": [
+        {"command": "/time set 18000"},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 4]}}
+      ]
+    },
+    {
+      "name": "lumiere-pluie",
+      "domain": "redstone",
+      "description": "Midi sous l'orage : l'assombrissement du ciel baisse la puissance du capteur.",
+      "steps": [
+        {"command": "/time set 6000"},
+        {"command": "/weather thunder"},
+        {"wait": "8s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 4]}}
+      ]
+    },
+    {
+      "name": "lumiere-inversion",
+      "domain": "redstone",
+      "description": "Beau temps, midi, puis clic droit sur le capteur de lumière : il devient inversé et s'éteint, fil et lampe suivent. Le fil est comparé à part : chez BDS, il suit sa source avec 2 à 6 ticks de retard.",
+      "prepare": [
+        {"command": "/weather clear"},
+        {"command": "/time set 6000"},
+        {"wait": "8s"},
+        {"command": "/tp @s 1.5 200 0.5"},
+        {"wait": "500ms"}
+      ],
+      "steps": [
+        {"use": [1, 200, 2], "face": 1},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"changes": {"from": [1, 200, 2], "to": [1, 200, 2]}, "tolerance": 2},
+        {"changes": {"from": [2, 200, 2], "to": [5, 200, 2]}, "tolerance": 10},
+        {"blocks": {"from": [1, 200, 2], "to": [5, 200, 2]}}
+      ]
+    },
+    {
+      "name": "cible-centre",
+      "domain": "redstone",
+      "description": "Flèche tirée à l'arc (tension 1 s) depuis un trou devant la cible, à 0,35 bloc de sa face sud, au-dessus du centre : point visé à 0.111 bloc du centre, au milieu de la tranche de puissance 13 (BDS : ceil(15 x (1 - 1,5 x d))). Le trajet court garde la dispersion aléatoire de BDS sous un demi-niveau. Puissance lue sur le fil, puis extinction après 20 ticks.",
+      "prepare": [
+        {"command": "/time set 18000"},
+        {"command": "/kill @e[type=arrow]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s bow"},
+        {"command": "/give @s arrow 8"},
+        {"hotbar": 0},
+        {"command": "/setblock 10 199 9 air"},
+        {"command": "/setblock 10 198 9 stone"},
+        {"command": "/tp @s 10.5 199 9.35"},
+        {"wait": "500ms"},
+        {"look": [-14.59, 180]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true},
+        {"wait": "2500ms"}
+      ],
+      "compare": [
+        {"changes": {"from": [11, 200, 8], "to": [15, 200, 8]}, "tolerance": 2}
+      ]
+    },
+    {
+      "name": "cible-bord",
+      "domain": "redstone",
+      "description": "Flèche tirée à l'arc (tension 1 s) depuis un trou devant la cible, à 0,35 bloc de sa face sud, près du bord haut : point visé à 0.422 bloc du centre, au milieu de la tranche de puissance 6 (BDS : ceil(15 x (1 - 1,5 x d))). Le trajet court garde la dispersion aléatoire de BDS sous un demi-niveau. Puissance lue sur le fil, puis extinction après 20 ticks.",
+      "prepare": [
+        {"command": "/kill @e[type=arrow]"},
+        {"command": "/setblock 10 199 9 air"},
+        {"command": "/setblock 10 198 9 stone"},
+        {"command": "/tp @s 10.5 199 9.35"},
+        {"wait": "500ms"},
+        {"look": [-48.97, 180]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true},
+        {"wait": "2500ms"}
+      ],
+      "compare": [
+        {"changes": {"from": [11, 200, 8], "to": [15, 200, 8]}, "tolerance": 2}
+      ]
+    },
+    {
+      "name": "pupitre-livre",
+      "domain": "redstone",
+      "description": "Livre et plume de trois pages posé sur le pupitre : le comparateur lit la page ouverte (la première), le fil suit. Le fil est comparé à part : chez BDS, il suit sa source avec 2 à 6 ticks de retard.",
+      "prepare": [
+        {"command": "/kill @e[type=arrow]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s writable_book"},
+        {"hotbar": 0},
+        {"command": "/tp @s 1.5 200 13.5"},
+        {"wait": "500ms"},
+        {"use_air": true},
+        {"wait": "200ms"},
+        {"book_page": {"page": 0, "text": "un"}},
+        {"book_page": {"page": 1, "text": "deux"}},
+        {"book_page": {"page": 2, "text": "trois"}},
+        {"wait": "500ms"}
+      ],
+      "steps": [
+        {"use": [1, 200, 11], "face": 1},
+        {"wait": "1500ms"}
+      ],
+      "compare": [
+        {"changes": {"from": [1, 200, 11], "to": [2, 200, 11]}, "tolerance": 2},
+        {"changes": {"from": [3, 200, 11], "to": [6, 200, 11]}, "tolerance": 10},
+        {"packets": ["BlockActorData"], "fields": ["NBTData.page", "NBTData.totalPages", "NBTData.hasBook"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "pupitre-page",
+      "domain": "redstone",
+      "description": "Page 2 puis page 3 du livre tournées sur le pupitre : le pupitre et sa tuile repartent avec la nouvelle page, le comparateur reste à 15. L'impulsion du pupitre (2 ticks, au tick suivant) n'est pas comparée : BDS ne l'envoie pas à chaque page tournée.",
+      "steps": [
+        {"lectern_page": [1, 200, 11, 1, 3]},
+        {"wait": "1500ms"},
+        {"lectern_page": [1, 200, 11, 2, 3]},
+        {"wait": "1500ms"}
+      ],
+      "compare": [
+        {"packets": ["BlockActorData"], "fields": ["NBTData.page", "NBTData.totalPages"], "order": "set"},
+        {"changes": {"from": [2, 200, 11], "to": [2, 200, 11]}, "tolerance": 2},
+        {"changes": {"from": [3, 200, 11], "to": [6, 200, 11]}, "tolerance": 10}
+      ]
+    },
+    {
+      "name": "pupitre-relecture",
+      "domain": "redstone",
+      "description": "Livre ramené à la page 2 sur 3, puis comparateur retiré et reposé : il relit le pupitre (BDS 1.26.70.3 rend 15 quelle que soit la page). Le fil est comparé à part : chez BDS, il suit sa source avec 2 à 6 ticks de retard.",
+      "steps": [
+        {"lectern_page": [1, 200, 11, 1, 3]},
+        {"wait": "1s"},
+        {"command": "/setblock 2 200 11 air"},
+        {"wait": "500ms"},
+        {"command": "/setblock 2 200 11 unpowered_comparator [\"minecraft:cardinal_direction\"=\"west\"]"},
+        {"wait": "1500ms"}
+      ],
+      "compare": [
+        {"packets": ["BlockActorData"], "fields": ["NBTData.page", "NBTData.totalPages"], "order": "set"},
+        {"changes": {"from": [2, 200, 11], "to": [2, 200, 11]}, "tolerance": 2},
+        {"changes": {"from": [3, 200, 11], "to": [6, 200, 11]}, "tolerance": 10}
+      ]
+    },
+    {
+      "name": "pupitre-retrait",
+      "domain": "redstone",
+      "description": "Pupitre frappé (début de cassage) : le livre tombe, le comparateur s'éteint. Le fil est comparé à part : chez BDS, il suit sa source avec 2 à 6 ticks de retard.",
+      "steps": [
+        {"break": [1, 200, 11], "face": 1, "ticks": 2},
+        {"wait": "1500ms"}
+      ],
+      "compare": [
+        {"changes": {"from": [1, 200, 11], "to": [2, 200, 11]}, "tolerance": 2},
+        {"changes": {"from": [3, 200, 11], "to": [6, 200, 11]}, "tolerance": 10},
+        {"packets": ["AddItemActor"], "fields": ["Item.Stack.NetworkID"]}
+      ]
+    },
+    {
+      "name": "sculk-pose",
+      "domain": "redstone",
+      "description": "Bloc de pierre posé à 3 blocs du capteur sculk : phases du capteur (actif, recharge, repos) et son, puissance du fil selon la distance, comparateur selon la fréquence de la vibration (13, bloc posé). Le fil et le comparateur sont comparés à 10 ticks près : BDS les met à jour de 1 à 8 ticks après le changement de phase, d'une passe à l'autre.",
+      "prepare": [
+        {"command": "/kill @e[type=item]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s stone 4"},
+        {"command": "/give @s dirt 4"},
+        {"hotbar": 0},
+        {"command": "/tp @s 3.5 200 31.5"},
+        {"wait": "4s"}
+      ],
+      "steps": [
+        {"place": [1, 199, 31], "face": 1},
+        {"wait": "4s"}
+      ],
+      "compare": [
+        {"changes": {"from": [1, 200, 28], "to": [1, 200, 28]}, "tolerance": 2},
+        {"changes": {"from": [-3, 200, 28], "to": [4, 200, 28]}, "tolerance": 10},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "Position"], "within": {"from": [-4, 190, 24], "to": [6, 210, 33]}}
+      ]
+    },
+    {
+      "name": "sculk-casse",
+      "domain": "redstone",
+      "description": "Terre posée puis cassée à la main à 2 blocs du capteur sculk : vibration de la casse (fréquence 12) une fois le capteur revenu au repos.",
+      "prepare": [
+        {"hotbar": 1},
+        {"place": [1, 199, 30], "face": 1},
+        {"wait": "4s"}
+      ],
+      "steps": [
+        {"break": [1, 200, 30], "face": 1, "ticks": 20},
+        {"wait": "4s"}
+      ],
+      "compare": [
+        {"changes": {"from": [1, 200, 28], "to": [1, 200, 28]}, "tolerance": 2},
+        {"changes": {"from": [-3, 200, 28], "to": [4, 200, 28]}, "tolerance": 10}
+      ]
+    },
+    {
+      "name": "sculk-calibre",
+      "domain": "redstone",
+      "description": "Bloc de pierre posé à 3 blocs du capteur sculk calibré, sans signal d'entrée : il écoute toutes les fréquences ; phases (actif et recharge plus courts que le capteur simple), son et puissance du fil.",
+      "prepare": [
+        {"hotbar": 0},
+        {"command": "/tp @s 21.5 200 31.5"},
+        {"wait": "4s"}
+      ],
+      "steps": [
+        {"place": [19, 199, 31], "face": 1},
+        {"wait": "4s"}
+      ],
+      "compare": [
+        {"changes": {"from": [19, 200, 28], "to": [19, 200, 28]}, "tolerance": 2},
+        {"changes": {"from": [20, 200, 28], "to": [22, 200, 28]}, "tolerance": 10},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType", "Position"], "within": {"from": [17, 190, 24], "to": [24, 210, 33]}}
+      ]
+    }
+  ]
+}

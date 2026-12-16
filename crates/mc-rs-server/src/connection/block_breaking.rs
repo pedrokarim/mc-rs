@@ -733,6 +733,11 @@ impl Connection {
                 finite_resources,
                 tool.silk_touch,
             );
+            crate::block::redstone::sculk::vibrate(
+                &mut world,
+                pos,
+                crate::block::redstone::sculk::BLOCK_DESTROY,
+            );
         }
 
         // `Item::onDestroyBlock` : usure de l'outil.

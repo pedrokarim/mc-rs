@@ -17,11 +17,15 @@ fn sun_angle_percentage(time: i32) -> f64 {
     sun + diff
 }
 
-/// PMMP `World::computeSkyLightReduction` (0 à 11 selon l'heure ; la pluie n'y entre pas, comme PMMP).
-pub fn sky_light_reduction(time: i32) -> u8 {
+/// Baisse de la lumière du ciel, 0 à 11 : PMMP `World::computeSkyLightReduction` selon l'heure, assombrie par la
+/// pluie et l'orage comme vanilla (`Level::updateSkyBrightness`, facteurs 1 - 5/16 x intensité) : à midi sous
+/// l'orage, BDS donne 10 au capteur de lumière (banc `capteurs/lumiere-pluie`).
+pub fn sky_light_reduction(time: i32, rain_level: f32, thunder_level: f32) -> u8 {
     let radians = sun_angle_percentage(time) * 2.0 * std::f64::consts::PI;
     let percentage = (-(radians.cos() * 2.0 - 0.5)).clamp(0.0, 1.0);
-    (percentage * 11.0) as u8
+    let rain = 1.0 - f64::from(rain_level) * 5.0 / 16.0;
+    let thunder = 1.0 - f64::from(thunder_level) * 5.0 / 16.0;
+    ((1.0 - (1.0 - percentage) * rain * thunder) * 11.0) as u8
 }
 
 /// Règles des blocs d'après les règles de jeu, l'heure et la météo du serveur. `view_distance` borne le rayon
@@ -29,7 +33,7 @@ pub fn sky_light_reduction(time: i32) -> u8 {
 pub fn rules(
     game_rules: &crate::game_rules::GameRules,
     time: i32,
-    raining: bool,
+    weather: &crate::world::tick::WorldState,
     difficulty: i32,
     view_distance: i32,
 ) -> Rules {
@@ -41,9 +45,9 @@ pub fn rules(
         tnt_explosion_drop_decay: game_rules.bool("tntExplosionDropDecay"),
         respawn_blocks_explode: game_rules.bool("respawnBlocksExplode"),
         projectiles_can_break_blocks: game_rules.bool("projectilesCanBreakBlocks"),
-        sky_light_reduction: sky_light_reduction(time),
+        sky_light_reduction: sky_light_reduction(time, weather.rain_level, weather.lightning_level),
         sun_angle: (sun_angle_percentage(time) * std::f64::consts::TAU) as f32,
-        raining,
+        raining: weather.is_raining,
         time_of_day: time.rem_euclid(24000),
         difficulty,
         tick_radius: 4.min(view_distance.max(1)),
@@ -332,7 +336,10 @@ mod tests {
     #[test]
     fn sky_light_follows_the_day() {
         // Midi : pas de baisse ; minuit : baisse maximale (PMMP).
-        assert_eq!(sky_light_reduction(6000), 0);
-        assert_eq!(sky_light_reduction(18000), 11);
+        assert_eq!(sky_light_reduction(6000, 0.0, 0.0), 0);
+        assert_eq!(sky_light_reduction(18000, 0.0, 0.0), 11);
+        // Midi sous la pluie, puis sous l'orage (BDS : capteur de lumière à 10).
+        assert_eq!(sky_light_reduction(6000, 1.0, 0.0), 3);
+        assert_eq!(sky_light_reduction(6000, 1.0, 1.0), 5);
     }
 }

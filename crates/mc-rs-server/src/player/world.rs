@@ -466,12 +466,19 @@ impl World<'_> {
             .out
             .to_viewers
             .push((packet_id::ACTOR_EVENT, swing));
-        let sound_pos = [
-            target_feet[0],
-            target_feet[1] + target_height / 2.0,
-            target_feet[2],
-        ];
-        if source.cancelled {
+        // Coup sur un mob : son à mi-hauteur de la cible (`cx-mace-sword`) ; coup sur un joueur : son à 0,9 bloc
+        // au-dessus des pieds de l'attaquant, et `attack.strong` même paré par un bouclier (BDS 1.26.70.3,
+        // `bouclier/hache`).
+        let sound_pos = if target_player.is_some() {
+            [attacker_feet[0], attacker_feet[1] + 0.9, attacker_feet[2]]
+        } else {
+            [
+                target_feet[0],
+                target_feet[1] + target_height / 2.0,
+                target_feet[2],
+            ]
+        };
+        if source.cancelled && !source.blocked_by_shield {
             let sound = LevelSoundEvent::player_sound(LevelSoundEvent::ATTACK_NODAMAGE, sound_pos);
             attacker
                 .player
@@ -487,6 +494,9 @@ impl World<'_> {
             .out
             .to_viewers
             .push((packet_id::LEVEL_SOUND_EVENT, sound.encode()));
+        if source.blocked_by_shield {
+            return false;
+        }
         if source.modifier(DamageModifier::Critical) > 0.0 {
             let anim = animate_with_data(
                 animate_action::CRITICAL_HIT,

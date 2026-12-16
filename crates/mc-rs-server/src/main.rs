@@ -983,7 +983,7 @@ async fn main() {
                     let rules = crate::block::server::rules(
                         &server_state.game_rules,
                         world_state.time,
-                        world_state.is_raining,
+                        &world_state,
                         server_state.effective_difficulty(),
                         config.server.view_distance,
                     );
@@ -1575,6 +1575,21 @@ async fn main() {
                                         packet_id::ACTOR_EVENT,
                                         &swing,
                                     );
+                                    // Le zombie joue `attack` à mi-hauteur de sa boîte, coup paré ou non (BDS
+                                    // 1.26.70.3 : `bouclier/pare-zombie`, `zombie-de-dos`,
+                                    // `survie-combat/zombie-attaque` ; le zombie-villageois ne le joue pas).
+                                    if let Some(sound) = mob_entities
+                                        .get(attacker_runtime_id)
+                                        .and_then(crate::mob_entities::melee_attack_sound)
+                                    {
+                                        broadcast_packet_dim(
+                                            &mut connections,
+                                            &mut raknet,
+                                            tick_dim,
+                                            packet_id::LEVEL_SOUND_EVENT,
+                                            &sound,
+                                        );
+                                    }
                                 }
                                 // Cible qui est un mob (villageois visé par un zombie) : coup porté au mob.
                                 if mob_entities.get(target_runtime_id).is_some() {

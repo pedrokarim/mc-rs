@@ -1,5 +1,6 @@
 mod block_breaking;
 mod block_use;
+mod book;
 mod buckets;
 mod chat;
 mod chunks;
@@ -608,6 +609,12 @@ impl Connection {
             (ConnectionState::InGame, packet_id::MAP_INFO_REQUEST) => {
                 if let Ok(request) = mc_rs_proto::packets::maps::MapInfoRequest::decode(reader) {
                     self.handle_map_info_request(request);
+                }
+                Vec::new()
+            }
+            (ConnectionState::InGame, packet_id::BOOK_EDIT) => {
+                if let Ok(edit) = mc_rs_proto::packets::world::BookEdit::decode(reader) {
+                    self.handle_book_edit(edit);
                 }
                 Vec::new()
             }

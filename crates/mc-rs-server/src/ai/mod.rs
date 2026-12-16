@@ -221,6 +221,16 @@ impl BehaviorGroup {
         effects: &mut Vec<AiEffect>,
     ) {
         memory.tick_aggro();
+        // Riposte contre un joueur en créatif, en spectateur ou mort : abandonnée, comme chez BDS 1.26.70.3 (zombies
+        // blessés par la flèche d'un joueur en créatif, `armes/arbalete-perforation` : aucun `mob.warning`).
+        if let Some(target) = memory.aggro_target {
+            if players
+                .iter()
+                .any(|p| p.runtime_id == target && !p.is_attackable())
+            {
+                memory.forget_player(target);
+            }
+        }
         self.collect_sensors(memory, base, players, chunk_cache);
         self.evaluate_core(memory, base, players);
         self.evaluate_normal(memory, base, players);

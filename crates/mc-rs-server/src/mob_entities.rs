@@ -1797,6 +1797,36 @@ impl MobKind {
     }
 }
 
+/// Son `attack` d'un mob qui porte un coup de mêlée, au type du mob et à mi-hauteur de sa boîte (`BabyMob` faux même
+/// pour un bébé). Relevé sur BDS 1.26.70.3 pour le zombie seul.
+// shortcut: seul le zombie est relevé (le zombie-villageois n'en joue pas) ; ajouter les autres mobs de mêlée quand un
+// harnais les mesurera
+pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
+    if mob.base.actor_type != "minecraft:zombie" {
+        return None;
+    }
+    let height = mob
+        .base
+        .metadata
+        .iter()
+        .find_map(|(key, _, value)| match (key, value) {
+            (54, mc_rs_proto::packets::player::MetadataValue::Float(h)) => Some(*h),
+            _ => None,
+        })
+        .unwrap_or(1.9);
+    let p = mob.base.position;
+    Some(
+        mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+            mc_rs_proto::packets::world::LevelSoundEvent::ATTACK,
+            [p[0], p[1] + height / 2.0, p[2]],
+            mob.base.actor_type.clone(),
+            mob.base.entity_unique_id,
+            false,
+        )
+        .encode(),
+    )
+}
+
 #[derive(Clone)]
 pub struct MobEntity {
     pub base: EntityBase,

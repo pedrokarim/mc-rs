@@ -115,6 +115,19 @@ type step struct {
 	Ping bool `json:"ping"`
 	// MapInfo : MapInfoRequest pour la carte tenue, comme le client qui affiche une carte remplie (parity_map.go).
 	MapInfo bool `json:"map_info"`
+	// Page écrite dans le livre et plume tenu (BookEdit, action ReplacePage) : numéro de la page et texte.
+	BookPage *bookPageStep `json:"book_page"`
+	// Page tournée sur un pupitre (LecternUpdate) : position, page ouverte, nombre de pages.
+	LecternPage *[5]int32 `json:"lectern_page"`
+}
+
+// bookPageStep est une page écrite dans le livre tenu.
+type bookPageStep struct {
+	Page int32  `json:"page"`
+	Text string `json:"text"`
+	// Add : page ajoutée (AddPage, ce qu'envoie le client pour une nouvelle page) au lieu d'une page réécrite
+	// (ReplacePage, que BDS ignore pour une page qui n'existe pas encore).
+	Add bool `json:"add"`
 }
 
 func (s step) String() string {
@@ -179,6 +192,10 @@ func (s step) String() string {
 		return fmt.Sprintf("case du crafteur %v", *s.CrafterSlot)
 	case s.SignText != nil:
 		return fmt.Sprintf("texte du panneau %v", *s.SignText)
+	case s.BookPage != nil:
+		return fmt.Sprintf("page %d du livre", s.BookPage.Page)
+	case s.LecternPage != nil:
+		return fmt.Sprintf("page du pupitre %v", *s.LecternPage)
 	}
 	return "étape vide"
 }

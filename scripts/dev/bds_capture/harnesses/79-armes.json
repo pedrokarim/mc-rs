@@ -1,0 +1,476 @@
+{
+  "suite": "armes",
+  "description": "Arbalète, trident et lance mesurés contre BDS : charge et tir de l'arbalète (flèche, fusée, Tir multiple, Perforation, Charge rapide), trident lancé et rappelé (Loyauté, Empalement, Impulsion, Canalisation), coups de lance. Plateforme de pierre bordée de verre, de nuit, butin coupé ; les zombies visés sont figés par Lenteur 255.",
+  "world": {"difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doMobLoot false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 205 8 air"},
+    {"command": "/fill -9 200 -9 9 202 -9 glass"},
+    {"command": "/fill -9 200 9 9 202 9 glass"},
+    {"command": "/fill -9 200 -8 -9 202 8 glass"},
+    {"command": "/fill 9 200 -8 9 202 8 glass"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 18000"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "arbalete-charge",
+      "domain": "combat",
+      "description": "Arbalète tendue 1,6 s (25 ticks de charge) puis relâchée, et tirée d'un second clic : sons de chargement, ActorEvent « chargée », flèche tirée, une flèche retirée, un point d'usure.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"look": [0, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1600ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true}
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
+        {"label": "flèche, position et élan", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Position", "Velocity"], "tolerance": 0.3},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-relachee-tot",
+      "domain": "combat",
+      "description": "Arbalète relâchée après 0,5 s, avant la fin de la charge, puis un clic de 0,1 s : rien n'est chargé, la flèche reste dans l'inventaire. Les sons sont comparés sans leur nombre : BDS joue le son de début 1 à 3 ticks après le début de l'usage, et le clic court tombe avant ou après.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"look": [0, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "500ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true},
+        {"wait": "100ms"},
+        {"release": true}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-charge-rapide",
+      "domain": "combat",
+      "description": "Arbalète Charge rapide III (8 ticks de charge chez BDS) tendue 0,7 s puis tirée : sons de charge rapide, flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"command": "/enchant @s quick_charge 3"},
+        {"look": [0, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "700ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true}
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-charge-rapide-1",
+      "domain": "combat",
+      "description": "Arbalète Charge rapide I tendue 1,2 s puis tirée : sons de charge rapide, flèche. La durée de la charge (16 ticks) se lit dans les relevés.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"command": "/enchant @s quick_charge 1"},
+        {"look": [0, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1200ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true}
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-tir-multiple",
+      "domain": "combat",
+      "description": "Arbalète Tir multiple chargée puis tirée : trois flèches (une au centre, deux à ±10°), une seule flèche retirée de l'inventaire.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"command": "/enchant @s multishot 1"},
+        {"look": [0, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1600ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true}
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
+        {"label": "flèches, élan", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity"], "order": "any", "tolerance": 0.3},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-perforation",
+      "domain": "combat",
+      "description": "Arbalète Perforation IV tirée à l'horizontale par un joueur en créatif (en survie, les zombies le repoussent en se serrant contre lui) dans une rangée de six zombies figés par Lenteur X (z de 3,5 à 8,5) : la flèche traverse cinq zombies (niveau + 1) et s'arrête au sixième. Les sons sont comparés sans leur nombre : la flèche retouche au tick suivant des zombies déjà traversés, et le nombre de ces contacts (bow.hit) dépend de la position exacte des boîtes.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/gamemode creative @s"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"hotbar": 0},
+        {"command": "/enchant @s piercing 4"},
+        {"command": "/summon zombie 0.5 200 3.5"},
+        {"command": "/summon zombie 0.5 200 4.5"},
+        {"command": "/summon zombie 0.5 200 5.5"},
+        {"command": "/summon zombie 0.5 200 6.5"},
+        {"command": "/summon zombie 0.5 200 7.5"},
+        {"command": "/summon zombie 0.5 200 8.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 9 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"look": [0, 0]},
+        {"use_air": true},
+        {"wait": "1600ms"},
+        {"release": true},
+        {"wait": "300ms"}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1500ms"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "zombies touchés", "packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"], "order": "count"},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "arbalete-fusee",
+      "domain": "combat",
+      "description": "Fusée d'artifice en main secondaire : l'arbalète la charge à la place des flèches, puis la tire (entité fireworks_rocket, son), une fusée retirée, trois points d'usure.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201.5 8.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/gamemode survival @s"},
+        {"command": "/clear @s"},
+        {"command": "/give @s crossbow"},
+        {"command": "/give @s arrow 4"},
+        {"command": "/replaceitem entity @s slot.weapon.offhand 0 firework_rocket 3"},
+        {"hotbar": 0},
+        {"look": [-10, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1600ms"},
+        {"release": true},
+        {"wait": "300ms"},
+        {"use_air": true}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "trident-lancer",
+      "domain": "combat",
+      "description": "Trident tendu 1 s puis lancé sur un zombie figé à 4 blocs : sons du lancer et de l'impact, coup sur le zombie, trident planté puis ramassé (le joueur est en survie).",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201 4.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s trident"},
+        {"hotbar": 0},
+        {"command": "/summon zombie 0.5 200 4.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"look": [10, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["AddActor"], "actor_type": "minecraft:thrown_trident", "fields": ["EntityType"]},
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "trident-loyaute",
+      "domain": "combat",
+      "description": "Trident Loyauté III lancé vers le sol devant le joueur : il se plante, revient vers le joueur (son de retour) et rentre dans l'inventaire.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s trident"},
+        {"hotbar": 0},
+        {"command": "/enchant @s loyalty 3"},
+        {"look": [40, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true},
+        {"wait": "4s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 240, 10]}},
+        {"packets": ["AddActor"], "actor_type": "minecraft:thrown_trident", "fields": ["EntityType"]},
+        {"packets": ["TakeItemActor", "RemoveActor"], "names": true},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "trident-empalement",
+      "domain": "combat",
+      "description": "Trident Empalement III lancé sur un zombie figé, debout dans une fosse d'eau d'un bloc (bonus de 7,5 points sur une cible mouillée, le zombie survit) : santé restante du zombie, d'après ses attributs. Seuls les sons du trident sont comparés : BDS joue aussi `splash` quand le zombie retombe dans l'eau, que mc-rs ne joue pas pour un mob (écart de la suite `entites`).",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 200 4.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s trident"},
+        {"hotbar": 0},
+        {"command": "/enchant @s impaling 3"},
+        {"command": "/setblock 0 198 4 stone"},
+        {"command": "/setblock 0 199 4 water"},
+        {"command": "/summon zombie 0.5 199 4.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "500ms"},
+        {"look": [18, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"label": "santé du zombie", "packets": ["UpdateAttributes"], "actor_type": "minecraft:zombie", "each": "Attributes", "where": {"Name": "minecraft:health"}, "fields": ["Name", "Value"], "order": "last"},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}, "where": {"EntityType": "minecraft:thrown_trident"}}
+      ]
+    },
+    {
+      "name": "trident-impulsion",
+      "domain": "combat",
+      "description": "Trident Impulsion III utilisé les pieds dans une fosse d'eau d'un bloc : pas de trident lancé, le joueur part en vrille (son riptide, drapeaux), un point d'usure.",
+      "prepare": [
+        {"command": "/setblock 0 199 4 stone"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s trident"},
+        {"hotbar": 0},
+        {"command": "/enchant @s riptide 3"},
+        {"command": "/setblock 0 198 0 stone"},
+        {"command": "/setblock 0 199 0 water"},
+        {"console": "tp @a 0.5 199 0.5"},
+        {"wait": "500ms"},
+        {"look": [-30, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true},
+        {"wait": "1s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 240, 10]}},
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"label": "drapeaux du joueur", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0"], "present": true, "bits": {"EntityMetadata.0": [4, 8, 41, 56]}, "order": "set"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "trident-canalisation",
+      "domain": "combat",
+      "description": "Orage installé depuis 8 s, trident Canalisation I lancé sur un zombie figé à ciel ouvert : éclair à ses pieds, son du tonnerre du trident.",
+      "prepare": [
+        {"command": "/setblock 0 199 0 stone"},
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201 4.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s trident"},
+        {"hotbar": 0},
+        {"command": "/enchant @s channeling 1"},
+        {"command": "/weather thunder"},
+        {"wait": "8s"},
+        {"command": "/summon zombie 0.5 200 4.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/effect @e[type=zombie] fire_resistance 60 0 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"look": [10, 0]}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "1s"},
+        {"release": true}
+      ],
+      "settle": "2s",
+      "compare": [
+        {"packets": ["AddActor"], "fields": ["EntityType"], "order": "set"},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}}
+      ]
+    },
+    {
+      "name": "lance-coup",
+      "domain": "combat",
+      "description": "Beau temps rétabli, feu de l'éclair précédent éteint, zombie figé frappé à la lance de fer : coup reçu, sons, usure.",
+      "prepare": [
+        {"command": "/weather clear"},
+        {"command": "/fill -8 200 -8 8 204 8 air"},
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201 2.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s iron_spear"},
+        {"hotbar": 0},
+        {"command": "/summon zombie 0.5 200 2.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "300ms"}
+      ],
+      "steps": [
+        {"attack": "minecraft:zombie"},
+        {"wait": "1s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"label": "santé du zombie", "packets": ["UpdateAttributes"], "actor_type": "minecraft:zombie", "each": "Attributes", "where": {"Name": "minecraft:health"}, "fields": ["Name", "Value"], "order": "last"},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "lance-ruee",
+      "domain": "combat",
+      "description": "Lance de fer Ruée III, coup sur un zombie figé : élan donné au joueur, faim dépensée, usure. Sons lus du côté du joueur seulement (z ≤ 1) : le zombie de BDS naît parfois avec une armure, et son son d'équipement ne regarde pas la lance.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201 2.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/effect @s saturation 2 255 true"},
+        {"wait": "500ms"},
+        {"command": "/clear @s"},
+        {"command": "/give @s iron_spear"},
+        {"hotbar": 0},
+        {"command": "/enchant @s lunge 3"},
+        {"command": "/summon zombie 0.5 200 2.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "300ms"}
+      ],
+      "steps": [
+        {"attack": "minecraft:zombie"},
+        {"wait": "1s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"packets": ["SetActorMotion"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Velocity"], "tolerance": 0.05},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 1]}},
+        {"attributes": ["minecraft:player.hunger", "minecraft:player.exhaustion", "minecraft:player.saturation"], "tolerance": 0.2},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "lance-charge",
+      "domain": "combat",
+      "description": "Lance de fer tenue au clic droit 2 s devant un zombie figé, joueur immobile : ce que le serveur fait de la charge sans élan.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5 facing 0.5 201 2.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/give @s iron_spear"},
+        {"hotbar": 0},
+        {"command": "/summon zombie 0.5 200 2.5"},
+        {"command": "/effect @e[type=zombie] slowness 60 255 true"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "300ms"}
+      ],
+      "steps": [
+        {"use_air": true},
+        {"wait": "2s"},
+        {"release": true}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

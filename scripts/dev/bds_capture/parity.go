@@ -612,6 +612,11 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 	case st.SignText != nil:
 		p := *st.SignText
 		b.editSign(protocol.BlockPos{p[0], p[1], p[2]}, st.Back, st.Text)
+	case st.BookPage != nil:
+		b.writeBookPage(st.BookPage.Page, st.BookPage.Text, st.BookPage.Add)
+	case st.LecternPage != nil:
+		p := *st.LecternPage
+		b.turnLecternPage(protocol.BlockPos{p[0], p[1], p[2]}, p[3], p[4])
 	default:
 		return "étape vide"
 	}

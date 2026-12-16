@@ -19,7 +19,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 46 | 81 | 0 | 92 | 4 | 57 % |
+| Paquets | 223 | 46 | 82 | 0 | 91 | 4 | 57 % |
 | Commandes | 82 | 22 | 54 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
@@ -34,8 +34,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Enchantements | 42 | 0 | 38 | 4 | 0 | 0 | 90 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 20 | 17 | 0 | 3 | 0 | 0 | 85 % |
-| Mécaniques : Combat | 9 | 4 | 1 | 2 | 2 | 0 | 56 % |
-| Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
+| Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
+| Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
 | Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
@@ -87,7 +87,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:brown_concrete_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45
 - `minecraft:brown_wool_double_slab` (partiel) : comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44
 - `minecraft:bubble_column` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : [0].Block : BDS = "minecraft:air", mc-rs = "minecraft:bubble_column[drag_down=0]"
-- `minecraft:calibrated_sculk_sensor` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs
+- `minecraft:calibrated_sculk_sensor` (partiel) : comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs
 - `minecraft:cauldron` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs
 - `minecraft:chain_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
@@ -133,7 +133,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:repeating_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:sculk` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs
 - `minecraft:sculk_catalyst` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 6 élément(s) chez BDS, 0 chez mc-rs
-- `minecraft:sculk_sensor` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs
+- `minecraft:sculk_sensor` (partiel) : comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs
 - `minecraft:shelf_mushroom` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 15 élément(s) chez BDS, 21 chez mc-rs
 - `minecraft:structure_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 14 élément(s) chez BDS, 15 chez mc-rs
 - `minecraft:suspicious_gravel` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
@@ -339,15 +339,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Cassage de blocs (temps, outil, usure)` (partiel) : porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement
 - `Inventaire du joueur et transactions` (partiel) : déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire
 - `Succès (achievements)` (partiel) : débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed
-
-### Mécaniques : Combat
-
-- `Corps à corps contre un mob` (partiel) : coups-sur-zombie échoué au dernier lancement
-- `Usure des armes et armures` (partiel) : usure-epee et armure-brisee échoués au dernier lancement
-
-### Mécaniques : Redstone
-
-- `Boutons et plaques de pression` (partiel) : plaque-bois échoué au dernier lancement
 
 ### Mécaniques : Postes de travail
 

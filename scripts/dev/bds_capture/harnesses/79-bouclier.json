@@ -1,0 +1,197 @@
+{
+  "suite": "bouclier",
+  "description": "Bouclier mesuré contre BDS : coup de zombie paré de face et reçu de dos, recul de l'attaquant, usure, flèche d'un second joueur parée ou reçue, bouclier désactivé par la hache du second joueur. Le bouclier se lève en s'accroupissant. Plateforme de pierre bordée de verre, de nuit, butin coupé, régénération naturelle coupée pour lire les dégâts dans la santé.",
+  "world": {"transport": "raknet", "difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doMobLoot false"},
+    {"console": "gamerule naturalRegeneration false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 205 8 air"},
+    {"command": "/fill -9 200 -9 9 202 -9 glass"},
+    {"command": "/fill -9 200 9 9 202 9 glass"},
+    {"command": "/fill -9 200 -8 -9 202 8 glass"},
+    {"command": "/fill 9 200 -8 9 202 8 glass"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 18000"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "pare-zombie",
+      "domain": "combat",
+      "description": "Joueur accroupi, bouclier levé face à un zombie désarmé invoqué à 1,5 bloc : ses coups sont parés (son du bouclier, aucun dégât, zombie repoussé) et le bouclier s'use.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s shield"},
+        {"hotbar": 0},
+        {"look": [0, 0]},
+        {"sneak": true},
+        {"wait": "500ms"}
+      ],
+      "steps": [
+        {"command": "/summon zombie 0.5 200 2"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "2500ms"},
+        {"command": "/kill @e[type=zombie]"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"attributes": ["minecraft:health"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "zombie-de-dos",
+      "domain": "combat",
+      "description": "Même bouclier levé, mais le zombie arrive dans le dos du joueur : les coups passent (dégâts, aucun son de bouclier), le bouclier ne s'use pas.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s shield"},
+        {"hotbar": 0},
+        {"look": [0, 0]},
+        {"sneak": true},
+        {"wait": "500ms"}
+      ],
+      "steps": [
+        {"command": "/summon zombie 0.5 200 -1"},
+        {"command": "/replaceitem entity @e[type=zombie] slot.weapon.mainhand 0 air"},
+        {"wait": "2500ms"},
+        {"command": "/kill @e[type=zombie]"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"attributes": ["minecraft:health"], "tolerance": 3},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "fleche-renvoyee",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs devant, arc tendu une seconde, sur le joueur accroupi au bouclier levé : la flèche est parée (son du bouclier, aucun dégât, usure) et renvoyée. L'usure du bouclier n'est pas comparée : elle suit les dégâts de la flèche, qui diffèrent (écart de « Arc et flèches »).",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s shield"},
+        {"hotbar": 0},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"sneak": true},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"packets": ["AddActor"], "fields": ["EntityType"]},
+        {"attributes": ["minecraft:health"]}
+      ]
+    },
+    {
+      "name": "fleche-sans-bouclier",
+      "domain": "combat",
+      "description": "Même tir, joueur debout sans lever le bouclier : la flèche le blesse. La santé n'est pas comparée : BDS ôte 10,27 points, mc-rs 6 (dégâts des flèches d'arc entre joueurs, écart de « Arc et flèches »).",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s shield"},
+        {"hotbar": 0},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"sneak": false},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "hache",
+      "domain": "combat",
+      "description": "Second joueur à 2 blocs devant, hache de fer en main : son coup sur le bouclier levé le désactive (sons du bouclier et du coup, recul du second joueur), puis, ramené à 2 blocs, son coup d'épée une seconde plus tard blesse le joueur. Les sons sont lus jusqu'à z = 4, pour écarter l'atterrissage du second joueur après son recul (BDS le déplace lui-même, pas mc-rs).",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"command": "/give @s shield"},
+        {"hotbar": 0},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 iron_axe"},
+        {"console": "give Survivant2 iron_sword"},
+        {"console": "tp Survivant2 0.5 200 2.5 facing 0.5 201.6 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"sneak": true},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"attack": "minecraft:player"}},
+        {"wait": "1s"},
+        {"console": "tp Survivant2 0.5 200 2.5 facing 0.5 201.6 0.5"},
+        {"player2": {"hotbar": 1}},
+        {"wait": "500ms"},
+        {"player2": {"attack": "minecraft:player"}},
+        {"wait": "1s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 4]}},
+        {"packets": ["PlayerStartItemCooldown"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"attributes": ["minecraft:health"], "tolerance": 1},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

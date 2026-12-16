@@ -131,13 +131,15 @@ impl AttributeMap {
     /// structure reste celle de PMMP `AttributeFactory`. Écarts avec PMMP :
     /// saturation initiale 5 (20 chez PMMP), épuisement borné à 20 (5),
     /// absorption à 16, dégâts d'attaque fixés à 1, résistance au recul dès −2,
-    /// trois attributs de physique en plus et pas de `fall_damage`.
+    /// trois attributs de physique en plus et pas de `fall_damage`. L'épuisement
+    /// part au client à chaque changement, comme chez BDS 1.26.70.3 (`armes/lance-ruee` :
+    /// UpdateAttributes du seul épuisement après un coup) ; PMMP ne l'envoie pas.
     pub fn default_for_player() -> Self {
         let mut map = Self::new();
         let f = f32::MAX;
         map.add(Attribute::new(ids::HUNGER, 0.0, 20.0, 20.0, true));
         map.add(Attribute::new(ids::SATURATION, 0.0, 20.0, 5.0, true));
-        map.add(Attribute::new(ids::EXHAUSTION, 0.0, 20.0, 0.0, false));
+        map.add(Attribute::new(ids::EXHAUSTION, 0.0, 20.0, 0.0, true));
         map.add(Attribute::new(
             ids::EXPERIENCE_LEVEL,
             0.0,

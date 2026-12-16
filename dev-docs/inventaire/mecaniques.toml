@@ -271,9 +271,8 @@ evidence = "banc : sans-triche/startgame, survie-combat/coups-sur-zombie"
 [[mechanic]]
 group = "Combat"
 name = "Corps à corps contre un mob"
-status = "partiel"
-detail = "coups-sur-zombie échoué au dernier lancement"
-evidence = "doc 38, survie-combat"
+status = "vérifié"
+evidence = "banc : survie-combat/coups-sur-zombie, survie-combat/zombie-attaque, bouclier/pare-zombie"
 
 [[mechanic]]
 group = "Combat"
@@ -290,9 +289,8 @@ evidence = "banc : survie-combat/armure"
 [[mechanic]]
 group = "Combat"
 name = "Usure des armes et armures"
-status = "partiel"
-detail = "usure-epee et armure-brisee échoués au dernier lancement"
-evidence = "doc 38, survie-combat"
+status = "vérifié"
+evidence = "banc : survie-combat/usure-epee, survie-combat/armure-brisee, armes/lance-coup, armes/arbalete-tir-multiple"
 
 [[mechanic]]
 group = "Combat"
@@ -310,12 +308,15 @@ evidence = "doc 38, « Masse »"
 [[mechanic]]
 group = "Combat"
 name = "Arbalète, trident, lance"
-status = "à évaluer"
+status = "vérifié"
+detail = "attaque tournoyante d'Impulsion sans dégât aux entités touchées ; éclaboussure du zombie mouillé par le trident non comparée"
+evidence = "banc : armes/arbalete-charge, armes/arbalete-perforation, armes/trident-loyaute, armes/trident-impulsion, armes/lance-ruee"
 
 [[mechanic]]
 group = "Combat"
 name = "Bouclier"
-status = "à évaluer"
+status = "vérifié"
+evidence = "banc : bouclier/pare-zombie, bouclier/zombie-de-dos, bouclier/fleche-renvoyee, bouclier/hache"
 
 [[mechanic]]
 group = "Combat"
@@ -346,9 +347,8 @@ evidence = "banc : survie-redstone/observateur"
 [[mechanic]]
 group = "Redstone"
 name = "Boutons et plaques de pression"
-status = "partiel"
-detail = "plaque-bois échoué au dernier lancement"
-evidence = "doc 38, survie-redstone"
+status = "vérifié"
+evidence = "banc : survie-redstone/bouton-bois, survie-redstone/plaque, survie-redstone/plaque-bois"
 
 [[mechanic]]
 group = "Redstone"
@@ -371,7 +371,9 @@ evidence = "banc : survie-redstone/porte-de-fer"
 [[mechanic]]
 group = "Redstone"
 name = "Capteur de lumière, cible, lutrin, sculk"
-status = "à évaluer"
+status = "vérifié"
+detail = "impulsion du lutrin à la page tournée non comparée (irrégulière chez BDS) ; cible non mesurée dans ses coins"
+evidence = "banc : capteurs/lumiere-pluie, capteurs/cible-bord, capteurs/pupitre-page, capteurs/sculk-calibre"
 
 # ── Postes de travail ─────────────────────────────────────────────────────────────────────────────
 

@@ -710,6 +710,59 @@ l'identifiant 0 ou celui de la recette multiple de réparation, un coût de 0 à
 par `/enchant`. dragonfly et Allay ne contrôlent ni le coût ni l'identifiant. mc-rs retire les enchantements et rend
 l'XP comme eux ; il manque une capture de la demande que le vrai client envoie à la meule.
 
+### Armes, bouclier et capteurs
+
+Trois suites jouées contre BDS 1.26.70.3 : `armes` (`79-armes.json`, 15 harnais : arbalète, trident, lance),
+`bouclier` (`79-bouclier.json`, 5) et `capteurs` (`79-capteurs.json`, 15 : capteur de lumière, cible, pupitre,
+capteurs sculk). Le 16 décembre 2026 : 35 harnais sur 35, dont `bouclier/fleche-renvoyee` après un relevé de BDS
+refait (`-refresh-bds`) : la flèche tirée par BDS dévie au hasard et manque parfois le joueur.
+
+Relevés de BDS repris par mc-rs :
+- arbalète : charge de 20 ticks, moins 4 par niveau de Charge rapide (Allay donne 25) ; sons de charge au premier
+  tick, à mi-charge et à la fin ; flèche à 3,15 blocs par tick, partie 0,1 bloc sous les yeux comme celle de l'arc
+  et le trident ; Tir multiple use l'arbalète de 3 points et ne retire qu'une flèche ; une fusée en main secondaire
+  est chargée puis tirée à la place des flèches (3 points d'usure) ;
+- Perforation : la flèche retouche au tick suivant les zombies déjà traversés (son `bow.hit`) sans les blesser ni
+  user un niveau ; Perforation IV blesse cinq zombies alignés ;
+- un zombie blessé par un joueur en créatif ne le prend pas pour cible : mc-rs oublie la riposte contre un joueur
+  qu'il ne peut pas attaquer ;
+- Impulsion : le trident ne s'use pas, son à 0,9 bloc au-dessus des pieds, drapeau 56 (attaque tournoyante) et
+  hauteur de boîte 0,6 pendant 20 ticks ;
+- Ruée : le serveur ne fait que dépenser l'épuisement du coup (0,1) ; l'élan vient du client. L'épuisement part au
+  client à chaque changement (UpdateAttributes), ce que PMMP ne fait pas ;
+- le zombie qui frappe joue `attack` à mi-hauteur de sa boîte (le zombie-villageois n'en joue pas) ;
+- bouclier : son de parade aux yeux, sans type d'entité ; un coup de hache le désactive avec le son `break` au
+  type du joueur, 0,745 bloc au-dessus des pieds ; un coup paré entre joueurs joue quand même `attack.strong`, à
+  0,9 bloc au-dessus des pieds de l'attaquant ;
+- cible : puissance `ceil(15 × (1 − 1,5 × d))`, d étant la distance du point touché au centre de la face (onze tirs,
+  d de 0,10 à 0,44) ; Java prend le plus grand des deux écarts avec une pente de 2, Allay leur moyenne avec une
+  pente de 1 ;
+- capteur de lumière : la pluie et l'orage assombrissent le ciel (10 à midi sous l'orage) ; inversé d'un clic, il
+  passe directement à sa nouvelle puissance ;
+- pupitre : le comparateur lit 15 dès qu'un livre est posé, quelle que soit la page ; une page tournée renvoie le
+  bloc et sa tuile avec la nouvelle page, puis le pupitre émet deux ticks à partir du tick suivant. La position de
+  `LecternUpdate` est un `BlockPos` à trois entiers signés : mc-rs lisait Y sans signe et ignorait le paquet. BDS
+  ne garde les pages écrites par `BookEdit` qu'une fois le livre ouvert ; `BookEdit` est porté de PMMP ;
+- capteurs sculk : un bloc posé ou cassé par un joueur les réveille au bout d'autant de ticks que de blocs
+  parcourus ; puissance selon la distance, fréquence 13 (bloc posé) ou 12 (bloc cassé) au comparateur, phase active
+  de 30 ticks (10 pour le calibré) puis 10 de recharge.
+
+Le banc trie désormais les nombres par leur valeur dans les comparaisons `any` et `set` : triés en texte, `-0` passait
+avant `-0.546`, et les trois flèches du Tir multiple s'appariaient mal dès que le tir de BDS déviait de quelques
+millièmes.
+
+Restent, sans harnais ou non comparés :
+- dégâts d'une flèche d'arc entre joueurs : 10,27 points chez BDS, 6 chez mc-rs (`bouclier/fleche-sans-bouclier`
+  ne compare pas la santé) ; l'usure du bouclier par une flèche n'est pas comparée non plus ;
+- l'éclaboussure du zombie mouillé touché par le trident (`trident-empalement` ne compare que les sons du trident) ;
+- l'impulsion du pupitre à la page tournée, que BDS n'envoie pas à chaque fois ;
+- la dispersion aléatoire du tir d'arbalète, que mc-rs n'a pas ;
+- la cible touchée dans un coin (d au-delà de 0,44) ;
+- l'attaque tournoyante d'Impulsion, qui ne blesse pas les entités touchées ;
+- les autres sources de vibration du sculk (pas, projectiles, explosions), la laine qui les bloque et la fréquence
+  d'entrée du capteur calibré ; les écarts de `blocs-masse/sculk` (orbes d'XP, orientation, phases) restent ;
+- le son `attack` des autres mobs de mêlée.
+
 ### Redémarrage du serveur
 
 Suite `redemarrage` (`72-redemarrage.json`, 7 harnais, relevés du 15 décembre 2026 sur BDS 1.26.70.3) : règles de
@@ -1521,7 +1574,6 @@ Pas encore mesuré, et marqué `shortcut:` dans le code : le son `mace.smash_ai
 
 | Enchantement | Travail restant |
 | --- | --- |
-| Ruée (`lunge`) | La lance est dans le registre et les mobs ont une attaque cinétique. Il manque l’usage et la charge de la lance du joueur, puis la mesure de l’impulsion, de ses conditions et du coût par niveau. |
 | Agilité aquatique (`depth_strider`) | Mesurer la vitesse du joueur dans l’eau à chaque niveau, puis appliquer le bonus des bottes au déplacement et à sa validation serveur. |
 | Rapidité des âmes (`soul_speed`) | Mesurer la vitesse et l’usure des bottes sur le sable et la terre des âmes, puis appliquer ces effets quand le joueur marche sur les blocs concernés. |
 | Furtivité rapide (`swift_sneak`) | Mesurer la vitesse accroupie par niveau, puis appliquer le bonus des jambières au déplacement et à sa validation serveur. |

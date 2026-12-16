@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sort"
 	"testing"
 	"time"
 )
@@ -49,5 +50,21 @@ func TestPacketFeedKeepsArrivalOrder(t *testing.T) {
 	f.close()
 	if _, _, ok := f.next(); ok {
 		t.Fatal("file fermée qui rend encore un paquet")
+	}
+}
+
+func TestLessValueSortsNumbersByValue(t *testing.T) {
+	arrows := []any{
+		map[string]any{"Velocity": []any{0.0, 0.0, 3.15}},
+		map[string]any{"Velocity": []any{-0.547, 0.0, 3.1}},
+		map[string]any{"Velocity": []any{0.547, 0.0, 3.1}},
+	}
+	sort.SliceStable(arrows, func(i, j int) bool { return lessValue(arrows[i], arrows[j]) })
+	var xs []float64
+	for _, a := range arrows {
+		xs = append(xs, a.(map[string]any)["Velocity"].([]any)[0].(float64))
+	}
+	if xs[0] != -0.547 || xs[1] != 0 || xs[2] != 0.547 {
+		t.Fatalf("ordre %v, attendu -0.547, 0, 0.547", xs)
 	}
 }

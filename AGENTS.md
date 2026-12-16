@@ -201,6 +201,11 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   14) ; carte vide, carte remplie, image demandée, copie, agrandissement et verrou à la table de cartographie, carte
   dans un cadre (suite `cartes`, 6 sur 6), pixels du terrain non comparés
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Alambic » et « Cartes »)
+- Arbalète (charge, Tir multiple, Perforation, fusée), trident (Loyauté, Empalement, Impulsion, Canalisation), lance,
+  bouclier, capteur de lumière, cible, pupitre et capteurs sculk mesurés contre BDS 1.26.70.3 par les suites `armes`,
+  `bouclier` et `capteurs` (35 harnais sur 35). Restent les dégâts d'une flèche entre joueurs (10,27 chez BDS, 6 chez
+  mc-rs) et l'attaque tournoyante d'Impulsion ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Armes,
+  bouclier et capteurs »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).
