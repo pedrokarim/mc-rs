@@ -276,6 +276,8 @@ pub enum ItemUse {
     Firework,
     /// Œil de l'Ender : part vers le fort le plus proche (BDS `EnderEyeItem::use`).
     EnderEye,
+    /// Carte vide : devient une carte remplie centrée sur le joueur (`connection/maps.rs`).
+    EmptyMap,
     /// Objet sans usage dans le vide (`Item::onClickAir` renvoie `NONE`).
     None,
 }
@@ -298,6 +300,7 @@ pub fn item_use(name: &str) -> ItemUse {
         "minecraft:firework_rocket" => ItemUse::Firework,
         "minecraft:fishing_rod" => ItemUse::FishingRod,
         "minecraft:ender_eye" => ItemUse::EnderEye,
+        crate::map::EMPTY_MAP => ItemUse::EmptyMap,
         _ => throwable(name).map_or(ItemUse::None, ItemUse::Throw),
     }
 }

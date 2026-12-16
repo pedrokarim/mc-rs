@@ -193,6 +193,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   `objets` (234 harnais sur 335) : taille des piles, `/give`, ramassage, repas, lancers, pose, clics sur un bloc ou une
   entité. Classement par usage dans `dev-docs/inventaire/objets.toml`, écarts restants (sacs, disques, coussins, seaux à
   créature, clés des épreuves…) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Usage des objets »
+- Alambic et cartes mesurés contre BDS 1.26.70.3 : les 218 mélanges de l'alambic (suite `alambic`, 14 harnais sur
+  14) ; carte vide, carte remplie, image demandée, copie, agrandissement et verrou à la table de cartographie, carte
+  dans un cadre (suite `cartes`, 6 sur 6), pixels du terrain non comparés
+  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Alambic » et « Cartes »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

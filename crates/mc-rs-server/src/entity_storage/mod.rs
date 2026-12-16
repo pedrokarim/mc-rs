@@ -305,12 +305,14 @@ pub fn save_all(worlds: &Worlds, e: &Entities, wait: bool) {
         ));
     }
     let villages = villages::records(e.mobs, |unique| keys::qualified_id(start, unique));
+    let maps = crate::map::records();
     let job = Box::new(move || {
         let Ok(mut storage) = storage.lock() else {
             warn!("LevelDB empoisonnée : entités non sauvegardées");
             return;
         };
         villages::write(&mut storage, villages);
+        crate::map::write(&mut storage, maps);
         let written = write(&mut storage, live);
         if written > 0 {
             info!("{written} entités sauvegardées");

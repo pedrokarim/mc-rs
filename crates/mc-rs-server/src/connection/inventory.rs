@@ -551,6 +551,7 @@ impl Connection {
             self.tick_block_break();
             // Animation de consommation (`Player::onUpdate`).
             self.tick_item_use(&mut out);
+            self.tick_maps();
             self.update_blocking_flag();
             self.tick_gliding();
         }

@@ -19,13 +19,13 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 40 | 86 | 0 | 93 | 4 | 57 % |
+| Paquets | 223 | 40 | 88 | 0 | 91 | 4 | 57 % |
 | Commandes | 82 | 18 | 58 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 237 | 184 | 104 | 0 | 0 | 80 % |
-| Recettes | 1946 | 0 | 1872 | 0 | 74 | 0 | 96 % |
+| Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 25 | 275 | 5 | 0 | 33 | 89 % |
 | Échanges | 27 | 0 | 22 | 0 | 0 | 5 | 81 % |
 | Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
@@ -36,7 +36,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Joueur | 20 | 14 | 0 | 5 | 1 | 0 | 70 % |
 | Mécaniques : Combat | 9 | 4 | 1 | 2 | 2 | 0 | 56 % |
 | Mécaniques : Redstone | 8 | 6 | 0 | 1 | 1 | 0 | 75 % |
-| Mécaniques : Postes de travail | 10 | 6 | 0 | 2 | 2 | 0 | 60 % |
+| Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
 | Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
@@ -353,8 +353,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Postes de travail
 
-- `Fours (four, haut fourneau, fumoir)` (partiel) : postes/four réussi, survie-outils/four échoué au dernier lancement
-- `Meule` (partiel) : postes/meule échoué au dernier lancement
+- `Meule` (partiel) : mc-rs désenchante et rend l'XP comme dragonfly et Allay ; BDS refuse toutes les demandes du banc (statut 9, identifiant 0 ou de réparation, coût 0 à 60), la demande du vrai client reste à relever
 
 ### Mécaniques : Mobs
 

@@ -59,7 +59,7 @@ const HORN_CALLS: [&str; 8] = [
 
 /// Résultat de `Item::onClickAir` et `onReleaseUsing` (`ItemUseResult`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum UseResult {
+pub(super) enum UseResult {
     None,
     Fail,
     Success,
@@ -282,6 +282,7 @@ impl Connection {
             | ItemUse::Firework
             | ItemUse::FishingRod
             | ItemUse::EnderEye
+            | ItemUse::EmptyMap
             | ItemUse::None => false,
         };
         self.set_using_item(releasable);
@@ -390,6 +391,7 @@ impl Connection {
                 UseResult::Success
             }
             ItemUse::EnderEye => self.throw_ender_eye(item),
+            ItemUse::EmptyMap => self.use_empty_map(item, returned),
             ItemUse::Consume(_)
             | ItemUse::Spyglass
             | ItemUse::Bow
@@ -609,6 +611,7 @@ impl Connection {
             | ItemUse::Firework
             | ItemUse::FishingRod
             | ItemUse::EnderEye
+            | ItemUse::EmptyMap
             | ItemUse::None => UseResult::None,
         }
     }

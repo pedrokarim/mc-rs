@@ -557,6 +557,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.joinAttempt(*st.Join)
 	case st.Ping:
 		return b.ping()
+	case st.MapInfo:
+		return b.mapInfoRequest()
 	case st.Stack != nil:
 		if !b.stackRequest(st.Stack) {
 			return "demande de pile sans réponse en 3 s"

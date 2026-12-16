@@ -59,13 +59,14 @@ impl Connection {
             UiRequest::Station(s) => WindowSource::Station(s),
             UiRequest::Lectern | UiRequest::SignEditor { .. } => return,
         };
-        let window = OpenWindow {
+        let mut window = OpenWindow {
             source,
             pos,
             window_id: 0,
+            data: Vec::new(),
         };
         match &window.source {
-            WindowSource::Block { parts, .. } => {
+            WindowSource::Block { kind, parts } => {
                 let Ok(mut cache) = self.chunk_cache.lock() else {
                     return;
                 };
@@ -74,6 +75,9 @@ impl Connection {
                 };
                 self.inventory.window = items.into_iter().map(ItemStackWrapper::legacy).collect();
                 let mut w = BlockWorld::new(&mut cache);
+                if let Some(be) = w.block_entity(pos) {
+                    window.data = station::window_data(*kind, &be.data);
+                }
                 let mut before = 0;
                 for &part in parts {
                     let count = container::change_viewers(&mut w, part, 1);
@@ -143,6 +147,7 @@ impl Connection {
             source,
             pos,
             window_id: 0,
+            data: Vec::new(),
         };
         self.inventory_manager
             .on_current_window_change(&self.inventory, window, &mut out);
@@ -241,6 +246,10 @@ impl Connection {
                 .current_value as i32,
             creative: !self.has_finite_resources(),
             beacon_level,
+            actor_world_start: self
+                .chunk_cache
+                .lock()
+                .map_or(0, |cache| cache.actor_world_start()),
             effects: Default::default(),
         }
     }
@@ -430,14 +439,7 @@ impl Connection {
             }
         }
         self.inventory_manager.crafter_disabled = data.disabled_slots;
-        let values = match kind {
-            BlockEntityKind::Furnace | BlockEntityKind::BlastFurnace | BlockEntityKind::Smoker => {
-                station::furnace::window_data(&data)
-            }
-            BlockEntityKind::BrewingStand => station::brewing::window_data(&data),
-            _ => Vec::new(),
-        };
-        for (property, value) in values {
+        for (property, value) in station::window_data(kind, &data) {
             let sent = &mut self.inventory_manager.window_data_sent;
             if sent.contains(&(property, value)) {
                 continue;

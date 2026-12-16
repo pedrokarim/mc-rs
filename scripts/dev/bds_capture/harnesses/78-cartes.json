@@ -1,0 +1,177 @@
+{
+  "suite": "cartes",
+  "description": "Cartes en survie sur une plateforme de pierre en y = 199 : carte vide utilisée, carte donnée par /give, image demandée par le client (MapInfoRequest), copie, agrandissement et verrou à la table de cartographie, carte posée dans un cadre. Les pixels dessinés ne sont pas comparés (le terrain des deux mondes diffère, et BDS envoie des rectangles partiels) : seulement la présence d'une image, les marqueurs, les objets suivis, l'échelle, l'origine, le verrou et les identifiants des échelles englobantes. La table de cartographie reçoit des CraftRecipeOptional, comme le client : BDS se fige parfois sur un CraftRecipe pour ses recettes multiples.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 203 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/gamemode survival"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"command": "/effect @s resistance 9999 255 true"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "carte-vide",
+      "domain": "cartes",
+      "description": "Deux cartes vides, une utilisée dans le vide : carte remplie numérotée, cinq identifiants, son, image vide puis marqueur du joueur.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s empty_map 2"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"use_air": true},
+        {"wait": "500ms"},
+        {"release": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-remplie",
+      "domain": "cartes",
+      "description": "Carte remplie donnée par /give, puis image demandée par le client : création de la carte (cinq identifiants), image avec le marqueur, dessin du terrain.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/give @s filled_map 1"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "copie",
+      "domain": "cartes",
+      "description": "Carte remplie et carte vide à la table de cartographie : deux cartes au même identifiant, aucune carte nouvelle.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 cartography_table"},
+        {"command": "/give @s filled_map 1"},
+        {"command": "/give @s empty_map 1"},
+        {"hotbar": 8},
+        {"wait": "2s"},
+        {"use": [2, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 0], "dst": [55, 12]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 1], "dst": [56, 13]}]},
+        {"stack": [
+          {"type": "craft_optional", "recipe_name": "442d85ed-8272-4543-a6f1-418f90ded05d", "times": 1},
+          {"type": "consume", "count": 1, "src": [55, 12]},
+          {"type": "consume", "count": 1, "src": [56, 13]},
+          {"type": "take", "count": 2, "src": [60, 50], "dst": [28, 2], "stack": -1}
+        ]},
+        {"close": true},
+        {"command": "/give @s stick"},
+        {"hotbar": 2},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "demandes", "packets": ["ItemStackResponse"]},
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "agrandissement",
+      "domain": "cartes",
+      "description": "Carte remplie et papier à la table de cartographie : nouvelle carte d'échelle 1, origine (64, 64), quatre identifiants, objet marqué map_is_init.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 cartography_table"},
+        {"command": "/give @s filled_map 1"},
+        {"command": "/give @s paper 1"},
+        {"hotbar": 8},
+        {"wait": "2s"},
+        {"use": [2, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 0], "dst": [55, 12]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 1], "dst": [56, 13]}]},
+        {"stack": [
+          {"type": "craft_optional", "recipe_name": "8b36268c-1829-483c-a0f1-993b7156a8f2", "times": 1},
+          {"type": "consume", "count": 1, "src": [55, 12]},
+          {"type": "consume", "count": 1, "src": [56, 13]},
+          {"type": "take", "count": 1, "src": [60, 50], "dst": [28, 2], "stack": -1}
+        ]},
+        {"close": true},
+        {"command": "/give @s stick"},
+        {"hotbar": 2},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "demandes", "packets": ["ItemStackResponse"]},
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val", "Decorations.val.*.X", "Decorations.val.*.Y"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s",
+      "known": "Position du marqueur sur une carte d'échelle 1 ignorée : BDS place le joueur en x = 0,5 à X = -64 (centre 64), mc-rs à -63 ; la formule n'est relevée qu'à l'échelle 0."
+    },
+    {
+      "name": "verrou",
+      "domain": "cartes",
+      "description": "Carte remplie et vitre à la table de cartographie : copie verrouillée, identifiant hors du compteur des acteurs (tiré au hasard, ignoré), objet marqué map_is_init.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 cartography_table"},
+        {"command": "/give @s filled_map 1"},
+        {"command": "/give @s glass_pane 1"},
+        {"hotbar": 8},
+        {"wait": "2s"},
+        {"use": [2, 200, 0], "face": 1},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 0], "dst": [55, 12]}]},
+        {"stack": [{"type": "place", "count": 1, "src": [28, 1], "dst": [56, 13]}]},
+        {"stack": [
+          {"type": "craft_optional", "recipe_name": "602234e4-cac1-4353-8bb7-b1ebff70024b", "times": 1},
+          {"type": "consume", "count": 1, "src": [55, 12]},
+          {"type": "consume", "count": 1, "src": [56, 13]},
+          {"type": "take", "count": 1, "src": [60, 50], "dst": [28, 2], "stack": -1}
+        ]},
+        {"close": true},
+        {"command": "/give @s stick"},
+        {"hotbar": 2},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "demandes", "packets": ["ItemStackResponse"]},
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["MapID", "Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "cadre",
+      "domain": "cartes",
+      "description": "Carte remplie posée dans un cadre adossé à un bloc de pierre : tuile du cadre garni, cartes envoyées au joueur.",
+      "steps": [
+        {"command": "/clear @s"},
+        {"command": "/setblock 0 200 3 stone"},
+        {"command": "/setblock 0 200 2 frame [\"facing_direction\"=2]"},
+        {"command": "/give @s filled_map 1"},
+        {"hotbar": 0},
+        {"wait": "2s"},
+        {"use": [0, 200, 2], "face": 2},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cadre garni", "packets": ["BlockActorData"], "where": {"NBTData.compound.Item.compound.Name.string": "minecraft:filled_map"}, "ignore": ["NBTData.compound.Item.compound.tag.compound.map_uuid"], "order": "set"},
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    }
+  ]
+}

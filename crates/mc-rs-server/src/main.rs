@@ -84,6 +84,7 @@ pub mod liquids;
 pub mod logging;
 pub mod loot_table;
 pub mod mace;
+mod map;
 #[allow(dead_code)]
 mod menu_forge;
 #[allow(dead_code)]
@@ -475,6 +476,8 @@ async fn main() {
     {
         if let Ok(mut storage) = storage.lock() {
             mob_entities.villages = crate::entity_storage::villages::load(&mut storage);
+            // Cartes sauvegardées avec le monde (`map`).
+            crate::map::load(&mut storage);
         }
     }
     // Combat de l'ender dragon : état du `DragonFight` de BDS, sauvegardé avec le monde.

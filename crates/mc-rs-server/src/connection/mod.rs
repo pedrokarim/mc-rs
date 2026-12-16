@@ -7,6 +7,7 @@ mod dimension;
 mod forms;
 mod health;
 mod item_use;
+mod maps;
 mod player_input;
 mod shield;
 mod signs;
@@ -603,6 +604,12 @@ impl Connection {
             }
             (ConnectionState::InGame, packet_id::PLAYER_TOGGLE_CRAFTER_SLOT_REQUEST) => {
                 self.handle_toggle_crafter_slot(reader)
+            }
+            (ConnectionState::InGame, packet_id::MAP_INFO_REQUEST) => {
+                if let Ok(request) = mc_rs_proto::packets::maps::MapInfoRequest::decode(reader) {
+                    self.handle_map_info_request(request);
+                }
+                Vec::new()
             }
             (ConnectionState::InGame, packet_id::LECTERN_UPDATE) => {
                 if let (Ok(update), Ok(mut cache)) = (

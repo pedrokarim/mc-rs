@@ -172,6 +172,8 @@ pub struct InventoryManager {
 
     pub client_selected_hotbar_slot: i32,
     pub full_sync_requested: bool,
+    /// Inventaires à renvoyer en entier au prochain flush (InventoryContent), sans le reste de `sync_all`.
+    contents_sync_requested: Vec<InvKey>,
     /// Écran de commerce ouvert (`entity_interact::trading`).
     pub trade: crate::entity_interact::trading::TradeState,
     /// Cases de la fenêtre ouverte modifiées par le joueur, à recopier dans leur block entity ou dans le coffre
@@ -220,6 +222,7 @@ impl InventoryManager {
             window: None,
             client_selected_hotbar_slot: -1,
             full_sync_requested: false,
+            contents_sync_requested: Vec::new(),
             trade: Default::default(),
             pending_window_writes: Vec::new(),
             enchant_offer: Default::default(),
@@ -603,6 +606,21 @@ impl InventoryManager {
         self.associate_id_with_key(window_id, key);
         window.window_id = window_id;
         let window_type = window.window_type();
+        // BDS 1.26.70.3 (suites `alambic` et `survie-outils`) : toutes les propriétés du four ou de l'alambic
+        // avant `ContainerOpen`, puis au tick suivant celles qui diffèrent de zéro, comme si rien n'avait été
+        // envoyé.
+        for &(property, value) in &window.data {
+            out.push((
+                packet_id::CONTAINER_SET_DATA,
+                mc_rs_proto::packets::station::ContainerSetData {
+                    window_id,
+                    property,
+                    value,
+                }
+                .encode(),
+            ));
+        }
+        self.window_data_sent = window.data.iter().map(|&(p, _)| (p, 0)).collect();
         out.push(match window.source {
             crate::station::WindowSource::Entity {
                 unique_id, kind, ..
@@ -873,8 +891,12 @@ impl InventoryManager {
         let mut out = PacketOut::new();
         if self.full_sync_requested {
             self.full_sync_requested = false;
+            self.contents_sync_requested.clear();
             self.sync_all(inv, &mut out);
             return out;
+        }
+        for key in std::mem::take(&mut self.contents_sync_requested) {
+            self.sync_contents(inv, key, &mut out);
         }
 
         // Snapshot keys+slots à flush avant emprunt mutable.
@@ -934,6 +956,14 @@ impl InventoryManager {
 
     pub fn request_sync_all(&mut self) {
         self.full_sync_requested = true;
+    }
+
+    /// Un inventaire renvoyé en entier au prochain flush, ses cases en attente comprises : ce que fait BDS quand
+    /// un objet utilisé se transforme (carte vide).
+    pub fn request_sync_contents(&mut self, key: InvKey) {
+        if !self.contents_sync_requested.contains(&key) {
+            self.contents_sync_requested.push(key);
+        }
     }
 
     /// PMMP `addRawPredictedSlotChanges` : pour chaque action legacy avec

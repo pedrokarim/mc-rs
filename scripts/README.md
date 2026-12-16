@@ -53,6 +53,10 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
 - `dev/udp_proxy.py` : relais UDP 19133 → 19132, pour contourner la restriction de boucle locale des
   applications UWP quand le client tourne sur la même machine.
 
+- `dev/brewing_suite.py` : écrit la suite de parité `alambic` (`bds_capture/harnesses/77-alambic.json`) : chacun
+  des mélanges de potions et de contenants que BDS déclare dans ses recettes (`potion_mixes`, `container_mixes`),
+  préparé dans seize alambics à la fois, avec l'inventaire de chaque alambic à la fin. `build_inventory.py` s'en
+  sert pour rattacher chaque recette `brew_*` du pack vanilla à son harnais.
 - `dev/entities_suite.py` : écrit la suite de parité `entites` (`bds_capture/harnesses/76-entites.json`) :
   `/summon`, œufs, refus de `/summon` et entités créées par leur source, comparés à BDS.
 
@@ -112,6 +116,9 @@ Voir [`../dev-docs/34-BDS-RETRO-INGENIERIE.md`](../dev-docs/34-BDS-RETRO-INGENIE
   l'eau, réaction à l'eau qui coule), d'après le dump de BDS d'Allay.
 - `dev/build_block_collision.py` : écrit `crates/mc-rs-server/data/block_collision.json` (boîtes de collision
   de chaque état, pour le lancer de rayon des projectiles), d'après le dump de BDS d'Allay.
+- `dev/build_map_colors.py` : écrit `crates/mc-rs-server/data/map_colors.json` (couleur de chaque état sur une
+  carte et sa teinte, teintes de l'herbe, du feuillage et de l'eau par biome), d'après le dump de BDS d'Allay,
+  CloudburstData et les palettes d'Allay ; demande `PIL`.
 - `dev/check_connections.py <relevé.jsonl> [<autre relevé.jsonl>]` : états finaux du scénario
   `bds-capture connections` (clôtures, murs, vitres, escaliers, feu, chorus), position par position relative à
   l'origine du scénario ; avec deux relevés (BDS et mc-rs), liste les écarts. `--raw <relevé> <étape>` : tous les

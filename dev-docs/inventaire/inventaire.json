@@ -5,9 +5,9 @@
  "domains": {
   "Paquets": {
    "vérifié": 40,
-   "fait": 86,
+   "fait": 88,
    "partiel": 0,
-   "à évaluer": 93,
+   "à évaluer": 91,
    "absent": 4
   },
   "Commandes": {
@@ -46,10 +46,10 @@
    "absent": 0
   },
   "Recettes": {
-   "vérifié": 0,
+   "vérifié": 74,
    "fait": 1872,
    "partiel": 0,
-   "à évaluer": 74,
+   "à évaluer": 0,
    "absent": 0
   },
   "Tables de butin": {
@@ -123,10 +123,10 @@
    "absent": 0
   },
   "Mécaniques : Postes de travail": {
-   "vérifié": 6,
+   "vérifié": 9,
    "fait": 0,
-   "partiel": 2,
-   "à évaluer": 2,
+   "partiel": 1,
+   "à évaluer": 0,
    "absent": 0
   },
   "Mécaniques : Mobs": {
@@ -582,15 +582,15 @@
   {
    "domain": "Paquets",
    "id": "MapData (67)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (CLIENTBOUND_MAP_ITEM_DATA)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "MapInfoRequest (68)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "utilisé par le serveur (MAP_INFO_REQUEST)",
    "evidence": ""
   },
   {
@@ -989,7 +989,7 @@
    "domain": "Paquets",
    "id": "MapCreateLockedCopy (131)",
    "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
    "evidence": ""
   },
   {
@@ -18613,524 +18613,6 @@
   },
   {
    "domain": "Recettes",
-   "id": "minecraft:brew_awkward_blaze_powder",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_breeze_rod",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_ghast_tear",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_golden_carrot",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_iceball_potion",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_magma_cream",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_phantom_membrane",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_puffer_fish",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_rabbit_foot",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_slime_block",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_breathing_speckled_melon",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_poison",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_sugar",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_turtle_helmet",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_awkward_web",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_fireresistance_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_freezing_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_harming_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_healing_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_healing_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_invisibility_red_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_leaping_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_leaping_glow_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_leaping_red_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_longleaping_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_long_mundane_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_longPoison_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_long_strength_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_longnightvision_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_longswiftness_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_mundane_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_nightvision_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_nightvision_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_poison_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_poison_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_poison_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_potion_sulphur",
-   "status": "à évaluer",
-   "detail": "brewing_container ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_regeneration_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_regeneration_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_slow_falling_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_slowness_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_slowness_red_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_splash_potion_dragon_breath",
-   "status": "à évaluer",
-   "detail": "brewing_container ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strength_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strength_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strength_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strongHealing_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strong_poison_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_strong_strength_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_swiftness_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_swiftness_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_swiftness_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_thick_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_turtleMaster_glowstone_dust",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_turtleMaster_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_blaze_powder",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_breathing_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_breeze_rod",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_fermented_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_ghast_tear",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_glow_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_magma_cream",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_nether_wart",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_rabbit_foot",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_red_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_slime_block",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_speckled_melon",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_spider_eye",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_stone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_sugar",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_water_web",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
-   "id": "minecraft:brew_weakness_redstone",
-   "status": "à évaluer",
-   "detail": "brewing_mix ; alchimie relevée sur BDS sans identifiant",
-   "evidence": ""
-  },
-  {
-   "domain": "Recettes",
    "id": "minecraft:brewing_stand",
    "status": "fait",
    "detail": "shaped ; dans les recettes relevées sur BDS",
@@ -31240,6 +30722,524 @@
    "evidence": ""
   },
   {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_blaze_powder",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-02"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_breeze_rod",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-03"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_ghast_tear",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-03"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_golden_carrot",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-03"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_iceball_potion",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_magma_cream",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-03"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_phantom_membrane",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-03"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_puffer_fish",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_rabbit_foot",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_slime_block",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_breathing_speckled_melon",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_poison",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_sugar",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_turtle_helmet",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-04"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_awkward_web",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_fireresistance_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-05"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_freezing_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-01"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_harming_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-05"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_healing_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-05"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_healing_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-05"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_invisibility_red_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-05"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_leaping_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-06"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_leaping_glow_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-06"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_leaping_red_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-06"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_longleaping_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-06"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_long_mundane_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-06"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_longPoison_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_long_strength_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_longnightvision_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_longswiftness_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_mundane_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_nightvision_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-07"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_nightvision_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-08"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_poison_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-08"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_poison_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-08"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_poison_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-08"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_potion_sulphur",
+   "status": "vérifié",
+   "detail": "brewing_container ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-14"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_regeneration_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-08"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_regeneration_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-09"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_slow_falling_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-09"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_slowness_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-09"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_slowness_red_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-09"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_splash_potion_dragon_breath",
+   "status": "vérifié",
+   "detail": "brewing_container ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-14"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strength_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-09"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strength_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strength_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strongHealing_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strong_poison_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_strong_strength_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_swiftness_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-10"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_swiftness_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-11"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_swiftness_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-11"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_thick_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-11"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_turtleMaster_glowstone_dust",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-11"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_turtleMaster_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-11"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_blaze_powder",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-12"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_breathing_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-12"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_breeze_rod",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-02"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_fermented_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-12"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_ghast_tear",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-12"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_glow_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-12"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_magma_cream",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_nether_wart",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_rabbit_foot",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_red_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_slime_block",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-02"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_speckled_melon",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_spider_eye",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-13"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_stone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-02"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_sugar",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-14"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_water_web",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-02"
+  },
+  {
+   "domain": "Recettes",
+   "id": "minecraft:brew_weakness_redstone",
+   "status": "vérifié",
+   "detail": "brewing_mix ; brassé comme chez BDS",
+   "evidence": "banc : alambic/melanges-14"
+  },
+  {
    "domain": "Tables de butin",
    "id": "barrels/abandoned_camp_barrel",
    "status": "absent",
@@ -35799,9 +35799,9 @@
   {
    "domain": "Mécaniques : Postes de travail",
    "id": "Fours (four, haut fourneau, fumoir)",
-   "status": "partiel",
-   "detail": "postes/four réussi, survie-outils/four échoué au dernier lancement",
-   "evidence": "banc : postes/four"
+   "status": "vérifié",
+   "detail": "cuisson, XP de fonte et données de la fenêtre comme chez BDS",
+   "evidence": "banc : postes/four, survie-outils/four"
   },
   {
    "domain": "Mécaniques : Postes de travail",
@@ -35821,7 +35821,7 @@
    "domain": "Mécaniques : Postes de travail",
    "id": "Meule",
    "status": "partiel",
-   "detail": "postes/meule échoué au dernier lancement",
+   "detail": "mc-rs désenchante et rend l'XP comme dragonfly et Allay ; BDS refuse toutes les demandes du banc (statut 9, identifiant 0 ou de réparation, coût 0 à 60), la demande du vrai client reste à relever",
    "evidence": "doc 38, postes"
   },
   {
@@ -35841,9 +35841,9 @@
   {
    "domain": "Mécaniques : Postes de travail",
    "id": "Alambic",
-   "status": "à évaluer",
-   "detail": "",
-   "evidence": "crates/mc-rs-server/src/brewing.rs"
+   "status": "vérifié",
+   "detail": "les 218 mélanges de BDS brassés à l'identique : fioles produites, données de la fenêtre, sons",
+   "evidence": "banc : alambic/melanges-01 à melanges-14"
   },
   {
    "domain": "Mécaniques : Postes de travail",
@@ -35855,9 +35855,9 @@
   {
    "domain": "Mécaniques : Postes de travail",
    "id": "Table de cartographie, carte et cadre",
-   "status": "à évaluer",
-   "detail": "",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)",
+   "evidence": "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre"
   },
   {
    "domain": "Mécaniques : Mobs",

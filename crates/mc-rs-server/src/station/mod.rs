@@ -157,6 +157,19 @@ pub struct OpenWindow {
     /// Bloc cliqué (envoyé dans `ContainerOpen`).
     pub pos: [i32; 3],
     pub window_id: u8,
+    /// Propriétés du four ou de l'alambic (`ContainerSetData`), envoyées juste avant `ContainerOpen`.
+    pub data: Vec<(i32, i32)>,
+}
+
+/// Propriétés de la fenêtre d'un bloc à tuile (`ContainerSetData`) : four, haut fourneau, fumoir, alambic.
+pub fn window_data(kind: BlockEntityKind, data: &BlockData) -> Vec<(i32, i32)> {
+    match kind {
+        BlockEntityKind::Furnace | BlockEntityKind::BlastFurnace | BlockEntityKind::Smoker => {
+            furnace::window_data(data)
+        }
+        BlockEntityKind::BrewingStand => brewing::window_data(data),
+        _ => Vec::new(),
+    }
 }
 
 impl OpenWindow {
@@ -330,6 +343,8 @@ pub struct CraftContext {
     pub creative: bool,
     /// Niveau de la pyramide de la balise ouverte.
     pub beacon_level: u8,
+    /// Démarrage du compteur d'acteurs du monde : identifiants des cartes créées à la table de cartographie.
+    pub actor_world_start: u32,
     pub effects: Effects,
 }
 
@@ -353,10 +368,10 @@ pub fn craft(
         (Station::Smithing, CraftAction::Recipe { id, .. }) => smithing::craft(slots, id),
         (Station::Loom, CraftAction::Loom { pattern, times }) => loom::craft(slots, pattern, times),
         (Station::Cartography, CraftAction::Recipe { id, .. }) => {
-            cartography::craft(slots, id, None)
+            cartography::craft(slots, id, None, ctx)
         }
         (Station::Cartography, CraftAction::Optional { id, text }) => {
-            cartography::craft(slots, id, text)
+            cartography::craft(slots, id, text, ctx)
         }
         (Station::Beacon, CraftAction::BeaconPayment { primary, secondary }) => {
             beacon::pay(slots, primary, secondary, ctx)

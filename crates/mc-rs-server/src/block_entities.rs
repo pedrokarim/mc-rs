@@ -239,8 +239,14 @@ impl BlockEntity {
         c.insert("x".into(), NbtTag::Int(self.position[0]));
         c.insert("y".into(), NbtTag::Int(self.position[1]));
         c.insert("z".into(), NbtTag::Int(self.position[2]));
-        // BDS n'envoie pas `isMovable` pour un panneau ni pour une étagère (suites `panneaux` et `etageres`).
-        if !self.kind.is_sign() && self.kind != BlockEntityKind::Shelf {
+        // BDS n'envoie pas `isMovable` pour un panneau, une étagère ni un cadre (suites `panneaux`, `etageres` et
+        // `cartes`).
+        if !self.kind.is_sign()
+            && !matches!(
+                self.kind,
+                BlockEntityKind::Shelf | BlockEntityKind::ItemFrame
+            )
+        {
             c.insert("isMovable".into(), NbtTag::Byte(1));
         }
         if let Some(name) = &self.custom_name {
@@ -333,18 +339,21 @@ impl BlockEntity {
                 tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
                 c.insert("item".into(), NbtTag::Compound(tag));
             }
-            // Cadre : chance de lâcher l'objet, rotation en degrés, objet (PMMP `tile\ItemFrame`).
+            // Cadre (PMMP `tile\ItemFrame`, champs de BDS 1.26.70.3, suite `cartes`) : `BlockEntityVersion`, puis,
+            // s'il porte un objet, l'objet (`WasPickedUp` 0), la chance de le lâcher et sa rotation en degrés.
             BlockEntityKind::ItemFrame => {
-                c.insert("ItemDropChance".into(), NbtTag::Float(1.0));
-                let rotation = match self.extra_nbt.get("ItemRotation") {
-                    Some(NbtTag::Float(r)) => *r,
-                    _ => 0.0,
-                };
-                c.insert("ItemRotation".into(), NbtTag::Float(rotation));
+                c.insert("BlockEntityVersion".into(), NbtTag::Int(0));
                 let item = self.items.first().filter(|it| !it.is_air());
                 if let Some(mut tag) = item.and_then(|it| item_compound(it, 0)) {
                     tag.remove("Slot");
+                    tag.insert("WasPickedUp".into(), NbtTag::Byte(0));
                     c.insert("Item".into(), NbtTag::Compound(tag));
+                    c.insert("ItemDropChance".into(), NbtTag::Float(1.0));
+                    let rotation = match self.extra_nbt.get("ItemRotation") {
+                        Some(NbtTag::Float(r)) => *r,
+                        _ => 0.0,
+                    };
+                    c.insert("ItemRotation".into(), NbtTag::Float(rotation));
                 }
             }
             BlockEntityKind::ChiseledBookshelf => {

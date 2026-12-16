@@ -173,7 +173,7 @@
         {"packets": ["AddActor"], "fields": ["EntityType"], "order": "count"}
       ],
       "settle": "2s",
-      "known": "Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 2, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée par /enchant. La demande du vrai client reste à relever."
+      "known": "Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 60, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée par /enchant. La demande du vrai client reste à relever."
     },
     {
       "name": "tailleur",

@@ -5,6 +5,7 @@ pub mod dimension;
 pub mod entity;
 pub mod forms;
 pub mod login;
+pub mod maps;
 pub mod player;
 pub mod presentation;
 pub mod station;
@@ -57,6 +58,9 @@ pub mod packet_id {
     /// gophertunnel `IDSetHealth` = 42 (un VarInt32).
     pub const SET_HEALTH: u32 = 0x2A;
     pub const PLAYER_LIST: u32 = 0x3F;
+    pub const CLIENTBOUND_MAP_ITEM_DATA: u32 = 0x43;
+    pub const MAP_INFO_REQUEST: u32 = 0x44;
+    pub const MAP_CREATE_LOCKED_COPY: u32 = 0x83;
     pub const REQUEST_CHUNK_RADIUS: u32 = 0x45;
     pub const CHUNK_RADIUS_UPDATED: u32 = 0x46;
     pub const AVAILABLE_ACTOR_IDENTIFIERS: u32 = 0x77;

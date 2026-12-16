@@ -383,9 +383,9 @@ evidence = "banc : postes/crafteur-case"
 [[mechanic]]
 group = "Postes de travail"
 name = "Fours (four, haut fourneau, fumoir)"
-status = "partiel"
-detail = "postes/four réussi, survie-outils/four échoué au dernier lancement"
-evidence = "banc : postes/four"
+status = "vérifié"
+detail = "cuisson, XP de fonte et données de la fenêtre comme chez BDS"
+evidence = "banc : postes/four, survie-outils/four"
 
 [[mechanic]]
 group = "Postes de travail"
@@ -403,7 +403,7 @@ evidence = "banc : postes/enchantement"
 group = "Postes de travail"
 name = "Meule"
 status = "partiel"
-detail = "postes/meule échoué au dernier lancement"
+detail = "mc-rs désenchante et rend l'XP comme dragonfly et Allay ; BDS refuse toutes les demandes du banc (statut 9, identifiant 0 ou de réparation, coût 0 à 60), la demande du vrai client reste à relever"
 evidence = "doc 38, postes"
 
 [[mechanic]]
@@ -421,8 +421,9 @@ evidence = "banc : postes/balise"
 [[mechanic]]
 group = "Postes de travail"
 name = "Alambic"
-status = "à évaluer"
-evidence = "crates/mc-rs-server/src/brewing.rs"
+status = "vérifié"
+detail = "les 218 mélanges de BDS brassés à l'identique : fioles produites, données de la fenêtre, sons"
+evidence = "banc : alambic/melanges-01 à melanges-14"
 
 [[mechanic]]
 group = "Postes de travail"
@@ -433,7 +434,9 @@ evidence = "banc : postes/shulker-ouvre"
 [[mechanic]]
 group = "Postes de travail"
 name = "Table de cartographie, carte et cadre"
-status = "à évaluer"
+status = "vérifié"
+detail = "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)"
+evidence = "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre"
 
 # ── Mobs ──────────────────────────────────────────────────────────────────────────────────────────
 

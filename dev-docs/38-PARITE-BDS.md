@@ -590,6 +590,76 @@ n'ont aucun bloc tombé : ses verdicts restent ceux de `masse9` et `relance10`.
 connus), `blocs`, `casse-conteneurs`, `casse-tuiles`, `etageres`, `survie-blocs`, `survie-liquides` et
 `survie-redstone` (tous réussis) gardent aussi leur verdict d'avant le correctif.
 
+### Alambic
+
+Suite `alambic` (`77-alambic.json`, 14 harnais, écrite par `scripts/dev/brewing_suite.py`) : les 218 mélanges de
+BDS (`potion_mixes` et `container_mixes` de `data/recipes/bds.json`), seize alambics par harnais posés en anneau
+en y = 200, remplis par `/replaceitem` (réactif, trois fioles, poudre de blaze) et ouverts après 22 s d'infusion.
+Chaque harnais compare le contenu des alambics garnis, les données de la fenêtre (`ContainerSetData`) et les sons.
+
+Relevés sur BDS 1.26.70.3 et portés :
+- chaque fiole sortie d'une infusion porte `wasJustBrewed` (octet 1) ;
+- à l'ouverture d'un four ou d'un alambic, BDS envoie toutes les propriétés de la fenêtre juste avant
+  `ContainerOpen`, puis au tick suivant celles qui ne valent pas zéro, comme si rien n'avait été envoyé ; mc-rs les
+  envoyait au tick suivant seulement.
+
+Écart laissé hors de la suite : à l'ouverture de tout conteneur, BDS envoie le contenu, renvoie les inventaires du
+joueur (fenêtres 0, 120, 124 et 119), puis le contenu une seconde fois ; mc-rs envoie un contenu vide puis le vrai
+(astuce de PMMP `sendInventoryContentPackets` contre un défaut du client 1.20.12). La suite ne garde donc que les
+alambics dont la case 1 porte une fiole : le filtre `where` du banc indexe maintenant les listes
+(`Content.1.Stack.Count`).
+
+Le 16 décembre 2026 : 14 harnais sur 14. `build_inventory.py` rapproche les 74 recettes de potions du pack de leur
+mélange, après avoir renommé les anciens noms de réactifs (`speckled_melon`) par `item_id_upgrade_schema.json`.
+
+### Cartes
+
+Suite `cartes` (`78-cartes.json`, 6 harnais) en survie : carte vide utilisée, carte donnée par `/give` puis image
+demandée (étape `map_info` du banc, qui envoie `MapInfoRequest` comme le client), copie, agrandissement et verrou à la
+table de cartographie, carte posée dans un cadre. Les pixels ne sont pas comparés : les deux mondes n'ont pas le même
+terrain, et BDS envoie des rectangles partiels. La suite compare la présence d'une image, les marqueurs, les objets
+suivis, l'échelle, l'origine, le verrou et les identifiants des échelles englobantes.
+
+Relevés sur BDS 1.26.70.3 et portés (`crates/mc-rs-server/src/map/`, `connection/maps.rs`,
+`station/cartography.rs`) :
+- l'identifiant d'une carte est un `ActorUniqueID` pris au compteur des acteurs ; les échelles englobantes
+  (`MapsIncludedIn`) en prennent un chacune, à la création pour une carte vide utilisée, sinon la première fois que la
+  carte est tenue en main, que le client demande son image, ou qu'elle est copiée ou verrouillée ;
+- carte vide utilisée : création (cinq identifiants, échelle 0), carte remplie `{map_name_index, map_uuid}`
+  renvoyée avec l'inventaire entier (InventoryContent), son `ui.cartography_table.take_result` ; image vide au tick
+  suivant, marqueur un tick plus tard puis tous les 5 ticks, terrain dessiné 21 ticks après la première image ;
+- `MapInfoRequest` : création de la carte, puis image entière avec le marqueur et le joueur suivi ;
+- table de cartographie : le client envoie `CraftRecipeOptional`, et BDS se fige parfois sur un `CraftRecipe` pour
+  ces recettes multiples (plus aucun paquet, sans plantage ni déconnexion au journal). Copie : deux cartes au même
+  identifiant. Agrandissement : nouvelle carte d'échelle suivante, centrée sur la grille de cette échelle, objet
+  `{map_is_init, map_uuid}`. Verrou : copie verrouillée, identifiant positif hors du compteur (tiré au hasard) ;
+- rotation du marqueur en octet signé, sans le masque `& 15` de Java : 252 pour un joueur tourné vers +x ;
+- tuile du cadre : `BlockEntityVersion`, sans `isMovable` ; l'objet porte `WasPickedUp`, la chance de le lâcher et
+  sa rotation ne partent qu'avec un objet.
+
+Le rendu du terrain est porté d'Allay, couleurs dans `data/map_colors.json` (écrit par
+`scripts/dev/build_map_colors.py`). Restent :
+- les couleurs de l'eau relevées chez BDS, qui ne suivent pas la règle d'Allay ;
+- la position du marqueur sur une carte agrandie (BDS : X = -64 pour x = 0,5 et un centre en 64, mc-rs -63) ;
+- les marqueurs des autres porteurs et des cadres ;
+- la tuile du cadre vide que BDS envoie après un `/setblock` ;
+- l'identifiant d'une carte donnée par `/give`, que BDS met dans l'InventoryContent du `/give` et mc-rs un tick plus
+  tard ;
+- la carte de localisation améliorée.
+
+Le 16 décembre 2026 : 6 harnais sur 6.
+
+### Four et meule
+
+`survie-outils/four` échouait par contrecoup : chez BDS, la casse d'un bloc de `pierre` aboutissait parfois au
+début du harnais suivant et détruisait le minerai de fer qu'il venait de poser, d'où un fer brut et un lingot de
+moins tout au long de la suite. Relancée le 16 décembre 2026, la suite passe entière (10 harnais sur 10).
+
+`postes/meule` reste en échec : BDS répond statut 9 (`InvalidCraftResult`) à toutes les demandes du banc, avec
+l'identifiant 0 ou celui de la recette multiple de réparation, un coût de 0 à 60 et l'épée ou la pioche enchantée
+par `/enchant`. dragonfly et Allay ne contrôlent ni le coût ni l'identifiant. mc-rs retire les enchantements et rend
+l'XP comme eux ; il manque une capture de la demande que le vrai client envoie à la meule.
+
 ### Redémarrage du serveur
 
 Suite `redemarrage` (`72-redemarrage.json`, 7 harnais, relevés du 15 décembre 2026 sur BDS 1.26.70.3) : règles de

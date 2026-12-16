@@ -542,25 +542,96 @@ def items(dump, harnesses):
     return out
 
 
-def recipes():
+PMMP_POTIONS = os.path.join(ROOT, ".reference", "PocketMine-MP", "src", "data", "bedrock", "PotionTypeIds.php")
+
+
+def potion_metas():
+    """Méta de chaque type de potion du pack (`potion_type:nightvision`), d'après PMMP (`PotionTypeIds`, 0 à 42).
+    Le pack écrit les noms sans souligné de PMMP (`nightvision` pour `NIGHT_VISION`) : la comparaison les ignore."""
+    text = open(PMMP_POTIONS, encoding="utf-8").read()
+    return {name.lower().replace("_", ""): int(meta) for name, meta in re.findall(r"const (\w+) = (\d+);", text)}
+
+
+def brewing_coverage(harnesses):
+    """Mélange (entrée, méta, réactif) → harnais `alambic/melanges-NN` qui passe et le brasse (brewing_suite.py)."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "dev"))
+    import brewing_suite
+
+    by_name = {h["name"]: h for h in passing(harnesses) if h["suite"] == "alambic"}
+    covered = {}
+    for index, group in enumerate(brewing_suite.groups(), 1):
+        h = by_name.get(f"melanges-{index:02d}")
+        if h:
+            for item_id, meta, reagent, _ in group:
+                covered[(item_id, meta, reagent)] = h
+    return covered, brewing_suite.CONTAINER_INPUT_META
+
+
+def brewing_recipes(rows, data, harnesses):
+    """Recettes d'alchimie du pack rapprochées des mélanges relevés sur BDS (`potion_mixes`, `container_mixes`, sans
+    identifiant) par entrée, réactif et sortie. Les types de potion récents, absents de PMMP (`wind_charged`,
+    `freezing`…), prennent le méta de la sortie que BDS donne au même mélange, puis servent d'entrée aux suivants."""
+    metas = potion_metas()
+    # Le pack garde d'anciens noms de réactifs (`speckled_melon`) : renommés comme les objets d'un vieux monde.
+    renamed = {}
+    for schema in read_json(os.path.join(DATA, "item_id_upgrade_schema.json")):
+        renamed.update(schema.get("renamedIds", {}))
+    for _, _, j in rows:
+        j["reagent"] = renamed.get(j["reagent"], j["reagent"])
+    mixes = {}
+    for m in data["potion_mixes"]:
+        if m["input"]["item"] == "minecraft:potion":
+            mixes[(m["input"]["meta"], m["reagent"]["item"])] = m["output"]["meta"]
+    containers = {(m["input"], m["reagent"]): m["output"] for m in data["container_mixes"]}
+    potion = lambda ref: ref.removeprefix("minecraft:potion_type:").replace("_", "")
+    mix_rows = [r for r in rows if r[1] == "brewing_mix"]
+    changed = True
+    while changed:
+        changed = False
+        for _, _, j in mix_rows:
+            source, target = potion(j["input"]), potion(j["output"])
+            if source in metas and target not in metas and (metas[source], j["reagent"]) in mixes:
+                metas[target] = mixes[(metas[source], j["reagent"])]
+                changed = True
+    covered, container_meta = brewing_coverage(harnesses)
+    out = []
+    for ident, label, j in rows:
+        if label == "brewing_container":
+            found = containers.get((j["input"], j["reagent"])) == j["output"]
+            key = (j["input"], container_meta, j["reagent"])
+        else:
+            source, target = potion(j["input"]), potion(j["output"])
+            found = source in metas and mixes.get((metas[source], j["reagent"])) == metas.get(target)
+            key = ("minecraft:potion", metas.get(source), j["reagent"])
+        if not found:
+            out.append(item("Recettes", ident, "absent", f"{label} ; aucun mélange relevé sur BDS ne lui correspond"))
+        elif key in covered:
+            out.append(item("Recettes", ident, "vérifié", f"{label} ; brassé comme chez BDS", proof(covered[key])))
+        else:
+            out.append(item("Recettes", ident, "fait", f"{label} ; dans les mélanges relevés sur BDS"))
+    return out
+
+
+def recipes(harnesses):
     known = set()
     data = read_json(os.path.join(DATA, "recipes", "bds.json"))
     for key, rows in data.items():
         if isinstance(rows, list):
             known |= {r["id"] for r in rows if isinstance(r, dict) and "id" in r}
     out = []
+    brewing = []
     for path in sorted(glob.glob(os.path.join(SAMPLES, "behavior_pack", "recipes", "*.json"))):
         j = read_lenient_json(path)
         kind = next(k for k in j if k.startswith("minecraft:recipe"))
         ident = j[kind]["description"]["identifier"]
         label = kind.removeprefix("minecraft:recipe_")
         if kind.startswith("minecraft:recipe_brewing"):
-            out.append(item("Recettes", ident, "à évaluer", f"{label} ; alchimie relevée sur BDS sans identifiant"))
+            brewing.append((ident, label, j[kind]))
         elif ident in known:
             out.append(item("Recettes", ident, "fait", f"{label} ; dans les recettes relevées sur BDS"))
         else:
             out.append(item("Recettes", ident, "absent", label))
-    return out
+    return out + brewing_recipes(brewing, data, harnesses)
 
 
 def loot_tables(dump, harnesses=()):
@@ -978,7 +1049,7 @@ def main():
         + entities(dump, sources, harnesses)
         + blocks(dump, harnesses)
         + items(dump, harnesses)
-        + recipes()
+        + recipes(harnesses)
         + loot_tables(dump, harnesses)
         + trading()
         + spawn_rules(dump)

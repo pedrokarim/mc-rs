@@ -26,6 +26,9 @@ pub const PROPERTY_BREW_TIME: i32 = 0;
 pub const PROPERTY_FUEL_AMOUNT: i32 = 1;
 pub const PROPERTY_FUEL_TOTAL: i32 = 2;
 
+/// Tag des fioles qui sortent d'une infusion.
+const TAG_WAS_JUST_BREWED: &str = "wasJustBrewed";
+
 /// PMMP `CraftingManager::matchBrewingRecipe` puis `getResultFor` : fiole obtenue avec cet ingrédient.
 pub fn brew_result(input: &ItemStack, ingredient: &ItemStack) -> Option<ItemStack> {
     if input.is_air() || ingredient.is_air() {
@@ -98,7 +101,11 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
             }
             d.brew_time -= 1;
             if d.brew_time <= 0 {
-                for (slot, out) in recipes {
+                for (slot, mut out) in recipes {
+                    // BDS 1.26.70.3 marque chaque fiole sortie de l'alambic (relevé par la suite `alambic`).
+                    crate::item_extra_data::edit_nbt(&mut out, |nbt| {
+                        nbt.insert(TAG_WAS_JUST_BREWED.into(), NbtTag::Byte(1));
+                    });
                     items[slot] = out;
                     brewed = true;
                 }

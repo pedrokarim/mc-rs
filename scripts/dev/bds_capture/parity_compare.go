@@ -297,14 +297,22 @@ func keepPaths(v any, paths [][]string) any {
 	return out
 }
 
-// lookup lit un chemin simple (sans `*`).
+// lookup lit un chemin simple (sans `*`) ; un nombre indexe une liste (`Content.1.Stack.Count`).
 func lookup(v any, parts []string) (any, bool) {
 	for _, p := range parts {
-		m, ok := v.(map[string]any)
-		if !ok {
-			return nil, false
-		}
-		if v, ok = m[p]; !ok {
+		switch x := v.(type) {
+		case map[string]any:
+			var ok bool
+			if v, ok = x[p]; !ok {
+				return nil, false
+			}
+		case []any:
+			i, err := strconv.Atoi(p)
+			if err != nil || i < 0 || i >= len(x) {
+				return nil, false
+			}
+			v = x[i]
+		default:
 			return nil, false
 		}
 	}

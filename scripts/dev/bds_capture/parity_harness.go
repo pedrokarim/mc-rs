@@ -107,6 +107,8 @@ type step struct {
 	Text     string    `json:"text"`
 	// Ping RakNet hors connexion : relève les joueurs connectés et le maximum annoncés.
 	Ping bool `json:"ping"`
+	// MapInfo : MapInfoRequest pour la carte tenue, comme le client qui affiche une carte remplie (parity_map.go).
+	MapInfo bool `json:"map_info"`
 }
 
 func (s step) String() string {
@@ -163,6 +165,8 @@ func (s step) String() string {
 		return "connexion de " + s.Join.Name
 	case s.Ping:
 		return "ping"
+	case s.MapInfo:
+		return "demande de l'image de la carte"
 	case s.OpenInventory:
 		return "ouverture de l'inventaire"
 	case s.CrafterSlot != nil:
