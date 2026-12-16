@@ -1100,6 +1100,9 @@ fn allowlist_and_permission_from_the_console() {
     assert_eq!(first(&out).message, "commands.allowlist.add.success");
     let out = rt.run(&system, "whitelist add Steve");
     assert_eq!(first(&out).message, "commands.allowlist.add.failed");
+    // Le nom est retrouvé sans tenir compte de la casse, comme le garde le serveur.
+    let out = rt.run(&system, "allowlist remove STEVE");
+    assert_eq!(first(&out).message, "commands.allowlist.remove.success");
     let out = rt.run(&system, "permission set Alex operator");
     assert_eq!(first(&out).message, "commands.permissions.set.success");
     assert!(rt.ops.contains("alex"));

@@ -81,6 +81,21 @@ impl Connection {
         // Parse authInfoJson to extract identity and public key
         match jwt::extract_login_identity(&pkt.chain_data) {
             Ok(identity) => {
+                // Liste d'autorisation active : un joueur absent reçoit, comme chez BDS 1.26.70.3, un Disconnect
+                // `NotAllowed` sans message juste après NetworkSettings (harnais `liste-autorisation/allowlist-refus`).
+                if self.config.allowlist.refuses(&identity.display_name) {
+                    info!(
+                        "[{}] {} absent de la liste d'autorisation, connexion refusée",
+                        self.addr, identity.display_name
+                    );
+                    let disconnect = Disconnect {
+                        reason: DisconnectReason::NotAllowed,
+                        message: Some(String::new()),
+                    };
+                    return vec![
+                        self.encode_compressed_packet(packet_id::DISCONNECT, &disconnect.encode())
+                    ];
+                }
                 self.client_pub_key_b64 = Some(identity.public_key_b64);
                 self.display_name = Some(identity.display_name);
                 self.xuid = if identity.xuid.is_empty() {

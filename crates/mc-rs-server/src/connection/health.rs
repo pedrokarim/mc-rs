@@ -918,7 +918,10 @@ impl Connection {
             };
             out.push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
         }
-        out.extend(self.teleport_to(ev.respawn_position));
+        // Le client se place lui-même au point du Respawn READY_TO_SPAWN : BDS 1.26.70.3 n'envoie pas de
+        // MovePlayer (harnais `joueur/reapparition`).
+        self.position = ev.respawn_position;
+        self.on_teleported(ev.respawn_position);
         self.chunk_order_countdown = 0;
 
         self.is_sprinting = false;
@@ -959,7 +962,11 @@ impl Connection {
         // son équipement, au prochain tick de jeu (`player/presence.rs`).
         self.player.despawned_for_viewers = false;
 
-        // NetworkSession::onServerRespawn
+        // Santé puis attributs et données de l'entité, comme BDS 1.26.70.3 (harnais `joueur/reapparition`), qui
+        // n'envoie pas d'UpdateAbilities : les capacités du joueur n'ont pas changé.
+        let mut health = mc_rs_proto::io::ProtoWriter::with_capacity(4);
+        health.write_var_i32(self.player.health.ceil() as i32);
+        out.push(self.encode_compressed_packet(packet_id::SET_HEALTH, health.as_bytes()));
         let desync = self.attributes.drain_desync();
         if !desync.is_empty() {
             let payload =
@@ -973,8 +980,8 @@ impl Connection {
             .to_viewers
             .push((packet_id::SET_ACTOR_DATA, data));
         self.player.metadata_dirty = false;
-        let abilities = self.abilities(self.gamemode);
-        out.push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
+        // shortcut: inventaire renvoyé en entier à la réapparition (PMMP), BDS n'envoie rien quand il est vide ;
+        // à mesurer avec un inventaire gardé (keepInventory) avant de retirer cet envoi
         self.push_inventory_sync(&mut out);
 
         info!("[{}] réapparition", self.addr);
@@ -995,7 +1002,9 @@ impl Connection {
             reader.read_f32_le(),
         );
         let state = reader.read_u8().unwrap_or(0);
-        if state != respawn_state::CLIENT_READY_TO_SPAWN {
+        // Un joueur vivant n'a rien à attendre : BDS 1.26.70.3 ne répond pas (harnais `joueur/reapparition` joué
+        // sans la mort qui le précède).
+        if state != respawn_state::CLIENT_READY_TO_SPAWN || self.is_alive() {
             return Vec::new();
         }
         // Ancre vidée ou cassée depuis : plus de point propre, retour au point du monde.
@@ -1880,8 +1889,9 @@ impl Connection {
     fn player_metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
         let name = self.display_name.clone().unwrap_or_default();
         let player = &self.player;
+        // Spectateur : drapeaux du joueur sans collision, comme BDS 1.26.70.3 (`commandes/gamemode-spectator`).
         let mut flags = if self.gamemode == 3 {
-            entity_flags::CAN_SHOW_NAMETAG | entity_flags::HAS_GRAVITY | entity_flags::SILENT
+            entity_flags::PLAYER_BASE & !entity_flags::HAS_COLLISION
         } else {
             entity_flags::PLAYER_BASE
         };

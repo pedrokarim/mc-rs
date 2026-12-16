@@ -6,6 +6,27 @@ use tracing::{info, warn};
 use crate::{config::ServerConfig, level_dat::LevelData};
 
 pub const STATE_FILE: &str = "server-state.json";
+
+/// Liste d'autorisation telle que les connexions la lisent au `Login` : `None` quand elle est coupée. Le
+/// serveur la republie à chaque enregistrement de l'état (`ServerState::save`) et à chaque relecture.
+#[derive(Debug, Default)]
+pub struct AllowListGate(std::sync::RwLock<Option<BTreeSet<String>>>);
+
+impl AllowListGate {
+    /// Vrai si la liste est active et que `name` n'y est pas.
+    pub fn refuses(&self, name: &str) -> bool {
+        self.0.read().is_ok_and(|list| {
+            list.as_ref()
+                .is_some_and(|names| !names.contains(&normalize_name(name)))
+        })
+    }
+
+    fn publish(&self, state: &PersistentServerState) {
+        if let Ok(mut list) = self.0.write() {
+            *list = state.whitelist_enabled.then(|| state.whitelist.clone());
+        }
+    }
+}
 const SERVER_STATE_FILE: &str = STATE_FILE;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -42,6 +63,15 @@ pub struct ServerState {
     pub world_spawn: Option<[f32; 3]>,
     difficulty: i32,
     pub max_players: u32,
+    /// Liste d'autorisation partagée avec les connexions.
+    pub allowlist_gate: std::sync::Arc<AllowListGate>,
+    /// Authentification Xbox exigée (`[server] online_mode`) ; sans elle, la liste d'autorisation ne s'active pas.
+    pub online_mode: bool,
+    /// Permission par défaut d'opérateur (`[server] default_permission_level = "operator"`).
+    pub default_operator: bool,
+    /// Commandes de triche permises (`[gameplay] allow_cheats`).
+    pub allow_cheats: bool,
+
     /// Places du serveur (`max_players` et joueurs placés), partagées avec les connexions.
     pub slots: std::sync::Arc<crate::player_slots::PlayerSlots>,
     /// Tableau des scores du monde (`worlds/<monde>/scoreboard.json`).
@@ -106,6 +136,8 @@ impl ServerState {
         // BDS 1.26.66.1 écrit la difficulté dans level.dat mais repart de server.properties à chaque
         // démarrage (relevé : `Difficulty=0` à l'arrêt, `2` au démarrage suivant avec `normal`).
         let difficulty = config.gameplay.difficulty_id();
+        let allowlist_gate = std::sync::Arc::new(AllowListGate::default());
+        allowlist_gate.publish(&persistent);
         Self {
             persistent,
             auto_save_enabled: true,
@@ -115,6 +147,10 @@ impl ServerState {
             world_spawn: level.and_then(|data| data.world_spawn),
             difficulty,
             max_players,
+            allowlist_gate,
+            online_mode: config.server.online_mode,
+            default_operator: config.server.default_operator(),
+            allow_cheats: config.gameplay.allow_cheats,
             slots: std::sync::Arc::new(crate::player_slots::PlayerSlots::new(max_players)),
             scoreboard: crate::scoreboard::Scoreboard::load(&world_dir),
             command_state: crate::commands::CommandState::load(&world_dir),
@@ -123,6 +159,7 @@ impl ServerState {
     }
 
     pub fn save(&self) -> std::io::Result<()> {
+        self.allowlist_gate.publish(&self.persistent);
         let json = serde_json::to_string_pretty(&self.persistent)?;
         fs::write(SERVER_STATE_FILE, json)?;
         Ok(())
@@ -159,8 +196,22 @@ impl ServerState {
         }
     }
 
+    /// Relit la partie persistante dans `server-state.json` et republie la liste d'autorisation.
+    pub fn reload_persistent(&mut self) {
+        self.persistent = PersistentServerState::load();
+        self.allowlist_gate.publish(&self.persistent);
+    }
+
     pub fn is_op(&self, name: &str) -> bool {
         self.persistent.ops.contains(&normalize_name(name))
+    }
+
+    /// Statut d'opérateur d'un joueur qui entre : dans la liste des opérateurs, ou opérateur par la permission
+    /// par défaut du serveur.
+    // shortcut: un `deop` d'un joueur opérateur par défaut ne vaut que jusqu'à sa déconnexion (BDS le garde dans
+    // permissions.json), à faire avec les niveaux de permission des joueurs
+    pub fn joins_as_op(&self, name: &str) -> bool {
+        self.default_operator || self.is_op(name)
     }
 
     pub fn set_op(&mut self, name: &str, value: bool) {
@@ -218,6 +269,21 @@ pub fn normalize_name(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// La liste d'autorisation ne refuse personne quand elle est coupée, et refuse les absents quand elle est
+    /// active, sans tenir compte de la casse.
+    #[test]
+    fn allowlist_gate_refuses_absent_players_when_enabled() {
+        let gate = AllowListGate::default();
+        let mut state = PersistentServerState::default();
+        state.whitelist.insert(normalize_name("Steve"));
+        gate.publish(&state);
+        assert!(!gate.refuses("Intrus"));
+        state.whitelist_enabled = true;
+        gate.publish(&state);
+        assert!(gate.refuses("Intrus"));
+        assert!(!gate.refuses("STEVE"));
+    }
 
     /// Un nom écrit avec des majuscules dans le fichier est reconnu, quelle que soit la casse du joueur.
     #[test]

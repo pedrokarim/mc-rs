@@ -104,6 +104,43 @@ impl PlayerDiedEvent {
     }
 }
 
+/// Mob tué par un joueur (variante `MobKilled`, type et rang 4) : instigateur et victime (ActorUniqueID), type
+/// d'acteur de l'enfant de l'instigateur (1 `Undefined` pour un coup porté à la main ou à l'arme), cause des
+/// dégâts (`ActorDamageCause`), rang et nom du marchand (-1 et vide hors villageois). Entiers compressés, dans
+/// l'ordre de `x-ordinal-index`. BDS 1.26.70.3 l'envoie au tueur juste après l'ActorEvent de mort (harnais
+/// `survie-combat/coups-sur-zombie`) ; le client s'en sert pour ses succès.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MobKilledEvent {
+    pub actor_unique_id: i64,
+    pub instigator_unique_id: i64,
+    pub target_unique_id: i64,
+    pub instigator_child_actor_type: i32,
+    pub damage_cause: i32,
+    pub trade_tier: i32,
+    pub trader_name: String,
+}
+
+impl MobKilledEvent {
+    const MOB_KILLED: u32 = 4;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(32 + self.trader_name.len());
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::MOB_KILLED as i32,
+            Self::MOB_KILLED,
+        );
+        w.write_var_i64(self.instigator_unique_id);
+        w.write_var_i64(self.target_unique_id);
+        w.write_var_i32(self.instigator_child_actor_type);
+        w.write_var_i32(self.damage_cause);
+        w.write_var_i32(self.trade_tier);
+        w.write_string(&self.trader_name);
+        w.into_bytes()
+    }
+}
+
 /// Commande lancée par un joueur (variante `SlashCommand`, type 11, rang 8) : réussites, nombre d'erreurs, nom
 /// de la commande et clés des messages d'erreur jointes par « ; ». BDS 1.26.66.1 l'envoie au joueur juste avant
 /// le CommandOutput.
@@ -153,6 +190,25 @@ mod tests {
         assert_eq!(
             event.encode(),
             [0xfd, 0xff, 0xff, 0xff, 0x7f, 0x06, 0x01, 0x03, 0x00, 0x02]
+        );
+    }
+
+    #[test]
+    fn mob_killed_event_layout() {
+        let event = MobKilledEvent {
+            actor_unique_id: -1,
+            instigator_unique_id: -1,
+            target_unique_id: 2,
+            instigator_child_actor_type: 1,
+            damage_cause: 2,
+            trade_tier: -1,
+            trader_name: String::new(),
+        };
+        // En-tête (acteur -1, type 4, Use Player ID, rang 4), tueur -1, victime 2, enfant 1, cause 2, rang -1,
+        // nom vide.
+        assert_eq!(
+            event.encode(),
+            [0x01, 0x08, 0x01, 0x04, 0x01, 0x04, 0x02, 0x04, 0x01, 0x00]
         );
     }
 

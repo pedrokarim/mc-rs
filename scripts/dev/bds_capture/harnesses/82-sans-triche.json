@@ -1,0 +1,42 @@
+{
+  "suite": "sans-triche",
+  "description": "Commandes de triche interdites (allow-cheats=false de BDS, allow_cheats = false de mc-rs), joueur opérateur : ce que la connexion annonce, puis une commande de triche et une commande permise.",
+  "world": {
+    "allow_cheats": false,
+    "max_players": 10
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"wait_chunks": 2}
+  ],
+  "harnesses": [
+    {
+      "name": "startgame",
+      "domain": "serveur",
+      "description": "Succès désactivés, commandes et permission par défaut annoncés par StartGame.",
+      "compare": [{"window": "login", "packets": ["StartGame"], "fields": ["AchievementsDisabled", "CommandsEnabled", "PlayerPermissions"]}]
+    },
+    {
+      "name": "capacites",
+      "domain": "serveur",
+      "description": "Capacités du joueur opérateur (UpdateAbilities) à la connexion.",
+      "compare": [{"window": "login", "packets": ["UpdateAbilities"], "order": "last"}]
+    },
+    {
+      "name": "commande-de-triche",
+      "domain": "serveur",
+      "description": "Le joueur lance /give : commande de triche refusée.",
+      "steps": [{"command": "/give @s diamond"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}, {"inventory": true}]
+    },
+    {
+      "name": "commande-permise",
+      "domain": "serveur",
+      "description": "Le joueur lance /list, permise sans triche (10 joueurs au plus chez les deux serveurs, que /list affiche).",
+      "steps": [{"command": "/list"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}]
+    }
+  ]
+}

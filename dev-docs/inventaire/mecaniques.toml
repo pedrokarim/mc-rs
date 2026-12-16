@@ -171,16 +171,16 @@ evidence = "banc : survie-vie/lave"
 [[mechanic]]
 group = "Joueur"
 name = "Mort, objets lâchés et réapparition"
-status = "partiel"
-detail = "mort et objets vérifiés ; joueur/reapparition échoué au dernier lancement"
-evidence = "banc : survie-vie/mort-et-objets"
+status = "vérifié"
+detail = "réapparition sans MovePlayer ni UpdateAbilities, demande d'un joueur vivant ignorée ; inventaire renvoyé en entier (shortcut)"
+evidence = "banc : survie-vie/mort-et-objets, joueur/reapparition"
 
 [[mechanic]]
 group = "Joueur"
 name = "Dormir, passer la nuit, point de réapparition au lit"
-status = "partiel"
-detail = "lit-et-nuit et reapparition-au-lit échoués au dernier lancement complet (moment de la mesure), réussis seuls"
-evidence = "doc 38, survie-blocs"
+status = "vérifié"
+detail = "l'échec de la passe complète venait de l'avertissement de lenteur de BDS, que le banc ne compare plus"
+evidence = "banc : survie-blocs/lit-et-nuit, survie-blocs/reapparition-au-lit"
 
 [[mechanic]]
 group = "Joueur"
@@ -191,9 +191,9 @@ evidence = "banc : commandes/xp-niveaux"
 [[mechanic]]
 group = "Joueur"
 name = "Modes de jeu et capacités"
-status = "partiel"
-detail = "capacités vérifiées ; gamemode-creative et gamemode-survival échoués au dernier lancement"
-evidence = "banc : connexion/capacites"
+status = "vérifié"
+detail = "/gamemode n'envoie qu'UpdatePlayerGameType, drapeaux du spectateur sans collision ; 5 modes sur 5"
+evidence = "banc : connexion/capacites, commandes/gamemode-spectator"
 
 [[mechanic]]
 group = "Joueur"
@@ -262,8 +262,9 @@ evidence = "banc : survie-vie/potion-et-lait"
 [[mechanic]]
 group = "Joueur"
 name = "Succès (achievements)"
-status = "à évaluer"
-evidence = "crates/mc-rs-server/src/advancements.rs"
+status = "partiel"
+detail = "débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed"
+evidence = "banc : sans-triche/startgame, survie-combat/coups-sur-zombie"
 
 # ── Combat ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -641,9 +642,13 @@ evidence = "dev-docs/16-RESOURCE-PACK-PIPELINE.md"
 [[mechanic]]
 group = "Réseau et serveur"
 name = "Liste d'autorisation, bannissements, opérateurs"
-status = "à évaluer"
+status = "vérifié"
+detail = "op, deop, kick, refus au Login (NotAllowed) ; BDS n'a pas de bannissement, /ban de mc-rs vient de PMMP"
+evidence = "banc : administration/op-console, liste-autorisation/allowlist-refus"
 
 [[mechanic]]
 group = "Réseau et serveur"
 name = "Réglages de server.properties"
-status = "à évaluer"
+status = "partiel"
+detail = "max-players, online-mode, allow-cheats, default-player-permission-level mesurés ; force-gamemode, tick-distance, player-idle-timeout et d'autres absents (doc 38)"
+evidence = "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein"

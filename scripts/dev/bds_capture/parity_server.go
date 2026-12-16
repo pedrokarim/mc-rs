@@ -37,7 +37,17 @@ type worldConfig struct {
 	// Distance de simulation de BDS, en chunks (tick-distance) ; 0 garde 4. Les villages s'étendent sur plus
 	// de 64 blocs : la suite villages simule 8 chunks autour du joueur.
 	TickDistance int `json:"tick_distance"`
+	// Commandes de triche permises (allow-cheats de BDS, allow_cheats de mc-rs) ; absent : permises, comme dans
+	// les autres suites.
+	AllowCheats *bool `json:"allow_cheats"`
+	// Permission d'un joueur qui n'est pas dans la liste des opérateurs (default-player-permission-level de
+	// BDS, default_permission_level de mc-rs) : « member » ou « operator » (défaut). En « member », le banc ne
+	// nomme pas le bot opérateur sur mc-rs.
+	DefaultPermission string `json:"default_permission"`
 }
+
+// cheats : commandes de triche permises dans la suite.
+func (w worldConfig) cheats() bool { return w.AllowCheats == nil || *w.AllowCheats }
 
 func (w worldConfig) withDefaults() worldConfig {
 	if w.Seed == "" {
@@ -51,6 +61,9 @@ func (w worldConfig) withDefaults() worldConfig {
 	}
 	if w.Difficulty == "" {
 		w.Difficulty = "normal"
+	}
+	if w.DefaultPermission == "" {
+		w.DefaultPermission = "operator"
 	}
 	return w
 }
@@ -226,10 +239,10 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 		"level-seed":                           w.Seed,
 		"gamemode":                             w.Gamemode,
 		"difficulty":                           w.Difficulty,
-		"allow-cheats":                         "true",
+		"allow-cheats":                         fmt.Sprint(w.cheats()),
 		"online-mode":                          fmt.Sprint(w.OnlineMode),
 		"allow-list":                           "false",
-		"default-player-permission-level":      "operator",
+		"default-player-permission-level":      w.DefaultPermission,
 		"view-distance":                        fmt.Sprint(b.viewDistance),
 		"max-players":                          fmt.Sprint(max(b.maxPlayers, 10)),
 		"tick-distance":                        "4",
@@ -274,6 +287,14 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 	if err := os.RemoveAll(filepath.Join(dir, "worlds", b.levelName)); err != nil {
 		return nil, err
 	}
+	// Opérateurs et liste d'autorisation repartent de zéro : `op` et `allowlist` à la console les écrivent dans ces
+	// fichiers, que BDS relit au démarrage suivant (le 16 décembre 2026, le bot nommé opérateur par la suite
+	// `administration` restait opérateur dans `membre-par-defaut`).
+	for _, name := range []string{"permissions.json", "allowlist.json"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("[]\n"), 0o644); err != nil {
+			return nil, err
+		}
+	}
 	return startProc("BDS", b.exe, dir, logPath, "Server started.", nil)
 }
 
@@ -312,6 +333,7 @@ max_players = %d
 online_mode = %t
 view_distance = %d
 tick_rate = 10
+default_permission_level = %q
 
 [world]
 name = %q
@@ -321,6 +343,7 @@ seed = %s
 [gameplay]
 gamemode = %q
 difficulty = %q
+allow_cheats = %t
 pvp = true
 do_daylight_cycle = true
 do_weather_cycle = true
@@ -351,8 +374,8 @@ enabled = false
 [nethernet]
 lan_visibility = %t
 lan_discovery_port = %d
-`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, m.world, w.Generator, w.Seed, w.Gamemode, w.Difficulty,
-		w.LanVisibility, mcrsLanPort(m.port))
+`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, w.DefaultPermission, m.world, w.Generator,
+		w.Seed, w.Gamemode, w.Difficulty, w.cheats(), w.LanVisibility, mcrsLanPort(m.port))
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

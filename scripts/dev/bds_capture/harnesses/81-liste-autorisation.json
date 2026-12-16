@@ -1,0 +1,43 @@
+{
+  "suite": "liste-autorisation",
+  "description": "Liste d'autorisation avec l'authentification Xbox exigée (online-mode de BDS, online_mode de mc-rs), réglée à la console (un opérateur n'a pas /allowlist) : activation, puis refus du joueur du banc, retiré de la liste, à sa reconnexion. Le bot ne revient pas : la suite se termine sur ce refus.",
+  "world": {
+    "transport": "raknet",
+    "online_mode": true
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2}
+  ],
+  "harnesses": [
+    {
+      "name": "allowlist-activee",
+      "domain": "serveur",
+      "description": "La console met le joueur sur la liste puis l'active : rien n'arrive au joueur.",
+      "steps": [{"console": "allowlist add {bot}"}, {"console": "allowlist on"}, {"wait": "500ms"}],
+      "compare": [{"label": "paquets reçus", "packets": ["Text", "Disconnect", "UpdateAbilities", "AvailableCommands"], "names": true}]
+    },
+    {
+      "name": "allowlist-retrait",
+      "domain": "serveur",
+      "description": "La console retire le joueur de la liste active : il reste connecté ou est expulsé.",
+      "steps": [{"console": "allowlist remove {bot}"}, {"wait": "2s"}],
+      "compare": [{"packets": ["Text", "Disconnect"]}]
+    },
+    {
+      "name": "allowlist-refus",
+      "domain": "serveur",
+      "expectDisconnect": true,
+      "description": "Le joueur, absent de la liste, se reconnecte : paquets reçus avant la coupure, message et raison du refus.",
+      "steps": [{"reconnect": "1s"}, {"wait": "1s"}],
+      "compare": [
+        {"label": "suite de la connexion", "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "Disconnect"], "names": true},
+        {"packets": ["PlayStatus", "Disconnect"]}
+      ]
+    }
+  ]
+}

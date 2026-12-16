@@ -371,23 +371,27 @@ impl ExecutionContext<'_> {
         }
     }
 
+    /// Statut d'opérateur du joueur `name` mis à jour sur sa connexion. Un joueur en jeu dont le statut change
+    /// reçoit ses capacités (UpdateAbilities : permissions de commande et du joueur), sans nouvelle liste de
+    /// commandes, comme BDS 1.26.70.3 (harnais `administration/op-console` et `deop-console`).
     fn update_connection_permissions(&mut self, name: &str) {
         let normalized = normalize_name(name);
-        for connection in self.connections.values_mut() {
-            let should_be_op = connection
+        let is_op = self.server_state.is_op(name);
+        let mut changed = Vec::new();
+        for (addr, connection) in self.connections.iter_mut() {
+            let same_player = connection
                 .display_name
                 .as_deref()
-                .is_some_and(|display_name| normalize_name(display_name) == normalized)
-                && self.server_state.is_op(name);
-            if should_be_op {
-                connection.is_op = true;
-            } else if connection
-                .display_name
-                .as_deref()
-                .is_some_and(|display_name| normalize_name(display_name) == normalized)
-            {
-                connection.is_op = false;
+                .is_some_and(|display_name| normalize_name(display_name) == normalized);
+            if same_player && connection.is_op != is_op {
+                connection.is_op = is_op;
+                if connection.is_in_game() {
+                    changed.push((*addr, connection.abilities(connection.gamemode).encode()));
+                }
             }
+        }
+        for (addr, abilities) in changed {
+            self.send_compressed(addr, packet_id::UPDATE_ABILITIES, &abilities);
         }
     }
 
@@ -1203,6 +1207,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.server_state.effective_default_gamemode(0)
     }
 
+    fn cheats_allowed(&self) -> bool {
+        self.server_state.allow_cheats
+    }
+
     fn stop_server(&mut self) {
         *self.should_stop = true;
     }
@@ -1331,14 +1339,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.server_state.set_op(name, true);
         self.update_connection_permissions(name);
         let _ = self.server_state.save();
-        self.sync_available_commands_for_all();
     }
 
     fn deop(&mut self, name: &str) {
         self.server_state.set_op(name, false);
         self.update_connection_permissions(name);
         let _ = self.server_state.save();
-        self.sync_available_commands_for_all();
     }
 
     fn list_ops(&self) -> Vec<String> {
@@ -1348,6 +1354,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     fn set_whitelist_enabled(&mut self, enabled: bool) {
         self.server_state.persistent.whitelist_enabled = enabled;
         let _ = self.server_state.save();
+    }
+
+    fn online_mode(&self) -> bool {
+        self.server_state.online_mode
     }
 
     fn whitelist_entries(&self) -> Vec<String> {
@@ -1598,13 +1608,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         // Recharge uniquement la partie persistante (ops/whitelist/bans) depuis
         // server-state.json. On garde les champs ephemeral en l'état (motd,
         // world_name, seed, max_players, scoreboards, game_rules).
-        self.server_state.persistent = crate::server_state::PersistentServerState::load();
+        self.server_state.reload_persistent();
         // Resync permissions des connexions selon le nouvel état des ops.
         let addrs: Vec<SocketAddr> = self.connections.keys().copied().collect();
         for addr in addrs {
             if let Some(conn) = self.connections.get_mut(&addr) {
                 let name = conn.display_name.clone().unwrap_or_default();
-                conn.is_op = self.server_state.is_op(&name);
+                conn.is_op = self.server_state.joins_as_op(&name);
             }
         }
         Ok(())

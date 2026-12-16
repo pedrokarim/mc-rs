@@ -1,0 +1,34 @@
+{
+  "suite": "membre-par-defaut",
+  "description": "Permission par défaut d'un membre (default-player-permission-level=member de BDS, default_permission_level = \"member\" de mc-rs) : le joueur du banc n'est pas opérateur.",
+  "world": {
+    "default_permission": "member"
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"wait_chunks": 2}
+  ],
+  "harnesses": [
+    {
+      "name": "startgame",
+      "domain": "serveur",
+      "description": "Permission par défaut, commandes et succès annoncés par StartGame.",
+      "compare": [{"window": "login", "packets": ["StartGame"], "fields": ["AchievementsDisabled", "CommandsEnabled", "PlayerPermissions"]}]
+    },
+    {
+      "name": "capacites",
+      "domain": "serveur",
+      "description": "Capacités du joueur membre (UpdateAbilities) à la connexion.",
+      "compare": [{"window": "login", "packets": ["UpdateAbilities"], "order": "last"}]
+    },
+    {
+      "name": "commande-sans-droit",
+      "domain": "serveur",
+      "description": "Le joueur membre lance /time set : refus.",
+      "steps": [{"command": "/time set 1000"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}]
+    }
+  ]
+}

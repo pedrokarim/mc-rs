@@ -26,7 +26,7 @@ rapport).
 BDS ne rejoue pas une suite qui n'a pas changé depuis sa dernière passe : ses paquets, ses fenêtres et ses
 observations sont relus dans `run/parity/bds-cache/<suite>/`, BDS ne démarre pas et seul mc-rs joue. La clé d'un
 relevé couvre la suite telle qu'elle est jouée : réglages du monde, `setup`, puis chaque harnais joué, dans l'ordre et
-après le filtre `-only`, avec son `prepare`, ses étapes, son `settle`, son `expectDeath` et ses comparaisons vivantes
+après le filtre `-only`, avec son `prepare`, ses étapes, son `settle`, son `expectDeath`, son `expectDisconnect` et ses comparaisons vivantes
 (blocs, recensement, biomes, surface, inventaire, attributs, position : le bot les relève pendant le jeu). Y entrent
 aussi l'exécutable de BDS, celui de `bds-capture` (jeu du bot et format des observations), la palette de mc-rs et les
 ports du banc. Les harnais d'une suite partagent un bot et un monde, et l'état laissé par l'un sert au suivant : un
@@ -111,6 +111,10 @@ quelques colonnes en bordure de chunk ; et une fois sur cinq, un écart de plus
 
 Les nombres à virgule sont égaux à 0,001 près, sauf `tolerance` dans le harnais.
 
+L'avertissement de lenteur de BDS (`Text` au message `multiplayer.serverPerformanceWarning`) n'entre dans aucune
+comparaison : il dépend de la charge de la machine pendant la passe. Le 16 décembre 2026, il faisait échouer
+`survie-blocs/lit-et-nuit` dans la passe complète, où BDS et mc-rs jouent ensemble.
+
 ## Ajouter un harnais
 
 Un fichier JSON par suite dans `scripts/dev/bds_capture/harnesses/`, joué dans l'ordre des noms de fichiers.
@@ -142,7 +146,11 @@ Un champ inconnu est une erreur (faute de frappe repérée tout de suite). Exemp
 `raknet` dans les suites où entre un joueur sans compte Xbox : mc-rs, qui exige un compte en NetherNet, est
 alors joint en RakNet ; BDS 1.26.70.3 n'a plus RakNet et, hors ligne, reçoit ce joueur en NetherNet ;
 `tick_distance` donne la distance de simulation de BDS en chunks, 4 par défaut, 8 dans la suite `villages`, dont
-les villages s'étendent sur plus de 64 blocs). Le
+les villages s'étendent sur plus de 64 blocs). Deux réglages du serveur s'écrivent aux deux : `allow_cheats`
+(`allow-cheats` de BDS, `[gameplay] allow_cheats` de mc-rs, vrai par défaut) et `default_permission`
+(`default-player-permission-level`, `[server] default_permission_level` ; `operator` par défaut, `member` ne nomme
+pas le bot opérateur sur mc-rs). Avant chaque suite, le banc vide `permissions.json` et `allowlist.json` de BDS, que
+`op` et `allowlist` écrivent et qu'il relit au démarrage suivant. Le
 `setup` est joué avant les harnais et n'est pas comparé.
 
 Un harnais peut aussi avoir sa propre mise en place, `prepare` : mêmes étapes, jouées avant l'ouverture de sa
@@ -155,7 +163,9 @@ lecture de la connexion en échec. Un bot mort pendant un harnais fait échouer 
 de BDS » (ou de mc-rs) et le bot se reconnecte. Sans reconnexion possible, les harnais suivants de la suite
 échouent sans être joués. Un harnais qui tue le joueur exprès le déclare par `"expectDeath": true` : sa mort n'est
 pas un échec, et s'il n'a pas d'étape `respawn`, le bot reste mort pour le harnais suivant, qui mesure la
-réapparition (`joueur/mort` puis `joueur/reapparition`). Avant ce suivi, un bot tué par les poissons d'argent du
+réapparition (`joueur/mort` puis `joueur/reapparition`). Un harnais qui coupe la connexion exprès (`/kick`, refus à la
+reconnexion) le déclare par `"expectDisconnect": true` : la perte n'est pas un échec, et le bot se reconnecte avant le
+harnais suivant. Avant ce suivi, un bot tué par les poissons d'argent du
 harnais `infestes` ne faisait plus rien dans les harnais suivants, et le banc comparait du vide sans le dire. Le suivi
 fait aussi échouer `dimensions/mort-dans-le-nether` : à la réapparition, BDS envoie un `ChangeDimension` sans
 identifiant d'écran de chargement, le bot y répond et BDS le déconnecte (49, `UnexpectedPacket`). Le banc n'a pas de
@@ -166,7 +176,7 @@ capture du vrai client qui montre sa réponse à ce paquet.
 | Étape | Effet |
 |---|---|
 | `{"console": "…"}` | commande à la console du serveur (sortie non comparée) ; celles qui ouvrent la mise en place partent avant la connexion du bot |
-| `{"command": "/…"}` | commande du joueur, avec attente de la réponse |
+| `{"command": "/…"}` | commande du joueur, avec attente de la réponse ; dans `console` comme dans `command`, `{bot}` devient le nom du joueur du banc (`allowlist add {bot}`) |
 | `{"wait": "2s"}` | attente (durée Go) |
 | `{"wait_chunks": 2}` | attente des chunks autour du joueur, rayon en chunks |
 | `{"break": [x, y, z], "face": 1, "ticks": 20}` | cassage maintenu `ticks` ticks (0 en créatif) |
@@ -732,6 +742,86 @@ Le 15 décembre 2026, avant ces changements, mc-rs ne passait que `village-avant
 revenues aux valeurs de `server.toml`, fermier qui reprenait tout après la relance, cloche donnée aux nouveaux
 venus. Après : 7 harnais sur 7, et `villages`, `rassemblement`, `survie-sauvegarde`, `survie-regles` et
 `volants` rejoués sans régression.
+
+### Joueur et administration
+
+Relevés du 16 décembre 2026 sur BDS 1.26.70.3 : harnais `commandes/gamemode-*`, `joueur/reapparition`, suites
+`administration` (`80-administration.json`), `liste-autorisation` (81), `sans-triche` (82) et `membre-par-defaut`
+(83).
+
+Mode de jeu. `/gamemode` n'envoie qu'`UpdatePlayerGameType` (type, joueur, tick) : ni `SetPlayerGameType`, ni
+`UpdateAbilities`, ni `UpdateAdventureSettings`, le client recalcule ses capacités. En spectateur, et au retour, BDS
+ajoute un `SetActorData` qui ne porte que les drapeaux (clé 0) : ceux du joueur en jeu, sans `HAS_COLLISION`. mc-rs
+suivait PMMP (les trois paquets, puis des métadonnées complètes avec `SILENT` en spectateur) ; il envoie maintenant
+la même chose que BDS, et les cinq harnais `gamemode-*` passent.
+
+Réapparition. BDS répond à la demande du client par deux `Respawn`, puis `SetHealth`, les attributs et un
+`SetActorData` : pas de `MovePlayer` (le client se place au point du `Respawn`), pas d'`UpdateAbilities`. Il ne
+répond rien quand le joueur est vivant (`reapparition` joué sans la mort qui le précède). mc-rs a été aligné sur ces
+trois points ; il renvoie encore tout l'inventaire, que BDS n'envoie pas quand il est vide.
+
+Opérateurs. `op` et `deop` à la console donnent au joueur le message `commands.op.message` ou `commands.deop.message`
+et ses capacités (`UpdateAbilities` : permissions de commande 1 ou 0), sans nouvelle liste de commandes ; mc-rs
+renvoyait `AvailableCommands` à tous les joueurs et pas les capacités. Un membre qui lance `/time set` reçoit
+`commands.generic.error.permissions` (paramètre `time`) ; mc-rs répondait `commands.generic.unknown`. Un opérateur
+qui se nomme opérateur reçoit `commands.op.failed`, comme chez mc-rs.
+
+Expulsion. `/kick @s` expulse le joueur lui-même (`Disconnect` 55, `Kicked`, message vide), sans réponse à la
+commande ; mc-rs refusait (`commands.kick.not.yourself`). Un nom qui ne désigne personne donne `noTargetMatch` puis
+`commands.kick.not.found` avec ce nom. À la console, `kick <joueur> <raison>` envoie `Disconnect` 55 avec la raison
+pour message. Sur toutes les captures du banc, BDS laisse vide le message filtré du `Disconnect` ; mc-rs y recopiait
+le message.
+
+Liste d'autorisation. `/allowlist` est réservée à la console : un opérateur qui la lance reçoit
+`commands.generic.error.permissions`, comme chez mc-rs. Sans authentification Xbox (`online-mode=false`), BDS refuse
+de l'activer (« Using an allowlist without online authentication can be dangerous and is not allowed », sur sa
+console) et le joueur absent de la liste entre quand même. Avec l'authentification, retirer de la liste active un
+joueur connecté ne l'expulse pas ; à sa reconnexion, il reçoit `NetworkSettings` puis `Disconnect` 45 (`NotAllowed`)
+au message vide, sans handshake. mc-rs gardait la liste dans `server-state.json` sans la vérifier ; il refuse
+maintenant le joueur au `Login` de la même façon, et `/allowlist on` sans authentification. BDS n'a pas de
+bannissement : `/ban` et `/ban-ip` de mc-rs viennent de PMMP.
+
+Triches et permission par défaut. Avec `allow-cheats=false`, `StartGame` annonce les commandes désactivées et les
+succès permis, et une commande de triche (`/give`) répond `commands.generic.disabled` sans paramètre ; `/list`, que
+le catalogue de BDS marque `NotCheat`, marche. Avec `default-player-permission-level=member`, `StartGame` annonce
+la permission 1 et le joueur entre membre. Le bot du banc est opérateur dans toutes les autres suites : BDS annonce
+alors 2, mc-rs annonçait toujours 1. mc-rs lit maintenant `allow_cheats` et `default_permission_level` dans
+`server.toml`, avec les valeurs par défaut de BDS sauf `allow_cheats`, vrai pour garder les commandes de test. Le
+délai d'inactivité (`player-idle-timeout`) n'a pas pu être mesuré : le bot envoie `PlayerAuthInput` à chaque tick,
+et BDS ne l'a pas expulsé au bout de 75 secondes avec un délai d'une minute.
+
+Succès. Les succès se débloquent chez le client. Le serveur annonce dans `StartGame` s'ils sont désactivés : vrai
+chez les deux serveurs sur les 47 connexions du banc, qui tourne avec les commandes de triche. Il envoie aussi au
+joueur des statistiques (`LegacyTelemetryEvent`, « Event » chez gophertunnel) dont le client se sert. Sur tous les
+relevés du banc, BDS en envoie neuf sortes, mc-rs quatre (commande, mort du joueur, portail allumé, portail
+traversé). mc-rs envoie maintenant `MobKilled` au joueur qui tue un mob d'un coup direct, juste après l'`ActorEvent`
+de mort, comme BDS (`survie-combat/coups-sur-zombie` et `squelette`). Restent sans équivalent : l'interaction avec
+une entité (`InteractionType` 17, 40 harnais d'équipement des montures), le cuivre ciré au rayon de miel,
+l'utilisation d'un objet (clé des épreuves, `UseMethod` 16) et un événement vide pendant la casse d'un pot à tessons.
+
+Réglages de `server.properties` qui changent ce que voit le client, et leur équivalent dans `server.toml` :
+
+| Réglage de BDS | mc-rs | Mesure |
+|---|---|---|
+| `server-name` | `[server] motd` | découverte LAN, `refus-plein` |
+| `gamemode`, `difficulty` | `[gameplay] gamemode`, `difficulty` | suites `difficulte`, `connexion` |
+| `max-players` | `[server] max_players` | `refus-plein` |
+| `online-mode` | `[server] online_mode` | `refus-hors-ligne` |
+| `allow-list` | `/allowlist on`, gardé dans `server-state.json` | `administration`, `liste-autorisation` |
+| `allow-cheats` | `[gameplay] allow_cheats` | `sans-triche` |
+| `default-player-permission-level` | `[server] default_permission_level` | `membre-par-defaut` |
+| `player-idle-timeout` | aucun | non mesuré (le bot reste actif) |
+| `view-distance` | `[server] view_distance` | suite `chunks` |
+| `level-name`, `level-seed`, `level-type` | `[world] name`, `seed`, `generator` | `graine-plate`, `graine-normale` |
+| `enable-lan-visibility` | `[nethernet] lan_visibility` | `refus-plein` |
+| `texturepack-required` | `[resource_pack] must_accept` | non mesuré |
+| `force-gamemode` | aucun | non mesuré |
+| `tick-distance` | aucun (mc-rs simule autour de chaque joueur) | non mesuré |
+| `chat-restriction`, `disable-player-interaction` | aucun | non mesuré |
+| `disable-persona`, `disable-custom-skins` | aucun | non mesuré |
+| `server-authoritative-*`, `player-position-acceptance-threshold` | aucun (validation propre à mc-rs) | non mesuré |
+| `compression-threshold`, `compression-algorithm` | aucun (seuil fixe de 512 octets, `mc-rs-proto/src/batch.rs`) | non mesuré |
+| `block-network-ids-are-hashes` | aucun (indices séquentiels, choix de mc-rs) | sans effet visible |
 
 ### Limites du banc
 

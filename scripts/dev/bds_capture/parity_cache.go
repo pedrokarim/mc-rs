@@ -70,6 +70,7 @@ func newBDSCache(cfg parityConfig, s *suite) bdsCache {
 		Steps       []step              `json:"steps"`
 		Settle      string              `json:"settle"`
 		ExpectDeath bool                `json:"expect_death"`
+		ExpectDisc  bool                `json:"expect_disconnect,omitempty"`
 		Live        map[int]compareSpec `json:"live"`
 	}
 	played := make([]playedHarness, 0, len(s.Harnesses))
@@ -81,7 +82,7 @@ func newBDSCache(cfg parityConfig, s *suite) bdsCache {
 			}
 		}
 		played = append(played, playedHarness{Name: h.Name, Prepare: h.Prepare, Steps: h.Steps, Settle: h.Settle,
-			ExpectDeath: h.ExpectDeath, Live: live})
+			ExpectDeath: h.ExpectDeath, ExpectDisc: h.ExpectDisconnect, Live: live})
 	}
 	bdsExe, captureExe, paletteFile := cacheFingerprints(cfg)
 	data, err := json.Marshal(struct {

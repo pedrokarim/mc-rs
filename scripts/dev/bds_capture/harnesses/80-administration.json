@@ -1,0 +1,110 @@
+{
+  "suite": "administration",
+  "description": "Opérateurs, liste d'autorisation et expulsion : réponses aux commandes, paquets reçus par le joueur dont les droits changent, refus d'un joueur absent de la liste et déconnexion par /kick. Transport RakNet, qui accepte un second joueur hors ligne. Plateforme de pierre en y = 199 autour de (0, 0).",
+  "world": {
+    "transport": "raknet"
+  },
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2}
+  ],
+  "harnesses": [
+    {
+      "name": "op-deja-operateur",
+      "domain": "serveur",
+      "description": "Le joueur, déjà opérateur, se nomme opérateur : échec.",
+      "steps": [{"command": "/op @s"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}]
+    },
+    {
+      "name": "deop-console",
+      "domain": "serveur",
+      "description": "La console retire au joueur ses droits d'opérateur : message au joueur, capacités et commandes disponibles renvoyées.",
+      "steps": [{"console": "deop {bot}"}, {"wait": "500ms"}],
+      "compare": [
+        {"packets": ["Text"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings", "SetCommandsEnabled"]},
+        {"label": "paquets reçus", "packets": ["UpdateAbilities", "UpdateAdventureSettings", "SetCommandsEnabled", "AvailableCommands", "UpdatePlayerGameType"], "names": true}
+      ]
+    },
+    {
+      "name": "commande-sans-droit",
+      "domain": "serveur",
+      "description": "Le joueur, simple membre, lance /time set : refus.",
+      "steps": [{"command": "/time set 1000"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}, {"packets": ["SetTime"], "order": "count"}]
+    },
+    {
+      "name": "op-console",
+      "domain": "serveur",
+      "description": "La console rend au joueur ses droits d'opérateur.",
+      "steps": [{"console": "op {bot}"}, {"wait": "500ms"}],
+      "compare": [
+        {"packets": ["Text"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings", "SetCommandsEnabled"]},
+        {"label": "paquets reçus", "packets": ["UpdateAbilities", "UpdateAdventureSettings", "SetCommandsEnabled", "AvailableCommands", "UpdatePlayerGameType"], "names": true}
+      ]
+    },
+    {
+      "name": "allowlist-par-le-joueur",
+      "domain": "serveur",
+      "description": "Le joueur opérateur lance /allowlist list : la commande est réservée à la console.",
+      "steps": [{"command": "/allowlist list"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}]
+    },
+    {
+      "name": "allowlist-activee",
+      "domain": "serveur",
+      "description": "La console met le joueur sur la liste puis tente de l'activer : sans authentification Xbox (online-mode coupé), BDS refuse l'activation (« Using an allowlist without online authentication can be dangerous and is not allowed », sur sa console). Rien n'arrive au joueur.",
+      "steps": [{"console": "allowlist add {bot}"}, {"console": "allowlist on"}, {"wait": "500ms"}],
+      "compare": [{"label": "paquets reçus", "packets": ["Text", "Disconnect", "UpdateAbilities", "AvailableCommands"], "names": true}]
+    },
+    {
+      "name": "allowlist-refus",
+      "domain": "serveur",
+      "description": "Un joueur absent de la liste tente de se connecter : la liste n'a pas pu être activée, il entre. Le refus d'un joueur absent de la liste est mesuré par la suite `liste-autorisation`, avec l'authentification Xbox.",
+      "steps": [{"join": {"name": "Intrus"}}, {"wait": "1s"}],
+      "compare": [
+        {"label": "suite de la connexion", "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "Disconnect"], "names": true},
+        {"packets": ["PlayStatus", "Disconnect"]}
+      ]
+    },
+    {
+      "name": "allowlist-desactivee",
+      "domain": "serveur",
+      "description": "La console désactive la liste puis en retire le joueur ; le joueur absent de la liste entre de nouveau.",
+      "steps": [{"console": "allowlist off"}, {"console": "allowlist remove {bot}"}, {"join": {"name": "Intrus"}}, {"wait": "1s"}],
+      "compare": [
+        {"label": "suite de la connexion", "packets": ["NetworkSettings", "ServerToClientHandshake", "PlayStatus", "Disconnect"], "names": true},
+        {"packets": ["PlayStatus", "Disconnect"]}
+      ]
+    },
+    {
+      "name": "kick-soi-meme",
+      "domain": "serveur",
+      "expectDisconnect": true,
+      "description": "Le joueur s'expulse lui-même : BDS le déconnecte, sans réponse à la commande.",
+      "steps": [{"command": "/kick @s"}],
+      "compare": [{"packets": ["CommandOutput", "Text", "Disconnect"]}]
+    },
+    {
+      "name": "kick-absent",
+      "domain": "serveur",
+      "description": "Le joueur tente d'expulser un joueur qui n'est pas connecté.",
+      "steps": [{"command": "/kick Personne"}],
+      "compare": [{"packets": ["CommandOutput", "Text"]}]
+    },
+    {
+      "name": "kick-console",
+      "domain": "serveur",
+      "expectDisconnect": true,
+      "description": "La console expulse le joueur avec une raison : paquet de déconnexion reçu.",
+      "steps": [{"console": "kick {bot} Au revoir"}, {"wait": "1s"}],
+      "compare": [{"packets": ["Text", "Disconnect"]}]
+    }
+  ]
+}

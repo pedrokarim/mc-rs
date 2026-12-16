@@ -111,9 +111,14 @@ pub fn setmaxplayers(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComma
 /// `/allowlist add|remove|on|off|list|reload [nom]`.
 pub fn allowlist(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let name = parsed.text("name").unwrap_or_default().to_string();
+    // La liste garde les noms sans casse (`normalize_name`) : `Steve` et `steve` sont le même joueur.
+    let listed = env
+        .rt
+        .whitelist_entries()
+        .contains(&crate::server_state::normalize_name(&name));
     match parsed.enum_value("action").unwrap_or_default() {
         "add" => {
-            if name.is_empty() || env.rt.whitelist_entries().contains(&name) {
+            if name.is_empty() || listed {
                 cx.out.error("commands.allowlist.add.failed", vec![name]);
                 return;
             }
@@ -121,7 +126,7 @@ pub fn allowlist(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
             cx.out.success("commands.allowlist.add.success", vec![name]);
         }
         "remove" => {
-            if !env.rt.whitelist_entries().contains(&name) {
+            if !listed {
                 cx.out.error("commands.allowlist.remove.failed", vec![name]);
                 return;
             }
@@ -130,6 +135,15 @@ pub fn allowlist(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
                 .success("commands.allowlist.remove.success", vec![name]);
         }
         "on" => {
+            // Sans authentification Xbox, BDS 1.26.70.3 refuse d'activer la liste, par ce message à sa console
+            // (harnais `administration/allowlist-activee`).
+            if !env.rt.online_mode() {
+                cx.out.error(
+                    "Using an allowlist without online authentication can be dangerous and is not allowed.",
+                    Vec::new(),
+                );
+                return;
+            }
             env.rt.set_whitelist_enabled(true);
             cx.out.success("commands.allowlist.enabled", Vec::new());
         }

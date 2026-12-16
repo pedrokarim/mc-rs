@@ -410,7 +410,9 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 	run := &targetRun{target: target, windows: map[string][2]uint64{}, live: map[string][]any{}, steps: map[string][]string{},
 		life: map[string]string{}}
 	serverName := map[string]string{"bds": "BDS", "mcrs": "mc-rs"}[target]
-	if opName != "" {
+	// Le bot est opérateur chez BDS par la permission par défaut ; mc-rs le nomme opérateur par la console, sauf
+	// dans une suite où la permission par défaut est celle d'un membre.
+	if opName != "" && s.World.DefaultPermission == "operator" {
 		server.console(fmt.Sprintf("op %q", opName), 3*time.Second)
 	}
 	// Les commandes de console en tête de la mise en place partent avant la connexion : une règle comme
@@ -475,7 +477,7 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 				run.live[fmt.Sprintf("%s#%d", h.Name, i)] = liveObservation(b, c, cfg.palette)
 			}
 		}
-		if inc := b.lifeIncident(mark, h.ExpectDeath, serverName); inc != "" {
+		if inc := b.lifeIncident(mark, h, serverName); inc != "" {
 			run.life[h.Name] = inc
 			log.Printf("[%s] %s : %s", target, h.Name, inc)
 		}
@@ -524,11 +526,12 @@ func dumpWindow(path string, pks []decodedPacket, from, to uint64, n *normalizer
 func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 	switch {
 	case st.Console != "":
-		if server.console(st.Console, 3*time.Second) == "" {
-			return fmt.Sprintf("console %q : aucune sortie en 3 s", st.Console)
+		line := b.withBotName(st.Console)
+		if server.console(line, 3*time.Second) == "" {
+			return fmt.Sprintf("console %q : aucune sortie en 3 s", line)
 		}
 	case st.Command != "":
-		return b.command(strings.TrimPrefix(st.Command, "/"), id)
+		return b.command(b.withBotName(strings.TrimPrefix(st.Command, "/")), id)
 	case st.Wait != "":
 		d, err := time.ParseDuration(st.Wait)
 		if err != nil {

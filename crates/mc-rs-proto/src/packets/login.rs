@@ -125,6 +125,7 @@ pub struct Disconnect {
 pub enum DisconnectReason {
     Unknown = 0,
     ServerFull = 25,
+    NotAllowed = 45,
     NotAuthenticated = 46,
     Kicked = 55,
     ServerShutdown = 68,
@@ -138,7 +139,8 @@ impl Disconnect {
             Some(msg) => {
                 writer.write_bool(false); // skip message = false
                 writer.write_string(msg);
-                writer.write_string(msg); // filtered message
+                // Message filtré : vide chez BDS 1.26.70.3, même quand le message ne l'est pas (`/kick`).
+                writer.write_string("");
             }
             None => {
                 writer.write_bool(true); // skip message = true

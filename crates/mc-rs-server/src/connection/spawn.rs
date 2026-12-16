@@ -90,6 +90,13 @@ impl Connection {
         start_game.player_gamemode = super::announced_game_type(self.gamemode, self.world_gamemode);
         start_game.world_gamemode = super::protocol_game_type(self.world_gamemode);
         start_game.difficulty = self.current_difficulty;
+        // Permission par défaut du serveur (`PlayerPermissionLevel` : 1 membre, 2 opérateur), comme BDS 1.26.70.3
+        // avec `default-player-permission-level` (harnais `connexion/startgame`, `membre-par-defaut/startgame`).
+        start_game.default_player_permission = if self.config.default_operator { 2 } else { 1 };
+        // Sans triches, BDS 1.26.70.3 annonce les commandes désactivées et les succès permis
+        // (`sans-triche/startgame`).
+        start_game.commands_enabled = self.config.allow_cheats;
+        start_game.achievements_disabled = self.config.allow_cheats;
         start_game.world_name = self.config.world_name.clone();
         start_game.seed = self.config.world_seed;
         start_game.generator = self.config.generator_id;

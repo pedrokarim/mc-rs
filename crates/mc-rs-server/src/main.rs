@@ -1,6 +1,5 @@
 #[allow(dead_code)]
 pub mod actor_types;
-pub mod advancements;
 pub mod ai;
 #[allow(dead_code)]
 pub mod armor;
@@ -238,7 +237,11 @@ async fn main() {
     crate::player_data::warn_legacy_players_dir();
     let (world_seed, new_world) = config.resolve_world_seed(&world_dir);
     let mut server_state = ServerState::load(&config, world_seed, level.as_ref());
-    let conn_config = config.connection_config(world_seed, server_state.slots.clone());
+    let conn_config = config.connection_config(
+        world_seed,
+        server_state.slots.clone(),
+        server_state.allowlist_gate.clone(),
+    );
     // Règles de jeu : BDS les garde dans le level.dat du monde et les relit à chaque démarrage, sans clé de
     // server.properties pour les changer (suite de parité `redemarrage`). Les clés `pvp`, `do_daylight_cycle`
     // et `do_weather_cycle` de server.toml ne donnent que les valeurs de départ d'un monde qui n'a pas encore
@@ -2621,6 +2624,9 @@ fn apply_mob_hit_broadcast(
     for (id, bytes) in &result.death_packets {
         broadcast_entity_packet_culled(connections, raknet, unique, *id, bytes);
     }
+    if result.died {
+        send_mob_killed_event(connections, raknet, attacker_runtime_id, unique, cause);
+    }
 
     if let Some(death_position) = result.death_position {
         for drop in result.drops {
@@ -2654,6 +2660,43 @@ fn apply_mob_hit_broadcast(
         }
     }
     true
+}
+
+/// Statistique `MobKilled` au joueur qui a tué le mob, juste après l'ActorEvent de mort, comme BDS 1.26.70.3
+/// (harnais `survie-combat/coups-sur-zombie` et `survie-combat/squelette`).
+fn send_mob_killed_event(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    attacker_runtime_id: Option<u64>,
+    victim_unique: i64,
+    cause: crate::event::entity::DamageCause,
+) {
+    // shortcut: seul le coup direct est relevé sur BDS (enfant de l'instigateur 1) ; une mort par flèche,
+    // trident ou explosion d'un joueur n'envoie rien tant que son type d'enfant n'est pas mesuré
+    if cause != crate::event::entity::DamageCause::EntityAttack {
+        return;
+    }
+    let Some(attacker) = attacker_runtime_id else {
+        return;
+    };
+    let Some((addr, conn)) = connections
+        .iter_mut()
+        .find(|(_, c)| c.is_in_game() && c.entity_runtime_id == attacker)
+    else {
+        return;
+    };
+    let event = mc_rs_proto::packets::telemetry::MobKilledEvent {
+        actor_unique_id: conn.entity_unique_id,
+        instigator_unique_id: conn.entity_unique_id,
+        target_unique_id: victim_unique,
+        instigator_child_actor_type: 1,
+        damage_cause: cause.actor_damage_cause(),
+        trade_tier: -1,
+        trader_name: String::new(),
+    };
+    let pkt = conn.encode_compressed_packet(packet_id::LEGACY_TELEMETRY_EVENT, &event.encode());
+    let prep = conn.prepare_for_send(pkt);
+    raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
 }
 
 /// Coup d'un mob sur un joueur (mêlée, flèche ou explosion) : `crate::player::world`.
@@ -3311,7 +3354,7 @@ fn process_peer_events(
                         // l'apparition (UpdateAbilities) en dépendent.
                         if !was_in_game {
                             if let Some(name) = conn.display_name.as_deref() {
-                                conn.is_op = server_state.is_op(name);
+                                conn.is_op = server_state.joins_as_op(name);
                             }
                         }
 
@@ -3404,7 +3447,7 @@ fn process_peer_events(
 
                         let player_gamemode =
                             connections.get(&addr).map(|c| c.gamemode).unwrap_or(0);
-                        let is_op = server_state.is_op(&name);
+                        let is_op = server_state.joins_as_op(&name);
                         if let Some(connection) = connections.get_mut(&addr) {
                             connection.is_op = is_op;
                         }

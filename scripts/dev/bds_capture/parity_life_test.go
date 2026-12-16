@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -26,10 +28,10 @@ func TestTrackLifeCountsEachDeathOnce(t *testing.T) {
 	if b.life.deaths != 1 {
 		t.Fatalf("%d morts comptées, attendu 1", b.life.deaths)
 	}
-	if inc := b.lifeIncident(mark, false, "BDS"); inc != "bot mort sur BDS" {
+	if inc := b.lifeIncident(mark, harness{}, "BDS"); inc != "bot mort sur BDS" {
 		t.Fatalf("incident %q", inc)
 	}
-	if inc := b.lifeIncident(mark, true, "BDS"); inc != "" {
+	if inc := b.lifeIncident(mark, harness{ExpectDeath: true}, "BDS"); inc != "" {
 		t.Fatalf("mort déclarée signalée : %q", inc)
 	}
 	b.trackLife(health(20))
@@ -48,5 +50,41 @@ func TestLeavesDead(t *testing.T) {
 	}
 	if leavesDead(harness{ExpectDeath: true, Steps: []step{{Command: "/kill @s"}, {Respawn: true}}}) {
 		t.Fatal("un harnais qui fait réapparaître le joueur ne le laisse pas mort")
+	}
+}
+
+// Une connexion coupée par un harnais qui l'annonce (`/kick`) n'est pas un incident ; sans l'annonce, si.
+func TestExpectedDisconnect(t *testing.T) {
+	conn := new(minecraft.Conn)
+	b := &botSession{conn: conn}
+	mark := b.markLife()
+	b.noteDisconnect(conn, errors.New("fermée"))
+	if inc := b.lifeIncident(mark, harness{}, "BDS"); inc != "bot déconnecté de BDS" {
+		t.Fatalf("incident %q", inc)
+	}
+	if inc := b.lifeIncident(mark, harness{ExpectDisconnect: true}, "BDS"); inc != "" {
+		t.Fatalf("déconnexion déclarée signalée : %q", inc)
+	}
+}
+
+func TestWithBotName(t *testing.T) {
+	b := &botSession{name: "Joueur Un"}
+	if got := b.withBotName("allowlist add {bot}"); got != "allowlist add Joueur Un" {
+		t.Fatalf("%q", got)
+	}
+}
+
+// Paquets d'un essai de connexion refusé : ceux du serveur passent sous l'adresse du serveur précédent,
+// ceux du client gardent la leur.
+func TestKeepRefusal(t *testing.T) {
+	b := &botSession{records: []dirRecord{{src: "ancien"}, {src: "client"}, {src: "serveur"}, {src: "client"}}}
+	if !b.keepRefusal(1, "serveur", "ancien") {
+		t.Fatal("refus non vu")
+	}
+	if b.records[2].src != "ancien" || b.records[1].src != "client" {
+		t.Fatalf("adresses : %+v", b.records)
+	}
+	if b.keepRefusal(1, "", "ancien") {
+		t.Fatal("essai sans paquet compté comme refus")
 	}
 }

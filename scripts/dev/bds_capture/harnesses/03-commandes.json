@@ -59,23 +59,59 @@
     {
       "name": "gamemode-creative",
       "domain": "commandes",
-      "known": "Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.",
       "steps": [{"command": "/gamemode creative"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"]},
-        {"packets": ["UpdateAbilities"], "order": "last"}
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
       "name": "gamemode-survival",
       "domain": "commandes",
-      "known": "Choix assumé : mc-rs suit PMMP (SetPlayerGameType, UpdateAbilities, UpdateAdventureSettings) ; BDS n'envoie qu'UpdatePlayerGameType et laisse le client recalculer ses capacités. À changer seulement après un essai avec le vrai client.",
       "steps": [{"command": "/gamemode survival"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"]},
-        {"packets": ["UpdateAbilities"], "order": "last"}
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+      ]
+    },
+    {
+      "name": "gamemode-adventure",
+      "domain": "commandes",
+      "description": "Passage en aventure : seul le type de jeu part au client, qui recalcule ses capacités.",
+      "steps": [{"command": "/gamemode adventure"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+      ]
+    },
+    {
+      "name": "gamemode-spectator",
+      "domain": "commandes",
+      "description": "Passage en spectateur : type de jeu, et ce que le serveur envoie en plus (données de l'entité).",
+      "steps": [{"command": "/gamemode spectator"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+      ]
+    },
+    {
+      "name": "gamemode-retour-survie",
+      "domain": "commandes",
+      "description": "Retour en survie depuis le spectateur, pour les harnais suivants.",
+      "steps": [{"command": "/gamemode survival"}],
+      "compare": [
+        {"packets": ["CommandOutput", "Text"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {

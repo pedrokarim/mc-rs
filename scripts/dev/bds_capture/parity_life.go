@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"strings"
 	"time"
 
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -85,17 +86,17 @@ func (b *botSession) markLife() lifeMark {
 	return lifeMark{deaths: b.life.deaths}
 }
 
-// lifeIncident : ce qui est arrivé au bot depuis mark, vide si rien. Une mort déclarée par le harnais n'en est
-// pas un. L'erreur de lecture d'une connexion perdue reste dans le journal (elle contient les adresses de la
-// machine, que le rapport publié ne doit pas porter).
-func (b *botSession) lifeIncident(mark lifeMark, expectDeath bool, server string) string {
-	if _, lost := b.disconnected(); lost {
+// lifeIncident : ce qui est arrivé au bot depuis mark pendant le harnais h, vide si rien. Une mort ou une
+// déconnexion déclarée par le harnais n'en est pas un. L'erreur de lecture d'une connexion perdue reste dans le
+// journal (elle contient les adresses de la machine, que le rapport publié ne doit pas porter).
+func (b *botSession) lifeIncident(mark lifeMark, h harness, server string) string {
+	if _, lost := b.disconnected(); lost && !h.ExpectDisconnect {
 		return "bot déconnecté de " + server
 	}
 	b.mu.Lock()
 	died := b.life.deaths - mark.deaths
 	b.mu.Unlock()
-	if died > 0 && !expectDeath {
+	if died > 0 && !h.ExpectDeath {
 		return "bot mort sur " + server
 	}
 	return ""
@@ -158,4 +159,10 @@ func lifeDiffs(name string, ref, mine *targetRun) []string {
 		}
 	}
 	return out
+}
+
+// withBotName remplace {bot} par le nom du joueur du banc, qui diffère d'un serveur à l'autre (gamertag Xbox chez
+// BDS, nom hors ligne chez mc-rs) : `allowlist add {bot}`, `kick {bot}`.
+func (b *botSession) withBotName(line string) string {
+	return strings.ReplaceAll(line, "{bot}", b.name)
 }

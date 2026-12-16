@@ -131,46 +131,25 @@ impl Connection {
         self.apply_gamemode(mode)
     }
 
-    /// Change the player's gamemode (PMMP syncGameMode flow).
+    /// Change le mode de jeu du joueur. Comme BDS 1.26.70.3 (harnais `commandes/gamemode-*`), le
+    /// client ne reçoit que l'UpdatePlayerGameType diffusé par la commande : il recalcule lui-même
+    /// ses capacités, sans SetPlayerGameType, UpdateAbilities ni UpdateAdventureSettings.
     pub(super) fn apply_gamemode(&mut self, mode: i32) -> Vec<Vec<u8>> {
+        let previous = self.gamemode;
         self.gamemode = mode;
         let mut responses = Vec::new();
 
-        // 1. SetPlayerGameType -- single VarInt32 (valeur protocole, le
-        // spectateur interne 3 part en CREATIVE comme chez PMMP).
-        let mut gt_writer = mc_rs_proto::io::ProtoWriter::with_capacity(4);
-        gt_writer.write_var_i32(super::protocol_game_type(mode));
-        responses.push(
-            self.encode_compressed_packet(packet_id::SET_PLAYER_GAME_TYPE, gt_writer.as_bytes()),
-        );
+        // Drapeaux de l'entité quand le joueur entre en spectateur (sans collision) ou en sort.
+        if mode == 3 || previous == 3 {
+            let actor_data =
+                SetActorData::player_game_mode_flags(self.entity_runtime_id, mode == 3, self.tick);
+            responses.push(
+                self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()),
+            );
+        }
 
-        // 2. UpdateAbilities -- per-gamemode. is_op est indépendant du gamemode
-        // (PMMP NetworkSession::syncAbilities lit hasPermission(ROOT_OPERATOR)).
-        let abilities = self.abilities(mode);
-        responses
-            .push(self.encode_compressed_packet(packet_id::UPDATE_ABILITIES, &abilities.encode()));
-
-        // 3. UpdateAdventureSettings
-        let adventure = UpdateAdventureSettings::default_survival();
-        responses.push(
-            self.encode_compressed_packet(
-                packet_id::UPDATE_ADVENTURE_SETTINGS,
-                &adventure.encode(),
-            ),
-        );
-
-        // 4. SetActorData -- update collision/silent flags for spectator
-        let player_name = self.display_name.clone().unwrap_or_default();
-        let actor_data = if mode == 3 {
-            SetActorData::player_spectator(self.entity_runtime_id, &player_name)
-        } else {
-            SetActorData::player_in_game(self.entity_runtime_id, &player_name)
-        };
-        responses
-            .push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
-
-        // 5. Les autres joueurs perdent ou retrouvent son entité au prochain tick de jeu
-        //    (`player/presence.rs` : un spectateur n'est montré à personne).
+        // Les autres joueurs perdent ou retrouvent son entité au prochain tick de jeu
+        // (`player/presence.rs` : un spectateur n'est montré à personne).
 
         info!(
             "[{}] Gamemode changed to {} for {}",

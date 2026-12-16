@@ -39,6 +39,9 @@ type harness struct {
 	// Le harnais tue le joueur exprès : sa mort n'est pas un échec, et le banc le laisse mort pour le harnais
 	// suivant (parity_life.go).
 	ExpectDeath bool `json:"expectDeath"`
+	// Le harnais coupe la connexion du bot exprès (`/kick`) : la perte n'est pas un échec, et le bot se reconnecte
+	// avant le harnais suivant (parity_life.go).
+	ExpectDisconnect bool `json:"expectDisconnect"`
 	// Blocs posés par les harnais précédents de la suite (parity_villages.go), lus avant tout filtre `-only`.
 	earlierBlocks []poiBlock
 }

@@ -28,6 +28,10 @@ max_players = 20
 # comme BDS (online-mode, activé par défaut chez lui) ; false accepte tout le monde.
 online_mode = false
 
+# Permission d'un joueur absent de la liste des opérateurs (default-player-permission-level de BDS) :
+# "member" (défaut, comme BDS) ou "operator".
+default_permission_level = "member"
+
 # Distance de vue maximale en chunks (2-32)
 # Le client peut demander moins, mais jamais plus
 view_distance = 16
@@ -56,6 +60,10 @@ gamemode = "survival"
 
 # Difficulté : "peaceful", "easy", "normal", "hard"
 difficulty = "normal"
+
+# Commandes de triche permises (allow-cheats de BDS, désactivé par défaut chez lui). Sans elles, le joueur
+# n'a que les commandes que BDS ne compte pas comme triches (/list, /me, /tell, /op, /kick…).
+allow_cheats = true
 
 # Les trois clés suivantes donnent les règles de jeu d'un monde neuf. Ensuite, comme chez BDS, les
 # règles sont gardées dans le monde (worlds/<monde>/level.dat.json) et se changent par /gamerule.
@@ -498,6 +506,9 @@ pub struct ServerSection {
     pub max_players: u32,
     #[serde(default)]
     pub online_mode: bool,
+    /// Permission d'un joueur absent de la liste des opérateurs : `member` ou `operator`.
+    #[serde(default = "default_permission_level")]
+    pub default_permission_level: String,
     #[serde(default = "default_view_distance")]
     pub view_distance: i32,
     #[serde(default = "default_tick_rate")]
@@ -523,6 +534,9 @@ pub struct GameplaySection {
     pub gamemode: String,
     #[serde(default = "default_difficulty")]
     pub difficulty: String,
+    /// Commandes de triche permises (`allow-cheats` de BDS).
+    #[serde(default = "default_true")]
+    pub allow_cheats: bool,
     #[serde(default = "default_true")]
     pub pvp: bool,
     #[serde(default = "default_true")]
@@ -544,6 +558,12 @@ pub struct ConnectionConfig {
     pub slots: Arc<crate::player_slots::PlayerSlots>,
     /// `online_mode` : vérification des jetons Xbox (`xbox_auth.rs`) ; `None` hors ligne.
     pub xbox_auth: Option<Arc<crate::xbox_auth::XboxAuth>>,
+    /// Permission par défaut d'opérateur (`default_permission_level`), annoncée par StartGame.
+    pub default_operator: bool,
+    /// Commandes de triche permises (`allow_cheats`), annoncées par StartGame.
+    pub allow_cheats: bool,
+    /// Liste d'autorisation, lue au `Login`.
+    pub allowlist: Arc<crate::server_state::AllowListGate>,
 }
 
 /// Dossier d'un monde : `worlds/<name>`. Tout ce qui appartient au monde y est rangé (chunks, `level.dat.json`,
@@ -559,6 +579,7 @@ fn default_server() -> ServerSection {
         port: default_port(),
         max_players: default_max_players(),
         online_mode: false,
+        default_permission_level: default_permission_level(),
         view_distance: default_view_distance(),
         tick_rate: default_tick_rate(),
     }
@@ -575,6 +596,9 @@ fn default_port() -> u16 {
 }
 fn default_max_players() -> u32 {
     20
+}
+fn default_permission_level() -> String {
+    "member".to_string()
 }
 fn default_view_distance() -> i32 {
     16
@@ -659,10 +683,20 @@ impl Default for GameplaySection {
         Self {
             gamemode: default_gamemode(),
             difficulty: default_difficulty(),
+            allow_cheats: true,
             pvp: true,
             do_daylight_cycle: true,
             do_weather_cycle: false,
         }
+    }
+}
+
+impl ServerSection {
+    /// Un joueur absent de la liste des opérateurs entre en opérateur (`default_permission_level =
+    /// "operator"`). Une autre valeur que `operator` vaut `member`, la valeur par défaut de BDS.
+    pub fn default_operator(&self) -> bool {
+        self.default_permission_level
+            .eq_ignore_ascii_case("operator")
     }
 }
 
@@ -834,6 +868,7 @@ impl ServerConfig {
         &self,
         world_seed: u64,
         slots: Arc<crate::player_slots::PlayerSlots>,
+        allowlist: Arc<crate::server_state::AllowListGate>,
     ) -> Arc<ConnectionConfig> {
         Arc::new(ConnectionConfig {
             default_gamemode: self.gameplay.gamemode_id(),
@@ -851,6 +886,9 @@ impl ServerConfig {
                 .server
                 .online_mode
                 .then(crate::xbox_auth::XboxAuth::start),
+            default_operator: self.server.default_operator(),
+            allow_cheats: self.gameplay.allow_cheats,
+            allowlist,
         })
     }
 }

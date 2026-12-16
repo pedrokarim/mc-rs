@@ -105,6 +105,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn current_difficulty(&self) -> i32;
     fn set_default_gamemode(&mut self, gamemode: i32);
     fn current_default_gamemode(&self) -> i32;
+    /// Commandes de triche permises (`[gameplay] allow_cheats`).
+    fn cheats_allowed(&self) -> bool;
     fn stop_server(&mut self);
     fn save_world(&mut self) -> Result<(), String>;
     fn set_auto_save(&mut self, enabled: bool);
@@ -120,6 +122,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn deop(&mut self, name: &str);
     fn list_ops(&self) -> Vec<String>;
     fn set_whitelist_enabled(&mut self, enabled: bool);
+    /// Authentification Xbox exigée (`[server] online_mode`).
+    fn online_mode(&self) -> bool;
     fn whitelist_entries(&self) -> Vec<String>;
     fn whitelist_add(&mut self, name: &str);
     fn whitelist_remove(&mut self, name: &str);

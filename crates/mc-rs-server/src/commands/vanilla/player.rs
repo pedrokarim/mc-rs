@@ -1093,9 +1093,16 @@ pub fn inputpermission(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCom
 
 // --- /kick, /op, /deop ---
 
-/// `/kick <joueur> <raison>`.
+/// `/kick <joueur> <raison>`. Comme BDS 1.26.70.3 (suite `administration`), le joueur peut s'expulser
+/// lui-même, et un nom qui ne désigne personne ajoute `commands.kick.not.found` au `noTargetMatch`.
 pub fn kick(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(found) = players(env, cx, parsed, "name") else {
+        if let Some(mc_rs_command::TargetArg::Name(name)) = parsed.target("name") {
+            cx.out.error(
+                "commands.kick.not.found",
+                vec![name.trim_matches('"').to_string()],
+            );
+        }
         return;
     };
     let reason = parsed.text("reason").unwrap_or_default().trim().to_string();
@@ -1105,10 +1112,6 @@ pub fn kick(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             continue;
         };
         let name = name_of(target);
-        if Some(target.id) == cx.origin.executor {
-            cx.out.error("commands.kick.not.yourself", Vec::new());
-            continue;
-        }
         env.rt.kick(addr, &reason);
         if reason.is_empty() {
             cx.out.success("commands.kick.success", vec![name]);
@@ -1180,7 +1183,6 @@ fn op_common(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand, op: 
             "commands.deop.success"
         };
         cx.out.success(key, vec![changed.join(", ")]);
-        env.rt.sync_available_commands_for_all();
     }
     cx.out.count(changed.len() as u32);
 }

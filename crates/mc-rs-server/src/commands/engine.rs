@@ -12,6 +12,9 @@ use super::context::{CommandCx, MAX_COMMAND_DEPTH};
 use super::vanilla::{self, Env};
 use super::{ServerCommandRuntime, ServerCommandSystem};
 
+/// Drapeau `NotCheat` des commandes du catalogue de BDS (`AvailableCommands`) : commande permise sans triche.
+const COMMAND_FLAG_NOT_CHEAT: u16 = 0x80;
+
 /// Types d'entités connus, pour `type=` des sélecteurs : ceux de l'énumération `EntityType` du
 /// catalogue (entités invocables), plus toute entité de la liste envoyée au client
 /// (AvailableActorIdentifiers). BDS accepte ainsi `type=player` et `type=item`, que `/summon`
@@ -128,17 +131,23 @@ pub fn run_line(
     };
 
     if command.permission_level > cx.origin.permission_level {
-        // Commande absente du catalogue envoyé au joueur : inconnue ; présente mais d'un niveau
-        // supérieur : permission refusée (BDS, opérateur face à `/setmaxplayers`).
-        if cx.origin.permission_level == 0 {
-            cx.out
-                .error("commands.generic.unknown", vec![label.to_string()]);
-        } else {
-            cx.out.error(
-                "commands.generic.error.permissions",
-                vec![command.name.clone()],
-            );
-        }
+        // Permission refusée, au membre comme à l'opérateur (BDS 1.26.70.3 : membre face à `/time`, harnais
+        // `administration/commande-sans-droit` ; opérateur face à `/setmaxplayers`).
+        cx.out.error(
+            "commands.generic.error.permissions",
+            vec![command.name.clone()],
+        );
+        return;
+    }
+
+    // Triches interdites (`allow_cheats = false`) : un joueur n'a que les commandes que le catalogue de BDS
+    // marque `NotCheat` ; les autres répondent `commands.generic.disabled`, comme BDS 1.26.70.3 face à `/give`
+    // (harnais `sans-triche/commande-de-triche`). La console garde toutes les commandes.
+    if !cx.origin.is_console()
+        && !runtime.cheats_allowed()
+        && command.flags & COMMAND_FLAG_NOT_CHEAT == 0
+    {
+        cx.out.error("commands.generic.disabled", Vec::new());
         return;
     }
 

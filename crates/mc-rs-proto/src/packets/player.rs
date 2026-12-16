@@ -2231,17 +2231,19 @@ impl SetActorData {
         }
     }
 
-    /// Player metadata for spectator mode (no collision, silent, flying)
-    pub fn player_spectator(runtime_entity_id: u64, name: &str) -> Self {
-        let flags = entity_flags::CAN_SHOW_NAMETAG
-            | entity_flags::BREATHING
-            | entity_flags::HAS_GRAVITY
-            | entity_flags::SILENT; // no footstep sounds
-                                    // HAS_COLLISION is NOT set — noclip through blocks
+    /// Drapeaux du joueur seuls (clé 0), comme BDS 1.26.70.3 quand le mode de jeu passe au
+    /// spectateur ou en sort (harnais `commandes/gamemode-spectator`) : en spectateur, ceux du
+    /// joueur en jeu sans `HAS_COLLISION`.
+    pub fn player_game_mode_flags(runtime_entity_id: u64, spectator: bool, tick: u64) -> Self {
+        let flags = if spectator {
+            entity_flags::PLAYER_BASE & !entity_flags::HAS_COLLISION
+        } else {
+            entity_flags::PLAYER_BASE
+        };
         Self {
             runtime_entity_id,
-            metadata: player_metadata(name, flags),
-            tick: 0,
+            metadata: vec![(0, 7, MetadataValue::Long(flags))],
+            tick,
         }
     }
 }

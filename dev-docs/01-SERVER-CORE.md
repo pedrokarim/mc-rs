@@ -195,6 +195,7 @@ motd = "MC-RS Server"
 port = 19132
 max_players = 20
 online_mode = true  # Xbox Live auth
+default_permission_level = "member"  # ou "operator" (default-player-permission-level de BDS)
 
 [world]
 name = "world"
@@ -202,14 +203,11 @@ generator = "flat"
 seed = 0
 generation_threads = 0  # threads de génération des chunks, 0 = automatique
 
-[game]
+[gameplay]
 gamemode = "survival"
 difficulty = "normal"
+allow_cheats = true  # allow-cheats de BDS : sans triches, seules les commandes NotCheat restent
 pvp = true
-
-[network]
-compression_threshold = 256
-compression_algorithm = "zlib"  # ou "snappy"
 
 [logging]
 level = "info"

@@ -459,6 +459,10 @@ impl ServerCommandRuntime for TestRuntime {
         self.default_gamemode
     }
 
+    fn cheats_allowed(&self) -> bool {
+        true
+    }
+
     fn stop_server(&mut self) {
         self.should_stop = true;
     }
@@ -524,16 +528,22 @@ impl ServerCommandRuntime for TestRuntime {
         self.whitelist_enabled = enabled;
     }
 
+    fn online_mode(&self) -> bool {
+        true
+    }
+
     fn whitelist_entries(&self) -> Vec<String> {
         self.whitelist.iter().cloned().collect()
     }
 
     fn whitelist_add(&mut self, name: &str) {
-        self.whitelist.insert(name.to_string());
+        self.whitelist
+            .insert(crate::server_state::normalize_name(name));
     }
 
     fn whitelist_remove(&mut self, name: &str) {
-        self.whitelist.remove(name);
+        self.whitelist
+            .remove(&crate::server_state::normalize_name(name));
     }
 
     fn ban_name(&mut self, name: &str) {

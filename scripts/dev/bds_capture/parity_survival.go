@@ -358,14 +358,38 @@ func (b *botSession) redial(pause time.Duration) string {
 	b.feed.newConn()
 
 	oldRemote := b.remote
-	dialer := minecraft.Dialer{TokenSource: src, PacketFunc: b.recordPacket}
+	// Adresse du serveur pour cet essai : destination du premier paquet, que le client envoie
+	// (RequestNetworkSettings).
+	var attemptRemote string
+	dialer := minecraft.Dialer{TokenSource: src, PacketFunc: func(h packet.Header, payload []byte, from, to net.Addr) {
+		if attemptRemote == "" {
+			attemptRemote = to.String()
+		}
+		b.recordPacket(h, payload, from, to)
+	}}
 	var conn *minecraft.Conn
 	var err error
+	refused := false
 	for attempt := 1; attempt <= 3; attempt++ {
+		attemptRemote = ""
+		b.recMu.Lock()
+		first := len(b.records)
+		b.recMu.Unlock()
 		if conn, err = dialer.DialTimeout(network, addr, time.Minute); err == nil {
 			break
 		}
 		log.Printf("[%s] reconnexion, essai %d : %v", b.target, attempt, err)
+		// Le serveur a répondu puis refusé (liste d'autorisation, bannissement) : ses paquets, Disconnect
+		// compris, entrent dans le harnais sous l'adresse du serveur, et un nouvel essai serait refusé de même.
+		if b.keepRefusal(first, attemptRemote, oldRemote) {
+			refused = true
+			break
+		}
+	}
+	if refused {
+		// Relevé sans adresse, le même chez les deux serveurs quand ils refusent tous deux : l'erreur, qui porte
+		// les adresses de la machine, reste dans le journal.
+		return "reconnexion refusée par le serveur"
 	}
 	if err != nil {
 		return "reconnexion : " + err.Error()
@@ -408,6 +432,25 @@ func (b *botSession) redial(pause time.Duration) string {
 	time.Sleep(3 * time.Second)
 	b.endLogin()
 	return ""
+}
+
+// keepRefusal range sous l'adresse du serveur précédent (oldRemote) les paquets que le serveur a envoyés
+// pendant un essai de connexion qui a échoué, à partir de l'indice first. Rend vrai si le serveur a envoyé
+// quelque chose : il a refusé la connexion, au lieu de rester muet.
+func (b *botSession) keepRefusal(first int, attemptRemote, oldRemote string) bool {
+	if attemptRemote == "" {
+		return false
+	}
+	b.recMu.Lock()
+	defer b.recMu.Unlock()
+	answered := false
+	for i := first; i < len(b.records); i++ {
+		if b.records[i].src == attemptRemote {
+			b.records[i].src = oldRemote
+			answered = true
+		}
+	}
+	return answered
 }
 
 // recordPacket enregistre un paquet de la connexion (PacketFunc du Dialer).

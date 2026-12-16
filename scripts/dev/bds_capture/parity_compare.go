@@ -404,6 +404,9 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			}
 		}
 		t := n.tree("", raw)
+		if hostLoadNotice(p.name, t) {
+			continue
+		}
 		match := true
 		for path, want := range c.Where {
 			got, ok := lookup(t, pathParts(path))
@@ -478,6 +481,17 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 		return []any{total}
 	}
 	return items
+}
+
+// hostLoadNotice reconnaît l'avertissement que BDS envoie quand ses ticks prennent du retard
+// (`multiplayer.serverPerformanceWarning`). Il dépend de la charge de la machine pendant la passe (deux serveurs joués
+// ensemble, autres bancs), pas du jeu : il n'entre dans aucune comparaison.
+func hostLoadNotice(name string, t any) bool {
+	if name != "Text" {
+		return false
+	}
+	msg, _ := lookup(t, []string{"Message"})
+	return msg == "multiplayer.serverPerformanceWarning"
 }
 
 // sumNumbers : somme des nombres d'une valeur (champs gardés par Fields), pour l'ordre `sum`.

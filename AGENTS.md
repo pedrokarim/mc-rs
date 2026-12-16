@@ -164,6 +164,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   ([`dev-docs/39-NETHERNET.md`](dev-docs/39-NETHERNET.md))
 - Terrain généré (Simplex 3D, 11 biomes, arbres, minerais, eau)
 - Chat + 16 commandes avec tab-complete (/tp, /time, /weather, /gamemode, /stop, etc.)
+- Joueur et administration mesurés contre BDS 1.26.70.3 (`banc-joueur-serveur.md`, 54 harnais sur 55) : `/gamemode` dans les
+  cinq modes, réapparition, `op`, `deop`, `kick`, liste d'autorisation (joueur absent refusé au `Login`), réglages
+  `allow_cheats` et `default_permission_level` de `server.toml`. Écarts restants (délai d'inactivité, événements de
+  succès) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Joueur et administration »
 - Multi-joueurs (PlayerList, AddPlayer, RemoveEntity)
 - Cycle jour/nuit (20 minutes)
 - Chargement des chunks au niveau de BDS (banc `bds-capture genbench`, 13 décembre) : vue complète en 7,7 à 8,7 s
