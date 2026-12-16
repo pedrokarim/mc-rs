@@ -310,7 +310,7 @@ impl MobState {
             MobKind::Cushion => {
                 // AddActor de BDS 1.26.70.3 (`entites/invocation-cushion`) : aucun attribut, aucun drapeau
                 // (ni gravité ni collision), variante 15.
-                // shortcut: coussin sans siège (`minecraft:rideable`), ni couleurs, ni casse ; à reprendre quand l'expérience qui le fait poser sera relevée.
+                // shortcut: coussin sans siège (`minecraft:rideable`) ni casse ; à reprendre avec un relevé de BDS d'un joueur qui s'y assoit puis le frappe.
                 base.attributes.clear();
                 set_flags(base, 0);
                 set_meta(base, keys::VARIANT, types::INT, MetadataValue::Int(15));

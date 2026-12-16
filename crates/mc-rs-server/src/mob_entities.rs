@@ -2553,8 +2553,18 @@ fn target_key(base: &crate::entity::EntityBase) -> i64 {
 /// neutre de mc-rs n'attaque que son agresseur, envoyé ici. Le capteur du joueur le plus proche sert aussi aux
 /// animaux (regard), d'où le tri par profil.
 fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
-    // L'abeille envoie sa cible elle-même, dans le SetActorData de la piqûre (`ai::bee`).
-    if matches!(kind, MobKind::Bat | MobKind::Bee | MobKind::Parrot) {
+    // L'abeille envoie sa cible elle-même, dans le SetActorData de la piqûre (`ai::bee`). Les poissons ne montrent
+    // pas le joueur proche comme cible (BDS 1.26.70.3, suite `objets`, `seau-*` : ni clé 6 ni `mob.warning`).
+    if matches!(
+        kind,
+        MobKind::Bat
+            | MobKind::Bee
+            | MobKind::Parrot
+            | MobKind::Cod
+            | MobKind::Salmon
+            | MobKind::Pufferfish
+            | MobKind::TropicalFish
+    ) {
         return None;
     }
     match kind.ai_profile() {

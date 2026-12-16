@@ -67,6 +67,12 @@ pub enum PlayerRequest {
         position: [f32; 3],
         slot: usize,
     },
+    /// Créature sortie d'un seau vidé (le seau et l'eau sont déjà traités par `connection/buckets.rs`).
+    SpawnFromBucket {
+        kind: crate::mob_entities::MobKind,
+        position: [f32; 3],
+        spawn_sound: bool,
+    },
     /// Golem construit (blocs déjà retirés par la pose).
     SpawnGolem {
         kind: crate::mob_entities::MobKind,
@@ -422,6 +428,11 @@ pub fn process_player(ctx: &mut Ctx, addr: SocketAddr) {
                 position,
                 slot,
             } => eggs::spawn(ctx, addr, kind, position, slot),
+            PlayerRequest::SpawnFromBucket {
+                kind,
+                position,
+                spawn_sound,
+            } => eggs::spawn_from_bucket(ctx, addr, kind, position, spawn_sound),
             PlayerRequest::SpawnGolem { kind, position } => {
                 golems::spawn(ctx, addr, kind, position)
             }

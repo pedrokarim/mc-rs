@@ -38,6 +38,12 @@ pub fn placeable(item: &str) -> Option<(MobKind, i32)> {
         "armor_stand" => return Some((MobKind::ArmorStand, 0)),
         _ => {}
     }
+    // Coussin : variante de la couleur de teinture de Bedrock (noir 0, rouge 1… blanc 15), relevée sur BDS 1.26.70.3
+    // (`objets/pose-d-entite-*_cushion`).
+    if let Some(color) = name.strip_suffix("_cushion") {
+        let index = super::plan::COLOR_NAMES.iter().position(|c| *c == color)?;
+        return Some((MobKind::Cushion, 15 - index as i32));
+    }
     for (variant, wood) in BOAT_WOODS.iter().enumerate() {
         let (boat, chest) = if *wood == "bamboo" {
             ("bamboo_raft".to_string(), "bamboo_chest_raft".to_string())
@@ -150,8 +156,8 @@ pub fn place_request(
         }
         _ => center(block[0] + dx, block[1] + dy, block[2] + dz),
     };
-    // Le bateau regarde dans le sens du joueur, le porte-armure lui fait face (pas de 45°).
-    let yaw = if kind == MobKind::ArmorStand {
+    // Le bateau regarde dans le sens du joueur, le porte-armure et le coussin lui font face (pas de 45°).
+    let yaw = if matches!(kind, MobKind::ArmorStand | MobKind::Cushion) {
         ((player_yaw + 180.0) / 45.0).round() * 45.0
     } else {
         player_yaw
@@ -195,20 +201,22 @@ pub fn place(
         types::INT,
         MetadataValue::Int(variant),
     );
-    if kind == MobKind::ArmorStand {
-        // BDS 1.26.66.1 (`objects2.json`) : LevelEvent 1063 aux pieds, puis AddActor et son
-        // « spawn », tous deux envoyés par `announce_spawn`.
-        let place = mc_rs_proto::packets::world::LevelEvent {
-            event_id: mc_rs_proto::packets::world::LevelEvent::SOUND_ARMOR_STAND_PLACE,
-            position,
-            event_data: 0,
+    if matches!(kind, MobKind::ArmorStand | MobKind::Cushion) {
+        // BDS 1.26.66.1 (`objects2.json`) : LevelEvent 1063 aux pieds pour le porte-armure, puis AddActor et son
+        // « spawn », tous deux envoyés par `announce_spawn` (le coussin n'a que ces deux-là, BDS 1.26.70.3).
+        if kind == MobKind::ArmorStand {
+            let place = mc_rs_proto::packets::world::LevelEvent {
+                event_id: mc_rs_proto::packets::world::LevelEvent::SOUND_ARMOR_STAND_PLACE,
+                position,
+                event_data: 0,
+            }
+            .encode();
+            ctx.send_dimension(
+                dimension,
+                mc_rs_proto::packets::packet_id::LEVEL_EVENT,
+                &place,
+            );
         }
-        .encode();
-        ctx.send_dimension(
-            dimension,
-            mc_rs_proto::packets::packet_id::LEVEL_EVENT,
-            &place,
-        );
         let (targets, packets) = crate::mob_network::announce_spawn(ctx.connections, &mob);
         ctx.mobs.insert(mob);
         for target in targets {

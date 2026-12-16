@@ -100,6 +100,39 @@ pub fn spawn(ctx: &mut Ctx, addr: SocketAddr, kind: MobKind, position: [f32; 3],
     ctx.consume_held(addr, 1);
 }
 
+/// Créature sortie d'un seau (demande venue de `connection/buckets.rs`) : regard à 0 et sans ActorEvent, comme
+/// chez BDS 1.26.70.3 (suite `objets`, `seau-*`) ; le cube de soufre arrive sans « spawn ».
+pub fn spawn_from_bucket(
+    ctx: &mut Ctx,
+    addr: SocketAddr,
+    kind: MobKind,
+    position: [f32; 3],
+    spawn_sound: bool,
+) {
+    let Some(conn) = ctx.connections.get(&addr) else {
+        return;
+    };
+    let (dimension, cache) = (conn.current_dimension, conn.chunk_cache_handle());
+    let mut mob = MobEntity::spawn(kind, position);
+    mob.base.dimension = dimension;
+    if let Ok(cache) = cache.lock() {
+        let [x, y, z] = position.map(|v| v.floor() as i32);
+        let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
+        mob.spawned_in_world(tags, ctx.server_state.effective_difficulty());
+    }
+    mob.roll_health();
+    let (targets, mut packets) = crate::mob_network::announce_spawn(ctx.connections, &mob);
+    if !spawn_sound {
+        packets.retain(|(id, _)| *id != packet_id::LEVEL_SOUND_EVENT);
+    }
+    ctx.mobs.insert(mob);
+    for target in targets {
+        for (id, bytes) in &packets {
+            ctx.send(target, *id, bytes);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
