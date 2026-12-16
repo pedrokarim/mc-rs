@@ -8,7 +8,7 @@ des objets ». `scripts/dev/inventory/build_inventory.py` lit ce tableau pour l'
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**335 harnais, 234 réussis, 101 échoués.**
+**335 harnais, 238 réussis, 97 échoués.**
 
 ### Suite `objets`
 
@@ -28,7 +28,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `pile-10` | objets | réussi |  |
 | `pile-11` | objets | réussi |  |
 | `pile-12` | objets | réussi |  |
-| `pile-13` | objets | **échoué** | inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17" (3 écarts) |
+| `pile-13` | objets | **échoué** | inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : minecraft:firework_rocket x17" (2 écarts) |
 | `pile-14` | objets | réussi |  |
 | `pile-15` | objets | réussi |  |
 | `pile-16` | objets | **échoué** | inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écarts) |
@@ -56,7 +56,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `ramassage-01` | objets | réussi |  |
 | `ramassage-02` | objets | réussi |  |
 | `ramassage-03` | objets | réussi |  |
-| `ramassage-04` | objets | **échoué** | inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts) |
+| `ramassage-04` | objets | réussi |  |
 | `ramassage-05` | objets | **échoué** | objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {"compound":{"FireworkColor":{"byte_array":[0]},"FireworkFade":{"byte_array":[]},"FireworkFlicker":{"byte":0},"FireworkTrail":{"byt… (3 écarts) |
 | `ramassage-06` | objets | réussi |  |
 | `ramassage-07` | objets | réussi |  |
@@ -65,7 +65,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `ramassage-10` | objets | réussi |  |
 | `ramassage-11` | objets | réussi |  |
 | `ramassage-12` | objets | réussi |  |
-| `ramassage-13` | objets | **échoué** | objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {"long":-4294967181} (2 écarts) |
+| `ramassage-13` | objets | réussi |  |
 | `nourriture-apple` | objets | réussi |  |
 | `nourriture-baked_potato` | objets | réussi |  |
 | `nourriture-beef` | objets | réussi |  |
@@ -87,7 +87,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `nourriture-dried_kelp` | objets | réussi |  |
 | `nourriture-enchanted_golden_apple` | objets | réussi |  |
 | `nourriture-glow_berries` | objets | réussi |  |
-| `nourriture-plante-glow_berries` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=12]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]" |
+| `nourriture-plante-glow_berries` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]" |
 | `nourriture-golden_apple` | objets | réussi |  |
 | `nourriture-golden_carrot` | objets | réussi |  |
 | `nourriture-honey_bottle` | objets | réussi |  |
@@ -141,35 +141,35 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `armure-netherite` | objets | réussi |  |
 | `armure-copper` | objets | réussi |  |
 | `armure-autres` | objets | réussi |  |
-| `equipement-de-monture-black_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-blue_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-brown_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
+| `equipement-de-monture-black_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-blue_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-brown_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `equipement-de-monture-copper_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-copper_nautilus_armor` | objets | réussi |  |
-| `equipement-de-monture-cyan_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
+| `equipement-de-monture-cyan_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `equipement-de-monture-diamond_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-diamond_nautilus_armor` | objets | réussi |  |
 | `equipement-de-monture-golden_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-golden_nautilus_armor` | objets | réussi |  |
-| `equipement-de-monture-gray_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-green_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue |
+| `equipement-de-monture-gray_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-green_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `equipement-de-monture-iron_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-iron_nautilus_armor` | objets | réussi |  |
 | `equipement-de-monture-leather_horse_armor` | objets | réussi |  |
-| `equipement-de-monture-light_blue_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-light_gray_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-lime_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-magenta_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
+| `equipement-de-monture-light_blue_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-light_gray_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-lime_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-magenta_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `equipement-de-monture-netherite_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-netherite_nautilus_armor` | objets | réussi |  |
-| `equipement-de-monture-orange_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-pink_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue |
-| `equipement-de-monture-purple_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-red_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
+| `equipement-de-monture-orange_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-pink_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-purple_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-red_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `equipement-de-monture-saddle` | objets | réussi |  |
-| `equipement-de-monture-white_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
-| `equipement-de-monture-wolf_armor` | objets | **échoué** | inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:bone x60", mc-rs = "fenêtre 0, slot 1 : minecraft:bone x63" |
-| `equipement-de-monture-yellow_harness` | objets | **échoué** | mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts) |
+| `equipement-de-monture-white_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-wolf_armor` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (5 écarts) |
+| `equipement-de-monture-yellow_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `outil-brush` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]" (3 écarts) |
 | `outil-copper_axe` | objets | réussi |  |
 | `outil-copper_hoe` | objets | réussi |  |
@@ -203,7 +203,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `outil-wooden_shovel` | objets | réussi |  |
 | `arme-bow` | objets | réussi |  |
 | `arme-copper_sword` | objets | réussi |  |
-| `arme-crossbow` | objets | **échoué** | LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs (3 écarts) |
+| `arme-crossbow` | objets | réussi |  |
 | `arme-diamond_sword` | objets | réussi |  |
 | `arme-golden_sword` | objets | réussi |  |
 | `arme-iron_sword` | objets | réussi |  |
@@ -211,7 +211,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `arme-netherite_sword` | objets | réussi |  |
 | `arme-shield` | objets | réussi |  |
 | `arme-stone_sword` | objets | réussi |  |
-| `arme-trident` | objets | **échoué** | LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (4 écarts) |
+| `arme-trident` | objets | réussi |  |
 | `arme-wooden_sword` | objets | réussi |  |
 | `seau-axolotl_bucket` | objets | **échoué** | AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts) |
 | `seau-bucket` | objets | réussi |  |
@@ -330,10 +330,10 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `teinture-red_dye` | objets | réussi |  |
 | `teinture-white_dye` | objets | réussi |  |
 | `teinture-yellow_dye` | objets | réussi |  |
-| `sur-entite-carrot_on_a_stick` | objets | **échoué** | SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
+| `sur-entite-carrot_on_a_stick` | objets | **échoué** | SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts) |
 | `sur-entite-lead` | objets | **échoué** | drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts) |
 | `sur-entite-name_tag` | objets | réussi |  |
-| `sur-entite-warped_fungus_on_a_stick` | objets | **échoué** | SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts) |
+| `sur-entite-warped_fungus_on_a_stick` | objets | **échoué** | LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs (5 écarts) |
 | `sur-bloc-bone_meal` | objets | réussi |  |
 | `sur-bloc-compass` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts) |
 | `sur-bloc-fire_charge` | objets | réussi |  |
@@ -344,7 +344,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `sur-bloc-ink_sac` | objets | réussi |  |
 | `sur-bloc-ominous_trial_key` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",omin… (3 écarts) |
 | `sur-bloc-trial_key` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",om… (6 écarts) |
-| `dans-le-vide-empty_map` | objets | **échoué** | LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (3 écarts) |
+| `dans-le-vide-empty_map` | objets | **échoué** | LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 | `dans-le-vide-fishing_rod` | objets | **échoué** | LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
 | `dans-le-vide-goat_horn` | objets | réussi |  |
 | `dans-le-vide-ominous_bottle` | objets | **échoué** | MobEffect : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
@@ -404,7 +404,6 @@ inventaire : [15] : BDS = "fenêtre 0, slot 15 : minecraft:cyan_bundle x1 (nbt m
 Pile reçue par /give, deux objets pour ceux qui ne s'empilent pas, 17 pour les autres : filled_map, fire_charge, firework_rocket, firework_star, fishing_rod, flint, flint_and_steel, flow_armor_trim_smithing_template, flow_banner_pattern, flow_pottery_sherd, flower_banner_pattern, friend_pottery_sherd.
 
 ```text
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17"
 inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : minecraft:firework_rocket x17"
 inventaire : [3] : BDS = "fenêtre 0, slot 3 : minecraft:firework_star x17 (nbt map[FireworksItem:map[FireworkColor:[0] FireworkFade:[] FireworkFlicker:0 FireworkTrail:0 FireworkType:0] customColor:-14869215])", mc-rs = "fenêtre 0, slot 3 : minecraft:firework_star x17"
 ```
@@ -503,16 +502,6 @@ inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:yellow_bundle x1 (nbt m
 inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:yellow_bundle x1 (nbt map[bundle_id:33])", mc-rs = "fenêtre 0, slot 1 : minecraft:yellow_bundle x1"
 ```
 
-#### `objets/ramassage-04`
-
-Objets jetés devant le joueur d'une seule demande de pile, puis ramassés : disc_fragment_5, dragon_breath, dune_armor_trim_smithing_template, echo_shard, emerald, enchanted_book, explorer_pottery_sherd, eye_armor_trim_smithing_template, feather.
-
-```text
-inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs
-inventaire : [7] : BDS = "fenêtre 0, slot 7 : minecraft:eye_armor_trim_smithing_template x1", mc-rs = "fenêtre 0, slot 8 : minecraft:feather x1"
-inventaire : [8] : seulement chez BDS : "fenêtre 0, slot 8 : minecraft:feather x1"
-```
-
 #### `objets/ramassage-05`
 
 Objets jetés devant le joueur d'une seule demande de pile, puis ramassés : fermented_spider_eye, field_masoned_banner_pattern, firework_star, flint, flow_armor_trim_smithing_template, flow_banner_pattern, flow_pottery_sherd, flower_banner_pattern, friend_pottery_sherd.
@@ -523,21 +512,12 @@ objets au sol : [2].Item.Stack.NBTData.compound.customColor : absent chez mc-rs,
 inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_star x1 (nbt map[FireworksItem:map[FireworkColor:[0] FireworkFade:[] FireworkFlicker:0 FireworkTrail:0 FireworkType:0] customColor:-14869215])", mc-rs = "fenêtre 0, slot 2 : minecraft:firework_star x1"
 ```
 
-#### `objets/ramassage-13`
-
-Objets jetés devant le joueur d'une seule demande de pile, puis ramassés : ward_armor_trim_smithing_template, wayfinder_armor_trim_smithing_template, wild_armor_trim_smithing_template, clock, filled_map, lodestone_compass, recovery_compass, writable_book.
-
-```text
-objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {"long":-4294967181}
-inventaire : [4] : BDS = "fenêtre 0, slot 4 : minecraft:filled_map x1 (nbt map[map_uuid:-4294967181])", mc-rs = "fenêtre 0, slot 4 : minecraft:filled_map x1"
-```
-
 #### `objets/nourriture-plante-glow_berries`
 
 glow_berries planté sous la pierre en (2, 202, 0) : bloc posé, objet retiré.
 
 ```text
-blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=12]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]"
+blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]"
 ```
 
 #### `objets/nourriture-suspicious_stew`
@@ -582,7 +562,7 @@ AddActor : [0] : seulement chez BDS : {"EntityType":"minecraft:wind_charge_proje
 AddActor minecraft:wind_charge_projectile, position : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 AddActor minecraft:wind_charge_projectile, position : [0] : seulement chez BDS : {"Position":[0.5,201.52000427246094,0.5]}
 AddActor minecraft:wind_charge_projectile, vitesse : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-AddActor minecraft:wind_charge_projectile, vitesse : [0] : seulement chez BDS : {"Velocity":[-0.009407371282577515,0.3775382936000824,2.2575924396514893]}
+AddActor minecraft:wind_charge_projectile, vitesse : [0] : seulement chez BDS : {"Velocity":[0.02059715986251831,0.4068979024887085,2.1762936115264893]}
 LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"disappeared"}
 LevelSoundEvent : [1] : seulement chez BDS : {"SoundType":"reappeared"}
@@ -596,7 +576,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:wind_c
 black_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -608,7 +587,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:black_
 blue_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -620,7 +598,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:blue_h
 brown_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -632,7 +609,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:brown_
 cyan_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -644,7 +620,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:cyan_h
 gray_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -656,7 +631,10 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:gray_h
 green_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
+LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
+inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:green_harness x1"
 ```
 
 #### `objets/equipement-de-monture-light_blue_harness`
@@ -664,7 +642,6 @@ mc-rs : clic : aucune entité minecraft:happy_ghast connue
 light_blue_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -676,7 +653,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:light_
 light_gray_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -688,7 +664,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:light_
 lime_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -700,7 +675,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:lime_h
 magenta_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -712,7 +686,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:magent
 orange_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -724,7 +697,10 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:orange
 pink_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
+LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
+inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
+inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:pink_harness x1"
 ```
 
 #### `objets/equipement-de-monture-purple_harness`
@@ -732,7 +708,6 @@ mc-rs : clic : aucune entité minecraft:happy_ghast connue
 purple_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -744,7 +719,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:purple
 red_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -756,7 +730,6 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:red_ha
 white_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -768,7 +741,11 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:white_
 wolf_armor mis à un wolf (/summon wolf 2.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:bone x60", mc-rs = "fenêtre 0, slot 1 : minecraft:bone x63"
+LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_wolf"}
+inventaire : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
+inventaire : [0] : BDS = "fenêtre 0, slot 1 : minecraft:bone x63", mc-rs = "fenêtre 0, slot 0 : minecraft:wolf_armor x1 (nbt map[Damage:0])"
+inventaire : [1] : seulement chez mc-rs : "fenêtre 0, slot 1 : minecraft:bone x61"
 ```
 
 #### `objets/equipement-de-monture-yellow_harness`
@@ -776,7 +753,6 @@ inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:bone x60", mc-rs = "fen
 yellow_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
 
 ```text
-mc-rs : clic : aucune entité minecraft:happy_ghast connue
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
@@ -791,27 +767,6 @@ Pinceau passé une fois sur du sable suspect.
 blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]"
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"brush"}
-```
-
-#### `objets/arme-crossbow`
-
-Arbalète chargée 1,6 s, puis tir d'un second clic : flèche, sons, usure.
-
-```text
-LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs
-LevelSoundEvent : [4] : seulement chez BDS : {"SoundType":"disappeared"}
-LevelSoundEvent : [5] : seulement chez BDS : {"SoundType":"reappeared"}
-```
-
-#### `objets/arme-trident`
-
-Trident tenu 1 s puis lancé : trident lancé, son, objet retiré.
-
-```text
-LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs
-LevelSoundEvent : [0].SoundType : BDS = "disappeared", mc-rs = "item.trident.throw"
-LevelSoundEvent : [1] : seulement chez BDS : {"SoundType":"item.trident.throw"}
-LevelSoundEvent : [2] : seulement chez BDS : {"SoundType":"reappeared"}
 ```
 
 #### `objets/seau-axolotl_bucket`
@@ -1443,9 +1398,12 @@ pig sellé, monté, puis carrot_on_a_stick utilisé : monture, accélération, u
 ```text
 SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 SetActorLink : [0] : seulement chez mc-rs : {"EntityLink":{"Type":1}}
-LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
-LevelSoundEvent : [0].SoundType : BDS = "saddle", mc-rs = "mount"
+LevelSoundEvent : (liste) : 0 élément(s) chez BDS, 2 chez mc-rs
+LevelSoundEvent : [0] : seulement chez mc-rs : {"SoundType":"mount"}
 LevelSoundEvent : [1] : seulement chez mc-rs : {"SoundType":"saddle"}
+inventaire : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:saddle x1", mc-rs = "fenêtre 0, slot 1 : minecraft:carrot_on_a_stick x1 (nbt map[Damage:0])"
+inventaire : [1] : seulement chez BDS : "fenêtre 0, slot 1 : minecraft:carrot_on_a_stick x1 (nbt map[Damage:0])"
 ```
 
 #### `objets/sur-entite-lead`
@@ -1464,14 +1422,11 @@ inventaire : [0] : seulement chez BDS : "fenêtre 0, slot 0 : minecraft:lead x1"
 strider sellé, monté, puis warped_fungus_on_a_stick utilisé : monture, accélération, usure.
 
 ```text
-SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-SetActorLink : [0] : seulement chez mc-rs : {"EntityLink":{"Type":1}}
-LevelSoundEvent : (liste) : 0 élément(s) chez BDS, 2 chez mc-rs
-LevelSoundEvent : [0] : seulement chez mc-rs : {"SoundType":"mount"}
-LevelSoundEvent : [1] : seulement chez mc-rs : {"SoundType":"saddle"}
-inventaire : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:saddle x1", mc-rs = "fenêtre 0, slot 1 : minecraft:warped_fungus_on_a_stick x1 (nbt map[Damage:0])"
-inventaire : [1] : seulement chez BDS : "fenêtre 0, slot 1 : minecraft:warped_fungus_on_a_stick x1 (nbt map[Damage:0])"
+LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs
+LevelSoundEvent : [0].SoundType : BDS = "boost", mc-rs = "mount"
+LevelSoundEvent : [1].SoundType : BDS = "mount", mc-rs = "saddle"
+LevelSoundEvent : [2] : seulement chez BDS : {"SoundType":"saddle"}
+inventaire : [0] : BDS = "fenêtre 0, slot 1 : minecraft:warped_fungus_on_a_stick x1 (nbt map[Damage:1])", mc-rs = "fenêtre 0, slot 1 : minecraft:warped_fungus_on_a_stick x1 (nbt map[Damage:0])"
 ```
 
 #### `objets/sur-bloc-compass`
@@ -1512,8 +1467,7 @@ inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:trial_
 empty_map utilisé dans le vide puis relâché.
 
 ```text
-LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs
-LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"ui.cartography_table.take_result"}
+LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
 LevelSoundEvent : [1] : seulement chez BDS : {"SoundType":"vault.close_shutter"}
 ```
 

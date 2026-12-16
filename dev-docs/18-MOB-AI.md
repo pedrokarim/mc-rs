@@ -748,6 +748,7 @@ Le zombie suit le siège à 0,6 bloc au-dessus des pieds du cheval et regarde le
 |---|---:|---:|
 | Début d’utilisation de la lance | 12 blocs | 10 blocs |
 | Distance de repositionnement en plus du milieu de la portée | 8 à 9 blocs | 6 à 7 blocs |
+| Distance de repositionnement après un coup, en plus du milieu de la portée | 6 à 7 blocs | 6 à 7 blocs |
 | Distance de retrait après expiration de la charge, en plus du milieu de la portée | 11 à 13 blocs | 9 à 11 blocs |
 
 La lance de fer du pack `vanilla_1.26.0` s’arme en 12 ticks. Le comportement divise
@@ -785,6 +786,13 @@ quand le bot est repoussé. BDS déplace le bot côté serveur dans ce scénario
 et les entrées immobiles du bot de mc-rs gardent ses pieds au point de départ.
 Le nombre de coups et la trajectoire après le premier contact diffèrent.
 L’angle exact du repositionnement reste à mesurer.
+
+Relevé du 16 décembre 2026 (BDS 1.26.70.3, harnais `monstres/cavalier`, 12 s, joueur soigné toutes les 3 s) :
+BDS frappe aux ticks 49, 105, 180 et 243 dans un relevé, 4 à 6 fois d’un relevé à l’autre, sans relâcher la
+lance entre deux coups ; les deux derniers coups d’une même utilisation ne font plus reculer le joueur. Après un
+coup qui porte, le cheval de mc-rs se repositionne à 6 à 7 blocs au-delà du milieu de la portée et revient
+charger : 3 à 5 coups en 12 s. Avec 8 à 9 blocs, il restait bloqué au bord de la plateforme du harnais et ne
+frappait que 2 ou 3 fois.
 
 ## Araignée
 

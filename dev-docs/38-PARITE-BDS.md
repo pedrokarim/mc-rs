@@ -249,7 +249,8 @@ BDS envoie les métadonnées d'une entité par morceaux), `bits` (chemin d'un en
 `{"EntityMetadata.0": [8, 30]}` : la valeur devient la liste de ces bits levés, sans les drapeaux qui ne relèvent
 pas du harnais) et `order` : `sequence` (défaut, même suite),
 `any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté),
-`first`, `last`, `count`.
+`first`, `last`, `count` (nombre de paquets, comparé à `tolerance` près si elle est donnée : cadence tirée au
+hasard des deux côtés, comme les coups du cavalier zombie).
 
 Un harnais doit pouvoir échouer : avant de le garder, le voir échouer au moins une fois, sur un écart réel ou
 provoqué (valeur changée dans mc-rs, ou champ comparé volontairement faux). Un écart qui relève d'un autre
@@ -854,6 +855,69 @@ Restent, sans harnais ou non comparés :
 - les autres sources de vibration du sculk (pas, projectiles, explosions), la laine qui les bloque et la fréquence
   d'entrée du capteur calibré ; les écarts de `blocs-masse/sculk` (orbes d'XP, orientation, phases) restent ;
 - le son `attack` des autres mobs de mêlée.
+
+### Wither, monstres, effets et enchantements
+
+Quatre suites jouées contre BDS 1.26.70.3 en difficulté normale : `wither` (`86-wither.json`, 10 harnais),
+`monstres` (`86-monstres.json`, 8), `fleches-joueurs` (`86-fleches-joueurs.json`, 9) et `effets`
+(`86-effets.json`, 7). Le 16 décembre 2026 : 34 harnais sur 34. Rapport :
+[`inventaire/banc-monstres-wither.md`](inventaire/banc-monstres-wither.md).
+
+Wither (`mob_wither.rs`, tir dans `ai/executor.rs`) :
+- construction : le dernier des trois crânes posé par le joueur sur un T de sable des âmes aux coins du bas vides ;
+  un crâne posé par `/setblock` ou un coin occupé ne construit rien. Les sept blocs passent à l'air et le wither
+  apparaît au centre du bloc du bas, décalé d'un bloc vers les x ou les z croissants selon l'axe du T ;
+- charge de 200 ticks : la clé 48 descend de 200 à 0, la vie monte de 1 par pas de 3 jusqu'à son maximum (450 en normal), le son d'apparition
+  tombe à 17 valeurs fixes du compte à rebours ; `/damage` échoue (`commands.damage.failed`). À la fin, explosion
+  de puissance 7 à 2,7 blocs au-dessus des pieds et vitesse de 0,6 ;
+- sous la moitié de sa vie : la clé 52 passe à 0, explosion 8 ticks plus tard et trois wither squelettes ;
+- mort en 200 ticks (clé 48 de 199 à 0, clé 52 qui clignote, trois sons), explosion finale, étoile du Nether et
+  orbes d'XP ; barre de boss renvoyée toutes les 20 ticks ;
+- attaque : le wither vise aussi les mobs vivants qui ne sont pas morts-vivants (vaches du harnais), jusqu'à
+  70 blocs. Premier crâne 10 ticks après le choix de la cible, puis un toutes les 20 ticks ; le quatrième est bleu
+  (`wither_skull_dangerous`, deux fois moins rapide) et suivi d'une pause de 100 ticks. Après un changement de
+  cible, le tir attend ce qui restait du délai, 20 ticks au moins. Le crâne part 2,6 blocs au-dessus des pieds ;
+  son explosion (LevelEvent 2025, donnée 1) a une puissance de 1 et donne Wither II (10 s en normal) à ce qu'il
+  touche. D'un lancement à l'autre, BDS tire 6 à 8 crânes noirs en 15 s et fait
+  après un crâne bleu une pause de 80 ou 100 ticks ; mc-rs en fait toujours 100, et le harnais compte les crânes noirs
+  à deux près, les bleus à un près.
+
+Écarts laissés : tirs des têtes latérales sans cible, vol du wither (il monte de 5 à 10 blocs chez BDS), blocs
+cassés sous lui 20 ticks après un coup (4 × 4 et son `break.block`), vie en facile et en difficile, durée du
+Wither des crânes en facile et en difficile (définitions de `bedrock-samples`, non relevées).
+
+Monstres : mèche du creeper, potions de la sorcière, arbalète du pillard, crocs et vex de l'évocateur, coups du
+vex, comme chez BDS. Relevés repris par mc-rs :
+- araignée : `nearest_attackable_target` avec `attack_interval` de 5 s ; BDS la fait viser 75 à 90 ticks après
+  son apparition dans quatre relevés sur cinq, pas dans les 200 ticks du cinquième. mc-rs tire une chance sur
+  100 par tick ;
+- cavalier zombie : après un coup de lance, le cheval s'écarte puis revient charger sans relâcher la lance. BDS
+  frappe 4 à 6 fois en 12 s (ticks 49, 105, 180, 243 dans un relevé, les deux derniers sans recul), mc-rs 3 à
+  5 ; le harnais compare le nombre de coups à un près et peut échouer quand BDS frappe 6 fois ;
+- lama : frappé, il se met en colère 80 ticks (drapeau ANGRY, clé 6 vers le joueur), joue `mob.warning`, puis au
+  tick 20 `warn` et le drapeau CHARGED, le retire au tick 39 et crache au tick 41 : `llama_spit` lancé à 1,5 bloc
+  par tick, à 1,583 bloc au-dessus des pieds et un bloc devant lui, avec les sons `shoot`, `disappeared` et
+  `undefined`. Le crachat ôte 1 point sans recul. Un seul crachat par colère ; la dispersion du tir n'est pas tirée.
+
+Flèches entre joueurs (`projectile/mod.rs`) : dégâts `ceil(vitesse × 2)` (`power_multiplier` 2 de la flèche du
+joueur), 3 points à mi-tension, 6 à pleine tension plus un bonus critique réel (BDS : de 0,19 à 4,27 sur huit
+tirs). La flèche de l'arc d'un joueur part invisible (drapeau 5) et prend CAN_SHOW_NAME et MOVING au
+tick suivant.
+
+Effets et enchantements, ce que BDS envoie au joueur :
+- Vitesse des âmes : sur du sable ou de la terre des âmes, l'attribut `minecraft:movement` part avec un
+  modificateur d'addition de 0,03 × (1 + 0,35 × niveau) (0,0615 au niveau III), l'identifiant de Java et le nom
+  « Sprinting speed boost » ;
+- Agilité aquatique et Furtivité rapide : aucun modificateur ni usure, le client rend la vitesse. Accroupi, le
+  joueur a une boîte haute de 1,49 bloc (clé 54) et le drapeau 72 levé, même sans bouclier ;
+- Souffle du nautile : avec l'effet, la réserve d'air du joueur plongé baisse d'un point par tick, comme sans ;
+- Mauvais présage : près d'un générateur d'épreuve réglé sur le zombie, BDS ne le change pas en présage
+  d'épreuve dans les 4 s du harnais ; le générateur d'épreuve n'est pas porté dans mc-rs ;
+- Ruée (lance) : rien de plus que l'épuisement du coup, déjà mesuré par `armes/lance-ruee`.
+
+Écarts relevés en chemin : le drapeau 72 et les bits de base de la clé 92 du joueur (73, 89, 109 chez BDS)
+ne sont pas envoyés par mc-rs ; un œuf utilisé en créatif sur un générateur d'épreuve fait apparaître le mob
+chez mc-rs, alors que BDS règle le générateur (`spawn_data`, état 1).
 
 ### Redémarrage du serveur
 

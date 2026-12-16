@@ -21,6 +21,42 @@ game_rules_without_effect = [
 # Effets que le client seul rend à l'écran : le serveur n'a qu'à les envoyer.
 client_side_effects = ["night_vision", "darkness", "nausea"]
 
+# Effets et enchantements mesurés contre BDS : état et détail pris quand le harnais passe.
+[measured_effects.breath_of_the_nautilus]
+harness = "effets/souffle-du-nautile"
+status = "vérifié"
+detail = "chez BDS 1.26.70.3, la réserve d'air du joueur plongé baisse d'un point par tick avec ou sans l'effet ; mc-rs fait de même"
+
+[measured_effects.bad_omen]
+harness = "effets/mauvais-presage-seul"
+status = "partiel"
+detail = "donné et retiré comme chez BDS ; son passage en présage de raid à l'entrée d'un village revient au chantier des villages et des raids"
+
+[measured_effects.trial_omen]
+harness = "effets/mauvais-presage-epreuve"
+status = "partiel"
+detail = "BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté"
+
+[measured_enchantments.depth_strider]
+harness = "effets/agilite-aquatique"
+status = "vérifié"
+detail = "rendu par le client : BDS n'envoie ni modificateur de vitesse ni usure des bottes, mc-rs non plus"
+
+[measured_enchantments.swift_sneak]
+harness = "effets/furtivite-rapide"
+status = "vérifié"
+detail = "rendu par le client : BDS n'envoie aucun modificateur de vitesse, seulement les drapeaux et la hauteur (1,49) du joueur accroupi"
+
+[measured_enchantments.soul_speed]
+harness = "effets/vitesse-des-ames"
+status = "vérifié"
+detail = "modificateur de vitesse (0,03 × (1 + 0,35 × niveau)) envoyé avec l'attribut comme chez BDS ; usure des bottes non portée"
+
+[measured_enchantments.lunge]
+harness = "armes/lance-ruee"
+status = "vérifié"
+detail = "l'élan vient du client ; le serveur dépense l'épuisement du coup, comme BDS"
+
 # ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
 
 [[mechanic]]
@@ -468,15 +504,15 @@ evidence = "banc : mobs/cochons-errants"
 group = "Mobs"
 name = "Combat des monstres"
 status = "partiel"
-detail = "coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière"
-evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
+detail = "coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière"
+evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
 
 [[mechanic]]
 group = "Mobs"
 name = "Montures et cavaliers"
-status = "partiel"
-detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md"
+status = "fait"
+detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer"
+evidence = "banc : monstres/cavalier ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md (Charge du cheval zombie)"
 
 [[mechanic]]
 group = "Mobs"
@@ -530,9 +566,9 @@ evidence = "dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; crates/mc-rs-s
 [[mechanic]]
 group = "Mobs"
 name = "Wither"
-status = "absent"
-detail = "le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Présent dans le code, non mesuré ; Absent)"
+status = "partiel"
+detail = "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS (10 harnais) ; restent le vol (BDS monte de 5 à 10 blocs), les tirs sans cible des têtes latérales, les blocs cassés sous lui après un coup, la vie en facile et en difficile"
+evidence = "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque ; dev-docs/38-PARITE-BDS.md (Wither, monstres, effets et enchantements)"
 
 [[mechanic]]
 group = "Mobs"

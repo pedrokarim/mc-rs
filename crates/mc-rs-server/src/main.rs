@@ -107,6 +107,7 @@ pub mod mob_spells;
 pub mod mob_teleport;
 pub mod mob_vs_mob;
 pub mod mob_water;
+pub mod mob_wither;
 #[allow(dead_code)]
 pub mod mob_xp;
 #[allow(dead_code)]
@@ -1731,12 +1732,47 @@ async fn main() {
                                     .collect()
                             })
                             .unwrap_or_default();
+                        // Fin de la mort du wither : second ActorEvent de mort, dernière explosion, puis retrait et
+                        // butin (BDS 1.26.70.3, harnais `wither/mort`).
+                        let wither = corpse.wither;
+                        if let Some(dying) = &wither {
+                            broadcast_entity_packet_culled(
+                                &mut connections,
+                                &mut raknet,
+                                corpse.unique,
+                                packet_id::ACTOR_EVENT,
+                                &crate::combat_packets::death_animation(dying.runtime_id),
+                            );
+                            apply_mob_explosion(
+                                &mut connections,
+                                &mut raknet,
+                                &mut item_entities,
+                                &mut passive_entities,
+                                &mut mob_entities,
+                                &dim_cache_arc,
+                                crate::explosion::ExplosionSource::Wither,
+                                dying.runtime_id,
+                                dying.explosion_center(),
+                            );
+                        }
                         broadcast_entity_remove_culled(
                             &mut connections,
                             &mut raknet,
                             corpse.unique,
                             &corpse.remove,
                         );
+                        if let Some(dying) = wither {
+                            for drop in dying.drops {
+                                spawn_and_broadcast_item_entity(
+                                    "mob-death",
+                                    &mut connections,
+                                    &mut raknet,
+                                    &mut item_entities,
+                                    PendingItemEntitySpawn::with_scatter(drop, dying.position)
+                                        .with_dimension(corpse.dimension),
+                                );
+                            }
+                        }
                         if let Some(link) = corpse.dismount {
                             let ridden = link.ridden_unique_id;
                             let payload = mc_rs_proto::packets::entity::SetActorLink { link }.encode();
@@ -1767,15 +1803,18 @@ async fn main() {
                                 *replacement,
                             );
                         }
+                        // Orbes de tailles PMMP `splitIntoOrbSizes`, comme BDS 1.26.70.3 (wither : 37, 7, 3 et 3).
                         if let Some((position, xp)) = corpse.xp {
-                            spawn_and_broadcast_xp_orb(
-                                &mut connections,
-                                &mut raknet,
-                                &mut passive_entities,
-                                corpse.dimension,
-                                position,
-                                xp,
-                            );
+                            for size in crate::passive_entities::split_into_orb_sizes(xp) {
+                                spawn_and_broadcast_xp_orb(
+                                    &mut connections,
+                                    &mut raknet,
+                                    &mut passive_entities,
+                                    corpse.dimension,
+                                    position,
+                                    size,
+                                );
+                            }
                         }
                     }
                     // Retrait des mobs trop éloignés ou incompatibles avec la difficulté paisible.
@@ -1791,6 +1830,36 @@ async fn main() {
                     // Effets de statut des mobs (`mob_effects`) : MobEffect, métadonnées, attributs.
                     for (unique, id, bytes) in tick_result.viewer_packets {
                         broadcast_entity_packet_culled(&mut connections, &mut raknet, unique, id, &bytes);
+                    }
+                    // Explosions des withers : fin de charge, moitié de vie (avec ses wither squelettes).
+                    for (runtime_id, center) in tick_result.wither_explosions {
+                        let half = mob_entities
+                            .get(runtime_id)
+                            .and_then(|m| crate::mob_wither::half_skeletons(m, center).map(|h| (h, m.base.dimension)));
+                        apply_mob_explosion(
+                            &mut connections,
+                            &mut raknet,
+                            &mut item_entities,
+                            &mut passive_entities,
+                            &mut mob_entities,
+                            &dim_cache_arc,
+                            crate::explosion::ExplosionSource::Wither,
+                            runtime_id,
+                            center,
+                        );
+                        if let Some(((count, at), dimension)) = half {
+                            let difficulty = mob_entities.difficulty;
+                            for _ in 0..count {
+                                let mut skeleton = mob_entities
+                                    .spawn(crate::mob_entities::MobKind::WitherSkeleton, at);
+                                skeleton.spawned_in_world(&[], difficulty);
+                                skeleton.base.dimension = dimension;
+                                if let Some(stored) = mob_entities.get_mut(skeleton.base.entity_runtime_id) {
+                                    stored.base = skeleton.base;
+                                    stored.equipment = skeleton.equipment;
+                                }
+                            }
+                        }
                     }
                     // Changements de flag (ONFIRE du sun-burning) → SetActorData cullé.
                     for (unique, bytes) in tick_result.metadata_updates {
@@ -1897,27 +1966,37 @@ async fn main() {
 
                 // Barres de boss : SHOW (porte la santé) aux joueurs de la dimension de chaque boss vivant,
                 // HIDE à ceux qui la voyaient et ne sont plus avec lui (boss disparu ou joueur parti).
+                // BDS 1.26.70.3 renvoie le SHOW du wither toutes les secondes (harnais `wither`), et pendant son
+                // animation de mort avec une vie nulle.
+                // shortcut: cadence et titre de la barre du dragon non relevés (ceux du wither appliqués) ; à mesurer avec un harnais du combat contre le dragon.
                 {
-                    let bosses: Vec<(i64, i32, Vec<u8>)> = mob_entities
+                    let period = crate::mob_wither::BOSS_BAR_PERIOD
+                        * crate::tick_clock::SERVER_TICKS_PER_GAME_TICK;
+                    let resend = server_tick.is_multiple_of(period);
+                    let mut bosses: Vec<(i64, i32, Vec<u8>)> = mob_entities
                         .all()
                         .filter(|m| m.kind.is_boss())
                         .map(|m| {
-                            let hp = m
-                                .base
-                                .attributes
-                                .iter()
-                                .find(|a| a.name == "minecraft:health")
-                                .map(|a| (a.current / a.max.max(1.0)).clamp(0.0, 1.0))
-                                .unwrap_or(1.0);
+                            let hp = (m.health() / m.max_health().max(1.0)).clamp(0.0, 1.0);
                             let show = crate::visuals::boss_show(
                                 m.base.entity_unique_id,
-                                m.kind.display_name(),
+                                m.kind.boss_bar_title(),
                                 hp,
                                 m.kind.boss_bar_color(),
                             );
                             (m.base.entity_unique_id, m.base.dimension, show)
                         })
                         .collect();
+                    bosses.extend(mob_entities.dying_withers().map(|(unique, dimension)| {
+                        let kind = crate::mob_entities::MobKind::Wither;
+                        let show = crate::visuals::boss_show(
+                            unique,
+                            kind.boss_bar_title(),
+                            0.0,
+                            kind.boss_bar_color(),
+                        );
+                        (unique, dimension, show)
+                    }));
                     let mut current: std::collections::HashSet<(SocketAddr, i64)> =
                         std::collections::HashSet::new();
                     for (addr, conn) in connections.iter_mut() {
@@ -1929,12 +2008,19 @@ async fn main() {
                                 continue;
                             }
                             current.insert((*addr, *uid));
+                            if !resend && shown_bosses.contains(&(*addr, *uid)) {
+                                continue;
+                            }
                             let pkt = conn.encode_compressed_packet(packet_id::BOSS_EVENT, show);
                             let prep = conn.prepare_for_send(pkt);
                             raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, false);
                         }
                     }
-                    for (addr, uid) in shown_bosses.difference(&current) {
+                    // Boss disparu (mort, retiré) : pas de HIDE, BDS 1.26.70.3 n'en envoie pas (harnais `wither`).
+                    for (addr, uid) in shown_bosses
+                        .difference(&current)
+                        .filter(|(_, uid)| bosses.iter().any(|(boss, _, _)| boss == uid))
+                    {
                         if let Some(conn) = connections.get_mut(addr) {
                             let bytes = crate::visuals::boss_hide(*uid);
                             let pkt = conn.encode_compressed_packet(packet_id::BOSS_EVENT, &bytes);
@@ -2062,6 +2148,31 @@ async fn main() {
                 };
                 projectiles.tick(&worlds, &mut world, &world_state, &mut lightning);
                 world.flush();
+                for (dimension, center, owner) in projectiles.take_skull_explosions() {
+                    apply_explosion(
+                        &mut connections,
+                        &mut raknet,
+                        &mut item_entities,
+                        &mut passive_entities,
+                        &mut mob_entities,
+                        &worlds.arc(dimension),
+                        crate::explosion::Explosion {
+                            radius: crate::mob_wither::SKULL_EXPLOSION_POWER,
+                            ..crate::explosion::Explosion::new(
+                                crate::explosion::ExplosionSource::Wither,
+                                center,
+                            )
+                        },
+                        owner.unwrap_or(u64::MAX),
+                    );
+                }
+                let mut world = crate::player::world::World {
+                    connections: &mut connections,
+                    raknet: &mut raknet,
+                    item_entities: &mut item_entities,
+                    passive_entities: &mut passive_entities,
+                    mob_entities: &mut mob_entities,
+                };
                 if game_tick {
                     crate::effect_reactions::apply_pending(&mut world, &worlds);
                 }
@@ -2799,9 +2910,14 @@ fn apply_explosion(
     let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
 
     // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
-    // Règle mobGriefing : l'explosion d'un creeper ne casse aucun bloc.
+    // Règle mobGriefing : l'explosion d'un creeper ou d'un wither ne casse aucun bloc.
     let griefing = explosion.break_blocks
-        && (mob_entities.mob_griefing || source != crate::explosion::ExplosionSource::Creeper);
+        && (mob_entities.mob_griefing
+            || !matches!(
+                source,
+                crate::explosion::ExplosionSource::Creeper
+                    | crate::explosion::ExplosionSource::Wither
+            ));
     // Objets lâchés : une fois sur `rayon` par bloc cassé (BDS 1.26.70.3, creeper : 9 objets pour 24 blocs ;
     // harnais `survie-regles/creeper-decroissance`).
     let mut drops = Vec::new();
@@ -2932,8 +3048,16 @@ fn apply_explosion(
         );
     }
 
-    // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity.
-    if let Some(removed) = mob_entities.remove(attacker_runtime_id) {
+    // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity. Le wither qui explose reste.
+    let wither = mob_entities
+        .get(attacker_runtime_id)
+        .is_some_and(|m| m.kind == crate::mob_entities::MobKind::Wither);
+    let removed = if wither {
+        None
+    } else {
+        mob_entities.remove(attacker_runtime_id)
+    };
+    if let Some(removed) = removed {
         let remove_bytes = removed.remove_packet();
         broadcast_entity_remove_culled(
             connections,

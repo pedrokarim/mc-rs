@@ -146,6 +146,8 @@ impl ProjectileKind {
             Self::ExperienceBottle => 0.07,
             Self::Trident => 0.1,
             Self::Snowball | Self::Egg | Self::EnderPearl | Self::IceBall => 0.03,
+            // `gravity` de `llama_spit.json`.
+            Self::Charge(LLAMA_SPIT) => 0.06,
             Self::Charge(_) => 0.0,
         }
     }
@@ -253,6 +255,9 @@ pub struct Projectile {
     /// premier AddActor d'une flèche à sa position après un tick, et jamais celui d'une boule de neige ou d'un œuf
     /// qui touche un pot dès ce tick (harnais `survie-regles/projectiles-cassent` et `distributeur-projectiles`).
     hidden_until_moved: bool,
+    /// Flèche tirée à l'arc par un joueur : AddActor invisible, puis étiquette et MOVING au tick suivant (BDS
+    /// 1.26.70.3, `fleches-joueurs/tension-*`).
+    pub bow_shot: bool,
     /// Projectile de `/summon` (`Projectile::summoned`) : invisible à l'apparition, puis visible au tick suivant.
     summoned: bool,
     /// Lancé à la main (`Projectile::thrown_by_hand`) : son `reappeared` au deuxième tick.
@@ -316,6 +321,9 @@ impl Target {
     }
 }
 
+/// Crachat du lama (`ai::llama`).
+pub const LLAMA_SPIT: &str = "minecraft:llama_spit";
+
 /// Ce que le tick d'un projectile demande au reste du monde.
 #[derive(Debug, Clone)]
 enum Event {
@@ -335,6 +343,8 @@ enum Event {
         is_trident: bool,
         on_fire: bool,
         punch: f64,
+        /// Faux pour le crachat du lama (`knockback` faux dans son `impact_damage`).
+        knockback: bool,
     },
     StrikeLightning {
         dimension: i32,
@@ -384,6 +394,14 @@ enum Event {
         dimension: i32,
         changes: Vec<([i32; 3], u32)>,
     },
+    /// Crâne du wither arrivé : effet Wither sur la cible touchée, puis explosion gardée pour la boucle
+    /// principale ([`ProjectileManager::take_skull_explosions`]).
+    WitherSkull {
+        dimension: i32,
+        center: [f32; 3],
+        owner: Option<u64>,
+        hit: Option<Target>,
+    },
     /// Évènement appliqué après la diffusion des projectiles (retraits compris).
     AfterSync(Box<Event>),
 }
@@ -401,10 +419,12 @@ impl Projectile {
 
     /// AddActor invisible et sans étiquette, l'étiquette arrivant au tick suivant. Relevé sur BDS 1.26.70.3 pour les
     /// projectiles invoqués, les charges des mobs (`entites/source-wither_skull`, `source-small_fireball`) et la
-    /// potion persistante lancée par le joueur (`entites/source-lingering_potion`).
-    // shortcut: boule de neige, œuf, perle, fiole d'expérience et flèche lancées par le joueur gardent l'étiquette dès l'AddActor, faute de relevé ; à reprendre avec une suite qui compare leurs drapeaux.
+    /// potion persistante lancée par le joueur (`entites/source-lingering_potion`), et la flèche tirée à l'arc
+    /// (`fleches-joueurs/tension-*`).
+    // shortcut: boule de neige, œuf, perle, fiole d'expérience et flèche d'arbalète lancées par le joueur gardent l'étiquette dès l'AddActor, faute de relevé ; à reprendre avec une suite qui compare leurs drapeaux.
     fn starts_hidden(&self) -> bool {
         self.summoned
+            || self.bow_shot
             || matches!(
                 self.kind,
                 ProjectileKind::Charge(_) | ProjectileKind::SplashPotion
@@ -465,6 +485,7 @@ impl Projectile {
             homing: None,
             reappears: kind == ProjectileKind::Arrow,
             hidden_until_moved: false,
+            bow_shot: false,
             summoned: false,
             thrown: false,
             after_spawn: Vec::new(),
@@ -593,8 +614,14 @@ impl Projectile {
         let mut projectile = Self::aimed(kind, position, motion, dimension);
         projectile.owner = Some(owner);
         projectile.pickup = Pickup::None;
-        // BDS 1.26.66.1 (`special.json`) : la potion de la sorcière a aussi son `reappeared`.
-        projectile.reappears = matches!(kind, ProjectileKind::Arrow | ProjectileKind::SplashPotion);
+        // BDS 1.26.66.1 (`special.json`) : la potion de la sorcière a aussi son `reappeared`, et le crachat du lama sur
+        // 1.26.70.3 (`monstres/lama`).
+        projectile.reappears = matches!(
+            kind,
+            ProjectileKind::Arrow
+                | ProjectileKind::SplashPotion
+                | ProjectileKind::Charge(LLAMA_SPIT)
+        );
         projectile
     }
 
@@ -663,7 +690,7 @@ impl Projectile {
         }
         if self.starts_hidden() && self.ticks_lived == 0 {
             flags = (flags & !entity_flags::CAN_SHOW_NAMETAG) | entity_flags::INVISIBLE;
-        } else if self.summoned && length_squared(self.motion) != 0.0 {
+        } else if (self.summoned || self.bow_shot) && length_squared(self.motion) != 0.0 {
             flags |= entity_flags::MOVING;
         }
         if self.no_client_predictions {
@@ -823,21 +850,26 @@ impl Projectile {
 
     /// `getResultDamage` : la flèche dépend de sa vitesse et du coup critique, les fioles et les
     /// potions ne frappent pas (-1).
-    fn result_damage(&self, rng: &mut impl Rng) -> i32 {
+    ///
+    /// Flèche : vitesse × 2 arrondie au-dessus (`power_multiplier` et `ceil_pre_critical_damage` de `arrow.json`),
+    /// puis le bonus du coup critique, un réel. BDS 1.26.70.3 (`fleches-joueurs/tension-*`, arc tendu à fond à
+    /// 5 blocs) : 6 points plus un bonus de 0,19 à 4,27 sur huit tirs ; tendu à moitié, 3 points tout rond.
+    // shortcut: bonus critique tiré uniformément sur [0, d/2 + 2[ (la loi entière de Java passée en réel), loi supposée d'après huit tirs ; à reprendre avec une vingtaine de tirs relevés.
+    fn result_damage(&self, rng: &mut impl Rng) -> f32 {
         match self.kind {
             // Allay : une flèche d'arbalète tirée par un joueur est toujours critique, et ses
             // bornes de critique (`max(10, min(9, …))`) donnent 10.
-            ProjectileKind::Arrow if self.crossbow && self.critical => 10,
+            ProjectileKind::Arrow if self.crossbow && self.critical => 10.0,
             ProjectileKind::Arrow => {
                 let base = (length_squared(self.motion).sqrt() * self.damage.ceil()).ceil() as i32;
                 if self.critical {
-                    base + rng.gen_range(0..=base / 2 + 1)
+                    base as f32 + rng.gen::<f32>() * (base / 2 + 2) as f32
                 } else {
-                    base
+                    base as f32
                 }
             }
-            ProjectileKind::ExperienceBottle | ProjectileKind::SplashPotion => -1,
-            _ => self.damage.ceil() as i32,
+            ProjectileKind::ExperienceBottle | ProjectileKind::SplashPotion => -1.0,
+            _ => self.damage.ceil() as f32,
         }
     }
 
@@ -1137,7 +1169,7 @@ impl Projectile {
     ) {
         match self.kind {
             ProjectileKind::Arrow => {
-                if !self.crossbow || matches!(object, HitObject::Block(_)) {
+                if matches!(object, HitObject::Block(_)) {
                     self.critical = false;
                 }
                 self.metadata_dirty = true;
@@ -1218,6 +1250,29 @@ impl Projectile {
             }
             ProjectileKind::SplashPotion => self.splash(object, result, cache, events),
             // shortcut: particules « iceballbreak » de la boule de glace au contact non relevées sur BDS, à reprendre avec un tir du frostbite mesuré.
+            ProjectileKind::Charge(kind) if crate::mob_wither::is_skull(kind) => {
+                events.push(Event::WitherSkull {
+                    dimension: self.dimension,
+                    center: to_f32(result.point),
+                    owner: self.owner,
+                    hit: match object {
+                        HitObject::Entity(target) => Some(*target),
+                        HitObject::Block(_) => None,
+                    },
+                });
+            }
+            // Crachat du lama : `undefined` au type du crachat, au point d'arrivée (BDS 1.26.70.3, `monstres/lama`).
+            ProjectileKind::Charge(LLAMA_SPIT) => {
+                let payload = LevelSoundEvent::actor_sound(
+                    LevelSoundEvent::UNDEFINED,
+                    to_f32(self.position),
+                    LLAMA_SPIT,
+                    -1,
+                    false,
+                )
+                .encode();
+                self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+            }
             ProjectileKind::Trident | ProjectileKind::IceBall | ProjectileKind::Charge(_) => {}
         }
     }
@@ -1316,7 +1371,11 @@ impl Projectile {
         if self.kind == ProjectileKind::Arrow && self.pierced.contains(&target.runtime_id) {
             return true;
         }
-        let mut damage = self.result_damage(&mut rand::thread_rng()) as f32;
+        let mut damage = self.result_damage(&mut rand::thread_rng());
+        // Flèche d'arc : le coup critique compte pour ce coup, puis la flèche le perd.
+        if self.kind == ProjectileKind::Arrow && !self.crossbow {
+            self.critical = false;
+        }
         // Boule de neige sur un blaze : 3 points (BDS 1.26.66.1, `/summon snowball` au-dessus d'un blaze ; Java
         // `Snowball::onHitEntity`).
         if self.kind == ProjectileKind::Snowball && target.actor_type == "minecraft:blaze" {
@@ -1341,6 +1400,7 @@ impl Projectile {
                 } else {
                     0.0
                 },
+                knockback: self.kind != ProjectileKind::Charge(LLAMA_SPIT),
             });
         }
         if self.kind == ProjectileKind::Arrow && self.piercing_passes < self.piercing_level {
@@ -1527,11 +1587,18 @@ pub struct ProjectileManager {
     summoned: Vec<Projectile>,
     summoned_fireworks: Vec<Firework>,
     accumulator: u32,
+    /// Crânes du wither arrivés (dimension, centre, tireur), à faire exploser par la boucle principale.
+    skull_explosions: Vec<(i32, [f32; 3], Option<u64>)>,
 }
 
 impl ProjectileManager {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Explosions des crânes du wither arrivés depuis le dernier appel.
+    pub fn take_skull_explosions(&mut self) -> Vec<(i32, [f32; 3], Option<u64>)> {
+        std::mem::take(&mut self.skull_explosions)
     }
 
     /// Projectile tiré par un mob ou un distributeur.
@@ -1838,6 +1905,17 @@ impl ProjectileManager {
                     self.clouds.push(*cloud);
                 }
                 Event::AfterSync(event) => after_sync.push(*event),
+                Event::WitherSkull {
+                    dimension,
+                    center,
+                    owner,
+                    hit,
+                } => {
+                    if let Some(target) = hit {
+                        wither_effect(world, target);
+                    }
+                    self.skull_explosions.push((dimension, center, owner));
+                }
                 event => apply(world, lightning, event),
             }
         }
@@ -1847,7 +1925,17 @@ impl ProjectileManager {
         }
         // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
         for (owner, target) in hook_hits {
-            apply_damage(world, Some(owner), target, 0.0, [0.0; 3], false, false, 0.0);
+            apply_damage(
+                world,
+                Some(owner),
+                target,
+                0.0,
+                [0.0; 3],
+                false,
+                false,
+                0.0,
+                true,
+            );
         }
         if !after_sync.is_empty() {
             // Ordre de BDS pour une flèche plantée dans un joueur : le coup (ActorEvent, santé), le retrait
@@ -2167,8 +2255,9 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
             is_trident,
             on_fire,
             punch,
+            knockback,
         } => apply_damage(
-            world, owner, target, damage, motion, is_trident, on_fire, punch,
+            world, owner, target, damage, motion, is_trident, on_fire, punch, knockback,
         ),
         Event::StrikeLightning {
             dimension,
@@ -2295,7 +2384,7 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
                 }
             }
         }
-        Event::Cloud(_) => {}
+        Event::Cloud(_) | Event::WitherSkull { .. } => {}
         Event::AfterSync(event) => apply(world, lightning, *event),
         Event::GiveTrident {
             owner,
@@ -2384,6 +2473,7 @@ fn apply_damage(
     is_trident: bool,
     on_fire: bool,
     punch: f64,
+    knockback: bool,
 ) {
     let owner_conn = owner.and_then(|o| {
         world
@@ -2405,6 +2495,9 @@ fn apply_damage(
     // `addAttackerModifiers` : la Force du lanceur compte aussi pour ses projectiles.
     if strength > 0 {
         source.set_modifier(DamageModifier::Strength, damage * 0.3 * strength as f32);
+    }
+    if !knockback {
+        source.knockback = 0.0;
     }
     let horizontal = (motion[0] * motion[0] + motion[2] * motion[2]).sqrt();
     if target.is_player {
@@ -2460,6 +2553,20 @@ fn explode_firework(world: &mut World, firework: &Firework, blast: firework::Bla
         let mut source =
             DamageSource::by_entity(attacker, DamageCause::EntityExplosion, damage, 0, 0);
         world.damage_entity(target, &mut source);
+    }
+}
+
+/// Effet Wither II d'un crâne du wither sur l'entité touchée (`mob_effect` de `wither_skull.json`).
+fn wither_effect(world: &mut World, target: Target) {
+    let Some(effect) = crate::mob_wither::skull_effect(world.mob_entities.difficulty) else {
+        return;
+    };
+    if target.is_player {
+        if let Some(conn) = player_mut(world, target.runtime_id) {
+            conn.add_effect(effect);
+        }
+    } else {
+        crate::mob_effects::apply_from_world(world, target.runtime_id, effect);
     }
 }
 
@@ -2683,17 +2790,17 @@ mod tests {
         );
         let mut rng = rand::thread_rng();
         // ceil(3 × ceil(2)) = 6.
-        assert_eq!(p.result_damage(&mut rng), 6);
+        assert_eq!(p.result_damage(&mut rng), 6.0);
         // Puissance V : 2 + 3 = 5 → ceil(3 × 5) = 15.
         p.damage += 3.0;
-        assert_eq!(p.result_damage(&mut rng), 15);
-        // Critique : 15 + [0, 8].
+        assert_eq!(p.result_damage(&mut rng), 15.0);
+        // Critique : 15 + [0, 9[.
         p.critical = true;
         let d = p.result_damage(&mut rng);
-        assert!((15..=23).contains(&d));
+        assert!((15.0..24.0).contains(&d));
         let snowball =
             Projectile::new(ProjectileKind::Snowball, [0.0; 3], [0.0; 3], 0.0, 0.0, 1, 0);
-        assert_eq!(snowball.result_damage(&mut rng), 0);
+        assert_eq!(snowball.result_damage(&mut rng), 0.0);
         let potion = Projectile::new(
             ProjectileKind::SplashPotion,
             [0.0; 3],
@@ -2703,7 +2810,7 @@ mod tests {
             1,
             0,
         );
-        assert_eq!(potion.result_damage(&mut rng), -1);
+        assert_eq!(potion.result_damage(&mut rng), -1.0);
     }
 
     #[test]
@@ -2836,7 +2943,7 @@ mod tests {
         );
         a.crossbow = true;
         a.critical = true;
-        assert_eq!(a.result_damage(&mut rand::thread_rng()), 10);
+        assert_eq!(a.result_damage(&mut rand::thread_rng()), 10.0);
     }
 
     #[test]

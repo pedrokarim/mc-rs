@@ -87,6 +87,7 @@ impl KineticExecutor {
         target: [f32; 3],
         offset: [f64; 2],
         mounted: bool,
+        after_hit: bool,
     ) {
         let away = offset[1].atan2(offset[0]);
         // shortcut: l'angle choisi par BDS pour se repositionner reste à isoler avec un relevé
@@ -101,6 +102,8 @@ impl KineticExecutor {
             away
         };
         let range = match (mounted, self.cooldown > 0) {
+            // Après un coup, le cheval de BDS 1.26.70.3 frappe 4 à 6 fois en 12 s, à 47 à 75 ticks d'écart (`monstres/cavalier`).
+            (true, false) if after_hit => 6.0..=7.0,
             (true, false) => 8.0..=9.0,
             (true, true) => 11.0..=13.0,
             (false, false) => 6.0..=7.0,
@@ -122,11 +125,18 @@ impl KineticExecutor {
         memory.route_update_required = true;
     }
 
-    fn hit(&mut self, ctx: &mut ExecCtx, wielder: Wielder, target_id: u64, target: [f32; 3]) {
+    /// Vrai si le coup a porté.
+    fn hit(
+        &mut self,
+        ctx: &mut ExecCtx,
+        wielder: Wielder,
+        target_id: u64,
+        target: [f32; 3],
+    ) -> bool {
         let previous = self.last_target.replace((target_id, target));
         let last = self.last_walker_position.replace(ctx.base.position);
         if !(DELAY..DELAY + DAMAGE_DURATION).contains(&self.use_ticks) {
-            return;
+            return false;
         }
         let mut eye = wielder.position.map(f64::from);
         eye[1] += f64::from(eye_height(MobKind::Zombie));
@@ -134,7 +144,7 @@ impl KineticExecutor {
         let aim = [feet[0] - eye[0], feet[1] + 1.62 - eye[1], feet[2] - eye[2]];
         let length = aim[0].hypot(aim[2]).hypot(aim[1]);
         if length == 0.0 {
-            return;
+            return false;
         }
         let direction = aim.map(|axis| axis / length);
         let point = |reach: f64| std::array::from_fn(|i| eye[i] + direction[i] * reach);
@@ -143,7 +153,7 @@ impl KineticExecutor {
         let hitbox =
             Aabb::of_entity(feet, 0.6, 1.8).expanded(HITBOX_MARGIN, HITBOX_MARGIN, HITBOX_MARGIN);
         let Some(hit) = hitbox.calculate_intercept(start, end) else {
-            return;
+            return false;
         };
         let speed: f64 = last.map_or(0.0, |pos| {
             (0..3)
@@ -175,7 +185,9 @@ impl KineticExecutor {
                         && speed * 20.0 >= MIN_KNOCKBACK_SPEED,
                 }),
             });
+            return true;
         }
+        false
     }
 }
 
@@ -238,13 +250,18 @@ impl Executor for KineticExecutor {
         if self.use_ticks == DELAY + DAMAGE_DURATION {
             self.use_ticks = 0;
             self.cooldown = COOLDOWN;
-            self.start_retreat(ctx, target, offset, wielder.mounted);
+            self.start_retreat(ctx, target, offset, wielder.mounted, false);
         }
         ctx.memory.kinetic_using = self.use_ticks > 0;
-        self.hit(ctx, wielder, player.runtime_id, target);
+        // Après un coup, le cavalier se replace avant de recharger, la lance toujours en main : BDS 1.26.70.3
+        // (`monstres/cavalier`) frappe aux ticks 49, 105, 180 et 243, les deux derniers coups sans recul (fenêtre de
+        // recul de la même utilisation passée), chaque ActorEvent 80 suivi d'un coup reçu.
+        if self.hit(ctx, wielder, player.runtime_id, target) && self.retreat.is_none() {
+            self.start_retreat(ctx, target, offset, wielder.mounted, true);
+        }
 
         if self.retreat.is_none() && self.use_ticks > 0 && distance < REACH_MIDPOINT {
-            self.start_retreat(ctx, target, offset, wielder.mounted);
+            self.start_retreat(ctx, target, offset, wielder.mounted, false);
         }
         if let Some(goal) = self.retreat {
             let position = ctx.base.position.map(f64::from);

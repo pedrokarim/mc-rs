@@ -53,6 +53,8 @@ pub struct NearestPlayerSensor {
     scan_clock: Option<u32>,
     /// Cibles qui sont des mobs (villageois, marchand) ; `None` : le mob les ignore.
     mob_targets: Option<MobTargets>,
+    /// Recherche d'une nouvelle cible tirée au hasard, une fois toutes les `n` ticks en moyenne.
+    random_interval: Option<u32>,
 }
 
 /// Entrée de `entity_types` de `nearest_attackable_target` pour des mobs : `max_dist` et `must_see`.
@@ -74,7 +76,15 @@ impl NearestPlayerSensor {
             keep_range_sq: None,
             scan_clock: None,
             mob_targets: None,
+            random_interval: None,
         }
+    }
+
+    /// Nouvelle cible cherchée en moyenne une fois toutes les `ticks` ticks de jeu, au hasard (`attack_interval`
+    /// de `nearest_attackable_target`, en secondes dans les définitions).
+    pub fn with_random_interval(mut self, ticks: u32) -> Self {
+        self.random_interval = Some(ticks.max(1));
+        self
     }
 
     /// Prend aussi pour cible les mobs que lui passe le tick (`PlayerSnapshot::mob`), jusqu'à `max_dist`, vus ou
@@ -219,6 +229,12 @@ impl Sensor for NearestPlayerSensor {
         }
         if self.too_bright(pos, chunk_cache) {
             return;
+        }
+        if let Some(ticks) = self.random_interval {
+            let step = self.period().max(1);
+            if rand::random::<u32>() % ticks >= step {
+                return;
+            }
         }
         let mut nearest_dist_sq = f64::MAX;
         for player in players {

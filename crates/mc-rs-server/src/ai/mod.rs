@@ -22,6 +22,7 @@ pub mod behavior;
 pub mod controller;
 pub mod executor;
 pub(crate) mod kinetic;
+pub(crate) mod llama;
 pub mod memory;
 mod parrot;
 pub mod route;

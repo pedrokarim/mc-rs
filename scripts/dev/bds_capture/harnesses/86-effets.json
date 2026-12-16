@@ -1,0 +1,635 @@
+{
+  "suite": "effets",
+  "description": "Enchantements de mouvement (Agilité aquatique, Vitesse des âmes, Furtivité rapide) et effets sans code serveur (Souffle du nautile, Mauvais présage) mesurés contre BDS : ce que le serveur envoie au joueur. Plateforme de pierre de jour, joueur en survie, armure enchantée par /enchant puis enfilée d'un clic.",
+  "world": {
+    "difficulty": "normal"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -8 199 -8 8 199 8 stone"
+    },
+    {
+      "command": "/fill -8 200 -8 8 205 8 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 6000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "command": "/gamemode survival @s"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "agilite-aquatique",
+      "domain": "enchantements",
+      "description": "Bottes Agilité aquatique III enfilées, joueur posé au fond d'un bassin fermé de deux blocs d'eau : modificateurs de vitesse envoyés par le serveur et usure des bottes pendant 3 s (BDS n'en envoie aucun : l'enchantement est rendu par le client).",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/give @s diamond_boots"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/enchant @s depth_strider 3"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "use_air": true
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/fill -2 195 -2 2 199 2 stone"
+        },
+        {
+          "command": "/fill -1 198 -1 1 199 1 water"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/tp @s 0.5 198 0.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 200 3.5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "modificateurs de vitesse",
+          "packets": [
+            "UpdateAttributes"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "each": "Attributes",
+          "fields": [
+            "AttributeValue.Name",
+            "AttributeValue.Value",
+            "Modifiers.0"
+          ],
+          "present": true,
+          "tolerance": 0.001,
+          "order": "set"
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "vitesse-des-ames",
+      "domain": "enchantements",
+      "description": "Bottes Vitesse des âmes III enfilées, joueur posé sur du sable des âmes : modificateur de vitesse envoyé par le serveur et usure des bottes pendant 3 s.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/give @s diamond_boots"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/enchant @s soul_speed 3"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "use_air": true
+        },
+        {
+          "wait": "300ms"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill -1 199 -1 1 199 1 soul_sand"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 200 3.5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "modificateurs de vitesse",
+          "packets": [
+            "UpdateAttributes"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "each": "Attributes",
+          "fields": [
+            "AttributeValue.Name",
+            "AttributeValue.Value",
+            "Modifiers.0"
+          ],
+          "present": true,
+          "tolerance": 0.001,
+          "order": "set"
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "furtivite-rapide",
+      "domain": "enchantements",
+      "description": "Jambières Furtivité rapide III enfilées, joueur accroupi 2 s puis relevé : modificateurs de vitesse (BDS n'en envoie aucun : la vitesse accroupie est rendue par le client), drapeaux et hauteur du joueur.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/give @s diamond_leggings"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/enchant @s swift_sneak 3"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "use_air": true
+        },
+        {
+          "wait": "300ms"
+        }
+      ],
+      "steps": [
+        {
+          "sneak": true
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "sneak": false
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "modificateurs de vitesse",
+          "packets": [
+            "UpdateAttributes"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "each": "Attributes",
+          "fields": [
+            "AttributeValue.Name",
+            "AttributeValue.Value",
+            "Modifiers.0"
+          ],
+          "present": true,
+          "tolerance": 0.001,
+          "order": "set"
+        },
+        {
+          "label": "drapeaux et hauteur",
+          "packets": [
+            "SetActorData"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EntityMetadata.0",
+            "EntityMetadata.54"
+          ],
+          "present": true,
+          "order": "set",
+          "tolerance": 0.001
+        }
+      ]
+    },
+    {
+      "name": "souffle-du-nautile",
+      "domain": "effets",
+      "description": "Souffle du nautile donné par /effect, joueur plongé 4 s au fond d'un bassin fermé de trois blocs d'eau : réserve d'air et effets.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/fill -2 195 -2 2 199 2 stone"
+        },
+        {
+          "command": "/fill -1 197 -1 1 199 1 water"
+        },
+        {
+          "console": "tp @a 0.5 200 3.5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s breath_of_the_nautilus 30 0"
+        },
+        {
+          "command": "/tp @s 0.5 197 0.5"
+        },
+        {
+          "wait": "4s"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "effets",
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier"
+          ],
+          "order": "set"
+        },
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EntityMetadata.7"
+          ],
+          "present": true,
+          "label": "réserve d'air au début de la plongée",
+          "order": "first",
+          "tolerance": 3
+        },
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EntityMetadata.7"
+          ],
+          "present": true,
+          "label": "réserve d'air après 4 s sous l'eau",
+          "order": "last",
+          "tolerance": 6
+        }
+      ]
+    },
+    {
+      "name": "sans-souffle",
+      "domain": "effets",
+      "description": "Même plongée de 4 s sans effet : la réserve d'air baisse d'un point par tick (témoin du harnais souffle-du-nautile).",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/fill -2 195 -2 2 199 2 stone"
+        },
+        {
+          "command": "/fill -1 197 -1 1 199 1 water"
+        },
+        {
+          "console": "tp @a 0.5 200 3.5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/tp @s 0.5 197 0.5"
+        },
+        {
+          "wait": "4s"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EntityMetadata.7"
+          ],
+          "present": true,
+          "label": "réserve d'air au début de la plongée",
+          "order": "first",
+          "tolerance": 3
+        },
+        {
+          "packets": [
+            "SetActorData"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EntityMetadata.7"
+          ],
+          "present": true,
+          "label": "réserve d'air après 4 s sous l'eau",
+          "order": "last",
+          "tolerance": 6
+        }
+      ]
+    },
+    {
+      "name": "mauvais-presage-epreuve",
+      "domain": "effets",
+      "description": "Mauvais présage donné par /effect, puis un générateur d'épreuve posé à 3 blocs du joueur et réglé sur le zombie par un œuf (en créatif, seul mode où l'œuf le règle) : le présage devient-il un présage d'épreuve quand le joueur repasse en survie ? Effets du joueur pendant 4 s.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        },
+        {
+          "command": "/effect @s bad_omen 600 0"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/setblock 3 200 0 trial_spawner"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/give @s zombie_spawn_egg"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "use": [
+            3,
+            200,
+            0
+          ],
+          "face": 1
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/setblock 3 200 0 air"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "effets",
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "mauvais-presage-seul",
+      "domain": "effets",
+      "description": "Mauvais présage donné par /effect, sans générateur ni village : effets du joueur pendant 4 s (témoin).",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -8 199 -8 8 199 8 stone"
+        },
+        {
+          "command": "/fill -8 200 -8 8 205 8 air"
+        },
+        {
+          "console": "tp @a 0.5 200 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s bad_omen 600 0"
+        },
+        {
+          "wait": "4s"
+        }
+      ],
+      "settle": "500ms",
+      "compare": [
+        {
+          "label": "effets",
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier"
+          ],
+          "order": "set"
+        }
+      ]
+    }
+  ]
+}

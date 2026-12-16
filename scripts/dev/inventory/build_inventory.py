@@ -172,6 +172,12 @@ def bench():
             packets = {p for c in h.get("compare", []) for p in c.get("packets", [])}
             # Paquet du client envoyé par l'étape send : la réponse du serveur est mesurée avec lui.
             packets |= {s["send"]["packet"] for s in steps if isinstance(s, dict) and "send" in s}
+            # Types d'entité dont le harnais compte les AddActor (crânes tirés par le wither…).
+            actors = {
+                c["where"]["EntityType"]
+                for c in h.get("compare", [])
+                if "AddActor" in c.get("packets", []) and "EntityType" in c.get("where", {})
+            }
             harnesses.append(
                 {
                     "suite": spec["suite"],
@@ -181,6 +187,7 @@ def bench():
                     "detail": details.get((spec["suite"], h["name"]), ""),
                     "commands": commands,
                     "packets": packets,
+                    "actors": actors,
                 }
             )
     return harnesses
@@ -403,7 +410,6 @@ NEVER_CREATED = {
 
 # Entités sans type dans mc-rs parce que leur mécanique manque, ou en partie seulement : (état, détail).
 MISSING_MECHANIC = {
-    "minecraft:llama_spit": ("absent", "crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)"),
     "minecraft:ominous_item_spawner": ("absent", "objet d'une cage d'épreuve sinistre : cages d'épreuve non portées"),
     "minecraft:area_effect_cloud": (
         "partiel",
@@ -412,11 +418,6 @@ MISSING_MECHANIC = {
     "minecraft:dragon_fireball": (
         "partiel",
         "boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS",
-    ),
-    "minecraft:wither_skull_dangerous": (
-        "partiel",
-        "crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans "
-        "ai/species.rs)",
     ),
 }
 
@@ -446,6 +447,9 @@ def entities(dump, sources, harnesses):
             for prefix in ("invocation-", "source-", "refus-"):
                 if h["name"].startswith(prefix):
                     entity_bench.setdefault((prefix, "minecraft:" + h["name"][len(prefix) :]), h)
+        # Entité créée par sa source dans une autre suite, quand le harnais compte ses AddActor.
+        for actor in h["actors"]:
+            entity_bench.setdefault(("source-", actor), h)
     out = []
     for e in vanilla_data("entities"):
         ident = e["name"]
@@ -867,11 +871,15 @@ def function_bodies(text, names):
     return "\n".join(bodies)
 
 
-def kinds(domain, names, mapping, enum, sources, spec, client_side):
+def kinds(domain, names, mapping, enum, sources, spec, client_side, measured, harnesses):
     """Effets et enchantements : connus du serveur, et appliqués par le code. Un type est appliqué si le code
     le lit dans l'état d'une entité ou d'un objet (`has`, `level`, `get`, `enchantment` sur ses effets ou ses
     enchantements), s'il a un bras de `match` hors des tables de définition, ou s'il apparaît dans une fonction
-    d'application du fichier de définition. Donner l'effet (potion, nourriture, commande) ne compte pas."""
+    d'application du fichier de définition. Donner l'effet (potion, nourriture, commande) ne compte pas.
+
+    `measured` (tables `measured_effects` et `measured_enchantments` de `mecaniques.toml`) donne, pour un type
+    mesuré contre BDS, l'état et le détail que prend le type quand son harnais passe."""
+    by_name = {f"{h['suite']}/{h['name']}": h for h in harnesses}
     defining = spec["defining"]
     logic = function_bodies(sources[defining], spec["logic_functions"])
     others = {f: t for f, t in sources.items() if f != defining and f not in spec["excluded"]}
@@ -893,6 +901,10 @@ def kinds(domain, names, mapping, enum, sources, spec, client_side):
             out.append(item(domain, name, "fait", "connu du serveur ; son effet est rendu par le client"))
         else:
             out.append(item(domain, name, "partiel", "connu du serveur (commande, potion, table), aucun code ne l'applique"))
+        bench = measured.get(short)
+        h = by_name.get(bench["harness"]) if bench else None
+        if h and h["passed"]:
+            out[-1] = item(domain, name, bench["status"], bench["detail"], proof(h))
     return out
 
 
@@ -1191,6 +1203,8 @@ def main():
             sources,
             EFFECTS_SPEC,
             set(mechanics.get("client_side_effects", [])),
+            mechanics.get("measured_effects", {}),
+            harnesses,
         )
         + kinds(
             "Enchantements",
@@ -1200,6 +1214,8 @@ def main():
             sources,
             ENCHANTMENTS_SPEC,
             set(),
+            mechanics.get("measured_enchantments", {}),
+            harnesses,
         )
         + mechanics_items(mechanics)
     )

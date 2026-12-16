@@ -209,9 +209,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Alambic » et « Cartes »)
 - Arbalète (charge, Tir multiple, Perforation, fusée), trident (Loyauté, Empalement, Impulsion, Canalisation), lance,
   bouclier, capteur de lumière, cible, pupitre et capteurs sculk mesurés contre BDS 1.26.70.3 par les suites `armes`,
-  `bouclier` et `capteurs` (35 harnais sur 35). Restent les dégâts d'une flèche entre joueurs (10,27 chez BDS, 6 chez
-  mc-rs) et l'attaque tournoyante d'Impulsion ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Armes,
-  bouclier et capteurs »)
+  `bouclier` et `capteurs` (35 harnais sur 35). Dégâts d'une flèche entre joueurs comme chez BDS (vitesse × 2 arrondie
+  au-dessus, bonus critique tiré au hasard ; suite `fleches-joueurs`, 9 sur 9). Reste l'attaque tournoyante d'Impulsion
+  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Armes, bouclier et capteurs »)
 - Tables de butin et échanges mesurés contre BDS 1.26.70.3 : les 212 tables hors blocs tirées 300 fois chacune par
   `/loot` (suites `butin-1` à `butin-8`, 207 tables conformes, les cinq autres n'ont pas le `map_uuid` des cartes au
   trésor), et les offres de 20 villageois de chaque métier et du marchand ambulant (suite `echanges`, 14 harnais sur
@@ -225,7 +225,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper, sorcière, pillard,
   araignée, slime, enderman, eau, reproduction, inventaire des montures, poussée entre entités,
   villageois (lits, postes, rassemblement, frontières et migration entre villages, zombification et guérison),
-  chauve-souris, abeille, perroquet (vols, épaule), vex et allay (réserve, bloc musical). Les quatorze mobs de 1.26.70
+  chauve-souris, abeille, perroquet (vols, épaule), vex et allay (réserve, bloc musical). Wither (construction, charge,
+  explosions, mi-vie, mort, crânes noirs et bleus), crachat du lama, charges du cavalier zombie, délai de visée de
+  l'araignée, effets et enchantements de mouvement (Vitesse des âmes) mesurés contre BDS 1.26.70.3 (suites `wither`,
+  `monstres` et `effets`, 25 harnais sur 25). Les quatorze mobs de 1.26.70
   qui manquaient (axolotl, grenouille, têtard, frostbite, parched, happy ghast, nautiles, cube de soufre…) apparaissent
   par `/summon` et par œuf comme chez BDS (suite `entites`, 58 harnais sur 58), sans leurs comportements propres.
   Restent le chemin du perroquet qui suit son maître, le phantom, le ghast et le blaze :

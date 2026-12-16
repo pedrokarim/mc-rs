@@ -1,0 +1,307 @@
+{
+  "suite": "fleches-joueurs",
+  "description": "Dégâts d'une flèche d'arc entre joueurs mesurés contre BDS, à trois tensions, trois tirs chacune : le second joueur tire sur le joueur debout, sans armure ni bouclier. Même plateforme que la suite bouclier ; régénération naturelle coupée pour lire les dégâts dans la santé.",
+  "world": {"transport": "raknet", "difficulty": "normal"},
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doMobLoot false"},
+    {"console": "gamerule naturalRegeneration false"},
+    {"wait_chunks": 2},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 205 8 air"},
+    {"command": "/fill -9 200 -9 9 202 -9 glass"},
+    {"command": "/fill -9 200 9 9 202 9 glass"},
+    {"command": "/fill -9 200 -8 -9 202 8 glass"},
+    {"command": "/fill 9 200 -8 9 202 8 glass"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/time set 18000"},
+    {"command": "/kill @e[type=!player]"},
+    {"command": "/clear @s"},
+    {"wait": "2s"}
+  ],
+  "harnesses": [
+    {
+      "name": "tension-demi-1",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 0,5 s, flèche sur le joueur debout sans armure : santé perdue (3 points chez BDS : vitesse × 2 arrondie au-dessus), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "0.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-demi-2",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 0,5 s, flèche sur le joueur debout sans armure : santé perdue (3 points chez BDS : vitesse × 2 arrondie au-dessus), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "0.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-demi-3",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 0,5 s, flèche sur le joueur debout sans armure : santé perdue (3 points chez BDS : vitesse × 2 arrondie au-dessus), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "0.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-pleine-1",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-pleine-2",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-pleine-3",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-longue-1",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1,5 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-longue-2",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1,5 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    },
+    {
+      "name": "tension-longue-3",
+      "domain": "combat",
+      "description": "Second joueur à 5 blocs, arc tendu 1,5 s, flèche sur le joueur debout sans armure : santé perdue (6 points et un bonus critique aléatoire de 0 à 5 points, d'où la tolérance de 5), vitesse et drapeau critique de la flèche.",
+      "prepare": [
+        {"console": "tp @a 0.5 200 0.5"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s instant_health 1 4"},
+        {"player2": {"wait": "1s"}},
+        {"console": "clear Survivant2"},
+        {"console": "give Survivant2 bow"},
+        {"console": "give Survivant2 arrow 4"},
+        {"console": "tp Survivant2 0.5 200 5.5 facing 0.5 201.4 0.5"},
+        {"player2": {"hotbar": 0}},
+        {"player2": {"look": [0, 180]}},
+        {"look": [0, 0]},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"player2": {"use_air": true}},
+        {"wait": "1.5s"},
+        {"player2": {"release": true}},
+        {"wait": "2s"}
+      ],
+      "settle": "1s",
+      "compare": [
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
+      ]
+    }
+  ]
+}

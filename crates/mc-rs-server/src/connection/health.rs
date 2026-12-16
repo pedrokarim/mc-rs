@@ -11,7 +11,8 @@ use tracing::info;
 use mc_rs_proto::packets::combat;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{
-    entity_flags, player_metadata, ItemStack, ItemStackWrapper, MetadataValue, SetActorData,
+    entity_flags, player_metadata, AttributeModifier, ItemStack, ItemStackWrapper, MetadataValue,
+    SetActorData,
 };
 use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent, MobEffect};
 
@@ -1480,6 +1481,7 @@ impl Connection {
             }
             self.do_air_supply_tick();
             self.tick_worn_items();
+            self.tick_soul_speed();
         }
         if self.player.attack_time > 0 {
             self.player.attack_time -= 1;
@@ -1600,6 +1602,47 @@ impl Connection {
         if self.player.air_ticks != old {
             self.player.metadata_dirty = true;
         }
+    }
+
+    /// Vitesse des âmes (Java `LivingEntity::tryAddSoulSpeed`) : sur du sable ou de la terre des âmes, les bottes
+    /// enchantées ajoutent 0,03 × (1 + 0,35 × niveau) à la vitesse, par un modificateur d'addition que BDS
+    /// 1.26.70.3 envoie avec l'attribut (`effets/vitesse-des-ames`) ; il part dès que le bloc sous les pieds change.
+    // shortcut: valeur ajoutée puis retirée sur la valeur courante, juste si le sprint et les effets de vitesse ne changent pas sur le sable des âmes, et usure des bottes de Java (4 % par ajout) non portée ; à reprendre quand la vitesse du joueur passera par des modificateurs comme chez BDS.
+    fn tick_soul_speed(&mut self) {
+        let level = enchantment_level(
+            &self.inventory.armor[crate::armor::SLOT_FEET].item,
+            EnchantmentKind::SoulSpeed,
+        );
+        let feet = self.feet_position();
+        let below = self.block_at(feet[0], feet[1] - SOUL_SPEED_PROBE, feet[2]);
+        let amount = (level > 0
+            && matches!(
+                crate::block::state::short_name(below),
+                "soul_sand" | "soul_soil"
+            ))
+        .then(|| 0.03 * (1.0 + 0.35 * f32::from(level)));
+        let attr = self.attributes.must_get_mut(ids::MOVEMENT_SPEED);
+        let present = attr
+            .modifiers
+            .iter()
+            .position(|m| m.id == SOUL_SPEED_MODIFIER_ID);
+        let value = match (present, amount) {
+            (None, Some(amount)) => {
+                attr.modifiers.push(AttributeModifier {
+                    id: SOUL_SPEED_MODIFIER_ID.to_string(),
+                    name: SOUL_SPEED_MODIFIER_NAME.to_string(),
+                    amount,
+                    operation: 0,
+                    operand: 2,
+                    serializable: false,
+                });
+                attr.current_value + amount
+            }
+            (Some(index), None) => attr.current_value - attr.modifiers.remove(index).amount,
+            _ => return,
+        };
+        attr.set_value(value, true);
+        attr.desynchronized = true;
     }
 
     /// `Item::onTickWorn` des pièces portées : la carapace de tortue donne Apnée hors de l'eau
@@ -1943,6 +1986,10 @@ impl Connection {
             None => md.push((key, ty, value)),
         };
         put(7, 1, MetadataValue::Short(player.air_ticks as i16));
+        // Joueur accroupi : boîte haute de 1,49 bloc (BDS 1.26.70.3, `effets/furtivite-rapide`).
+        if self.is_sneaking {
+            put(54, 3, MetadataValue::Float(SNEAKING_HEIGHT));
+        }
         // Attaque tournoyante : boîte haute de 0,6 bloc (BDS 1.26.70.3, `armes/trident-impulsion`).
         if player.spin_attack_ticks > 0 {
             put(54, 3, MetadataValue::Float(0.6));
@@ -2077,6 +2124,14 @@ impl Connection {
         }
     }
 }
+
+/// Hauteur de la boîte du joueur accroupi, relevée sur BDS 1.26.70.3.
+const SNEAKING_HEIGHT: f32 = 1.49;
+/// Modificateur de Vitesse des âmes : identifiant de Java, nom relevé tel quel sur BDS 1.26.70.3.
+const SOUL_SPEED_MODIFIER_ID: &str = "87f46a96-686f-4796-b035-22e16ee9e038";
+const SOUL_SPEED_MODIFIER_NAME: &str = "Sprinting speed boost";
+/// Profondeur du bloc qui règle la marche (Java `getBlockPosBelowThatAffectsMyMovement`).
+const SOUL_SPEED_PROBE: f32 = 0.500_001;
 
 /// Bits de drapeaux d'entité (PMMP `EntityMetadataFlags`) ; au-delà de 63 ils vont dans `FLAGS2`.
 mod flag {

@@ -596,7 +596,15 @@ pub(super) fn encode_update_attributes(
         w.write_f32_le(a.max_value); // DefaultMax
         w.write_f32_le(a.default_value);
         w.write_string(&a.id);
-        w.write_var_u32(0); // mod count
+        w.write_var_u32(a.modifiers.len() as u32);
+        for m in &a.modifiers {
+            w.write_string(&m.id);
+            w.write_string(&m.name);
+            w.write_f32_le(m.amount);
+            w.write_i32_le(m.operation);
+            w.write_i32_le(m.operand);
+            w.write_bool(m.serializable);
+        }
     }
     w.write_var_u64(0); // tick
     w.into_bytes()

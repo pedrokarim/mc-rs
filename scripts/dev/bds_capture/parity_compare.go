@@ -550,6 +550,10 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			items = items[len(items)-1:]
 		}
 	case "count":
+		// Avec une tolérance, le nombre se compare à cette tolérance près (cadence tirée au hasard des deux côtés).
+		if c.Tolerance != nil {
+			return []any{float64(len(items))}
+		}
 		return []any{fmt.Sprintf("%d paquet(s)", len(items))}
 	case "sum":
 		total := 0.0

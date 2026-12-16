@@ -877,7 +877,8 @@ impl MobKind {
                 0.3,
                 WHEAT
             ),
-            // shortcut: le lama et le lama de marchand ne ripostent pas (crachat `llama_spit`, `minecraft:shooter` de leur définition) et le lama de marchand ne suit pas de caravane ; à reprendre avec un relevé de BDS où le joueur frappe un lama.
+            // Riposte par crachat : `ai::llama`.
+            // shortcut: le lama de marchand ne suit pas de caravane, et le lama ne s'en prend pas aux loups (`nearest_attackable_target` de sa définition) ; à reprendre avec un relevé de BDS d'un lama près d'un loup.
             Self::Llama => d!(
                 "minecraft:llama",
                 "Llama",
@@ -1674,11 +1675,19 @@ impl MobKind {
         }
     }
 
+    /// Titre de la barre de boss : clé de traduction du nom chez BDS 1.26.70.3 (wither), nom affiché sinon.
+    pub fn boss_bar_title(self) -> &'static str {
+        match self {
+            Self::Wither => crate::mob_wither::BOSS_BAR_TITLE,
+            _ => self.display_name(),
+        }
+    }
+
     /// Couleur de la barre de boss, valeur `BossBarColor` du paquet BossEvent
     /// (0 rose … 5 violet, 6 violet Rebecca, 7 blanc ; cf `visuals::BossEvent`).
     pub fn boss_bar_color(self) -> u8 {
         match self {
-            Self::Wither => 5,      // violet
+            Self::Wither => crate::mob_wither::BOSS_BAR_COLOR,
             Self::EnderDragon => 0, // rose/magenta
             _ => 0,
         }
@@ -1892,6 +1901,8 @@ pub struct MobEntity {
     pub zombie_rider: bool,
     /// Sorts de l'évocateur et minuterie des vex invoqués (`mob_spells.rs`).
     pub spell: crate::mob_spells::Caster,
+    /// Charge et seconde phase du wither (`mob_wither`).
+    pub wither: crate::mob_wither::WitherState,
     /// Cible prise au tick précédent : son `mob.warning` à envoyer à ce tick.
     pub(crate) warning_due: bool,
 }
@@ -1904,6 +1915,21 @@ impl MobEntity {
             .iter()
             .find(|a| a.name == "minecraft:health")
             .map_or(0.0, |a| a.current)
+    }
+
+    /// Proie du wither (`nearest_attackable_target` de `wither.json`) : mob vivant, ni mort-vivant ni inanimé.
+    pub fn is_wither_prey(&self) -> bool {
+        self.health() > 0.0 && !self.kind.is_undead() && !self.kind.has_family("inanimate")
+    }
+
+    /// Vie maximale (attribut `minecraft:health`) : celle de l'espèce, tirée dans ses bornes (`roll_health`) ou
+    /// fixée par la difficulté (wither).
+    pub fn max_health(&self) -> f32 {
+        self.base
+            .attributes
+            .iter()
+            .find(|a| a.name == "minecraft:health")
+            .map_or_else(|| self.kind.max_health(), |a| a.max)
     }
 
     pub fn spawn(kind: MobKind, position: [f32; 3]) -> Self {
@@ -1956,6 +1982,7 @@ impl MobEntity {
             equipment: Default::default(),
             zombie_rider: false,
             spell: Default::default(),
+            wither: Default::default(),
             warning_due: false,
         };
         if kind.is_slime() {
@@ -2006,6 +2033,9 @@ impl MobEntity {
             use mc_rs_proto::packets::player::entity_flags;
             mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
         }
+        if kind == MobKind::Wither {
+            crate::mob_wither::on_spawn(&mut mob);
+        }
         mob.roll_properties(&[]);
         mob
     }
@@ -2030,7 +2060,8 @@ impl MobEntity {
     /// Vie maximale de la définition vanilla, tirée dans ses bornes (chevaux, ânes…) ; les slimes gardent
     /// celle de leur taille. Seule la vie change : vitesses, absorption et autres attributs restent.
     pub fn roll_health(&mut self) {
-        if self.kind.has_sizes() {
+        // La vie du wither monte pendant sa charge (`mob_wither`).
+        if self.kind.has_sizes() || self.kind == MobKind::Wither {
             return;
         }
         let Some((min, max)) = crate::entities_vanilla::health_range(self.kind.actor_type()) else {
@@ -2062,9 +2093,13 @@ impl MobEntity {
     }
 
     pub fn spawn_sound_packet(&self) -> Vec<u8> {
+        let mut position = self.kind.sound_position(self.base.position);
+        if self.kind == MobKind::Wither {
+            position[1] = self.base.position[1] + crate::mob_wither::summon_sound_height();
+        }
         mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
             mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
-            self.kind.sound_position(self.base.position),
+            position,
             self.kind.actor_type(),
             self.base.entity_unique_id,
             self.baby,
@@ -2076,6 +2111,7 @@ impl MobEntity {
     /// équipement de `minecraft:entity_spawned`, selon le biome et la difficulté.
     pub fn spawned_in_world(&mut self, biome_tags: &[String], difficulty: i32) {
         self.roll_properties(biome_tags);
+        crate::mob_wither::apply_difficulty(self, difficulty);
         let mut rng = rand::thread_rng();
         if !self.baby {
             self.equipment =
@@ -2265,6 +2301,8 @@ pub struct TickResult {
     pub dimension_packets: Vec<(i32, u32, Vec<u8>)>,
     /// Coups de croc aux joueurs.
     pub fang_hits: Vec<crate::mob_spells::FangHit>,
+    /// Explosions des withers (fin de charge, moitié de vie) : (runtime id, centre).
+    pub wither_explosions: Vec<(u64, [f32; 3])>,
 }
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
@@ -2405,6 +2443,8 @@ pub struct MobEntityManager {
     ai: HashMap<u64, AiComponent>,
     /// Mobs morts dont le corps reste affiché le temps de l'animation de mort.
     corpses: Vec<Corpse>,
+    /// SetActorData d'un wither passé sous la moitié de sa vie, envoyés au tick suivant.
+    wither_packets: Vec<(i64, u32, Vec<u8>)>,
     /// Crocs d'évocateur (`mob_spells.rs`).
     pub(crate) fangs: Vec<crate::mob_spells::Fang>,
     /// Ruches suivies, par dimension, avec leur orientation : une ruche qui disparaît libère ses abeilles en colère
@@ -2538,6 +2578,8 @@ pub struct Corpse {
     split: Option<(MobKind, [f32; 3], u8)>,
     /// Mob qui apparaît à la place du corps (villageois relevé en zombie-villageois, zombie-villageois guéri).
     pub replacement: Option<Box<crate::zombification::Replacement>>,
+    /// Animation de mort du wither, explosion et butin de la fin.
+    pub wither: Option<Box<crate::mob_wither::Dying>>,
 }
 
 impl Default for MobEntityManager {
@@ -2558,6 +2600,7 @@ impl MobEntityManager {
             effect_reactions: Vec::new(),
             ai: HashMap::new(),
             corpses: Vec::new(),
+            wither_packets: Vec::new(),
             fangs: Vec::new(),
             hives: HashMap::new(),
             villages: HashMap::new(),
@@ -2565,11 +2608,19 @@ impl MobEntityManager {
         }
     }
 
-    /// XP que lâchera le corps du mob `unique` à son retrait.
+    /// XP que lâchera le corps du mob `unique` à son retrait ; celle déjà fixée à la mort (wither) reste.
     pub fn set_corpse_xp(&mut self, unique: i64, position: [f32; 3], xp: u32) {
         if let Some(corpse) = self.corpses.iter_mut().find(|c| c.unique == unique) {
-            corpse.xp = Some((position, xp));
+            corpse.xp.get_or_insert((position, xp));
         }
+    }
+
+    /// Withers en train de mourir : (identifiant unique, dimension), pour leur barre de boss.
+    pub fn dying_withers(&self) -> impl Iterator<Item = (i64, i32)> + '_ {
+        self.corpses
+            .iter()
+            .filter(|c| c.wither.is_some())
+            .map(|c| (c.unique, c.dimension))
     }
 
     /// Nombre de mobs, toutes dimensions.
@@ -2957,6 +3008,7 @@ impl MobEntityManager {
                         xp: None,
                         split: None,
                         replacement: Some(Box::new(replacement)),
+                        wither: None,
                     });
                 }
             }
@@ -3171,6 +3223,11 @@ impl MobEntityManager {
         armor_breach: f32,
     ) -> Option<DamageResult> {
         let entity = self.entities.get_mut(&entity_runtime_id)?;
+        // Wither en charge : le coup ne porte pas (BDS, `/damage` répond « commands.damage.failed »).
+        if crate::mob_wither::ignores_damage(entity, cause) {
+            entity.last_hit_cancelled = true;
+            return None;
+        }
         let damage = if cause.reduced_by_armor() {
             let (points, toughness) = entity.equipment.armor_defense();
             crate::armor::armor_reduction_with_breach(
@@ -3191,7 +3248,7 @@ impl MobEntityManager {
         entity.last_hit_cancelled = damage.is_none();
         let damage = damage?;
         entity.no_action_ticks = 0;
-        let max_health = entity.kind.max_health();
+        let max_health = entity.max_health();
         let current = entity
             .base
             .attributes
@@ -3230,6 +3287,16 @@ impl MobEntityManager {
         {
             attribute.current = new_health;
         }
+        // Wither qui passe sous la moitié de sa vie (`mob_wither`).
+        if new_health > 0.0 {
+            if let Some(packet) = crate::mob_wither::on_hurt(entity, new_health) {
+                self.wither_packets.push((
+                    entity.base.entity_unique_id,
+                    mc_rs_proto::packets::packet_id::SET_ACTOR_DATA,
+                    packet,
+                ));
+            }
+        }
 
         // Enderman blessé (mais vivant) → téléportation au prochain tick.
         if new_health > 0.0 && entity.kind.teleports() {
@@ -3243,7 +3310,12 @@ impl MobEntityManager {
         if new_health > 0.0 {
             if let Some(ai) = self.ai.get_mut(&entity_runtime_id) {
                 if let Some(attacker) = attacker_runtime_id {
-                    ai.memory.set_aggro(attacker, AGGRO_TICKS);
+                    let ticks = if crate::ai::llama::spits(entity.kind) {
+                        crate::ai::llama::ANGER_TICKS
+                    } else {
+                        AGGRO_TICKS
+                    };
+                    ai.memory.set_aggro(attacker, ticks);
                 }
                 // Fuite des passifs (`ai::executor::PanicExecutor`), quelle que soit la cause du coup.
                 ai.memory.panic = Some(crate::ai::executor::PANIC_DELAY_TICKS);
@@ -3258,6 +3330,7 @@ impl MobEntityManager {
         let vehicle = crate::entity_interact::objects::is_vehicle(entity.kind);
         let mut rider_dismount = None;
         let mut horse_dismount = None;
+        let mut wither_dying = None;
         let (remove_packet, death_position, drops) = if new_health <= 0.0 && vehicle {
             // Un véhicule détruit disparaît sans animation de mort (BDS 1.26.66.1, `killveh.json`).
             self.ai.remove(&runtime_entity_id);
@@ -3337,6 +3410,13 @@ impl MobEntityManager {
                 drops.extend(carried);
             }
             equipment_left = Some(entity.equipment.clone());
+            // Le wither lâche son butin à la fin de son animation de mort (`mob_wither::Dying`).
+            if entity.kind == MobKind::Wither {
+                wither_dying = Some(Box::new(crate::mob_wither::Dying::new(
+                    &entity,
+                    std::mem::take(&mut drops),
+                )));
+            }
             (
                 Some(entity.remove_packet()),
                 Some(entity.base.position),
@@ -3348,15 +3428,26 @@ impl MobEntityManager {
 
         let died = remove_packet.is_some();
         if let Some(remove) = remove_packet {
+            // XP du wither : `experience_reward` sans condition (`wither.json`), orbes même après `/kill` (BDS,
+            // harnais `wither/mort`).
+            let xp = wither_dying.as_ref().map(|dying| {
+                let (xp, _) = crate::mob_xp::mob_xp_drop(MobKind::Wither.actor_type());
+                (dying.xp_position(), xp)
+            });
             self.corpses.push(Corpse {
                 unique: runtime_entity_id as i64,
                 dimension: death_dimension,
                 remove,
                 dismount: rider_dismount,
-                ticks: if vehicle { 1 } else { CORPSE_TICKS },
-                xp: None,
+                ticks: match (vehicle, &wither_dying) {
+                    (true, _) => 1,
+                    (false, Some(_)) => crate::mob_wither::DEATH_TICKS,
+                    (false, None) => CORPSE_TICKS,
+                },
+                xp,
                 split: slime_split,
                 replacement: None,
+                wither: wither_dying,
             });
         }
         let update_attributes_packet = if !died {
@@ -3494,6 +3585,33 @@ impl MobEntityManager {
                     }),
             )
             .collect();
+        // Joueurs, plus les mobs que le wither prend pour cible (`ai::species::mob_target`), s'il y a un wither.
+        let wither_prey: Vec<PlayerSnapshot> = if self
+            .entities
+            .values()
+            .any(|e| e.kind == MobKind::Wither && e.base.dimension == dimension)
+        {
+            players
+                .iter()
+                .copied()
+                .chain(
+                    self.entities
+                        .values()
+                        .filter(|e| e.base.dimension == dimension && e.is_wither_prey())
+                        .map(|e| PlayerSnapshot {
+                            runtime_id: e.base.entity_runtime_id,
+                            position: e.base.position,
+                            gamemode: 0,
+                            alive: true,
+                            held_item: 0,
+                            look_dir: [0.0, 0.0, 1.0],
+                            mob: true,
+                        }),
+                )
+                .collect()
+        } else {
+            Vec::new()
+        };
         // Effets de statut (`mob_effects`), un tick de jeu pour chaque mob.
         for id in &ids {
             let Some(entity) = self.entities.get_mut(id) else {
@@ -3709,7 +3827,8 @@ impl MobEntityManager {
             }
             // Assis (loup, chat, perroquet apprivoisés) ou objet : pas d'IA. Pendant un sort, l'évocateur
             // reste sur place (`mob_spells`).
-            let ai_enabled = !entity.state.frozen();
+            // Wither en charge : immobile, sans attaque (`mob_wither`).
+            let ai_enabled = !entity.state.frozen() && !entity.wither.charging();
             if let Some(ai) = self.ai.get_mut(&entity_id) {
                 ai.memory.kinetic_wielder = drivers.get(&entity_id).copied().or_else(|| {
                     kinetic::has_spear(entity).then(|| Wielder {
@@ -3736,6 +3855,9 @@ impl MobEntityManager {
                     .then(|| bat_flags.map(|bit| entity.base.has_entity_flag(bit)));
                 let targets = if crate::ai::species::villager_target(entity.kind).is_some() {
                     &hunted
+                } else if crate::ai::species::mob_target(entity.kind).is_some() {
+                    ai.memory.shot_clock = ai.memory.shot_clock.saturating_add(1);
+                    &wither_prey
                 } else {
                     players
                 };
@@ -3800,7 +3922,7 @@ impl MobEntityManager {
                             entity.base.metadata_delta_packet(&[0]),
                         ));
                     }
-                } else {
+                } else if !crate::ai::llama::spits(entity.kind) {
                     let crossbow = crate::mob_crossbow::sync(
                         &mut entity.base,
                         &mut entity.equipment,
@@ -3850,6 +3972,33 @@ impl MobEntityManager {
                 }
                 let after = target_key(&entity.base);
                 entity.warning_due = after != before && after != 0;
+                // Lama : ANGRY avec la clé 6, CHARGED et son `warn` avant le crachat (`ai::llama`).
+                if crate::ai::llama::spits(entity.kind) {
+                    let angry = ai.memory.aggro_target.is_some();
+                    let charging = ai.memory.charged;
+                    let warn = charging && !entity.base.has_entity_flag(entity_flags::CHARGED);
+                    let a = entity.base.set_entity_flag(entity_flags::ANGRY, angry);
+                    let c = entity.base.set_entity_flag(entity_flags::CHARGED, charging);
+                    if a || c {
+                        metadata_updates.push((
+                            entity.base.entity_unique_id,
+                            entity.base.metadata_delta_packet(&[0]),
+                        ));
+                    }
+                    if warn {
+                        sounds.push((
+                            entity.base.dimension,
+                            mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                                mc_rs_proto::packets::world::LevelSoundEvent::WARN,
+                                entity.kind.sound_position(entity.base.position),
+                                entity.kind.actor_type(),
+                                entity.base.entity_unique_id,
+                                entity.baby,
+                            )
+                            .encode(),
+                        ));
+                    }
+                }
                 // Son de la mèche, deux ticks après l'amorçage comme chez BDS.
                 if ai.memory.fuse == Some(FUSE_SOUND_AT) {
                     sounds.push((
@@ -4161,14 +4310,37 @@ impl MobEntityManager {
         damage_requests.append(&mut spells.damage);
 
         self.tick_cures(chunk_cache, &mut sounds);
-        // Corps des mobs morts de cette dimension, retirés à la fin de l'animation de mort.
+        // Withers de cette dimension : charge, moitié de vie (`mob_wither`).
         let dimension = chunk_cache.dimension();
+        let mut withers = crate::mob_wither::WitherOutput {
+            viewer_packets: std::mem::take(&mut self.wither_packets),
+            ..Default::default()
+        };
+        for mob in self
+            .entities
+            .values_mut()
+            .filter(|m| m.kind == MobKind::Wither && m.base.dimension == dimension)
+        {
+            crate::mob_wither::tick(mob, &mut withers);
+        }
+        viewer_packets.append(&mut withers.viewer_packets);
+        sounds.append(&mut withers.sounds);
+        // Corps des mobs morts de cette dimension, retirés à la fin de l'animation de mort.
         let mut corpses_removed = Vec::new();
         let mut i = 0;
         while i < self.corpses.len() {
             let corpse = &mut self.corpses[i];
             if corpse.dimension == dimension {
                 corpse.ticks = corpse.ticks.saturating_sub(1);
+                if let Some(dying) = corpse.wither.as_mut() {
+                    let (packet, sound) = dying.tick(corpse.ticks);
+                    viewer_packets.push((
+                        corpse.unique,
+                        mc_rs_proto::packets::packet_id::SET_ACTOR_DATA,
+                        packet,
+                    ));
+                    sounds.extend(sound.map(|bytes| (dimension, bytes)));
+                }
                 if corpse.ticks == 0 {
                     let corpse = self.corpses.swap_remove(i);
                     if let Some((kind, position, size)) = corpse.split {
@@ -4212,6 +4384,7 @@ impl MobEntityManager {
             viewer_packets,
             dimension_packets: spells.packets,
             fang_hits: spells.hits,
+            wither_explosions: withers.explosions,
         }
     }
 

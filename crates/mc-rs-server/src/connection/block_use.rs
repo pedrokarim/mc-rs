@@ -194,17 +194,21 @@ impl Connection {
                 crate::block::redstone::sculk::BLOCK_PLACE,
             );
             crate::station::on_placed(&mut world, main.0, &item, ctx.face);
-            crate::block::command_tiles::on_player_placed(
-                &mut world,
-                main.0,
-                ctx.player.as_ref().map(|p| p.yaw),
-            );
+            let wither = crate::mob_wither::on_player_placed(&mut world, main.0);
+            if wither.is_none() {
+                crate::block::command_tiles::on_player_placed(
+                    &mut world,
+                    main.0,
+                    ctx.player.as_ref().map(|p| p.yaw),
+                );
+            }
             // PMMP `BaseSign::place` : le panneau est verrouillé pour le joueur qui le pose.
             if crate::block::sign::is_sign(main.1) {
                 crate::block::sign::on_placed(&mut world, main.0, self.entity_unique_id);
             }
-            placed
+            (placed, wither)
         };
+        let (placed, wither) = placed;
         // Lit et porte : BDS n'envoie pas au joueur les blocs de la pose (son client l'a prédite), hormis ceux que
         // renvoie `sync_used_blocks` (`survie-blocs/porte`, `lit-et-nuit`). Les blocs simples lui reviennent.
         if tx.blocks.len() > 1 {
@@ -225,6 +229,15 @@ impl Connection {
                 self.broadcasts.push((id, payload));
             }
             self.entity_link.requests.push(request);
+        }
+        // Dernier crâne de wither squelette sur un T de sable des âmes : wither (`mob_wither`).
+        if let Some(position) = wither {
+            self.entity_link
+                .requests
+                .push(crate::entity_interact::PlayerRequest::SpawnGolem {
+                    kind: crate::mob_entities::MobKind::Wither,
+                    position,
+                });
         }
         info!(
             "[{}] bloc posé en {:?} : {} (remplace {})",

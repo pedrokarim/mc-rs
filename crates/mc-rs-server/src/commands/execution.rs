@@ -1983,6 +1983,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         if let Some(mob) = self.mob_entities.get(entity_id) {
             use crate::event::entity::DamageCause;
             let cause = super::vanilla::damage_cause(cause);
+            // Wither en charge : « commands.damage.failed » chez BDS 1.26.70.3 (`wither/charge-invulnerable`).
+            if crate::mob_wither::ignores_damage(mob, cause) {
+                return false;
+            }
             // Wagonnet à TNT touché par le feu : la mèche s'allume, il n'est pas détruit (BDS 1.26.66.1).
             if mob.kind == MobKind::TntMinecart
                 && matches!(

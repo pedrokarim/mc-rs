@@ -173,6 +173,17 @@ const FLY_ROAM_RANGE: i32 = 10;
 /// 0,8 bloc par tick de jeu × 0,2) et cooldown en ticks de jeu.
 const FIREBALL_SPEED: f32 = 0.8 * 0.2;
 const FIREBALL_COOLDOWN: u32 = 40;
+/// Ticks moyens entre deux recherches de cible d'une araignée hostile (`attack_interval` de 5 s).
+const SPIDER_TARGET_INTERVAL: u32 = 100;
+/// Ticks entre deux crânes du wither, et avant le premier (BDS 1.26.70.3, `wither/attaque`).
+const WITHER_SKULL_COOLDOWN: u32 = 20;
+const WITHER_FIRST_SKULL: u32 = 10;
+/// Pause après le crâne bleu : 100 ticks dans deux relevés, 80 dans deux autres.
+// shortcut: pause fixe de 100 ticks, alors que BDS en fait 80 ou 100 d'un relevé à l'autre ; à reprendre avec une dizaine de pauses relevées pour en tirer la loi.
+const WITHER_SKULL_PAUSE: u32 = 100;
+const WITHER_SKULL_HEIGHT: f32 = 2.6;
+/// `power` du crâne noir (1,2 bloc par tick de jeu), ramené au tick serveur comme `FIREBALL_SPEED`.
+const WITHER_SKULL_SPEED: f32 = 1.2 / 5.0;
 /// Guardian : distance de tir et durée de charge du rayon, en ticks de jeu.
 const GUARDIAN_HOLD_RANGE: f64 = 10.0;
 const GUARDIAN_CHARGE_TICKS: u32 = 60;
@@ -253,6 +264,12 @@ pub fn villager_target(kind: MobKind) -> Option<(f64, bool)> {
     }
 }
 
+/// Espèces qui prennent pour cible tout mob vivant ni mort-vivant ni inanimé (`nearest_attackable_target` de
+/// `wither.json` : 70 blocs, vu) ; la boucle des mobs leur passe ces mobs (`MobEntity::is_wither_prey`).
+pub fn mob_target(kind: MobKind) -> Option<(f64, bool)> {
+    (kind == MobKind::Wither).then_some((70.0, true))
+}
+
 /// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
@@ -277,9 +294,15 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
     let mut sensor =
         NearestPlayerSensor::new(target_kind.sight_range(), 0.0, scan_interval(target_kind));
     if let Some(limit) = kind.hostile_below_brightness() {
-        sensor = sensor.with_brightness_limit(limit);
+        // Araignées hostiles : `attack_interval` de 5 s dans `minecraft:spider_hostile`. BDS 1.26.70.3
+        // (`monstres/araignee`, de nuit à 2 blocs) : cible prise 75, 78, 79 et 90 ticks après l'apparition, une fois
+        // pas en 200 ticks ; 28 ticks sur 1.26.66.1. Un tirage à chaque tick, une chance sur 100.
+        // shortcut: loi du délai supposée (tirage d'une chance sur 100 par tick) ; quatre relevés sur cinq tombent entre 75 et 90 ticks, ce qui irait mieux avec un délai presque fixe : à reprendre avec une vingtaine d'apparitions relevées.
+        sensor = sensor
+            .with_brightness_limit(limit)
+            .with_random_interval(SPIDER_TARGET_INTERVAL);
     }
-    if let Some((max_dist, must_see)) = villager_target(kind) {
+    if let Some((max_dist, must_see)) = villager_target(kind).or_else(|| mob_target(kind)) {
         sensor = sensor.with_mob_targets(max_dist, must_see);
     }
     if kind == MobKind::Vex {
@@ -402,9 +425,14 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // loup, zombified piglin, golem de fer, chèvre… foncent alors et
             // frappent leur agresseur au corps-à-corps jusqu'à ce que la colère
             // retombe. (Provocation par groupe/village = follow-up.)
+            let fight: Box<dyn super::behavior::Executor> = if super::llama::spits(kind) {
+                Box::new(super::llama::SpitExecutor::default())
+            } else {
+                Box::new(melee(kind))
+            };
             let retaliate = Behavior::new(
                 Box::new(FnEvaluator(|m, _, _| m.aggro_target.is_some())),
-                Box::new(melee(kind)),
+                fight,
                 PRIO_COMBAT,
                 1,
             );
@@ -431,21 +459,45 @@ pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
             // Vol + tir de boules de feu (ghast = grosse portée, blaze = courte).
             let (fireball, dmg, range) = match kind {
                 MobKind::Ghast => ("minecraft:fireball", 6.0, 32.0),
-                // BDS 1.26.70.3 (`entites/source-wither_skull`) : le tir sur la cible part en crâne noir ; le
-                // crâne bleu vient des têtes latérales, qui visent un point au hasard (Java `WitherBoss`).
-                // shortcut: tir des têtes latérales (`wither_random_attack_pos_goal`, crâne bleu) non porté, à reprendre avec un relevé du wither sans cible.
+                // BDS 1.26.70.3 (`entites/source-wither_skull`) : le tir sur la cible part en crâne noir.
+                // shortcut: tirs des têtes latérales sans cible (`wither_random_attack_pos_goal`) non portés, crâne parti du centre du wither (têtes latérales à 1 bloc chez BDS) et wither en vol stationnaire (BDS monte de 5 à 10 blocs au-dessus de la cible), à reprendre avec un relevé du wither sans cible et de sa trajectoire.
                 MobKind::Wither => ("minecraft:wither_skull", 8.0, 24.0),
                 _ => ("minecraft:small_fireball", 5.0, 14.0),
             };
-            let combat = combat_behavior(Box::new(FlyShootExecutor::new(
+            let wither = kind == MobKind::Wither;
+            let mut shooter = FlyShootExecutor::new(
                 speed,
                 kind.sight_range().max(range + 4.0),
                 range,
-                FIREBALL_SPEED,
+                if wither {
+                    WITHER_SKULL_SPEED
+                } else {
+                    FIREBALL_SPEED
+                },
                 dmg,
-                FIREBALL_COOLDOWN,
+                if wither {
+                    WITHER_SKULL_COOLDOWN
+                } else {
+                    FIREBALL_COOLDOWN
+                },
                 fireball,
-            )));
+            );
+            if wither {
+                // BDS 1.26.70.3 (`wither/attaque`) : premier crâne 10 ticks après la prise de cible, puis un toutes
+                // les 20 ; le quatrième de chaque série est bleu, lancé à la moitié de la vitesse (`power` 0,6 contre
+                // 1,2 dans `wither_skull_dangerous.json` et `wither_skull.json`), suivi de 100 ticks sans tir, que la
+                // cible meure ou non. Le crâne part à 2,6 blocs au-dessus des pieds.
+                shooter = shooter
+                    .with_first_shot(WITHER_FIRST_SKULL)
+                    .with_muzzle_height(WITHER_SKULL_HEIGHT)
+                    .with_alternate(super::executor::AlternateShot {
+                        every: 4,
+                        projectile: "minecraft:wither_skull_dangerous",
+                        speed_factor: 0.5,
+                        pause: WITHER_SKULL_PAUSE,
+                    });
+            }
+            let combat = combat_behavior(Box::new(shooter));
             let normal = vec![
                 combat,
                 Behavior::new(

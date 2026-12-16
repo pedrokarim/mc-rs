@@ -713,6 +713,7 @@ impl Connection {
             self.current_dimension,
         );
         arrow.critical = base_force >= 1.0;
+        arrow.bow_shot = true;
         let infinity = enchantment_level(item, EnchantmentKind::Infinity) > 0;
         if infinity {
             arrow.pickup = Pickup::Creative;

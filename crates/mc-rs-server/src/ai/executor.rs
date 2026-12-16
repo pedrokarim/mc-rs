@@ -1100,6 +1100,29 @@ pub struct FlyShootExecutor {
     cooldown: u32,
     fireball_type: &'static str,
     tick: u32,
+    /// Ticks entre la prise de cible et le premier tir (`cooldown` par défaut).
+    first_shot: u32,
+    /// Hauteur du départ du projectile au-dessus des pieds.
+    muzzle_height: f32,
+    /// Un tir sur `every` part avec un autre projectile, à une autre vitesse (crâne bleu du wither).
+    alternate: Option<AlternateShot>,
+    /// Tirs depuis l'apparition, pour [`AlternateShot`].
+    shots: u32,
+    /// Ticks à attendre avant le prochain tir, comptés par `Memory::shot_clock` quand un [`AlternateShot`] est
+    /// réglé (l'attente continue sans cible), sinon par `tick` depuis la prise de cible.
+    wait: u32,
+    /// Cible des tirs précédents, pour reporter le tir quand elle change.
+    last_target: Option<u64>,
+}
+
+/// Projectile tiré un coup sur `every`, à `speed_factor` fois la vitesse du tir normal, suivi d'une pause de
+/// `pause` ticks avant le tir suivant.
+#[derive(Clone, Copy, Debug)]
+pub struct AlternateShot {
+    pub every: u32,
+    pub projectile: &'static str,
+    pub speed_factor: f32,
+    pub pause: u32,
 }
 
 impl FlyShootExecutor {
@@ -1122,13 +1145,39 @@ impl FlyShootExecutor {
             cooldown,
             fireball_type,
             tick: 0,
+            first_shot: cooldown,
+            muzzle_height: 0.5,
+            alternate: None,
+            shots: 0,
+            wait: cooldown,
+            last_target: None,
         }
+    }
+
+    /// Premier tir `ticks` après la prise de cible, puis toutes les `cooldown`.
+    pub fn with_first_shot(mut self, ticks: u32) -> Self {
+        self.first_shot = ticks.min(self.cooldown);
+        self
+    }
+
+    pub fn with_muzzle_height(mut self, height: f32) -> Self {
+        self.muzzle_height = height;
+        self
+    }
+
+    pub fn with_alternate(mut self, alternate: AlternateShot) -> Self {
+        self.alternate = Some(alternate);
+        self
     }
 }
 
 impl Executor for FlyShootExecutor {
     fn on_start(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
         self.tick = 0;
+        if self.alternate.is_none() || self.shots == 0 {
+            self.wait = self.first_shot;
+            memory.shot_clock = 0;
+        }
         memory.movement_speed = self.speed;
     }
 
@@ -1136,6 +1185,21 @@ impl Executor for FlyShootExecutor {
         self.tick += 1;
         let Some(target_id) = ctx.memory.target() else {
             return false;
+        };
+        // Nouvelle cible après un premier tir : au moins `cooldown` ticks avant le suivant (BDS 1.26.70.3,
+        // `wither/attaque` : vache tuée au tick 452, la suivante prise au tick 459, crâne au tick 479 et pas 459 ; la
+        // pause qui suit un crâne bleu reste due).
+        let switched =
+            self.alternate.is_some() && self.last_target.replace(target_id) != Some(target_id);
+        if switched && self.shots > 0 {
+            let left = self.wait.saturating_sub(ctx.memory.shot_clock);
+            self.wait = left.max(self.cooldown);
+            ctx.memory.shot_clock = 0;
+        }
+        let elapsed = if self.alternate.is_some() {
+            ctx.memory.shot_clock
+        } else {
+            self.tick
         };
         let Some(tpos) = player_pos(ctx.players, target_id) else {
             return false;
@@ -1156,11 +1220,13 @@ impl Executor for FlyShootExecutor {
                 ctx.base.position[2] as f64,
             ]);
             // Tir périodique vers les yeux du joueur.
-            if self.tick >= self.cooldown {
+            if elapsed >= self.wait {
                 self.tick = 0;
+                ctx.memory.shot_clock = 0;
+                self.wait = self.cooldown;
                 let from = [
                     ctx.base.position[0],
-                    ctx.base.position[1] + 0.5,
+                    ctx.base.position[1] + self.muzzle_height,
                     ctx.base.position[2],
                 ];
                 let target = [tpos[0], tpos[1] + 1.0, tpos[2]];
@@ -1168,13 +1234,21 @@ impl Executor for FlyShootExecutor {
                 let dy = target[1] - from[1];
                 let dz = target[2] - from[2];
                 let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.001);
-                let f = self.fireball_speed * SERVER_TICKS_PER_GAME_TICK / dist;
+                self.shots += 1;
+                let (actor_type, factor) = match self.alternate {
+                    Some(a) if self.shots.is_multiple_of(a.every) => {
+                        self.wait = a.pause;
+                        (a.projectile, a.speed_factor)
+                    }
+                    _ => (self.fireball_type, 1.0),
+                };
+                let f = self.fireball_speed * factor * SERVER_TICKS_PER_GAME_TICK / dist;
                 ctx.effects.push(AiEffect::ShootFireball {
                     shooter_runtime_id: ctx.base.entity_runtime_id,
                     from,
                     velocity: [dx * f, dy * f, dz * f],
                     damage: self.damage,
-                    actor_type: self.fireball_type,
+                    actor_type,
                     homing_target: None,
                     target: ctx.memory.target(),
                 });

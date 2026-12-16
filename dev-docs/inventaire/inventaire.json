@@ -4,15 +4,15 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 67,
-   "fait": 96,
+   "vérifié": 68,
+   "fait": 95,
    "partiel": 0,
    "à évaluer": 51,
    "absent": 9
   },
   "Commandes": {
-   "vérifié": 22,
-   "fait": 54,
+   "vérifié": 23,
+   "fait": 53,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
@@ -25,11 +25,11 @@
    "absent": 5
   },
   "Entités": {
-   "vérifié": 40,
-   "fait": 86,
-   "partiel": 3,
+   "vérifié": 50,
+   "fait": 78,
+   "partiel": 2,
    "à évaluer": 0,
-   "absent": 2
+   "absent": 1
   },
   "Blocs": {
    "vérifié": 454,
@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 237,
-   "fait": 184,
-   "partiel": 104,
+   "vérifié": 239,
+   "fait": 187,
+   "partiel": 99,
    "à évaluer": 0,
    "absent": 0
   },
@@ -81,16 +81,16 @@
    "absent": 3
   },
   "Effets": {
-   "vérifié": 0,
+   "vérifié": 1,
    "fait": 34,
-   "partiel": 4,
+   "partiel": 3,
    "à évaluer": 0,
    "absent": 0
   },
   "Enchantements": {
-   "vérifié": 0,
-   "fait": 40,
-   "partiel": 2,
+   "vérifié": 4,
+   "fait": 38,
+   "partiel": 0,
    "à évaluer": 0,
    "absent": 0
   },
@@ -131,10 +131,10 @@
   },
   "Mécaniques : Mobs": {
    "vérifié": 2,
-   "fait": 6,
+   "fait": 7,
    "partiel": 5,
    "à évaluer": 0,
-   "absent": 1
+   "absent": 0
   },
   "Mécaniques : Villages": {
    "vérifié": 0,
@@ -624,9 +624,9 @@
   {
    "domain": "Paquets",
    "id": "BossEvent (74)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (BOSS_EVENT)",
-   "evidence": ""
+   "evidence": "banc : wither/construction"
   },
   {
    "domain": "Paquets",
@@ -1835,9 +1835,9 @@
   {
    "domain": "Commandes",
    "id": "enchant",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "2 forme(s)",
-   "evidence": ""
+   "evidence": "banc : armes/arbalete-charge-rapide"
   },
   {
    "domain": "Commandes",
@@ -2801,9 +2801,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:egg",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : survie-regles/distributeur-projectiles"
   },
   {
    "domain": "Entités",
@@ -2997,16 +2997,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:llama",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Neutral »",
-   "evidence": ""
+   "evidence": "banc : monstres/lama"
   },
   {
    "domain": "Entités",
    "id": "minecraft:llama_spit",
-   "status": "absent",
-   "detail": "crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : monstres/lama"
   },
   {
    "domain": "Entités",
@@ -3097,7 +3097,7 @@
    "id": "minecraft:pig",
    "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": "banc : commandes/summon"
+   "evidence": "banc : mobs/apparition-cochon"
   },
   {
    "domain": "Entités",
@@ -3116,9 +3116,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:pillager",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Bow »",
-   "evidence": ""
+   "evidence": "banc : monstres/pillard"
   },
   {
    "domain": "Entités",
@@ -3235,16 +3235,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:snowball",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : survie-regles/distributeur-projectiles"
   },
   {
    "domain": "Entités",
    "id": "minecraft:spider",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : monstres/araignee"
   },
   {
    "domain": "Entités",
@@ -3340,9 +3340,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:vex",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « FlyingMelee »",
-   "evidence": ""
+   "evidence": "banc : monstres/vex"
   },
   {
    "domain": "Entités",
@@ -3389,9 +3389,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:witch",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Bow »",
-   "evidence": ""
+   "evidence": "banc : monstres/sorciere"
   },
   {
    "domain": "Entités",
@@ -3417,9 +3417,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:wither_skull_dangerous",
-   "status": "partiel",
-   "detail": "crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans ai/species.rs)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : wither/attaque"
   },
   {
    "domain": "Entités",
@@ -3459,9 +3459,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:zombie_horse",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : monstres/cavalier"
   },
   {
    "domain": "Entités",
@@ -14163,7 +14163,7 @@
    "domain": "Objets",
    "id": "minecraft:black_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-black_harness"
   },
   {
@@ -14226,7 +14226,7 @@
    "domain": "Objets",
    "id": "minecraft:blue_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-blue_harness"
   },
   {
@@ -14352,7 +14352,7 @@
    "domain": "Objets",
    "id": "minecraft:brown_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-brown_harness"
   },
   {
@@ -14408,7 +14408,7 @@
    "domain": "Objets",
    "id": "minecraft:carrot_on_a_stick",
    "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))",
    "evidence": "banc : objets/sur-entite-carrot_on_a_stick"
   },
   {
@@ -14785,9 +14785,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:crossbow",
-   "status": "partiel",
-   "detail": "arme, écart avec BDS (arme-crossbow : LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs (3 écarts))",
-   "evidence": "banc : objets/arme-crossbow"
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : objets/arme-crossbow"
   },
   {
    "domain": "Objets",
@@ -14814,7 +14814,7 @@
    "domain": "Objets",
    "id": "minecraft:cyan_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-cyan_harness"
   },
   {
@@ -15024,7 +15024,7 @@
    "domain": "Objets",
    "id": "minecraft:empty_map",
    "status": "partiel",
-   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (3 écarts))",
+   "detail": "objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
    "evidence": "banc : objets/dans-le-vide-empty_map"
   },
   {
@@ -15107,16 +15107,16 @@
   {
    "domain": "Objets",
    "id": "minecraft:eye_armor_trim_smithing_template",
-   "status": "partiel",
-   "detail": "ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))",
-   "evidence": "banc : objets/ramassage-04"
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
    "id": "minecraft:feather",
-   "status": "partiel",
-   "detail": "ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))",
-   "evidence": "banc : objets/ramassage-04"
+   "status": "fait",
+   "detail": "ingrédient sans usage propre : pile, jet et ramassage identiques à BDS",
+   "evidence": "banc : objets/pile-12, banc : objets/ramassage-04"
   },
   {
    "domain": "Objets",
@@ -15135,8 +15135,8 @@
   {
    "domain": "Objets",
    "id": "minecraft:filled_map",
-   "status": "partiel",
-   "detail": "objet dont l'usage est rendu par le client, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\"  ; ramassage-13 : objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {\"long\":-4294967181} (2 écarts))",
+   "status": "fait",
+   "detail": "objet dont l'usage est rendu par le client : pile, jet et ramassage identiques à BDS",
    "evidence": "banc : objets/pile-13, banc : objets/ramassage-13"
   },
   {
@@ -15150,14 +15150,14 @@
    "domain": "Objets",
    "id": "minecraft:firework_rocket",
    "status": "partiel",
-   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\" )",
+   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [2] : BDS = \"fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])\", mc-rs = \"fenêtre 0, slot 2 : mine)",
    "evidence": "banc : objets/pile-13"
   },
   {
    "domain": "Objets",
    "id": "minecraft:firework_star",
    "status": "partiel",
-   "detail": "ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [0] : BDS = \"fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])\", mc-rs = \"fenêtre 0, slot 0 : minecraft:filled_map x17\"  ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {\"compound\":{\"FireworkColor\":{\"byte_array\":[0]},\"FireworkFade\":{\"byte_a)",
+   "detail": "ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [2] : BDS = \"fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])\", mc-rs = \"fenêtre 0, slot 2 : mine ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {\"compound\":{\"FireworkColor\":{\"byte_array\":[0]},\"FireworkFade\":{\"byte_a)",
    "evidence": "banc : objets/pile-13, banc : objets/ramassage-05"
   },
   {
@@ -15276,7 +15276,7 @@
    "domain": "Objets",
    "id": "minecraft:glow_berries",
    "status": "partiel",
-   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=12]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
+   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=3]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
    "evidence": "banc : objets/nourriture-plante-glow_berries"
   },
   {
@@ -15451,7 +15451,7 @@
    "domain": "Objets",
    "id": "minecraft:gray_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-gray_harness"
   },
   {
@@ -15479,7 +15479,7 @@
    "domain": "Objets",
    "id": "minecraft:green_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-green_harness"
   },
   {
@@ -15822,7 +15822,7 @@
    "domain": "Objets",
    "id": "minecraft:light_blue_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-light_blue_harness"
   },
   {
@@ -15850,7 +15850,7 @@
    "domain": "Objets",
    "id": "minecraft:light_gray_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-light_gray_harness"
   },
   {
@@ -15878,7 +15878,7 @@
    "domain": "Objets",
    "id": "minecraft:lime_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-lime_harness"
   },
   {
@@ -15934,7 +15934,7 @@
    "domain": "Objets",
    "id": "minecraft:magenta_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-magenta_harness"
   },
   {
@@ -16417,7 +16417,7 @@
    "domain": "Objets",
    "id": "minecraft:orange_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-orange_harness"
   },
   {
@@ -16550,7 +16550,7 @@
    "domain": "Objets",
    "id": "minecraft:pink_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-pink_harness"
   },
   {
@@ -16718,7 +16718,7 @@
    "domain": "Objets",
    "id": "minecraft:purple_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-purple_harness"
   },
   {
@@ -16830,7 +16830,7 @@
    "domain": "Objets",
    "id": "minecraft:red_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-red_harness"
   },
   {
@@ -17291,9 +17291,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:trident",
-   "status": "partiel",
-   "detail": "arme, écart avec BDS (arme-trident : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/arme-trident"
+   "status": "vérifié",
+   "detail": "arme : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/arme-trident"
   },
   {
    "domain": "Objets",
@@ -17390,7 +17390,7 @@
    "domain": "Objets",
    "id": "minecraft:warped_fungus_on_a_stick",
    "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs (5 écarts))",
    "evidence": "banc : objets/sur-entite-warped_fungus_on_a_stick"
   },
   {
@@ -17446,7 +17446,7 @@
    "domain": "Objets",
    "id": "minecraft:white_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-white_harness"
   },
   {
@@ -17488,7 +17488,7 @@
    "domain": "Objets",
    "id": "minecraft:wolf_armor",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : inventaire : [1] : BDS = \"fenêtre 0, slot 1 : minecraft:bone x60\", mc-rs = \"fenêtre 0, slot 1 : minecraft:bone x63\")",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (5 écarts))",
    "evidence": "banc : objets/equipement-de-monture-wolf_armor"
   },
   {
@@ -17572,7 +17572,7 @@
    "domain": "Objets",
    "id": "minecraft:yellow_harness",
    "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))",
+   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
    "evidence": "banc : objets/equipement-de-monture-yellow_harness"
   },
   {
@@ -34862,8 +34862,8 @@
    "domain": "Effets",
    "id": "minecraft:bad_omen",
    "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
-   "evidence": ""
+   "detail": "donné et retiré comme chez BDS ; son passage en présage de raid à l'entrée d'un village revient au chantier des villages et des raids",
+   "evidence": "banc : effets/mauvais-presage-seul"
   },
   {
    "domain": "Effets",
@@ -34875,9 +34875,9 @@
   {
    "domain": "Effets",
    "id": "minecraft:breath_of_the_nautilus",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "chez BDS 1.26.70.3, la réserve d'air du joueur plongé baisse d'un point par tick avec ou sans l'effet ; mc-rs fait de même",
+   "evidence": "banc : effets/souffle-du-nautile"
   },
   {
    "domain": "Effets",
@@ -35072,8 +35072,8 @@
    "domain": "Effets",
    "id": "minecraft:trial_omen",
    "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
-   "evidence": ""
+   "detail": "BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté",
+   "evidence": "banc : effets/mauvais-presage-epreuve"
   },
   {
    "domain": "Effets",
@@ -35176,9 +35176,9 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:depth_strider",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "rendu par le client : BDS n'envoie ni modificateur de vitesse ni usure des bottes, mc-rs non plus",
+   "evidence": "banc : effets/agilite-aquatique"
   },
   {
    "domain": "Enchantements",
@@ -35267,9 +35267,9 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:lunge",
-   "status": "partiel",
-   "detail": "connu du serveur (commande, potion, table), aucun code ne l'applique",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "l'élan vient du client ; le serveur dépense l'épuisement du coup, comme BDS",
+   "evidence": "banc : armes/lance-ruee"
   },
   {
    "domain": "Enchantements",
@@ -35372,16 +35372,16 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:soul_speed",
-   "status": "fait",
-   "detail": "appliqué dans entity_interact/trading.rs",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "modificateur de vitesse (0,03 × (1 + 0,35 × niveau)) envoyé avec l'attribut comme chez BDS ; usure des bottes non portée",
+   "evidence": "banc : effets/vitesse-des-ames"
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:swift_sneak",
-   "status": "fait",
-   "detail": "appliqué dans entity_interact/trading.rs",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "rendu par le client : BDS n'envoie aucun modificateur de vitesse, seulement les drapeaux et la hauteur (1,49) du joueur accroupi",
+   "evidence": "banc : effets/furtivite-rapide"
   },
   {
    "domain": "Enchantements",
@@ -35884,15 +35884,15 @@
    "domain": "Mécaniques : Mobs",
    "id": "Combat des monstres",
    "status": "partiel",
-   "detail": "coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière",
-   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
+   "detail": "coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière",
+   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
   },
   {
    "domain": "Mécaniques : Mobs",
    "id": "Montures et cavaliers",
-   "status": "partiel",
-   "detail": "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul",
-   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md"
+   "status": "fait",
+   "detail": "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer",
+   "evidence": "banc : monstres/cavalier ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md (Charge du cheval zombie)"
   },
   {
    "domain": "Mécaniques : Mobs",
@@ -35946,9 +35946,9 @@
   {
    "domain": "Mécaniques : Mobs",
    "id": "Wither",
-   "status": "absent",
-   "detail": "le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS",
-   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Présent dans le code, non mesuré ; Absent)"
+   "status": "partiel",
+   "detail": "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS (10 harnais) ; restent le vol (BDS monte de 5 à 10 blocs), les tirs sans cible des têtes latérales, les blocs cassés sous lui après un coup, la vie en facile et en difficile",
+   "evidence": "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque ; dev-docs/38-PARITE-BDS.md (Wither, monstres, effets et enchantements)"
   },
   {
    "domain": "Mécaniques : Mobs",

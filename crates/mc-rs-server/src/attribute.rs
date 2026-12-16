@@ -43,6 +43,8 @@ pub struct Attribute {
     /// Si true, cet attribut est envoyé au client via UpdateAttributesPacket.
     pub should_send: bool,
     pub desynchronized: bool,
+    /// Modificateurs envoyés avec la valeur (Vitesse des âmes sur `minecraft:movement`).
+    pub modifiers: Vec<mc_rs_proto::packets::player::AttributeModifier>,
 }
 
 impl Attribute {
@@ -59,6 +61,7 @@ impl Attribute {
             current_value: default,
             should_send,
             desynchronized: true,
+            modifiers: Vec::new(),
         }
     }
 

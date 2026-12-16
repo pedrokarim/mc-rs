@@ -94,7 +94,7 @@ pub fn on_block_placed(
     Some((packets, super::PlayerRequest::SpawnGolem { kind, position }))
 }
 
-/// Fait apparaître le golem dans la dimension du joueur qui l'a construit.
+/// Fait apparaître le golem (ou le wither, `mob_wither`) dans la dimension du joueur qui l'a construit.
 pub fn spawn(ctx: &mut Ctx, addr: SocketAddr, kind: MobKind, position: [f32; 3]) {
     let dimension = ctx
         .connections
@@ -103,6 +103,7 @@ pub fn spawn(ctx: &mut Ctx, addr: SocketAddr, kind: MobKind, position: [f32; 3])
         .unwrap_or(0);
     let mut golem = MobEntity::spawn(kind, position);
     golem.base.dimension = dimension;
+    crate::mob_wither::apply_difficulty(&mut golem, ctx.mobs.difficulty);
     ctx.mobs.insert(golem);
 }
 

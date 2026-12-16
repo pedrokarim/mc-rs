@@ -1,0 +1,1076 @@
+{
+  "suite": "wither",
+  "description": "Wither mesuré contre BDS : construction par le joueur (sable des âmes et crânes), invocation, explosion de fin de charge, barre de boss, phase blindée sous la moitié de sa vie, mort et étoile du Nether. Arène de pierre refaite avant chaque harnais (l'explosion la creuse), joueur en créatif à 35 blocs.",
+  "world": {
+    "difficulty": "normal"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 6000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "command": "/gamemode creative @s"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "construction",
+      "domain": "mobs",
+      "description": "Socle de sable des âmes en T et deux crânes de wither squelette posés par /setblock, le troisième posé par le joueur : les blocs disparaissent, le wither apparaît (AddActor, barre de boss), puis explose au bout de sa charge. Le joueur, en créatif, part à 35 blocs avant l'explosion ; le wither est tué à la fin et sa mort (une dizaine de secondes chez BDS) se déroule avant le harnais suivant.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 2.5 facing 0.5 202 6.5"
+        },
+        {
+          "command": "/setblock 0 200 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 0 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 202 6 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock 0 202 6 wither_skeleton_skull"
+        },
+        {
+          "command": "/give @s wither_skeleton_skull"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "place": [
+            1,
+            201,
+            6
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -33"
+        },
+        {
+          "wait": "13s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "blocs",
+          "blocks": {
+            "from": [
+              -1,
+              200,
+              6
+            ],
+            "to": [
+              1,
+              202,
+              6
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "sons du wither",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither"
+          },
+          "order": "set"
+        },
+        {
+          "label": "explosion",
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "barre de boss",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "EventType",
+            "BossBarTitle",
+            "Colour",
+            "Overlay"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "vie dans la barre, dernière",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "HealthPercentage"
+          ],
+          "order": "last",
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "construction-est",
+      "domain": "mobs",
+      "description": "Même construction tournée d'un quart de tour : socle le long de l'axe z en x = 6, dernier crâne posé par le joueur qui regarde vers +x. Position d'apparition du wither selon l'orientation.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 2.5 200 0.5 facing 6.5 202 0.5"
+        },
+        {
+          "command": "/setblock 6 200 0 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 -1 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 0 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 1 soul_sand"
+        },
+        {
+          "command": "/setblock 6 202 -1 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock 6 202 0 wither_skeleton_skull"
+        },
+        {
+          "command": "/give @s wither_skeleton_skull"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "place": [
+            6,
+            201,
+            1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -33"
+        },
+        {
+          "wait": "13s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "blocs",
+          "blocks": {
+            "from": [
+              6,
+              200,
+              -1
+            ],
+            "to": [
+              6,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "construction-ouest",
+      "domain": "mobs",
+      "description": "Même construction qu'à l'est, dernier crâne posé depuis l'autre côté (joueur en x = 10, tourné vers -x) : le décalage de l'apparition suit-il le regard du joueur ?",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 10.5 200 0.5 facing 6.5 202 0.5"
+        },
+        {
+          "command": "/setblock 6 200 0 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 -1 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 0 soul_sand"
+        },
+        {
+          "command": "/setblock 6 201 1 soul_sand"
+        },
+        {
+          "command": "/setblock 6 202 -1 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock 6 202 0 wither_skeleton_skull"
+        },
+        {
+          "command": "/give @s wither_skeleton_skull"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "place": [
+            6,
+            201,
+            1
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -33"
+        },
+        {
+          "wait": "13s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "blocs",
+          "blocks": {
+            "from": [
+              6,
+              200,
+              -1
+            ],
+            "to": [
+              6,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType",
+            "Position"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "construction-coin",
+      "domain": "mobs",
+      "description": "Construction au crâne posé par le joueur, un coin bas du T occupé par de la pierre : le wither apparaît-il ?",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 2.5 facing 0.5 202 6.5"
+        },
+        {
+          "command": "/setblock 0 200 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 0 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 202 6 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock 0 202 6 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock -1 200 6 stone"
+        },
+        {
+          "command": "/give @s wither_skeleton_skull"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "place": [
+            1,
+            201,
+            6
+          ],
+          "face": 1
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -33"
+        },
+        {
+          "wait": "13s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "blocs",
+          "blocks": {
+            "from": [
+              -1,
+              200,
+              6
+            ],
+            "to": [
+              1,
+              202,
+              6
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "construction-setblock",
+      "domain": "mobs",
+      "description": "Même socle, les trois crânes posés par /setblock : rien n'apparaît si la construction ne vient que d'un joueur qui pose le dernier crâne.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 2.5 facing 0.5 202 6.5"
+        },
+        {
+          "command": "/setblock 0 200 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 0 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock 1 201 6 soul_sand"
+        },
+        {
+          "command": "/setblock -1 202 6 wither_skeleton_skull"
+        },
+        {
+          "command": "/setblock 0 202 6 wither_skeleton_skull"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/setblock 1 202 6 wither_skeleton_skull"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "blocs",
+          "blocks": {
+            "from": [
+              -1,
+              200,
+              6
+            ],
+            "to": [
+              1,
+              202,
+              6
+            ]
+          }
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "invocation",
+      "domain": "mobs",
+      "description": "Wither invoqué par /summon loin du joueur : métadonnées de l'apparition (charge, taille), barre de boss, explosion de fin de charge, puis tué.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "13s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityType",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "label": "sons du wither",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither"
+          },
+          "order": "set"
+        },
+        {
+          "label": "explosion",
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "barre de boss",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "EventType",
+            "BossBarTitle",
+            "Colour",
+            "Overlay"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "vie dans la barre, dernière",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "HealthPercentage"
+          ],
+          "order": "last",
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "charge-invulnerable",
+      "domain": "mobs",
+      "description": "Wither invoqué, blessé par /damage pendant sa charge (2 s après l'apparition) : le coup porte-t-il ?",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/damage @e[type=wither] 50"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "coup reçu",
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "sortie de la commande",
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mi-vie",
+      "domain": "mobs",
+      "description": "Wither invoqué, sa charge passée, puis blessé par /damage juste sous la moitié de sa vie : seconde explosion, wither squelettes invoqués, drapeaux de la phase blindée, barre de boss.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "12s"
+        },
+        {
+          "command": "/damage @e[type=wither] 300"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "entités apparues",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "order": "count"
+        },
+        {
+          "label": "barre de boss",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "EventType",
+            "BossBarTitle",
+            "Colour",
+            "Overlay"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "vie dans la barre, dernière",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "HealthPercentage"
+          ],
+          "order": "last",
+          "tolerance": 0.01
+        },
+        {
+          "label": "compte à rebours (clé 48)",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityMetadata.48"
+          ],
+          "present": true,
+          "order": "set"
+        },
+        {
+          "label": "attaque aérienne (clé 52)",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EntityMetadata.52"
+          ],
+          "present": true,
+          "order": "set"
+        },
+        {
+          "label": "explosions",
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "EventData"
+          ],
+          "where": {
+            "EventType": 2025
+          },
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "mort",
+      "domain": "mobs",
+      "description": "Wither invoqué puis tué par /kill après sa charge : animation de mort (compte à rebours, explosion finale), étoile du Nether lâchée, orbes d'XP.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "12s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "14s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.NetworkID"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "orbes d'XP",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:xp_orb",
+          "fields": [
+            "EntityType"
+          ],
+          "order": "count"
+        },
+        {
+          "packets": [
+            "ActorEvent"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "sons de la mort",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither"
+          },
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "attaque",
+      "domain": "mobs",
+      "description": "Wither invoqué ; sa charge passée, six vaches apparaissent à 8 blocs : crânes tirés (noirs, bleus), cadence, sons, pendant 15 s ; BDS tire 6 à 8 crânes noirs et 1 ou 2 bleus, comparés à deux et à un près.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "11s"
+        },
+        {
+          "command": "/summon cow 8.5 200 0.5"
+        },
+        {
+          "command": "/summon cow -7.5 200 0.5"
+        },
+        {
+          "command": "/summon cow 0.5 200 8.5"
+        },
+        {
+          "command": "/summon cow 0.5 200 -7.5"
+        },
+        {
+          "command": "/summon cow 6.5 200 6.5"
+        },
+        {
+          "command": "/summon cow -5.5 200 -5.5"
+        },
+        {
+          "wait": "15s"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "command": "/kill @e[type=cow]"
+        },
+        {
+          "wait": "12s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "crânes tirés",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither_skull"
+          },
+          "order": "count",
+          "tolerance": 2
+        },
+        {
+          "label": "crânes bleus",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither_skull_dangerous"
+          },
+          "order": "count",
+          "tolerance": 1
+        },
+        {
+          "label": "sons du wither",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "where": {
+            "EntityType": "minecraft:wither"
+          },
+          "order": "set"
+        }
+      ]
+    }
+  ]
+}

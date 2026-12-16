@@ -19,25 +19,25 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 67 | 96 | 0 | 51 | 9 | 73 % |
-| Commandes | 82 | 22 | 54 | 0 | 0 | 6 | 93 % |
+| Paquets | 223 | 68 | 95 | 0 | 51 | 9 | 73 % |
+| Commandes | 82 | 23 | 53 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
-| Entités | 131 | 40 | 86 | 3 | 0 | 2 | 96 % |
+| Entités | 131 | 50 | 78 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
-| Objets | 525 | 237 | 184 | 104 | 0 | 0 | 80 % |
+| Objets | 525 | 239 | 187 | 99 | 0 | 0 | 81 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 0 | 60 | 0 | 0 | 1 | 98 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
-| Effets | 38 | 0 | 34 | 4 | 0 | 0 | 89 % |
-| Enchantements | 42 | 0 | 40 | 2 | 0 | 0 | 95 % |
+| Effets | 38 | 1 | 34 | 3 | 0 | 0 | 92 % |
+| Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 20 | 17 | 0 | 3 | 0 | 0 | 85 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
-| Mécaniques : Mobs | 14 | 2 | 6 | 5 | 0 | 1 | 57 % |
+| Mécaniques : Mobs | 14 | 2 | 7 | 5 | 0 | 0 | 64 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 3 | 0 | 1 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
@@ -77,9 +77,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `minecraft:area_effect_cloud` (partiel) : nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)
 - `minecraft:dragon_fireball` (partiel) : boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS
-- `minecraft:llama_spit` (absent) : crachat du lama : riposte du lama non portée (shortcut dans mob_entities.rs)
 - `minecraft:ominous_item_spawner` (absent) : objet d'une cage d'épreuve sinistre : cages d'épreuve non portées
-- `minecraft:wither_skull_dangerous` (partiel) : crâne bleu : le wither tire le crâne noir comme BDS, pas encore celui des têtes latérales (shortcut dans ai/species.rs)
 
 ### Blocs
 
@@ -156,50 +154,46 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:axolotl_bucket` (partiel) : seau, écart avec BDS (seau-axolotl_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:black_bundle` (partiel) : sac, écart avec BDS (pile-02 : inventaire : [19] : BDS = "fenêtre 0, slot 19 : minecraft:black_bundle x1 (nbt map[bundle_id:0])", mc-rs = "fenêtre 0, slot 19 : minecraft:black_bundle x1" (2 é)
 - `minecraft:black_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-black_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:black_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:black_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-black_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:blue_bundle` (partiel) : sac, écart avec BDS (pile-03 : inventaire : [8] : BDS = "fenêtre 0, slot 8 : minecraft:blue_bundle x1 (nbt map[bundle_id:2])", mc-rs = "fenêtre 0, slot 8 : minecraft:blue_bundle x1" (2 écarts)
 - `minecraft:blue_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:brown_bundle` (partiel) : sac, écart avec BDS (pile-04 : inventaire : [12] : BDS = "fenêtre 0, slot 12 : minecraft:brown_bundle x1 (nbt map[bundle_id:4])", mc-rs = "fenêtre 0, slot 12 : minecraft:brown_bundle x1" (2 é)
 - `minecraft:brown_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-brown_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:brown_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:brown_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:brush` (partiel) : outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushe)
 - `minecraft:bundle` (partiel) : sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])", mc-rs = "fenêtre 0, slot 9 : minecraft:bundle x1" (2 écarts))
-- `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
+- `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))
 - `minecraft:cod_bucket` (partiel) : seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:compass` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
-- `minecraft:crossbow` (partiel) : arme, écart avec BDS (arme-crossbow : LevelSoundEvent : (liste) : 6 élément(s) chez BDS, 4 chez mc-rs (3 écarts))
 - `minecraft:cyan_bundle` (partiel) : sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])", mc-rs = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1" (2 éca)
 - `minecraft:cyan_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-cyan_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:cyan_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
-- `minecraft:empty_map` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
-- `minecraft:eye_armor_trim_smithing_template` (partiel) : ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))
-- `minecraft:feather` (partiel) : ingrédient sans usage propre, écart avec BDS (ramassage-04 : inventaire : (liste) : 9 élément(s) chez BDS, 8 chez mc-rs (3 écarts))
-- `minecraft:filled_map` (partiel) : objet dont l'usage est rendu par le client, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17"  ; ramassage-13 : objets au sol : [1].Item.Stack.NBTData.compound.map_uuid : absent chez mc-rs, BDS = {"long":-4294967181} (2 écarts))
-- `minecraft:firework_rocket` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17" )
-- `minecraft:firework_star` (partiel) : ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:filled_map x17 (nbt map[map_uuid:-4294967294])", mc-rs = "fenêtre 0, slot 0 : minecraft:filled_map x17"  ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {"compound":{"FireworkColor":{"byte_array":[0]},"FireworkFade":{"byte_a)
+- `minecraft:cyan_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-cyan_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
+- `minecraft:empty_map` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-empty_map : LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))
+- `minecraft:firework_rocket` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : mine)
+- `minecraft:firework_star` (partiel) : ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : mine ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {"compound":{"FireworkColor":{"byte_array":[0]},"FireworkFade":{"byte_a)
 - `minecraft:fishing_rod` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-fishing_rod : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
-- `minecraft:glow_berries` (partiel) : nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=12]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]")
+- `minecraft:glow_berries` (partiel) : nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]")
 - `minecraft:gray_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:gray_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:green_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:green_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-green_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:green_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)
+- `minecraft:green_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:ice_ball` (partiel) : objet qu'on lance, écart avec BDS (projectile-ice_ball : entités créées : 1 valeur(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:lead` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts))
 - `minecraft:light_blue_bundle` (partiel) : sac, écart avec BDS (pile-19 : inventaire : [19] : BDS = "fenêtre 0, slot 19 : minecraft:light_blue_bundle x1 (nbt map[bundle_id:14])", mc-rs = "fenêtre 0, slot 19 : minecraft:light_blue_bund)
 - `minecraft:light_blue_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-light_blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:light_blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:light_blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:light_gray_bundle` (partiel) : sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = "fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])", mc-rs = "fenêtre 0, slot 5 : minecraft:light_gray_bundle )
 - `minecraft:light_gray_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-light_gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:light_gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:light_gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-light_gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:lime_bundle` (partiel) : sac, écart avec BDS (pile-20 : inventaire : [5] : BDS = "fenêtre 0, slot 5 : minecraft:light_gray_bundle x1 (nbt map[bundle_id:16])", mc-rs = "fenêtre 0, slot 5 : minecraft:light_gray_bundle )
 - `minecraft:lime_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-lime_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:lime_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:lime_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-lime_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:magenta_bundle` (partiel) : sac, écart avec BDS (pile-21 : inventaire : [3] : BDS = "fenêtre 0, slot 3 : minecraft:magenta_bundle x1 (nbt map[bundle_id:20])", mc-rs = "fenêtre 0, slot 3 : minecraft:magenta_bundle x1" (2)
 - `minecraft:magenta_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-magenta_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:magenta_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:magenta_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-magenta_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_11` (partiel) : disque, écart avec BDS (disque-music_disc_11 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_13` (partiel) : disque, écart avec BDS (disque-music_disc_13 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:music_disc_5` (partiel) : disque, écart avec BDS (disque-music_disc_5 : tuile du juke-box : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
@@ -227,36 +221,35 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:ominous_trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-ominous_trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0)
 - `minecraft:orange_bundle` (partiel) : sac, écart avec BDS (pile-26 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:orange_bundle x1 (nbt map[bundle_id:22])", mc-rs = "fenêtre 0, slot 9 : minecraft:orange_bundle x1" (2 é)
 - `minecraft:orange_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-orange_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:orange_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:orange_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-orange_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:pink_bundle` (partiel) : sac, écart avec BDS (pile-27 : inventaire : [8] : BDS = "fenêtre 0, slot 8 : minecraft:pink_bundle x1 (nbt map[bundle_id:24])", mc-rs = "fenêtre 0, slot 8 : minecraft:pink_bundle x1" (2 écart)
 - `minecraft:pink_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-pink_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:pink_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue)
+- `minecraft:pink_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-pink_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:pitcher_pod` (partiel) : graine, écart avec BDS (graine-pitcher_pod : blocs [1 198 -1] → [3 202 1] : [21] : BDS = "2 199 0 minecraft:farmland[moisturized_amount=0]", mc-rs = "2 199 0 minecraft:dirt")
 - `minecraft:powder_snow_bucket` (partiel) : seau, écart avec BDS (seau-powder_snow_bucket : blocs [1 198 -1] → [3 202 1] : [21] : BDS = "2 199 0 minecraft:powder_snow", mc-rs = "2 199 0 minecraft:air" (4 écarts))
 - `minecraft:pufferfish_bucket` (partiel) : seau, écart avec BDS (seau-pufferfish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:purple_bundle` (partiel) : sac, écart avec BDS (pile-29 : inventaire : [4] : BDS = "fenêtre 0, slot 4 : minecraft:purple_bundle x1 (nbt map[bundle_id:26])", mc-rs = "fenêtre 0, slot 4 : minecraft:purple_bundle x1" (2 é)
 - `minecraft:purple_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-purple_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:purple_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:purple_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-purple_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:red_bundle` (partiel) : sac, écart avec BDS (pile-30 : inventaire : [5] : BDS = "fenêtre 0, slot 5 : minecraft:red_bundle x1 (nbt map[bundle_id:28])", mc-rs = "fenêtre 0, slot 5 : minecraft:red_bundle x1" (2 écarts))
 - `minecraft:red_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-red_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:red_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:red_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-red_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:salmon_bucket` (partiel) : seau, écart avec BDS (seau-salmon_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:string` (partiel) : objet qui pose un bloc, écart avec BDS (pose-de-bloc-string : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:trip_wire[attached_bit=0,disarmed_bit=0,minecraft:connection_east=0,minecraft:connection_north=0,)
 - `minecraft:sulfur_cube_bucket` (partiel) : seau, écart avec BDS (seau-sulfur_cube_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (7 écarts))
 - `minecraft:suspicious_stew` (partiel) : nourriture, écart avec BDS (nourriture-suspicious_stew : MobEffect : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (2 écarts))
 - `minecraft:tadpole_bucket` (partiel) : seau, écart avec BDS (seau-tadpole_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200)
-- `minecraft:trident` (partiel) : arme, écart avec BDS (arme-trident : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (4 écarts))
 - `minecraft:tropical_fish_bucket` (partiel) : seau, écart avec BDS (seau-tropical_fish_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
-- `minecraft:warped_fungus_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))
+- `minecraft:warped_fungus_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-warped_fungus_on_a_stick : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs (5 écarts))
 - `minecraft:white_bundle` (partiel) : sac, écart avec BDS (pile-35 : inventaire : [15] : BDS = "fenêtre 0, slot 15 : minecraft:white_bundle x1 (nbt map[bundle_id:30])", mc-rs = "fenêtre 0, slot 15 : minecraft:white_bundle x1" (2 )
 - `minecraft:white_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-white_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:white_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:white_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-white_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:wind_charge` (partiel) : objet qu'on lance, écart avec BDS (projectile-wind_charge : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (12 écarts))
-- `minecraft:wolf_armor` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : inventaire : [1] : BDS = "fenêtre 0, slot 1 : minecraft:bone x60", mc-rs = "fenêtre 0, slot 1 : minecraft:bone x63")
+- `minecraft:wolf_armor` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-wolf_armor : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (5 écarts))
 - `minecraft:yellow_bundle` (partiel) : sac, écart avec BDS (pile-37 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:yellow_bundle x1 (nbt map[bundle_id:32])", mc-rs = "fenêtre 0, slot 0 : minecraft:yellow_bundle x1" (2 é)
 - `minecraft:yellow_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-yellow_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:yellow_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : mc-rs : clic : aucune entité minecraft:happy_ghast connue (5 écarts))
+- `minecraft:yellow_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-yellow_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 
 ### Tables de butin
 
@@ -283,15 +276,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Effets
 
-- `minecraft:bad_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:breath_of_the_nautilus` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
+- `minecraft:bad_omen` (partiel) : donné et retiré comme chez BDS ; son passage en présage de raid à l'entrée d'un village revient au chantier des villages et des raids
 - `minecraft:raid_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:trial_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-
-### Enchantements
-
-- `minecraft:depth_strider` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
-- `minecraft:lunge` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
+- `minecraft:trial_omen` (partiel) : BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté
 
 ### Mécaniques : Monde
 
@@ -313,12 +300,11 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
-- `Combat des monstres` (partiel) : coups du zombie et tir du squelette réussis au banc ; mèche du creeper, sorcière, pillard, araignée, évocateur et vex relevés sur BDS hors banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, la prise de cible de l'araignée des cavernes et la visée de la sorcière
-- `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; dans les huit premières secondes de poursuite, deux coups chez mc-rs contre six chez BDS, qui déplace aussi le joueur au recul
+- `Combat des monstres` (partiel) : coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée
-- `Wither` (absent) : le wither n'existe que par /summon, avec l'IA générique tirée de sa définition ; ni construction par les têtes, ni explosion d'apparition, ni crânes relevés sur BDS
+- `Wither` (partiel) : construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS (10 harnais) ; restent le vol (BDS monte de 5 à 10 blocs), les tirs sans cible des têtes latérales, les blocs cassés sous lui après un coup, la vie en facile et en difficile
 
 ### Mécaniques : Villages
 

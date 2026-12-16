@@ -101,7 +101,25 @@ pub fn launch(
             .with_homing(homing_target);
             charge.damage = f64::from(damage * damage_multiplier);
             projectiles.launch(charge);
-            Vec::new()
+            mobs.get(shooter_runtime_id)
+                .map(|shooter| {
+                    let feet = shooter.base.position;
+                    if shooter.kind == crate::mob_entities::MobKind::Wither {
+                        crate::mob_wither::shot_sounds(shooter, actor_type)
+                    } else if actor_type == crate::projectile::LLAMA_SPIT {
+                        // BDS 1.26.70.3 (`monstres/lama`) : `disappeared` à 0,5 bloc au-dessus des pieds du lama, les
+                        // deux autres à 0,935.
+                        shot_sounds_at(
+                            actor_type,
+                            [feet[0], feet[1] + 0.5, feet[2]],
+                            shooter.kind.actor_type(),
+                            [feet[0], feet[1] + 0.935, feet[2]],
+                        )
+                    } else {
+                        Vec::new()
+                    }
+                })
+                .unwrap_or_default()
         }
         _ => Vec::new(),
     }
@@ -179,7 +197,21 @@ fn shot_sounds(
     shooter_type: &'static str,
     feet: [f32; 3],
 ) -> Vec<Vec<u8>> {
-    let at = [feet[0], feet[1] + 0.95, feet[2]];
+    shot_sounds_at(
+        projectile_type,
+        start,
+        shooter_type,
+        [feet[0], feet[1] + 0.95, feet[2]],
+    )
+}
+
+/// [`shot_sounds`], les deux derniers sons en `at`.
+fn shot_sounds_at(
+    projectile_type: &'static str,
+    start: [f32; 3],
+    shooter_type: &'static str,
+    at: [f32; 3],
+) -> Vec<Vec<u8>> {
     let sound = match shooter_type {
         "minecraft:skeleton" | "minecraft:stray" | "minecraft:bogged" => LevelSoundEvent::BOW,
         "minecraft:witch" => LevelSoundEvent::THROW,

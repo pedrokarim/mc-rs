@@ -1,0 +1,544 @@
+{
+  "suite": "monstres",
+  "description": "Combat des monstres mesuré contre BDS : mèche du creeper, potions de la sorcière, tirs du pillard, coups de l'araignée, sorts de l'évocateur, coups du vex. Même plateforme et même équipement que survie-combat (armure et épée de fer), de nuit, butin coupé ; chaque mob est tué à la fin du harnais.",
+  "world": {
+    "difficulty": "normal"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "gamerule doMobLoot false"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -8 199 -8 8 199 8 stone"
+    },
+    {
+      "command": "/fill -8 200 -8 8 205 8 air"
+    },
+    {
+      "command": "/fill -9 200 -9 9 201 -9 glass"
+    },
+    {
+      "command": "/fill -9 200 9 9 201 9 glass"
+    },
+    {
+      "command": "/fill -9 200 -8 -9 201 8 glass"
+    },
+    {
+      "command": "/fill 9 200 -8 9 201 8 glass"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 18000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/clear @s"
+    },
+    {
+      "command": "/give @s iron_sword"
+    },
+    {
+      "command": "/give @s iron_chestplate"
+    },
+    {
+      "wait": "2s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "creeper-meche",
+      "domain": "combat",
+      "description": "Creeper invoqué à 1,5 bloc du joueur en survie : il s'allume (son de mèche, drapeau IGNITED), puis il est tué 1 s plus tard, avant d'exploser.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon creeper 2 200 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:creeper"
+          },
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "drapeaux",
+          "packets": [
+            "SetActorData"
+          ],
+          "actor_type": "minecraft:creeper",
+          "bits": {
+            "EntityMetadata.0": [
+              10
+            ]
+          },
+          "fields": [
+            "EntityMetadata.0"
+          ],
+          "present": true,
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "sorciere",
+      "domain": "combat",
+      "description": "Sorcière invoquée à 6 blocs : elle lance des potions sur le joueur pendant 4 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon witch 6.5 200 0.5"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "entités apparues",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "where": {
+            "EntityType": "minecraft:witch"
+          },
+          "fields": [
+            "SoundType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "pillard",
+      "domain": "combat",
+      "description": "Pillard invoqué à 8 blocs avec son arbalète : il charge et tire sur le joueur pendant 5 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon pillager 8.5 200 0.5"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "entités apparues",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "coups reçus",
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "araignee",
+      "domain": "combat",
+      "description": "Araignée invoquée à 2 blocs, de nuit : elle prend le joueur pour cible au bout d'un temps tiré au hasard (`attack_interval` de 5 s, une chance sur 100 par tick), puis l'attaque. 20 s, soins toutes les 7 s, pour que les deux serveurs l'aient prise presque à coup sûr (une fois sur 50 environ, l'un des deux ne l'a pas prise).",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon spider 2.5 200 0.5"
+        },
+        {
+          "wait": "7s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "7s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "coups reçus",
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "evocateur",
+      "domain": "combat",
+      "description": "Évocateur invoqué à 6 blocs : crocs et vex invoqués pendant 6 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon evoker 6.5 200 0.5"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "entités apparues",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "vex",
+      "domain": "combat",
+      "description": "Vex invoqué à 2 blocs : il attaque le joueur pendant 8 s (soin à 4 s) ; en 4 s, le vex de BDS ne frappe pas toujours.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon vex 2.5 201 0.5"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "coups reçus",
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "fields": [
+            "EventType"
+          ],
+          "order": "set"
+        }
+      ]
+    },
+    {
+      "name": "cavalier",
+      "domain": "combat",
+      "description": "Cheval zombie et son cavalier (`spawn_adult_with_rider`) invoqués à 8 blocs : charges à la lance pendant 12 s (soins toutes les 3 s), coups reçus : BDS frappe 4 à 6 fois, le nombre est comparé à un coup près.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon zombie_horse -7.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "coups reçus",
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self",
+            "EventType": 2
+          },
+          "fields": [
+            "EventType"
+          ],
+          "order": "count",
+          "tolerance": 1
+        }
+      ]
+    },
+    {
+      "name": "lama",
+      "domain": "mobs",
+      "description": "Lama invoqué à 3 blocs, frappé une fois par le joueur : il crache sur lui (`llama_spit`) pendant sa colère de 4 s ; 8 s.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s instant_health 1 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon llama 3.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "attack": "minecraft:llama"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "label": "crachats",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ],
+          "where": {
+            "EntityType": "minecraft:llama_spit"
+          },
+          "order": "count"
+        },
+        {
+          "label": "sons du lama",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "where": {
+            "EntityType": "minecraft:llama"
+          },
+          "order": "set"
+        },
+        {
+          "label": "coups reçus",
+          "packets": [
+            "ActorEvent"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self",
+            "EventType": 2
+          },
+          "fields": [
+            "EventType"
+          ],
+          "order": "count"
+        }
+      ]
+    }
+  ]
+}

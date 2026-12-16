@@ -49,7 +49,10 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Hauteur des sons d'un mob | 0,85 fois sa hauteur | `mob_entities.rs` |
 | Apparition par `/summon` et par un œuf | ActorEvent 67 au joueur (origine 2 ou 1), AddActor, son « spawn » ; œuf : centre du bloc voisin de la face, regard au hasard, consommé en survie seulement | `mob_network.rs`, `entity_interact/eggs.rs` |
 | Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
-| Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible | `mob_entities.rs`, `ai/` |
+| Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible, cible prise après un délai tiré (`attack_interval` de 5 s) | `mob_entities.rs`, `ai/` |
+| Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) | `mob_wither.rs`, `ai/executor.rs` |
+| Lama | colère de 80 ticks quand le joueur le frappe (ANGRY), `warn` et CHARGED, un crachat `llama_spit` d'un point sans recul (`monstres/lama`) | `ai/llama.rs`, `mob_entities.rs` |
+| Cavalier zombie | après un coup, le cheval s'écarte et revient charger sans relâcher la lance : 3 à 5 coups en 12 s, 4 à 6 chez BDS (`monstres/cavalier`) | `ai/kinetic.rs` |
 | Coup porté par le joueur | tout l'inventaire renvoyé au tick suivant, usure de l'arme comprise, comme BDS (format de l'inventaire initial) | `main.rs` |
 | Fuite | immobile 25 ticks après le coup, puis une course vers un point à moins de 5 blocs | `ai/executor.rs` |
 | Nourriture tenue | drapeau TEMPTED, arrêt à 1,5 bloc entre les boîtes (vache arrêtée à 1,82 bloc du joueur, comme chez BDS) | `ai/executor.rs` |
@@ -657,8 +660,8 @@ squelette, caravane du lama de marchand.
   d'effets de Bedrock, comme chez BDS (corrigé : mc-rs appliquait les trois quarts de PMMP et les couleurs
   de Java).
 - Slime : chez BDS, les coups suivent ses sauts (0,5 à 1,3 s d'écart) ; chez mc-rs, un coup par seconde.
-- Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition, chez mc-rs
-  tout de suite. Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
+- Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition ; chez mc-rs,
+  comme l'araignée, après un délai tiré (une chance sur 100 par tick, 5 s en moyenne). Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
   (délai d'invulnérabilité du joueur).
 
 ## Présent dans le code, non mesuré
@@ -673,23 +676,25 @@ squelette, caravane du lama de marchand.
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
 - Interactions des joueurs (montures et leur inventaire, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
   chantier des entités, voir 07-ENTITY-SYSTEM.
-- Projectiles sans gravité des autres tireurs (boules de feu, crânes du wither, balles du shulker, charges du
+- Projectiles sans gravité des autres tireurs (boules de feu, balles du shulker, charges du
   breeze) : réglages de l'ancien tir, jamais relevés sur BDS.
 
 ## Absent
 
 - Patrouille de pillards : règle d’apparition sans `MobKind`, l’événement qui la lance n’est pas porté (voir
   18-MOB-AI).
-- Crachat du lama et du lama de marchand (`llama_spit`), caravane du lama de marchand ; objet d’une cage
+- Caravane du lama de marchand ; objet d’une cage
   d’épreuve sinistre (`ominous_item_spawner`), avec les cages d’épreuve.
-- PNJ sans dialogue ; coussin sans siège ni couleurs ; tir des têtes latérales du wither (crâne bleu).
+- PNJ sans dialogue ; coussin sans siège ni couleurs ; tirs sans cible des têtes latérales du wither, vol du wither, blocs
+  qu'il casse sous lui après un coup.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
   seulement le joueur),
   `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
   `mount_pathing`.
 - Hitbox en plusieurs parties (dragon, wither), portes dans la recherche
   de route.
-- Œufs d'apparition sur une cage à monstres.
+- Œufs d'apparition sur une cage à monstres ou un générateur d'épreuve (BDS règle le générateur, mc-rs fait
+  apparaître le mob).
 - Bateau mené par le serveur (07-ENTITY-SYSTEM).
 
 ## Code dormant
