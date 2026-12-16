@@ -48,13 +48,13 @@
     {
       "name": "coffre-ouvre",
       "domain": "postes",
-      "description": "Clic sur le coffre en (2, 200, 0) : fenêtre, contenu, couvercle et son. Le nom de conteneur des InventoryContent (Container) n'est pas comparé : 0 chez BDS, numéro de fenêtre chez PMMP et mc-rs ; l'ExtraData du son porte l'état du coffre (hash chez BDS, indice chez mc-rs).",
+      "description": "Clic sur le coffre en (2, 200, 0) : fenêtre, contenu, couvercle et son. L'ExtraData du son porte l'état du coffre (hash chez BDS, indice chez mc-rs).",
       "steps": [
         {"use": [2, 200, 0], "face": 1}
       ],
       "compare": [
         {"packets": ["ContainerOpen"]},
-        {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "order": "set"},
         {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"]}
       ]
     },
@@ -84,13 +84,13 @@
     {
       "name": "crafteur-ouvre",
       "domain": "postes",
-      "description": "Clic sur le crafteur en (-2, 200, 0). Container non comparé (voir coffre-ouvre).",
+      "description": "Clic sur le crafteur en (-2, 200, 0).",
       "steps": [
         {"use": [-2, 200, 0], "face": 1}
       ],
       "compare": [
         {"packets": ["ContainerOpen"]},
-        {"packets": ["InventoryContent"], "where": {"WindowID": 3}, "order": "set", "ignore": ["Container"]}
+        {"packets": ["InventoryContent"], "where": {"WindowID": 3}, "order": "set"}
       ]
     },
     {
@@ -269,7 +269,7 @@
       ],
       "compare": [
         {"packets": ["ContainerOpen"]},
-        {"packets": ["InventoryContent"], "where": {"WindowID": 12}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 12}, "order": "set"},
         {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}}
       ]
@@ -296,7 +296,7 @@
       ],
       "compare": [
         {"packets": ["ContainerOpen"]},
-        {"packets": ["InventoryContent"], "where": {"WindowID": 13}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 13}, "order": "set"},
         {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}}
       ]
@@ -323,7 +323,7 @@
       ],
       "compare": [
         {"packets": ["ContainerOpen"]},
-        {"packets": ["InventoryContent"], "where": {"WindowID": 14}, "order": "set", "ignore": ["Container"]},
+        {"packets": ["InventoryContent"], "where": {"WindowID": 14}, "order": "set"},
         {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}}
       ]

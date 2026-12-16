@@ -25,7 +25,6 @@
     {
       "name": "startgame",
       "domain": "réseau",
-      "known": "Inventaire : BDS annonce un inventaire tenu par le serveur (ServerAuthoritativeInventory), mc-rs pas encore (forme de l'inventaire, chantier à part).",
       "description": "Champs de StartGame, hors identifiants, graine d’enchantement, heure, position de départ (BDS attend que le client trouve le sol, y = 32 769) et indices de blocs séquentiels de mc-rs.",
       "compare": [
         {

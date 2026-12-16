@@ -202,6 +202,11 @@ pub struct InventoryManager {
     pub window_data_sent: Vec<(i32, i32)>,
     /// Cases désactivées du crafteur ouvert (bit par case), recopiées du bloc à chaque tick.
     pub crafter_disabled: u16,
+    /// Contenu de la fenêtre ouverte à renvoyer au prochain tick de jeu (coffre, tonneau, coffre de l'Ender,
+    /// shulker, crafteur, balise : BDS 1.26.70.3 le renvoie une troisième fois, suite `postes`).
+    window_content_resend: bool,
+    /// Cases de la fenêtre ouverte changées par une demande, renvoyées au prochain tick de jeu comme BDS.
+    window_slot_resends: Vec<(InvKey, usize)>,
 }
 
 /// Ouverture en attente de l'accusé de fermeture de la fenêtre précédente.
@@ -242,6 +247,8 @@ impl InventoryManager {
             closed_windows: Vec::new(),
             window_data_sent: Vec::new(),
             crafter_disabled: 0,
+            window_content_resend: false,
+            window_slot_resends: Vec::new(),
         };
         // PMMP `__construct` :
         //   add(INVENTORY, main); add(OFFHAND, offhand); add(ARMOR, armor);
@@ -458,6 +465,10 @@ impl InventoryManager {
     /// Équivalent de `syncContents()` : le contenu complet d'un inventaire, en un InventoryContent. Un inventaire
     /// branché sur l'interface renvoie toute la fenêtre 124, comme BDS.
     pub fn sync_contents(&mut self, inv: &PlayerInventory, key: InvKey, out: &mut PacketOut) {
+        if key == InvKey::Station {
+            self.sync_station_window(inv, out);
+            return;
+        }
         let is_complex = self
             .inventories
             .get(&key)
@@ -474,6 +485,41 @@ impl InventoryManager {
         if let Some(window_id) = self.window_id_for(key) {
             self.send_inventory_content_packets(window_id as u32, &contents, out);
         }
+    }
+
+    /// Poste ouvert (enclume, enchantement, balise…) : ses cases dans sa propre fenêtre, comme BDS 1.26.70.3
+    /// (suite `postes` : fenêtre de la balise à 1 case, de l'enchantement à 2, de la forge à 3). L'établi n'en a
+    /// pas : sa grille est dans l'interface, et BDS n'envoie que l'inventaire du joueur à son ouverture.
+    fn sync_station_window(&mut self, inv: &PlayerInventory, out: &mut PacketOut) {
+        let Some(station) = self
+            .window
+            .as_ref()
+            .and_then(crate::station::OpenWindow::station)
+        else {
+            return;
+        };
+        if station != crate::station::Station::Workbench {
+            let size = inv.inventory_size(InvKey::Station);
+            let mut contents = self.tracked_contents(inv, InvKey::Station, size);
+            contents.resize(station.bds_window_size().max(size), ItemStackWrapper::air());
+            if let Some(window_id) = self.window_id_for(InvKey::Station) {
+                self.send_inventory_content_packets(window_id as u32, &contents, out);
+            }
+        }
+    }
+
+    fn window_is_beacon(&self) -> bool {
+        self.window
+            .as_ref()
+            .and_then(crate::station::OpenWindow::station)
+            == Some(crate::station::Station::Beacon)
+    }
+
+    fn station_has_own_window(&self) -> bool {
+        self.window
+            .as_ref()
+            .and_then(crate::station::OpenWindow::station)
+            .is_some_and(|station| station != crate::station::Station::Workbench)
     }
 
     fn window_id_for(&self, key: InvKey) -> Option<u8> {
@@ -648,8 +694,55 @@ impl InventoryManager {
             ),
         });
         self.current_window_type = window_type as i8;
+        // BDS 1.26.70.3 (suite `postes`) : contenu de la fenêtre, tout l'inventaire du joueur et PlayerHotbar, puis
+        // le contenu de la fenêtre à nouveau ; une troisième fois au tick suivant pour les conteneurs de rangement
+        // et la balise.
+        // shortcut: entonnoir, distributeur, dropper et montures non relevés, traités comme le four (pas de
+        // troisième envoi) ; à mesurer avec une suite qui les ouvre
+        self.window_content_resend = match &window.source {
+            crate::station::WindowSource::Block { kind, .. } => matches!(
+                kind,
+                crate::block_entities::BlockEntityKind::Chest
+                    | crate::block_entities::BlockEntityKind::TrappedChest
+                    | crate::block_entities::BlockEntityKind::DoubleChest
+                    | crate::block_entities::BlockEntityKind::Barrel
+                    | crate::block_entities::BlockEntityKind::ShulkerBox
+                    | crate::block_entities::BlockEntityKind::Crafter
+            ),
+            crate::station::WindowSource::EnderChest => true,
+            crate::station::WindowSource::Station(station) => {
+                *station == crate::station::Station::Beacon
+            }
+            crate::station::WindowSource::Entity { .. } => false,
+        };
+        self.window_slot_resends.clear();
         self.window = Some(window);
         self.sync_contents(inv, key, out);
+        self.sync_all(inv, out);
+        self.sync_contents(inv, key, out);
+    }
+
+    /// Renvois du tick de jeu qui suit : contenu de la fenêtre ouverte (`window_content_resend`), puis chaque case
+    /// changée par une demande au tick d'avant.
+    pub fn tick_window_resends(&mut self, inv: &PlayerInventory) -> PacketOut {
+        let mut out = PacketOut::new();
+        if self.window.is_none() {
+            self.window_content_resend = false;
+            self.window_slot_resends.clear();
+            return out;
+        }
+        if std::mem::take(&mut self.window_content_resend) {
+            let key = if self.window.as_ref().and_then(|w| w.station()).is_some() {
+                InvKey::Station
+            } else {
+                InvKey::Window
+            };
+            self.sync_contents(inv, key, &mut out);
+        }
+        for (key, core) in std::mem::take(&mut self.window_slot_resends) {
+            out.extend(self.sync_slot(inv, key, core));
+        }
+        out
     }
 
     /// PMMP `remove($id)` : la fenêtre n'est plus suivie ; un poste perd ses cases de la fenêtre UI.
@@ -1232,6 +1325,10 @@ struct Executor {
     station_craft: bool,
     /// Recette d'établi ou de grille 2x2 en cours (PMMP `CraftingTransaction`).
     crafting: bool,
+    /// Identifiant de la demande : une case changée plus tôt dans la même demande est désignée par lui.
+    request_id: i32,
+    /// Code de refus de BDS pour l'action qui échoue (`ItemStackNetResult`), 1 (`Error`) par défaut.
+    failure_status: u8,
 }
 
 impl Executor {
@@ -1355,6 +1452,8 @@ impl InventoryManager {
             trade_events: Vec::new(),
             station_craft: false,
             crafting: false,
+            request_id: request.request_id,
+            failure_status: ItemStackResponse::RESULT_ERROR,
         };
 
         let mut result = Ok(());
@@ -1402,7 +1501,7 @@ impl InventoryManager {
                     if removed_bound_armor {
                         ItemStackResponse::RESULT_CANNOT_REMOVE_ITEM
                     } else {
-                        ItemStackResponse::RESULT_ERROR
+                        ex.failure_status
                     },
                 )
                 .encode(),
@@ -1435,6 +1534,16 @@ impl InventoryManager {
             }
             if let Some(slot) = inv.slot_mut(*key, *core) {
                 slot.stack_id = info.stack_id;
+            }
+            // Case de la fenêtre ouverte changée par la demande : BDS 1.26.70.3 la renvoie au tick suivant (suite
+            // `postes`, balise), et aussitôt, avant la réponse, pour un bloc conteneur (`demandes-de-pile/coffre`).
+            if *key == InvKey::Window {
+                outcome.packets.extend(self.sync_slot(inv, *key, *core));
+            }
+            // shortcut: renvoi au tick suivant relevé pour la balise seule ; les autres postes n'en ont pas chez BDS
+            // (suites `postes` et `cartes`), le four en a d'autres, liés à la cuisson, à mesurer à part
+            if *key == InvKey::Window || (*key == InvKey::Station && self.window_is_beacon()) {
+                self.window_slot_resends.push((*key, *core));
             }
             // BDS 1.26.66.1 renvoie pourtant la pièce d'armure posée par la demande, en un seul InventorySlot
             // (fenêtre 120), sans la case vidée qui précède chez PMMP (`survie-combat/armure`).
@@ -1480,13 +1589,15 @@ impl InventoryManager {
                 destination,
             } => {
                 let removed = self.remove_from_slot(inv, source, *count as u16, ex)?;
-                self.add_to_slot(inv, destination, removed, *count as u16, ex)
+                let moved = removed.count;
+                self.add_to_slot(inv, destination, removed, moved, ex)
             }
             StackRequestAction::Swap {
                 source,
                 destination,
             } => {
                 let a = self.slot_for(source)?;
+                self.match_stack(source, a, ex, ItemStackResponse::RESULT_INVALID_SOURCE)?;
                 let b = self.slot_for(destination)?;
                 ex.record(source, a.0, a.1);
                 ex.record(destination, b.0, b.1);
@@ -1511,6 +1622,11 @@ impl InventoryManager {
                     let (key, core) = self.slot_for(source)?;
                     ex.record(source, key, core);
                     return Ok(());
+                }
+                // BDS 1.26.70.3 ne détruit qu'en créatif (suite `demandes-de-pile`, `detruire-survie`).
+                if !ctx.creative {
+                    ex.failure_status = ItemStackResponse::RESULT_CANNOT_DESTROY_ITEM;
+                    return Err("destruction hors du créatif".into());
                 }
                 self.remove_from_slot(inv, source, *count as u16, ex)?;
                 Ok(())
@@ -1771,6 +1887,41 @@ impl InventoryManager {
         })
     }
 
+    /// PMMP `matchItemStack` : l'identifiant de pile envoyé par le client doit être celui de la case, sauf pour une
+    /// case déjà changée par la même demande (désignée par l'identifiant de la demande). BDS 1.26.70.3 refuse un
+    /// identifiant de source faux par `status` 49 (harnais `demandes-de-pile/refus-identifiant`) ; il accepte une
+    /// destination dont l'identifiant diffère (suite `postes`, `enchantement`), que mc-rs ne vérifie donc pas.
+    fn match_stack(
+        &self,
+        info: &SlotInfo,
+        (key, core): (InvKey, usize),
+        ex: &mut Executor,
+        status: u8,
+    ) -> Result<(), String> {
+        if info.stack_id == ex.request_id {
+            return Ok(());
+        }
+        let tracked = self
+            .inventories
+            .get(&key)
+            .and_then(|e| e.item_stack_infos.get(&core))
+            .copied();
+        let matches = match tracked {
+            Some(tracked) if info.stack_id < 0 => tracked.request_id == Some(info.stack_id),
+            Some(tracked) => tracked.stack_id == info.stack_id,
+            None => info.stack_id == 0,
+        };
+        if matches {
+            return Ok(());
+        }
+        ex.failure_status = status;
+        Err(format!(
+            "identifiant de pile {} différent de celui de la case ({:?})",
+            info.stack_id,
+            tracked.map(|t| t.stack_id)
+        ))
+    }
+
     /// PMMP `removeItemFromSlot` : la sortie des fabrications (`CREATED_OUTPUT`, case 50) rend l'objet créé.
     fn remove_from_slot(
         &mut self,
@@ -1785,17 +1936,23 @@ impl InventoryManager {
             return ex.take_created(count);
         }
         let (key, core) = self.slot_for(info)?;
+        self.match_stack(
+            info,
+            (key, core),
+            ex,
+            ItemStackResponse::RESULT_INVALID_SOURCE,
+        )?;
         ex.record(info, key, core);
         if count < 1 {
             return Err("Cannot take less than 1 items from a stack".into());
         }
         let slot = inv.slot_mut(key, core).ok_or("no such slot")?;
-        if slot.item.is_air() || slot.item.count < count {
-            return Err(format!(
-                "Cannot take {count} items from a stack of {}",
-                slot.item.count
-            ));
+        if slot.item.is_air() {
+            return Err("Cannot take items from an empty slot".into());
         }
+        // BDS 1.26.70.3 prend ce que la pile a quand la demande en veut plus (`refus-quantite` : 32 demandés sur
+        // une pile de 16, les 16 déplacés).
+        let count = count.min(slot.item.count);
         let mut removed = slot.item.clone();
         removed.count = count;
         if slot.item.count == count {
@@ -1853,7 +2010,11 @@ impl InventoryManager {
             Some(e) => e,
             None => return,
         };
-        if let Some((_, core_to_net)) = &entry.complex_slot_map {
+        if key == InvKey::Station && self.station_has_own_window() {
+            if let Some(window_id) = self.window_id_for(key) {
+                self.send_inventory_slot_packets(window_id as u32, core_slot as u32, wrapper, out);
+            }
+        } else if let Some((_, core_to_net)) = &entry.complex_slot_map {
             if let Some(&net_slot) = core_to_net.get(&core_slot) {
                 self.send_inventory_slot_packets(container_ids::UI as u32, net_slot, wrapper, out);
             }
@@ -2127,6 +2288,103 @@ mod tests {
         let ids: Vec<u32> = outcome.packets.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids, vec![packet_id::ITEM_STACK_RESPONSE]);
         assert!(mgr.flush_pending_updates(&inv).is_empty());
+    }
+
+    /// Demande d'une action sur 16 blocs de terre en case 1, désignés par `stack_id`, et son statut de réponse.
+    fn run_single_action(
+        action: impl FnOnce(i32) -> StackRequestAction,
+        creative: bool,
+    ) -> (ProcessOutcome, crate::inventory::PlayerInventory, u8) {
+        let mut mgr = InventoryManager::new();
+        let mut inv = crate::inventory::PlayerInventory::new();
+        mgr.set_slot(&mut inv, InvKey::Main, 1, ItemStack::new(3, 16, 0));
+        let _ = mgr.flush_pending_updates(&inv);
+        let stack_id = mgr.stack_id_of(InvKey::Main, 1);
+        let request = ItemStackRequest {
+            request_id: -1,
+            actions: vec![action(stack_id)],
+            filter_strings: Vec::new(),
+        };
+        let mut ctx = crate::station::CraftContext {
+            creative,
+            ..Default::default()
+        };
+        let outcome = mgr.process_item_stack_request(&mut inv, &request, &mut ctx);
+        let (_, response) = outcome
+            .packets
+            .iter()
+            .find(|(id, _)| *id == packet_id::ITEM_STACK_RESPONSE)
+            .expect("réponse");
+        // Nombre de réponses (VarUInt32, 1), puis le statut.
+        let status = response[1];
+        (outcome, inv, status)
+    }
+
+    fn hotbar(slot: u8, stack_id: i32) -> SlotInfo {
+        SlotInfo {
+            container_id: ui_id::HOTBAR,
+            slot_id: slot,
+            stack_id,
+        }
+    }
+
+    fn inventory(slot: u8) -> SlotInfo {
+        SlotInfo {
+            container_id: ui_id::INVENTORY,
+            slot_id: slot,
+            stack_id: 0,
+        }
+    }
+
+    /// BDS 1.26.70.3 (`demandes-de-pile/refus-identifiant`) : identifiant de pile de la source faux, statut 49 et
+    /// inventaire inchangé.
+    #[test]
+    fn wrong_source_stack_id_is_refused_like_bds() {
+        let (outcome, inv, status) = run_single_action(
+            |stack_id| StackRequestAction::Place {
+                count: 4,
+                source: hotbar(1, stack_id + 999),
+                destination: inventory(9),
+            },
+            false,
+        );
+        assert!(!outcome.accepted);
+        assert_eq!(status, ItemStackResponse::RESULT_INVALID_SOURCE);
+        assert_eq!(inv.slots[1].item.count, 16);
+        assert!(inv.slots[9].item.is_air());
+    }
+
+    /// BDS 1.26.70.3 (`demandes-de-pile/refus-quantite`) : 32 objets demandés sur une pile de 16, les 16 déplacés.
+    #[test]
+    fn oversized_move_takes_the_whole_stack_like_bds() {
+        let (outcome, inv, status) = run_single_action(
+            |stack_id| StackRequestAction::Place {
+                count: 32,
+                source: hotbar(1, stack_id),
+                destination: inventory(9),
+            },
+            false,
+        );
+        assert!(outcome.accepted);
+        assert_eq!(status, ItemStackResponse::RESULT_OK);
+        assert!(inv.slots[1].item.is_air());
+        assert_eq!(inv.slots[9].item.count, 16);
+    }
+
+    /// BDS 1.26.70.3 (`demandes-de-pile/detruire-*`) : Destroy refusé en survie (statut 60), accepté en créatif.
+    #[test]
+    fn destroy_is_creative_only_like_bds() {
+        let destroy = |stack_id| StackRequestAction::Destroy {
+            count: 16,
+            source: hotbar(1, stack_id),
+        };
+        let (outcome, inv, status) = run_single_action(destroy, false);
+        assert!(!outcome.accepted);
+        assert_eq!(status, ItemStackResponse::RESULT_CANNOT_DESTROY_ITEM);
+        assert_eq!(inv.slots[1].item.count, 16);
+        let (outcome, inv, _) = run_single_action(destroy, true);
+        assert!(outcome.accepted);
+        assert!(inv.slots[1].item.is_air());
     }
 
     /// BDS 1.26.66.1 (suite survie-combat, harnais armure) : un plastron enfilé par une demande de pile

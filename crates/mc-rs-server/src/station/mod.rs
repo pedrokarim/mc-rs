@@ -96,6 +96,19 @@ impl Station {
         self.slot_map().len()
     }
 
+    /// Nombre de cases de la fenêtre propre au poste, envoyée par `InventoryContent` à l'ouverture : mesuré sur
+    /// BDS 1.26.70.3 (suites `postes` et `cartes`). Les postes qui ont un résultat y ajoutent une case vide après
+    /// leurs entrées (enclume, meule, tailleur, métier, cartographie) ; l'établi n'a pas de fenêtre propre.
+    pub fn bds_window_size(self) -> usize {
+        match self {
+            Station::Workbench => 0,
+            Station::Beacon => 1,
+            Station::Enchanting | Station::Stonecutter => 2,
+            Station::Anvil | Station::Grindstone | Station::Cartography | Station::Smithing => 3,
+            Station::Loom => 4,
+        }
+    }
+
     /// Type de fenêtre envoyé dans `ContainerOpen` (PMMP `createContainerOpen`).
     pub fn window_type(self) -> u8 {
         match self {

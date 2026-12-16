@@ -368,7 +368,8 @@ impl StartGame {
             multiplayer_correlation_id: String::new(),
             // We currently run Bedrock in the legacy/disabled ItemStackNetManager mode.
             // The client expects ContainerOpen + legacy InventoryContent/Slot semantics in this mode.
-            enable_new_inventory_system: false,
+            // Inventaire tenu par le serveur (`ServerAuthoritativeInventory`), comme BDS 1.26.70.3 et PMMP.
+            enable_new_inventory_system: true,
             server_software_version: crate::MINECRAFT_VERSION.to_string(),
             // Empty NBT compound tag (network LE format):
             // tag_type=10 (compound), name_length=0 (VarUInt=0x00), end_tag=0x00
@@ -1726,6 +1727,10 @@ pub struct ItemStackResponse {
 impl ItemStackResponse {
     pub const RESULT_OK: u8 = 0;
     pub const RESULT_ERROR: u8 = 1;
+    /// `FailedToValidateSrcSlot` (schéma Mojang `ItemStackNetResult`).
+    pub const RESULT_INVALID_SOURCE: u8 = 49;
+    /// `CannotDestroyItem`.
+    pub const RESULT_CANNOT_DESTROY_ITEM: u8 = 60;
     /// `ItemStackNetResult::CannotRemoveItem`, schéma Mojang `ItemStackNetResult.json`.
     pub const RESULT_CANNOT_REMOVE_ITEM: u8 = 65;
 

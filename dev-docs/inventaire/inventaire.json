@@ -4,8 +4,8 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 69,
-   "fait": 94,
+   "vérifié": 73,
+   "fait": 90,
    "partiel": 0,
    "à évaluer": 51,
    "absent": 9
@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 239,
+   "vérifié": 240,
    "fait": 187,
-   "partiel": 99,
+   "partiel": 98,
    "à évaluer": 0,
    "absent": 0
   },
@@ -102,9 +102,9 @@
    "absent": 0
   },
   "Mécaniques : Joueur": {
-   "vérifié": 17,
+   "vérifié": 18,
    "fait": 0,
-   "partiel": 3,
+   "partiel": 2,
    "à évaluer": 0,
    "absent": 0
   },
@@ -241,7 +241,7 @@
    "id": "StartGame (11)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (START_GAME)",
-   "evidence": "banc : sans-triche/startgame"
+   "evidence": "banc : connexion/startgame"
   },
   {
    "domain": "Paquets",
@@ -360,7 +360,7 @@
    "id": "PlayerEquipment (31)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_EQUIPMENT)",
-   "evidence": "banc : patrouilles-apparition/patrouille-nuit"
+   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
   },
   {
    "domain": "Paquets",
@@ -379,16 +379,16 @@
   {
    "domain": "Paquets",
    "id": "BlockPickRequest (34)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le client ; utilisé par le serveur (BLOCK_PICK_REQUEST)",
-   "evidence": ""
+   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
   },
   {
    "domain": "Paquets",
    "id": "ActorPickRequest (35)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (ACTOR_PICK_REQUEST)",
-   "evidence": ""
+   "evidence": "banc : paquets-du-client/choix-d-entite-creatif"
   },
   {
    "domain": "Paquets",
@@ -470,16 +470,16 @@
   {
    "domain": "Paquets",
    "id": "PlayerHotbar (48)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (PLAYER_HOTBAR)",
-   "evidence": ""
+   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
   },
   {
    "domain": "Paquets",
    "id": "InventoryContent (49)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (INVENTORY_CONTENT)",
-   "evidence": "banc : postes/coffre-ouvre"
+   "evidence": "banc : connexion/inventaire-initial"
   },
   {
    "domain": "Paquets",
@@ -505,9 +505,9 @@
   {
    "domain": "Paquets",
    "id": "GuiDataPickItem (54)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (GUI_DATA_PICK_ITEM)",
-   "evidence": ""
+   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
   },
   {
    "domain": "Paquets",
@@ -14408,7 +14408,7 @@
    "domain": "Objets",
    "id": "minecraft:carrot_on_a_stick",
    "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))",
    "evidence": "banc : objets/sur-entite-carrot_on_a_stick"
   },
   {
@@ -15276,7 +15276,7 @@
    "domain": "Objets",
    "id": "minecraft:glow_berries",
    "status": "partiel",
-   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=3]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
+   "detail": "nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = \"2 201 0 minecraft:cave_vines[growing_plant_age=16]\", mc-rs = \"2 201 0 minecraft:cave_vines[growing_plant_age=0]\")",
    "evidence": "banc : objets/nourriture-plante-glow_berries"
   },
   {
@@ -15478,9 +15478,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:green_harness",
-   "status": "partiel",
-   "detail": "équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))",
-   "evidence": "banc : objets/equipement-de-monture-green_harness"
+   "status": "vérifié",
+   "detail": "équipement d'une monture : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : objets/equipement-de-monture-green_harness"
   },
   {
    "domain": "Objets",
@@ -15752,7 +15752,7 @@
    "domain": "Objets",
    "id": "minecraft:lead",
    "status": "partiel",
-   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts))",
+   "detail": "objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts))",
    "evidence": "banc : objets/sur-entite-lead"
   },
   {
@@ -35624,9 +35624,9 @@
   {
    "domain": "Mécaniques : Joueur",
    "id": "Inventaire du joueur et transactions",
-   "status": "partiel",
-   "detail": "déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire",
-   "evidence": "banc : inventaire/partager-pile ; doc 38, connexion/startgame"
+   "status": "vérifié",
+   "detail": "inventaire tenu par le serveur comme BDS 1.26.70.3 : fenêtres en un InventoryContent (conteneur 0, tailles de BDS), identifiants de pile gardés, échanger, partager, fusionner, curseur, lâcher, coffre, créatif, refus (identifiant faux, destruction en survie), quantité trop grande ramenée à la pile ; entonnoir, distributeur, dropper et montures non relevés",
+   "evidence": "banc : demandes-de-pile (10 harnais), inventaire/partager-pile, connexion/startgame, connexion/inventaire-initial ; doc 38, « Inventaire tenu par le serveur »"
   },
   {
    "domain": "Mécaniques : Joueur",
@@ -36038,7 +36038,7 @@
    "domain": "Mécaniques : Réseau et serveur",
    "id": "Séquence de connexion et paquets de départ",
    "status": "partiel",
-   "detail": "ordre de BDS, registre d'objets, créatif, recettes et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 4 harnais sur 13 échouent : forme de l'inventaire (chantier à part), UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS",
+   "detail": "ordre de BDS, registre d'objets, créatif, recettes, inventaire et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 2 harnais sur 13 échouent : UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS",
    "evidence": "banc : connexion/item-registry, connexion/crafting-data, connexion/metadonnees-joueur ; doc 38"
   },
   {

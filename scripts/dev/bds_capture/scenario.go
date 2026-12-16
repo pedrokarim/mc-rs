@@ -115,6 +115,8 @@ type stackAction struct {
 	Text string `json:"text"`
 	// Cost : coût de réparation envoyé avec craft_grindstone.
 	Cost int32 `json:"cost"`
+	// Creative : identifiant réseau d'une entrée de CreativeContent (craft_creative).
+	Creative uint32 `json:"creative"`
 	// Primary, Secondary : effets payés à la balise (beacon_payment).
 	Primary   int32 `json:"primary"`
 	Secondary int32 `json:"secondary"`
@@ -925,6 +927,10 @@ func buildStackRequest(id int32, actions []stackAction, stackOf func(container, 
 				act.Count, act.Source, act.Destination = a.Count, src, dst
 				req.Actions = append(req.Actions, act)
 			}
+		case "swap":
+			req.Actions = append(req.Actions, &protocol.SwapStackRequestAction{Source: slot(a.Src), Destination: slot(a.Dst)})
+		case "craft_creative":
+			req.Actions = append(req.Actions, &protocol.CraftCreativeStackRequestAction{CreativeItemNetworkID: a.Creative, NumberOfCrafts: a.Times})
 		case "consume":
 			act := &protocol.ConsumeStackRequestAction{}
 			act.Count, act.Source = a.Count, slot(a.Src)

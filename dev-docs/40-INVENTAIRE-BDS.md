@@ -19,12 +19,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 69 | 94 | 0 | 51 | 9 | 73 % |
+| Paquets | 223 | 73 | 90 | 0 | 51 | 9 | 73 % |
 | Commandes | 82 | 24 | 52 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
 | Entités | 131 | 51 | 77 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
-| Objets | 525 | 239 | 187 | 99 | 0 | 0 | 81 % |
+| Objets | 525 | 240 | 187 | 98 | 0 | 0 | 81 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
@@ -33,7 +33,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 1 | 34 | 3 | 0 | 0 | 92 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
-| Mécaniques : Joueur | 20 | 17 | 0 | 3 | 0 | 0 | 85 % |
+| Mécaniques : Joueur | 20 | 18 | 0 | 2 | 0 | 0 | 90 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
@@ -163,7 +163,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:brown_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-brown_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:brush` (partiel) : outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushe)
 - `minecraft:bundle` (partiel) : sac, écart avec BDS (pile-05 : inventaire : [9] : BDS = "fenêtre 0, slot 9 : minecraft:bundle x1 (nbt map[bundle_id:6])", mc-rs = "fenêtre 0, slot 9 : minecraft:bundle x1" (2 écarts))
-- `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts))
+- `minecraft:carrot_on_a_stick` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-carrot_on_a_stick : SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
 - `minecraft:cod_bucket` (partiel) : seau, écart avec BDS (seau-cod_bucket : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (9 écarts))
 - `minecraft:compass` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-compass : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (3 écarts))
 - `minecraft:cyan_bundle` (partiel) : sac, écart avec BDS (pile-09 : inventaire : [14] : BDS = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1 (nbt map[bundle_id:8])", mc-rs = "fenêtre 0, slot 14 : minecraft:cyan_bundle x1" (2 éca)
@@ -173,15 +173,14 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:firework_rocket` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (pile-13 : inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : mine)
 - `minecraft:firework_star` (partiel) : ingrédient sans usage propre, écart avec BDS (pile-13 : inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_rocket x17 (nbt map[Fireworks:map[Explosions:[] Flight:1]])", mc-rs = "fenêtre 0, slot 2 : mine ; ramassage-05 : objets au sol : [2].Item.Stack.NBTData.compound.FireworksItem : absent chez mc-rs, BDS = {"compound":{"FireworkColor":{"byte_array":[0]},"FireworkFade":{"byte_a)
 - `minecraft:fishing_rod` (partiel) : objet qu'on utilise dans le vide, écart avec BDS (dans-le-vide-fishing_rod : LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs (5 écarts))
-- `minecraft:glow_berries` (partiel) : nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]")
+- `minecraft:glow_berries` (partiel) : nourriture, écart avec BDS (nourriture-plante-glow_berries : blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=16]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]")
 - `minecraft:gray_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:gray_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-gray_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:gray_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-gray_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:green_bundle` (partiel) : sac, écart avec BDS (pile-16 : inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:gray_bundle x1 (nbt map[bundle_id:10])", mc-rs = "fenêtre 0, slot 0 : minecraft:gray_bundle x1" (4 écart)
 - `minecraft:green_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-green_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:green_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-green_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
 - `minecraft:ice_ball` (partiel) : objet qu'on lance, écart avec BDS (projectile-ice_ball : entités créées : 1 valeur(s) chez BDS, 0 chez mc-rs (8 écarts))
-- `minecraft:lead` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts))
+- `minecraft:lead` (partiel) : objet qu'on utilise sur une entité, écart avec BDS (sur-entite-lead : drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts))
 - `minecraft:light_blue_bundle` (partiel) : sac, écart avec BDS (pile-19 : inventaire : [19] : BDS = "fenêtre 0, slot 19 : minecraft:light_blue_bundle x1 (nbt map[bundle_id:14])", mc-rs = "fenêtre 0, slot 19 : minecraft:light_blue_bund)
 - `minecraft:light_blue_cushion` (partiel) : objet qui pose une entité, écart avec BDS (pose-d-entite-light_blue_cushion : AddActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (8 écarts))
 - `minecraft:light_blue_harness` (partiel) : équipement d'une monture, écart avec BDS (equipement-de-monture-light_blue_harness : LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts))
@@ -287,7 +286,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Joueur
 
 - `Cassage de blocs (temps, outil, usure)` (partiel) : porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement
-- `Inventaire du joueur et transactions` (partiel) : déplacer et partager une pile vérifiés ; inventaire non autoritaire repris de PMMP, BDS est autoritaire
 - `Succès (achievements)` (partiel) : débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed
 
 ### Mécaniques : Postes de travail
@@ -312,6 +310,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Réseau et serveur
 
 - `Transport NetherNet (client 1.26.6x)` (partiel) : un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65
-- `Séquence de connexion et paquets de départ` (partiel) : ordre de BDS, registre d'objets, créatif, recettes et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 4 harnais sur 13 échouent : forme de l'inventaire (chantier à part), UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS
+- `Séquence de connexion et paquets de départ` (partiel) : ordre de BDS, registre d'objets, créatif, recettes, inventaire et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 2 harnais sur 13 échouent : UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS
 - `Demandes du client hors des gestes de jeu` (partiel) : emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP
 - `Réglages de server.properties` (partiel) : max-players, online-mode, allow-cheats, default-player-permission-level mesurés ; force-gamemode, tick-distance, player-idle-timeout et d'autres absents (doc 38)

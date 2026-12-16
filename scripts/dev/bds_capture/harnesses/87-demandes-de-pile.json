@@ -1,0 +1,817 @@
+{
+  "suite": "demandes-de-pile",
+  "description": "Demandes de pile (ItemStackRequest) courantes et refusées, comme le client les envoie : réponses du serveur (ItemStackResponse), cases renvoyées et inventaire.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "echanger",
+      "domain": "objets",
+      "description": "En survie, terre (16) en case 0 et pierre (5) en case 1 de la barre : les deux piles échangent leurs cases (Swap), écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "command": "/give @s stone 5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "swap",
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                28,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "partager-puis-fusionner",
+      "domain": "objets",
+      "description": "4 des 10 blocs de terre de la case 0 passent en case 9, puis reviennent sur leur pile, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 10"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 4,
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                29,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 4,
+              "src": [
+                29,
+                9
+              ],
+              "dst": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "curseur",
+      "domain": "objets",
+      "description": "La pile de terre (16) est prise au curseur (Take vers le conteneur 59), puis posée en case 12, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "take",
+              "count": 16,
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                59,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 16,
+              "src": [
+                59,
+                0
+              ],
+              "dst": [
+                29,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "lacher",
+      "domain": "objets",
+      "description": "5 des 16 blocs de terre sont jetés au sol depuis la case 0 (Drop), écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "drop",
+              "count": 5,
+              "src": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack",
+            "FromFishing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "refus-identifiant",
+      "domain": "objets",
+      "description": "Demande qui désigne la terre de la case 0 par un identifiant de pile faux (999) : refus attendu, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 4,
+              "stack": 999,
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                29,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "refus-quantite",
+      "domain": "objets",
+      "description": "Demande qui déplace 32 blocs de terre d'une pile de 16 : refus attendu, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 32,
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                29,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "detruire-survie",
+      "domain": "objets",
+      "description": "En survie, demande de destruction des 16 blocs de terre (Destroy, réservée au créatif) : refus attendu, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "destroy",
+              "count": 16,
+              "src": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "coffre",
+      "domain": "postes",
+      "description": "Coffre posé en (2, 200, 0) et ouvert : 8 des 16 blocs de terre de la case 0 y passent (conteneur 7, case 0), puis la fenêtre est fermée.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/setblock 2 200 0 chest"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 8,
+              "src": [
+                28,
+                0
+              ],
+              "dst": [
+                7,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        },
+        {
+          "packets": [
+            "ContainerOpen",
+            "ContainerClose"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "creatif-prendre",
+      "domain": "objets",
+      "description": "En créatif, une pile de pierre est prise dans l'inventaire créatif (CraftCreative) et posée en case 3, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "craft_creative",
+              "result": "minecraft:stone",
+              "times": 1
+            },
+            {
+              "type": "place",
+              "count": 64,
+              "src": [
+                60,
+                50
+              ],
+              "stack": -1,
+              "dst": [
+                28,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "detruire-creatif",
+      "domain": "objets",
+      "description": "En créatif, les 16 blocs de terre de la case 0 sont détruits (Destroy, glissés sur la corbeille), écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 16"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "destroy",
+              "count": 16,
+              "src": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    }
+  ]
+}

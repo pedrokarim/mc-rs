@@ -7,6 +7,7 @@ import (
 	"maps"
 	"math"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -82,6 +83,7 @@ type botSession struct {
 	loggingIn bool
 	itemNames map[int32]string
 	recipes   map[string]uint32 // nom de recette → identifiant réseau (CraftingData)
+	creative  map[string]uint32 // nom d'objet → première entrée de CreativeContent qui le donne
 	// stackResponses : contenu des réponses de pile, par identifiant de demande.
 	stackResponses map[int32]protocol.ItemStackResponse
 	// itemBlocks : bloc d'un objet d'après l'inventaire créatif, pour les objets créés par une recette.
@@ -125,7 +127,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 	b := &botSession{
 		target: target, hashes: hashes, start: time.Now(), worlds: map[int32]*worldModel{},
 		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
-		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{},
+		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{}, creative: map[string]uint32{},
 		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
 		stackResponses: map[int32]protocol.ItemStackResponse{}, itemBlocks: map[int32]int32{},
 		loggingIn: true, feed: newPacketFeed(),
@@ -459,6 +461,11 @@ func (b *botSession) handle(pk packet.Packet) {
 	case *packet.CreativeContent:
 		b.mu.Lock()
 		for _, it := range p.Items {
+			if name := b.itemNames[it.Item.NetworkID]; name != "" {
+				if _, ok := b.creative[name]; !ok {
+					b.creative[name] = it.CreativeItemNetworkID
+				}
+			}
 			if _, ok := b.itemBlocks[it.Item.NetworkID]; !ok {
 				b.itemBlocks[it.Item.NetworkID] = it.Item.BlockRuntimeID
 			}
@@ -902,6 +909,13 @@ func (b *botSession) stackRequest(actions []stackAction) bool {
 		log.Printf("[%s] recette inconnue : %s", b.target, name)
 		return 0
 	}
+	// craft_creative désigné par le nom de l'objet (result) : entrée créative du serveur joué.
+	actions = slices.Clone(actions)
+	for i, a := range actions {
+		if a.Type == "craft_creative" && a.Result != "" {
+			actions[i].Creative = b.creative[a.Result]
+		}
+	}
 	req := buildStackRequest(id, actions, stackOf, b.enchantOptions, recipeOf)
 	b.request = &req
 	// Comme le client, le bot applique ses gestes dès l'envoi ; les InventorySlot du serveur passent ensuite
@@ -1006,7 +1020,10 @@ func (b *botSession) predictStacks(actions []stackAction) {
 			}
 			to.Stack.Count += uint16(a.Count)
 			b.inv[dst] = to
-		case "consume", "drop":
+		case "swap":
+			src, dst := b.slotKey(a.Src[0], a.Src[1]), b.slotKey(a.Dst[0], a.Dst[1])
+			b.inv[src], b.inv[dst] = b.inv[dst], b.inv[src]
+		case "consume", "drop", "destroy":
 			src := b.slotKey(a.Src[0], a.Src[1])
 			it := b.inv[src]
 			if it.Stack.Count <= uint16(a.Count) {
@@ -1015,7 +1032,7 @@ func (b *botSession) predictStacks(actions []stackAction) {
 				it.Stack.Count -= uint16(a.Count)
 			}
 			b.inv[src] = it
-		case "craft_results":
+		case "craft_results", "craft_creative":
 			id, ok := byName[a.Result]
 			if !ok {
 				continue

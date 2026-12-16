@@ -1069,7 +1069,8 @@ Réglages de `server.properties` qui changent ce que voit le client, et leur éq
 
 Relevés du 16 décembre 2026 sur BDS 1.26.70.3 : suites `connexion` (`01-connexion.json`) et `paquets-du-client`
 (`85-paquets-du-client.json`), rapport dans `dev-docs/inventaire/banc-paquets-connexion.md`. La suite
-`connexion` passe de 4 à 9 harnais réussis sur 13, `paquets-du-client` en réussit 7 sur 10.
+`connexion` passe de 4 à 9 harnais réussis sur 13, `paquets-du-client` en réussit 7 sur 10. Avec l'inventaire tenu
+par le serveur (section suivante), elles en réussissent 11 sur 13 et 10 sur 10.
 
 Séquence. mc-rs envoie maintenant les paquets d'avant l'entrée en jeu dans l'ordre de BDS : `LevelEventGeneric`
 (joueurs endormis) et l'entrée du joueur dans `PlayerList` avant `StartGame`, `SetSpawnPosition` à la position
@@ -1102,13 +1103,45 @@ client demande le silence. `RequestPermissions` d'un opérateur change le niveau
 relayée aux autres joueurs, drapeau « côté serveur » seul, sans retour à celui qui l'a lancée. `Emote`,
 `AnvilDamage` et `ServerSettingsRequest` n'ont aucune réponse chez BDS ni chez mc-rs.
 
-Écarts restants. La forme de l'inventaire (paires vidage puis contenu, conteneur 1, interface 124 incomplète,
-inventaire non tenu par le serveur) fait échouer `startgame`, `inventaire-initial` et les trois harnais de choix,
-dont l'objet et la case sont pourtant ceux de BDS : c'est un chantier à part. mc-rs n'envoie pas
+Écarts restants. La forme de l'inventaire, qui faisait échouer `startgame`, `inventaire-initial` et les trois
+harnais de choix, est celle de BDS depuis le chantier de l'inventaire (section suivante). mc-rs n'envoie pas
 `UnlockedRecipes`, faute de déblocage des recettes par joueur. Il renvoie les attributs des mobs qu'il montre au
 joueur (`UpdateAttributes` après chaque `AddActor`), que BDS n'envoie pas pour les mobs vus à l'arrivée. Il annonce
 18 commandes de plus que BDS (choix assumé). Hors de ce chantier, `refus-plein/ping-plein` échoue côté BDS : sa
 découverte LAN ne répond pas sur le port 7551 pendant que mc-rs annonce un joueur sur un.
+
+### Inventaire tenu par le serveur
+
+Relevés du 16 décembre 2026 sur BDS 1.26.70.3 : suite `demandes-de-pile` (`87-demandes-de-pile.json`, 10 harnais),
+avec `connexion`, `inventaire`, `postes` et `cartes`. Rapport dans
+`dev-docs/inventaire/banc-inventaire-autoritaire.md`. mc-rs suivait l'InventoryManager de PMMP ; il suit maintenant
+BDS.
+
+StartGame annonce `ServerAuthoritativeInventory`, et chaque fenêtre part en un seul `InventoryContent`,
+conteneur 0 : inventaire (36 cases), armure (5), interface 124 (57), main gauche (1), puis `PlayerHotBar`. BDS
+renvoie ces quatre fenêtres à la connexion, après `/give`, `/clear` et `/replaceitem`, et à l'ouverture d'une
+fenêtre. Un `InventorySlot` ne porte pas de nom de conteneur. L'identifiant de pile d'un objet reste le même d'un
+renvoi à l'autre tant que l'objet ne change pas ; un objet nouveau en reçoit un plus grand.
+
+À l'ouverture d'une fenêtre, BDS envoie `ContainerOpen`, le contenu de la fenêtre, les quatre fenêtres du joueur, puis
+le contenu de la fenêtre une deuxième fois. Le coffre, le tonneau, le coffre de l'Ender, la boîte de shulker, le
+crafteur et la balise le renvoient une troisième fois au tick suivant ; le four et les autres postes non. L'établi
+n'a pas de fenêtre à lui. Chaque autre poste en a une, avec le nombre de cases de BDS : balise 1, enchantement et
+tailleur de pierre 2, enclume, meule, table de cartographie et table de forge 3, métier à tisser 4. L'enclume, la
+meule, le tailleur, le métier et la table de cartographie y ont une case de résultat vide après leurs entrées.
+
+Une case d'un bloc conteneur changée par une demande de pile repart dans un `InventorySlot` juste avant
+la réponse, puis au tick suivant ; une case de la balise seulement au tick suivant, une case des autres postes
+jamais. Refus mesurés : identifiant de pile faux à la source, statut 49 (`FailedToValidateSrcSlot`) ; destruction
+en survie, statut 60 (`CannotDestroyItem`), acceptée en créatif. BDS accepte une demande de 32 objets sur une pile
+de 16 et en déplace 16. Il ne vérifie pas l'identifiant de la destination (l'enchantement en envoie un autre que
+celui de la case), et mc-rs non plus. L'inventaire fermé, BDS refuse de poser ou de prendre (statut 49 ou 50) :
+les harnais l'ouvrent avant leurs demandes, comme le vrai client.
+
+Écarts restants. Le harnais `lacher` ne compare de l'objet lâché que sa pile : l'`AddItemActor` de BDS porte 65
+entrées de métadonnées, celui de mc-rs 11. L'entonnoir, le distributeur, le dropper et les inventaires des montures
+ne sont pas relevés, et mc-rs les traite comme le four. Pendant la cuisson, le four de BDS renvoie d'autres cases,
+que le banc ne compare pas une à une (`postes/four` passe).
 
 ### Limites du banc
 

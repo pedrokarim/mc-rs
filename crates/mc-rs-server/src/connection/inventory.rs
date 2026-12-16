@@ -536,6 +536,14 @@ impl Connection {
             .collect()
     }
 
+    /// Renvois de la fenêtre ouverte prévus pour ce tick de jeu (`InventoryManager::tick_window_resends`).
+    pub fn tick_window_resends(&mut self) -> Vec<Vec<u8>> {
+        let out = self.inventory_manager.tick_window_resends(&self.inventory);
+        out.into_iter()
+            .map(|(id, p)| self.encode_compressed_packet(id, &p))
+            .collect()
+    }
+
     /// Un tick de jeu (20 TPS = 1 tick / 5 ticks serveur) : santé, effets, faim et dégâts de
     /// l'environnement (`connection/health.rs`), cassage en cours, puis attributs désynchronisés.
     /// Retourne les paquets pour le joueur ; ceux des autres partent par `player.out`.

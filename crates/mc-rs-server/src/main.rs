@@ -969,7 +969,9 @@ async fn main() {
                         if !conn.is_in_game() {
                             continue;
                         }
-                        for pkt in conn.tick_game_state() {
+                        let mut packets = conn.tick_window_resends();
+                        packets.extend(conn.tick_game_state());
+                        for pkt in packets {
                             let prepared = conn.prepare_for_send(pkt);
                             raknet.send_to_session(
                                 addr,

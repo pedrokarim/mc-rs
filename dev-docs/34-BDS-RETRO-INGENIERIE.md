@@ -83,7 +83,7 @@ communs) et `2026-10-25_detail_startgame-attributes-playerlist.txt`.
 | Paquet | BDS | mc-rs |
 |---|---|---|
 | StartGame | 39 règles de jeu | aucune (**corrigé**, § 5) |
-| StartGame | `ServerAuthoritativeInventory = true` | `false` |
+| StartGame | `ServerAuthoritativeInventory = true` | `false` (**corrigé**, doc 38, « Inventaire tenu par le serveur ») |
 | StartGame | `PlayerMovementSettings.RewindHistorySize = 40` | 0 (**corrigé**) |
 | StartGame | `PlayerGameMode = 5` (mode du monde), `BaseGameVersion = "*"` | 0, `1.26.51` (`*` **corrigé**) |
 | PlayerList | UUID du joueur | UUID nul (**corrigé**, § 5) |
@@ -135,8 +135,9 @@ Volontairement non repris :
 - **Plateforme dans PlayerList** : BDS relaie celle du client, mais le schéma Mojang n'admet que 11 valeurs
   sans donner leurs nombres, et une valeur hors énumération provoque l'écran « Block » du vrai client
   (montée 2169). `-1` (Unknown) reste envoyé, comme PMMP et dragonfly ; seule l'icône de plateforme manque.
-- **Inventaire géré par le serveur** (`ServerAuthoritativeInventory`) : change le comportement du client,
-  à essayer avec un vrai client.
+- **Inventaire géré par le serveur** (`ServerAuthoritativeInventory`) : annoncé comme chez BDS depuis le
+  16 décembre 2026 et mesuré par les bots (doc 38, « Inventaire tenu par le serveur ») ; reste à essayer avec un
+  vrai client.
 - **Couleur du joueur dans PlayerList** : `0xFFEDEDED` chez BDS pour un seul joueur ; fixe ou attribuée par
   joueur, à observer avec plusieurs joueurs.
 

@@ -8,7 +8,7 @@ des objets ». `scripts/dev/inventory/build_inventory.py` lit ce tableau pour l'
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**335 harnais, 238 réussis, 97 échoués.**
+**335 harnais, 239 réussis, 96 échoués.**
 
 ### Suite `objets`
 
@@ -87,7 +87,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `nourriture-dried_kelp` | objets | réussi |  |
 | `nourriture-enchanted_golden_apple` | objets | réussi |  |
 | `nourriture-glow_berries` | objets | réussi |  |
-| `nourriture-plante-glow_berries` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]" |
+| `nourriture-plante-glow_berries` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=16]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]" |
 | `nourriture-golden_apple` | objets | réussi |  |
 | `nourriture-golden_carrot` | objets | réussi |  |
 | `nourriture-honey_bottle` | objets | réussi |  |
@@ -152,7 +152,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `equipement-de-monture-golden_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-golden_nautilus_armor` | objets | réussi |  |
 | `equipement-de-monture-gray_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
-| `equipement-de-monture-green_harness` | objets | **échoué** | LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `equipement-de-monture-green_harness` | objets | réussi |  |
 | `equipement-de-monture-iron_horse_armor` | objets | réussi |  |
 | `equipement-de-monture-iron_nautilus_armor` | objets | réussi |  |
 | `equipement-de-monture-leather_horse_armor` | objets | réussi |  |
@@ -330,8 +330,8 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `teinture-red_dye` | objets | réussi |  |
 | `teinture-white_dye` | objets | réussi |  |
 | `teinture-yellow_dye` | objets | réussi |  |
-| `sur-entite-carrot_on_a_stick` | objets | **échoué** | SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (8 écarts) |
-| `sur-entite-lead` | objets | **échoué** | drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (4 écarts) |
+| `sur-entite-carrot_on_a_stick` | objets | **échoué** | SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
+| `sur-entite-lead` | objets | **échoué** | drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs (2 écarts) |
 | `sur-entite-name_tag` | objets | réussi |  |
 | `sur-entite-warped_fungus_on_a_stick` | objets | **échoué** | LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 2 chez mc-rs (5 écarts) |
 | `sur-bloc-bone_meal` | objets | réussi |  |
@@ -517,7 +517,7 @@ inventaire : [2] : BDS = "fenêtre 0, slot 2 : minecraft:firework_star x1 (nbt m
 glow_berries planté sous la pierre en (2, 202, 0) : bloc posé, objet retiré.
 
 ```text
-blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=3]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]"
+blocs [1 198 -1] → [3 202 1] : [23] : BDS = "2 201 0 minecraft:cave_vines[growing_plant_age=16]", mc-rs = "2 201 0 minecraft:cave_vines[growing_plant_age=0]"
 ```
 
 #### `objets/nourriture-suspicious_stew`
@@ -562,7 +562,7 @@ AddActor : [0] : seulement chez BDS : {"EntityType":"minecraft:wind_charge_proje
 AddActor minecraft:wind_charge_projectile, position : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 AddActor minecraft:wind_charge_projectile, position : [0] : seulement chez BDS : {"Position":[0.5,201.52000427246094,0.5]}
 AddActor minecraft:wind_charge_projectile, vitesse : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-AddActor minecraft:wind_charge_projectile, vitesse : [0] : seulement chez BDS : {"Velocity":[0.02059715986251831,0.4068979024887085,2.1762936115264893]}
+AddActor minecraft:wind_charge_projectile, vitesse : [0] : seulement chez BDS : {"Velocity":[0.025247203186154366,0.372901052236557,2.216585636138916]}
 LevelSoundEvent : (liste) : 3 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"disappeared"}
 LevelSoundEvent : [1] : seulement chez BDS : {"SoundType":"reappeared"}
@@ -624,17 +624,6 @@ LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
 inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:gray_harness x1"
-```
-
-#### `objets/equipement-de-monture-green_harness`
-
-green_harness mis à un happy_ghast (/summon happy_ghast 5.5 200 0.5) : équipement envoyé, objet retiré.
-
-```text
-LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_generic"}
-inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:green_harness x1"
 ```
 
 #### `objets/equipement-de-monture-light_blue_harness`
@@ -744,8 +733,8 @@ wolf_armor mis à un wolf (/summon wolf 2.5 200 0.5) : équipement envoyé, obje
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"armor.equip_wolf"}
 inventaire : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
-inventaire : [0] : BDS = "fenêtre 0, slot 1 : minecraft:bone x63", mc-rs = "fenêtre 0, slot 0 : minecraft:wolf_armor x1 (nbt map[Damage:0])"
-inventaire : [1] : seulement chez mc-rs : "fenêtre 0, slot 1 : minecraft:bone x61"
+inventaire : [0] : BDS = "fenêtre 0, slot 1 : minecraft:bone x59", mc-rs = "fenêtre 0, slot 0 : minecraft:wolf_armor x1 (nbt map[Damage:0])"
+inventaire : [1] : seulement chez mc-rs : "fenêtre 0, slot 1 : minecraft:bone x60"
 ```
 
 #### `objets/equipement-de-monture-yellow_harness`
@@ -1398,12 +1387,9 @@ pig sellé, monté, puis carrot_on_a_stick utilisé : monture, accélération, u
 ```text
 SetActorLink : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
 SetActorLink : [0] : seulement chez mc-rs : {"EntityLink":{"Type":1}}
-LevelSoundEvent : (liste) : 0 élément(s) chez BDS, 2 chez mc-rs
-LevelSoundEvent : [0] : seulement chez mc-rs : {"SoundType":"mount"}
+LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 2 chez mc-rs
+LevelSoundEvent : [0].SoundType : BDS = "saddle", mc-rs = "mount"
 LevelSoundEvent : [1] : seulement chez mc-rs : {"SoundType":"saddle"}
-inventaire : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
-inventaire : [0] : BDS = "fenêtre 0, slot 0 : minecraft:saddle x1", mc-rs = "fenêtre 0, slot 1 : minecraft:carrot_on_a_stick x1 (nbt map[Damage:0])"
-inventaire : [1] : seulement chez BDS : "fenêtre 0, slot 1 : minecraft:carrot_on_a_stick x1 (nbt map[Damage:0])"
 ```
 
 #### `objets/sur-entite-lead`
@@ -1413,8 +1399,6 @@ lead utilisé sur un pig immobile : état du pig, objet retiré ou gardé.
 ```text
 drapeau tenu en laisse du pig : [0].EntityMetadata.0 : 0 élément(s) chez BDS, 1 chez mc-rs
 drapeau tenu en laisse du pig : [0].EntityMetadata.0[0] : seulement chez mc-rs : 30
-inventaire : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-inventaire : [0] : seulement chez BDS : "fenêtre 0, slot 0 : minecraft:lead x1"
 ```
 
 #### `objets/sur-entite-warped_fungus_on_a_stick`
