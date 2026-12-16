@@ -159,6 +159,8 @@ pub struct PlayerState {
     pub launched: Vec<crate::projectile::Projectile>,
     /// Fusées d'artifice lancées pendant ce tick, prises par le gestionnaire de projectiles.
     pub fireworks: Vec<crate::projectile::firework::Firework>,
+    /// Pris dans un raid en cours (`crate::raid::raids`), lu par la statistique `PlayerDied`.
+    pub in_raid: bool,
     /// Yeux de l'Ender lancés pendant ce tick, pris par le gestionnaire de projectiles.
     pub ender_eyes: Vec<crate::projectile::eye_of_ender::EnderEye>,
     /// Cristaux de l'End à poser sur ces blocs pendant ce tick, pris par la boucle principale (qui vérifie la place).
@@ -209,6 +211,7 @@ impl Default for PlayerState {
             in_powder_snow: false,
             launched: Vec::new(),
             fireworks: Vec::new(),
+            in_raid: false,
             ender_eyes: Vec::new(),
             crystal_placements: Vec::new(),
             map_views: HashMap::new(),

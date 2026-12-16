@@ -29,8 +29,8 @@ detail = "chez BDS 1.26.70.3, la réserve d'air du joueur plongé baisse d'un po
 
 [measured_effects.bad_omen]
 harness = "effets/mauvais-presage-seul"
-status = "partiel"
-detail = "donné et retiré comme chez BDS ; son passage en présage de raid à l'entrée d'un village revient au chantier des villages et des raids"
+status = "vérifié"
+detail = "donné et retiré comme chez BDS, sans particules ; son passage en présage de raid dans un village est mesuré par la suite raids (dev-docs/inventaire/banc-raids.md)"
 
 [measured_effects.trial_omen]
 harness = "effets/mauvais-presage-epreuve"
@@ -597,8 +597,8 @@ evidence = "dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; commit d8e7e42 ; crates/mc
 group = "Villages"
 name = "Raids et patrouilles de pillards"
 status = "partiel"
-detail = "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; restent la marche des patrouilles vers un bloc lointain et les raids (in_raid toujours faux, raid_omen sans effet)"
-evidence = "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md) ; crates/mc-rs-server/src/raid/"
+detail = "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards ; restent la marche des patrouilles vers un bloc lointain, l'effet Héros du village et in_raid (non relevés), la portée de la barre, la sauvegarde d'un raid"
+evidence = "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md), raids, raids-facile, raids-difficile (dev-docs/inventaire/banc-raids.md) ; crates/mc-rs-server/src/raid/"
 
 [[mechanic]]
 group = "Villages"

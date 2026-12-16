@@ -252,14 +252,19 @@ fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
 /// Villageois et marchand ambulant comme cibles (`entity_types` de `nearest_attackable_target`, bedrock-samples
 /// 1.26.70.3) : `max_dist` et `must_see`. Zombie et momie les cherchent à 35 blocs sans les voir, le noyé à 20 ; le
 /// zombie-villageois `_v2` les range avec les joueurs, à 35 blocs, et les voit donc comme il voit un joueur.
-// shortcut: pillard, vindicateur, évocateur, ravageur et vex visent aussi les villageois, à ajouter avec les raids.
-// shortcut: le noyé ne vise un villageois que dans l'eau ou la nuit, et aucun de ces zombies ne vise encore les
-// golems ni les bébés tortues, à ajouter quand les mobs se battront entre eux hors des villageois.
+/// Les illageois les voient à `max_dist` blocs (16 par défaut) : pillard et ravageur 16, vindicateur 12,
+/// évocateur 20.
+// shortcut: le vex (70 blocs) ne les vise pas encore, son capteur est celui de `ai::vex` ; à brancher avec ses cibles.
+// shortcut: le noyé ne vise un villageois que dans l'eau ou la nuit, et aucun de ces zombies ni illageois ne vise encore
+// les golems ni les bébés tortues, à ajouter quand les mobs se battront entre eux hors des villageois.
 pub fn villager_target(kind: MobKind) -> Option<(f64, bool)> {
     match kind {
         MobKind::Zombie | MobKind::Husk => Some((35.0, false)),
         MobKind::Drowned => Some((20.0, false)),
         MobKind::ZombieVillager => Some((35.0, true)),
+        MobKind::Pillager | MobKind::Ravager => Some((16.0, true)),
+        MobKind::Vindicator => Some((12.0, true)),
+        MobKind::Evoker => Some((20.0, true)),
         _ => None,
     }
 }
@@ -270,8 +275,23 @@ pub fn mob_target(kind: MobKind) -> Option<(f64, bool)> {
     (kind == MobKind::Wither).then_some((70.0, true))
 }
 
-/// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA.
+/// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA. Les illageois des raids marchent
+/// en plus vers le village (`move_to_village`, posé par `crate::raid::raids`).
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
+    let group = species_behavior_group(kind);
+    if crate::raid::waves::marches_to_village(kind) {
+        group.with_behavior(Behavior::new(
+            Box::new(FnEvaluator(RoutineExecutor::active)),
+            Box::new(RoutineExecutor::default()),
+            PRIO_ROUTINE,
+            1,
+        ))
+    } else {
+        group
+    }
+}
+
+fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
     use crate::mob_entities::AiProfile;
     if kind == MobKind::Bat {
         return super::bat::behavior_group();

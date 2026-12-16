@@ -190,6 +190,47 @@ impl Firework {
         firework
     }
 
+    /// Fusée d'un villageois qui fête la victoire d'un raid (`celebrate_survive` de `villager_v2.json`). Relevé sur BDS
+    /// 1.26.70.3 (suite `raids`) : AddActor aux pieds du villageois, 0,03 bloc par tick vers le haut, tangage de 84 à
+    /// 90°, son `launch` au tick suivant ; une étoile en éclat (`FireworkType` 4) sans scintillement ni traînée, d'une
+    /// couleur et d'un fondu tirés parmi les 16 teintures, vol 1.
+    pub fn celebration(feet: [f32; 3], dimension: i32, rng: &mut impl Rng) -> Self {
+        let mut star = NbtCompound::new();
+        star.insert(
+            "FireworkColor".into(),
+            NbtTag::ByteArray(vec![rng.gen_range(0..16)]),
+        );
+        star.insert(
+            "FireworkFade".into(),
+            NbtTag::ByteArray(vec![rng.gen_range(0..16)]),
+        );
+        star.insert("FireworkFlicker".into(), NbtTag::Byte(0));
+        star.insert("FireworkTrail".into(), NbtTag::Byte(0));
+        star.insert("FireworkType".into(), NbtTag::Byte(4));
+        let mut firework = Self::new(
+            &ItemStack::AIR,
+            super::to_f64(feet),
+            rng.gen_range(0.0..360.0),
+            rng.gen_range(84.0..90.0),
+            dimension,
+            None,
+        );
+        firework.fireworks = NbtCompound::new();
+        firework.fireworks.insert(
+            "Explosions".into(),
+            NbtTag::List(vec![NbtTag::Compound(star)]),
+        );
+        firework.fireworks.insert("Flight".into(), NbtTag::Byte(1));
+        firework.explosions = vec![Explosion {
+            shape: 4,
+            flicker: false,
+        }];
+        firework.lifetime = lifetime(1, rng);
+        firework.motion = [0.0, CROSSBOW_VELOCITY, 0.0];
+        firework.launch_next_tick = true;
+        firework
+    }
+
     /// Fusée de `/summon` aux pieds donnés, sous l'identifiant réservé par la commande. BDS 1.26.66.1 : AddActor
     /// à 0,02 bloc par tick vers le haut, sans étoile (clé 16 vide), direction (0, 1, 0) en clé 17 et -1 en
     /// clé 18 ; au tick suivant le son `launch` et le drapeau MOVING ; au 28e tick l'ActorEvent 25 avec la clé 16

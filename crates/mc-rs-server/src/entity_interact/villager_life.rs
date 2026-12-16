@@ -27,7 +27,7 @@
 //! positions de sommeil et de réveil, mêmes délais à une seconde près (tirages au hasard des deux côtés).
 
 mod mingle;
-mod poi;
+pub(crate) mod poi;
 
 pub(crate) use poi::{Kind as PoiKind, Point as PoiPoint, SavedDweller, SavedVillage, Villages};
 
@@ -110,6 +110,11 @@ const LEVEL_UP_REGEN_DELAY: u32 = 9;
 const LEVEL_UP_REGEN_TICKS: i32 = 200;
 /// `ActorEvent::VILLAGER_HAPPY` (BedrockProtocol).
 const ACTOR_EVENT_VILLAGER_HAPPY: u32 = 23;
+
+/// Village dont le villageois est habitant.
+pub(crate) fn village_of(data: &super::state::VillagerData) -> Option<u64> {
+    data.life.dweller.village()
+}
 
 /// Échange qui fait monter le villageois de niveau.
 pub fn on_level_up(data: &mut super::state::VillagerData) {

@@ -19,10 +19,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 76 | 93 | 0 | 50 | 4 | 76 % |
+| Paquets | 223 | 77 | 93 | 0 | 49 | 4 | 76 % |
 | Commandes | 82 | 24 | 52 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
-| Entités | 131 | 51 | 77 | 2 | 0 | 1 | 98 % |
+| Entités | 131 | 52 | 76 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 241 | 187 | 97 | 0 | 0 | 82 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -30,7 +30,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
 | Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
-| Effets | 38 | 1 | 34 | 3 | 0 | 0 | 92 % |
+| Effets | 38 | 2 | 35 | 1 | 0 | 0 | 97 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 20 | 18 | 0 | 2 | 0 | 0 | 90 % |
@@ -265,8 +265,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Effets
 
-- `minecraft:bad_omen` (partiel) : donné et retiré comme chez BDS ; son passage en présage de raid à l'entrée d'un village revient au chantier des villages et des raids
-- `minecraft:raid_omen` (partiel) : connu du serveur (commande, potion, table), aucun code ne l'applique
 - `minecraft:trial_omen` (partiel) : BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté
 
 ### Mécaniques : Monde
@@ -298,7 +296,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `Vie des villageois (lits, postes, cloche)` (partiel) : points d'intérêt partagés, villages à bornes (lit ± 32, puis chaque point pris), rattachement et fondation à 64 blocs des bornes, village au centre le plus proche, migration qui rend lit, cloche et poste, village supprimé avec son dernier lit, pas de fusion, lits donnés dans l'ordre d'enregistrement sur une grille de 10 ticks, recherche à 4 blocs sous les pieds, poste tiré au hasard, rassemblement autour de la cloche (arrêt à 7 blocs de la cloche, le premier arrivé rejoint le plus proche à 2 blocs, suite de parité rassemblement), emploi du temps, sommeil et réapprovisionnement relevés sur BDS 1.26.70.3 (suite de parité villages) ; villages et points pris gardés au redémarrage comme BDS, points libres oubliés (suite de parité redemarrage) ; restent l'ordre des postes de BDS, les golems et les chats comme habitants
 - `Commerce avec les villageois` (partiel) : UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; armurier à 9 offres avec ses armures enchantées ; pas de table pour le bibliothécaire, offres de potions et de cartes d'exploration retirées
-- `Raids et patrouilles de pillards` (partiel) : patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; restent la marche des patrouilles vers un bloc lointain et les raids (in_raid toujours faux, raid_omen sans effet)
+- `Raids et patrouilles de pillards` (partiel) : patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards ; restent la marche des patrouilles vers un bloc lointain, l'effet Héros du village et in_raid (non relevés), la portée de la barre, la sauvegarde d'un raid
 - `Zombification et guérison des villageois` (partiel) : zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; restent la remise appliquée aux prix, la sauvegarde des offres gardées et de la guérison, le noyé limité à l'eau et à la nuit
 
 ### Mécaniques : Réseau et serveur

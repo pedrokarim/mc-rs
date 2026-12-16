@@ -223,6 +223,8 @@ pub struct MobState {
     pub cure: Option<crate::zombification::Cure>,
     /// Capitaine ou suiveur d'un groupe d'illageois (`crate::raid::captain`).
     pub illager_role: Option<crate::raid::captain::IllagerRole>,
+    /// Raid dont l'illageois fait partie (`minecraft:spawn_for_raid`).
+    pub raid: Option<u32>,
 }
 
 impl MobState {

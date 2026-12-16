@@ -192,6 +192,8 @@ pub mod packet_id {
     pub const LEVEL_EVENT_GENERIC: u32 = 124;
     /// Mojang `LegacyTelemetryEventPacket` (`[cereal:packet]` 65), le paquet `Event` de gophertunnel.
     pub const LEGACY_TELEMETRY_EVENT: u32 = 65;
+    /// Mojang `OnScreenTextureAnimationPacket` (`[cereal:packet]` 130).
+    pub const ON_SCREEN_TEXTURE_ANIMATION: u32 = 130;
     /// Mojang `UpdateSubChunkBlocksPacket` (`[cereal:packet]` 172).
     pub const UPDATE_SUB_CHUNK_BLOCKS: u32 = 172;
     pub const SET_DEFAULT_GAME_TYPE: u32 = 105;

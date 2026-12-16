@@ -1,0 +1,637 @@
+//! Raids sur les villages : présage de raid, vagues d'illageois, barre du raid, victoire et défaite.
+//!
+//! Relevé sur BDS 1.26.70.3 (suite de parité `raids`, `scripts/dev/bds_capture/harnesses/88-raids.json`) et dans
+//! les définitions du pack (`player.json` pour le présage, `villager_v2.json` pour la fête, `pillager.json` et les
+//! autres illageois pour `minecraft:spawn_for_raid`) :
+//!
+//! - un joueur sous `bad_omen` dans un village reçoit au tick suivant l'événement `minecraft:gain_raid_omen` :
+//!   `bad_omen` retiré, `raid_omen` de 30 s ajouté avec son animation d'écran (36), puis le son
+//!   `apply_effect.raid_omen` et l'événement `minecraft:clear_add_raid_omen` un tick plus tard ;
+//! - à la fin du présage, `minecraft:trigger_raid`, puis un tick plus tard `minecraft:remove_raid_trigger` et la
+//!   première barre du raid (`raid.name`, rouge, renvoyée toutes les secondes avec l'identifiant du joueur) ;
+//! - préparation de 15 s (la barre se remplit), vague : sons `spawn`, statistique `RaidUpdate`, cor ; pendant le
+//!   combat la barre suit la vie des pillards de la vague, et compte ceux qui restent quand il n'en reste que peu ;
+//! - vague vaincue : 2 s de « %raid.progress 0 », puis la préparation suivante ou la victoire ;
+//! - plus aucun villageois dans le village : défaite, barre « %raid.defeat » 30 s, pillards en fête.
+
+use std::collections::HashMap;
+
+use mc_rs_proto::packets::packet_id;
+use mc_rs_proto::packets::telemetry::{ActorDefinitionEvent, RaidUpdateEvent};
+use mc_rs_proto::packets::world::{LevelSoundEvent, OnScreenTextureAnimation};
+use rand::Rng;
+
+use super::celebration::Celebration;
+use crate::connection::Connection;
+use crate::effects::{EffectInstance, EffectKind};
+use crate::entity_interact::villager_life::poi::VillageArea;
+use crate::entity_interact::Ctx;
+use crate::mob_entities::{MobEntity, MobKind};
+use crate::world::worlds::Worlds;
+
+/// Durée du présage de raid (`minecraft:add_raid_omen` de `player.json` : 30 s).
+const RAID_OMEN_TICKS: i32 = 600;
+/// Préparation d'une vague : la barre passe de 0 à 1 en 15 s, puis la vague apparaît (BDS 1.26.70.3, 15,05 à 15,1 s
+/// entre le début du remplissage et les sons `spawn`).
+const PREPARATION_TICKS: u32 = 300;
+/// Pause après une vague vaincue, barre vide et titre « %raid.progress 0 » : 2 s avant la préparation suivante ou
+/// la victoire.
+const CLEARED_TICKS: u32 = 40;
+/// Fête après la victoire : la barre « %raid.victory » est renvoyée 30 s (`celebrate_survive` des villageois,
+/// `duration` 30), puis n'est plus envoyée ; BDS n'envoie pas de HIDE.
+const VICTORY_TICKS: u32 = 600;
+/// Cadence de la barre : un SHOW par seconde.
+const BAR_PERIOD: u32 = 20;
+/// Portée des joueurs pris dans le raid autour des bornes du village.
+const PLAYER_REACH: i32 = 64;
+/// `move_to_village` des illageois : `goal_radius` 2.
+const MARCH_ARRIVAL_SQ: f64 = 4.0;
+
+const EVENT_GAIN_RAID_OMEN: &str = "minecraft:gain_raid_omen";
+const EVENT_CLEAR_ADD_RAID_OMEN: &str = "minecraft:clear_add_raid_omen";
+const EVENT_TRIGGER_RAID: &str = "minecraft:trigger_raid";
+const EVENT_REMOVE_RAID_TRIGGER: &str = "minecraft:remove_raid_trigger";
+
+const TITLE: &str = "raid.name";
+const TITLE_VICTORY: &str = "%raid.name - %raid.victory";
+const TITLE_DEFEAT: &str = "%raid.name - %raid.defeat";
+
+/// Présage et raids de tous les villages.
+// shortcut: raids et présages en mémoire seulement, un redémarrage les arrête ; à sauvegarder avec le monde quand la
+// suite `redemarrage` aura un harnais de raid.
+#[derive(Default)]
+pub struct Raids {
+    list: Vec<Raid>,
+    /// Joueurs suivis, par identifiant unique.
+    watches: HashMap<i64, Watch>,
+    next_id: u32,
+    tick: u64,
+}
+
+/// Ce que le raid suit d'un joueur d'un tick à l'autre.
+#[derive(Default)]
+struct Watch {
+    /// Effets de présage vus au tick précédent : le son `apply_effect.*` part au tick qui suit l'ajout.
+    bad_omen: bool,
+    raid_omen: bool,
+    /// Événement de définition à envoyer au tick suivant (`clear_add_raid_omen`, `remove_raid_trigger`).
+    follow_up: Option<&'static str>,
+    /// Présage de raid en cours : tick de sa fin naturelle.
+    omen: Option<u64>,
+    /// Raid à ouvrir au tick suivant, où le joueur se trouvait au déclenchement.
+    start: Option<(i32, [f32; 3])>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    Preparing,
+    Fighting,
+    Cleared,
+    Victory,
+    Defeat,
+}
+
+struct Raid {
+    id: u32,
+    dimension: i32,
+    village: u64,
+    /// Centre des bornes du village au déclenchement.
+    center: [f32; 3],
+    /// Bornes du village, gardées si le village disparaît avec son dernier villageois.
+    area: VillageArea,
+    total_waves: u32,
+    /// Vagues déjà apparues.
+    spawned: u32,
+    phase: Phase,
+    /// Ticks passés dans la phase.
+    ticks: u32,
+    /// Ticks depuis le déclenchement, pour la cadence de la barre.
+    age: u32,
+    /// Pillards de la vague en cours (identifiants d'exécution) et leur vie maximale totale.
+    raiders: Vec<u64>,
+    wave_health: f32,
+    /// Remplissage de la barre gardé pendant la défaite.
+    defeat_fill: f32,
+    celebration: Option<Celebration>,
+}
+
+impl Raids {
+    /// Un tick de jeu des raids.
+    pub fn tick(
+        &mut self,
+        ctx: &mut Ctx,
+        projectiles: &mut crate::projectile::ProjectileManager,
+        worlds: &Worlds,
+    ) {
+        self.tick += 1;
+        self.watch_players(ctx);
+        let difficulty = ctx.server_state.effective_difficulty();
+        let mut rng = rand::thread_rng();
+        let mut ended = Vec::new();
+        for index in 0..self.list.len() {
+            let raid = &mut self.list[index];
+            if raid.tick(ctx, projectiles, worlds, difficulty, &mut rng) {
+                ended.push(raid.id);
+            }
+        }
+        self.list.retain(|raid| !ended.contains(&raid.id));
+        // shortcut: `in_raid` de `PlayerDied` non relevé (le joueur du banc, en créatif, ne meurt pas par /kill) ; à
+        // relever par un harnais de raid en survie.
+        for conn in ctx.connections.values_mut() {
+            conn.player.in_raid = self.list.iter().any(|raid| raid.involves(conn));
+        }
+    }
+
+    /// Présage des joueurs : sons des effets reçus, présage de raid gagné dans un village, raid déclenché à sa fin.
+    fn watch_players(&mut self, ctx: &mut Ctx) {
+        let now = self.tick;
+        let mut starts = Vec::new();
+        let online: Vec<i64> = ctx
+            .connections
+            .values()
+            .filter(|c| c.is_in_game())
+            .map(|c| c.entity_unique_id)
+            .collect();
+        self.watches.retain(|unique, _| online.contains(unique));
+        for conn in ctx.connections.values_mut() {
+            if !conn.is_in_game() || !conn.is_alive() {
+                continue;
+            }
+            let unique = conn.entity_unique_id;
+            let watch = self.watches.entry(unique).or_default();
+            if let Some(event) = watch.follow_up.take() {
+                send_event(conn, event);
+            }
+            if let Some(start) = watch.start.take() {
+                starts.push(start);
+            }
+            let bad_omen = conn.player.effects.get(EffectKind::BadOmen).is_some();
+            let raid_omen = conn
+                .player
+                .effects
+                .get(EffectKind::RaidOmen)
+                .map(|e| e.duration_ticks);
+            if bad_omen && !watch.bad_omen {
+                play_effect_sound(conn, LevelSoundEvent::APPLY_EFFECT_BAD_OMEN);
+            }
+            if raid_omen.is_some() && !watch.raid_omen {
+                play_effect_sound(conn, LevelSoundEvent::APPLY_EFFECT_RAID_OMEN);
+            }
+            watch.bad_omen = bad_omen;
+            watch.raid_omen = raid_omen.is_some();
+
+            let feet = conn.feet_position().map(|v| v.floor() as i32);
+            let dimension = conn.current_dimension;
+            let in_village = ctx
+                .mobs
+                .villages
+                .get(&dimension)
+                .and_then(|villages| villages.village_at(feet))
+                .is_some();
+            if bad_omen && in_village {
+                // `minecraft:gain_raid_omen` (capteur `has_mob_effect bad_omen` et `is_in_village` de `player.json`,
+                // raid en cours ou non) : `bad_omen` retiré ; `raid_omen` ajouté, au niveau 0 et avec son animation,
+                // seulement si le joueur ne l'a pas déjà (BDS 1.26.70.3 ne renvoie alors aucun MobEffect d'ajout).
+                send_event(conn, EVENT_GAIN_RAID_OMEN);
+                conn.remove_effect(EffectKind::BadOmen);
+                if raid_omen.is_none() {
+                    conn.add_effect(EffectInstance::new(
+                        EffectKind::RaidOmen,
+                        RAID_OMEN_TICKS,
+                        0,
+                    ));
+                    conn.player.out.to_self.push((
+                        packet_id::ON_SCREEN_TEXTURE_ANIMATION,
+                        OnScreenTextureAnimation {
+                            effect_id: u32::from(EffectKind::RaidOmen.id()),
+                        }
+                        .encode(),
+                    ));
+                    watch.omen = Some(now + RAID_OMEN_TICKS as u64);
+                }
+                watch.bad_omen = false;
+                watch.follow_up = Some(EVENT_CLEAR_ADD_RAID_OMEN);
+                continue;
+            }
+            // Fin du présage de raid : à son dernier tick (avant son retrait) le raid est déclenché ; retiré plus tôt
+            // (lait, commande), il ne déclenche rien.
+            match (watch.omen, raid_omen) {
+                (Some(_), Some(remaining)) if remaining <= 1 => {
+                    send_event(conn, EVENT_TRIGGER_RAID);
+                    watch.omen = None;
+                    watch.follow_up = Some(EVENT_REMOVE_RAID_TRIGGER);
+                    watch.start = Some((dimension, conn.feet_position()));
+                }
+                (Some(expires), None) => {
+                    watch.omen = None;
+                    if now >= expires {
+                        send_event(conn, EVENT_TRIGGER_RAID);
+                        watch.follow_up = Some(EVENT_REMOVE_RAID_TRIGGER);
+                        watch.start = Some((dimension, conn.feet_position()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (dimension, feet) in starts {
+            self.start(ctx, dimension, feet);
+        }
+    }
+
+    /// Ouvre un raid sur le village où se trouve `feet`, s'il y en a un sans raid. Déclenché sur un village déjà en
+    /// raid, le présage ne change rien de visible chez BDS 1.26.70.3 (même nombre de vagues).
+    fn start(&mut self, ctx: &mut Ctx, dimension: i32, feet: [f32; 3]) {
+        let block = feet.map(|v| v.floor() as i32);
+        let Some(village) = ctx
+            .mobs
+            .villages
+            .get(&dimension)
+            .and_then(|villages| villages.village_at(block))
+        else {
+            return;
+        };
+        if self.list.iter().any(|raid| raid.village == village.id) {
+            return;
+        }
+        self.next_id += 1;
+        let difficulty = ctx.server_state.effective_difficulty();
+        let raid = Raid {
+            id: self.next_id,
+            dimension,
+            village: village.id,
+            center: village.center(),
+            area: village,
+            total_waves: super::waves::total_waves(difficulty),
+            spawned: 0,
+            phase: Phase::Preparing,
+            ticks: 0,
+            age: 0,
+            raiders: Vec::new(),
+            wave_health: 0.0,
+            defeat_fill: 0.0,
+            celebration: None,
+        };
+        raid.show_bar(ctx);
+        self.list.push(raid);
+    }
+}
+
+impl Raid {
+    /// Un tick du raid ; vrai quand il est terminé.
+    fn tick(
+        &mut self,
+        ctx: &mut Ctx,
+        projectiles: &mut crate::projectile::ProjectileManager,
+        worlds: &Worlds,
+        difficulty: i32,
+        rng: &mut impl Rng,
+    ) -> bool {
+        self.age += 1;
+        self.ticks += 1;
+        if let Some(area) = ctx
+            .mobs
+            .villages
+            .get(&self.dimension)
+            .and_then(|villages| villages.area(self.village))
+        {
+            self.area = area;
+        }
+        let attacking = matches!(
+            self.phase,
+            Phase::Preparing | Phase::Fighting | Phase::Cleared
+        );
+        if attacking && !super::celebration::has_villagers(ctx, self.dimension, self.village) {
+            self.lose(ctx, rng);
+        }
+        match self.phase {
+            Phase::Preparing => {
+                if self.ticks >= PREPARATION_TICKS {
+                    self.spawn_wave(ctx, worlds, difficulty, rng);
+                    self.phase = Phase::Fighting;
+                    self.ticks = 0;
+                }
+            }
+            Phase::Fighting => {
+                self.raiders
+                    .retain(|id| ctx.mobs.get(*id).is_some_and(|m| m.health() > 0.0));
+                if self.raiders.is_empty() {
+                    self.phase = Phase::Cleared;
+                    self.ticks = 0;
+                }
+            }
+            Phase::Cleared => {
+                if self.ticks >= CLEARED_TICKS {
+                    self.ticks = 0;
+                    if self.spawned >= self.total_waves {
+                        self.phase = Phase::Victory;
+                        self.win(ctx, rng);
+                    } else {
+                        self.phase = Phase::Preparing;
+                    }
+                }
+            }
+            Phase::Victory => {
+                if let Some(celebration) = self.celebration.as_mut() {
+                    celebration.tick(ctx, projectiles, rng);
+                }
+                if self.ticks >= VICTORY_TICKS {
+                    if let Some(celebration) = self.celebration.take() {
+                        celebration.stop(ctx);
+                    }
+                    return true;
+                }
+            }
+            Phase::Defeat => {
+                if self.ticks < VICTORY_TICKS {
+                    self.raiders_arrive(ctx, rng);
+                }
+                if let Some(celebration) = self.celebration.as_mut() {
+                    celebration.tick(ctx, projectiles, rng);
+                }
+                let done = self
+                    .celebration
+                    .as_ref()
+                    .is_none_or(Celebration::raiders_done);
+                if self.ticks >= VICTORY_TICKS && done {
+                    return true;
+                }
+            }
+        }
+        let bar_over = matches!(self.phase, Phase::Defeat) && self.ticks >= VICTORY_TICKS;
+        if self.age.is_multiple_of(BAR_PERIOD) && !bar_over {
+            self.show_bar(ctx);
+        }
+        false
+    }
+
+    /// Titre et remplissage de la barre selon la phase.
+    fn bar(&self, ctx: &Ctx) -> (String, f32) {
+        match self.phase {
+            Phase::Preparing => (TITLE.into(), self.ticks as f32 / PREPARATION_TICKS as f32),
+            Phase::Fighting => {
+                let alive: Vec<&MobEntity> = self
+                    .raiders
+                    .iter()
+                    .filter_map(|id| ctx.mobs.get(*id))
+                    .filter(|m| m.health() > 0.0)
+                    .collect();
+                let health: f32 = alive.iter().map(|m| m.health()).sum();
+                let fill = if self.wave_health > 0.0 {
+                    (health / self.wave_health).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                (super::waves::fighting_title(alive.len()), fill)
+            }
+            Phase::Cleared => (super::waves::fighting_title(0), 0.0),
+            Phase::Victory => (TITLE_VICTORY.into(), 0.0),
+            Phase::Defeat => (TITLE_DEFEAT.into(), self.defeat_fill),
+        }
+    }
+
+    /// SHOW de la barre aux joueurs du raid, chacun sous son propre identifiant comme chez BDS.
+    fn show_bar(&self, ctx: &mut Ctx) {
+        let (title, fill) = self.bar(ctx);
+        for conn in ctx.connections.values_mut() {
+            if !self.involves(conn) {
+                continue;
+            }
+            let bytes = crate::visuals::boss_show(
+                conn.entity_unique_id,
+                &title,
+                fill,
+                crate::visuals::boss_color::RED,
+            );
+            conn.player.out.to_self.push((packet_id::BOSS_EVENT, bytes));
+        }
+    }
+
+    /// Joueur pris dans le raid : dans la dimension, à portée du village.
+    // shortcut: portée de la barre et des statistiques prise aux bornes du village élargies de 64 blocs (portée d'un
+    // village), non mesurée ; à relever en éloignant le joueur pendant un raid.
+    fn involves(&self, conn: &Connection) -> bool {
+        conn.is_in_game()
+            && conn.current_dimension == self.dimension
+            && self
+                .area
+                .contains(conn.feet_position().map(|c| c.floor() as i32), PLAYER_REACH)
+    }
+
+    /// Fait apparaître la vague suivante autour d'un point tiré à distance du village : sons `spawn`, statistique
+    /// `RaidUpdate` aux joueurs du raid, puis le cor au point d'apparition.
+    fn spawn_wave(&mut self, ctx: &mut Ctx, worlds: &Worlds, difficulty: i32, rng: &mut impl Rng) {
+        let wave = self.spawned;
+        self.spawned += 1;
+        self.raiders.clear();
+        let members = super::waves::composition(wave);
+        let Ok(mut cache) = worlds.get(self.dimension).lock() else {
+            return;
+        };
+        let Some(origin) = spawn_origin(&mut cache, self.center, rng) else {
+            return;
+        };
+        let mut sounds = Vec::new();
+        for member in members {
+            let Some(feet) = spawn_feet(&mut cache, origin, rng) else {
+                continue;
+            };
+            let Some(id) = self.spawn_raider(ctx, member.kind, feet, difficulty) else {
+                continue;
+            };
+            if let Some(mob) = ctx.mobs.get(id) {
+                sounds.push(mob.spawn_sound_packet());
+            }
+            if let Some(rider) = member.rider {
+                // `minecraft:spawn_for_raid_with_pillager_rider` : SetActorLink et son `mount` dès l'apparition.
+                if let Some(rider_id) = self.spawn_raider(ctx, rider, feet, difficulty) {
+                    match crate::entity_interact::mob_riding::mount(ctx.mobs, rider_id, id) {
+                        Some(link) => {
+                            crate::entity_interact::mob_riding::announce(ctx, rider_id, id, link)
+                        }
+                        None => {
+                            ctx.mobs.remove(rider_id);
+                            self.raiders.retain(|r| *r != rider_id);
+                        }
+                    }
+                }
+            }
+        }
+        drop(cache);
+        self.wave_health = self
+            .raiders
+            .iter()
+            .filter_map(|id| ctx.mobs.get(*id))
+            .map(MobEntity::max_health)
+            .sum();
+        for bytes in sounds {
+            ctx.send_dimension(self.dimension, packet_id::LEVEL_SOUND_EVENT, &bytes);
+        }
+        let total = self.total_waves as i32;
+        for conn in ctx.connections.values_mut() {
+            if !self.involves(conn) {
+                continue;
+            }
+            let event = RaidUpdateEvent {
+                actor_unique_id: conn.entity_unique_id,
+                current_wave: wave as i32,
+                total_waves: total,
+                success: false,
+            };
+            conn.player
+                .out
+                .to_self
+                .push((packet_id::LEGACY_TELEMETRY_EVENT, event.encode()));
+        }
+        let horn = LevelSoundEvent::non_actor(LevelSoundEvent::RAID_HORN, origin.map(|v| v as f32));
+        ctx.send_dimension(self.dimension, packet_id::LEVEL_SOUND_EVENT, &horn.encode());
+    }
+
+    /// Pillard de la vague (`minecraft:spawn_for_raid`) : il marche vers le centre du village
+    /// (`move_to_village`, rayon d'arrivée 2) et ne disparaît pas tant que le raid dure.
+    // shortcut: marche plus rapide que chez BDS (environ 2,8 blocs/s contre 1,6, et plus encore après la défaite), d'où
+    // une fête des pillards commencée plus tôt (harnais `raids/defaite`) ; à mesurer sur la vague d'un raid sans /kill.
+    fn spawn_raider(
+        &mut self,
+        ctx: &mut Ctx,
+        kind: MobKind,
+        feet: [f32; 3],
+        difficulty: i32,
+    ) -> Option<u64> {
+        let mut mob = MobEntity::spawn(kind, feet);
+        mob.base.dimension = self.dimension;
+        mob.spawned_in_world(&[], difficulty);
+        mob.state.raid = Some(self.id);
+        let id = mob.base.entity_runtime_id;
+        ctx.mobs.insert(mob);
+        ctx.mobs.set_dimension(id, self.dimension);
+        let center = self.center.map(f64::from);
+        ctx.mobs.set_routine(
+            id,
+            Some(crate::ai::memory::Routine {
+                target: Some(center),
+                speed: kind.movement_speed() * super::waves::march_speed(kind),
+                look: None,
+                stop_sq: Some(MARCH_ARRIVAL_SQ),
+            }),
+        );
+        self.raiders.push(id);
+        Some(id)
+    }
+
+    /// Victoire : statistique et animation du Héros du village aux joueurs du raid, fête des villageois.
+    // shortcut: effet Héros du village jamais donné, BDS ne l'a pas donné au joueur du banc (pillards tués par /kill) ;
+    // à relever quand le banc saura faire tuer un pillard par le joueur.
+    fn win(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
+        let total = self.total_waves as i32;
+        for conn in ctx.connections.values_mut() {
+            if !self.involves(conn) {
+                continue;
+            }
+            let event = RaidUpdateEvent {
+                actor_unique_id: conn.entity_unique_id,
+                current_wave: total,
+                total_waves: total,
+                success: true,
+            };
+            conn.player
+                .out
+                .to_self
+                .push((packet_id::LEGACY_TELEMETRY_EVENT, event.encode()));
+            conn.player.out.to_self.push((
+                packet_id::ON_SCREEN_TEXTURE_ANIMATION,
+                OnScreenTextureAnimation {
+                    effect_id: u32::from(EffectKind::HeroOfTheVillage.id()),
+                }
+                .encode(),
+            ));
+        }
+        self.celebration = Some(Celebration::start(ctx, self.dimension, self.village, rng));
+    }
+
+    /// Défaite, au tick où le dernier villageois du village meurt (BDS 1.26.70.3, suite `raids`) : la barre passe à
+    /// « %raid.defeat » en gardant son remplissage pendant 30 s, sans statistique `RaidUpdate`.
+    fn lose(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
+        self.defeat_fill = self.bar(ctx).1;
+        self.phase = Phase::Defeat;
+        self.ticks = 0;
+        self.celebration = Some(Celebration::default());
+        self.raiders_arrive(ctx, rng);
+        self.show_bar(ctx);
+    }
+
+    /// Raid perdu : chaque pillard en vie fête (`minecraft:start_celebrating`) dès qu'il est dans les bornes du
+    /// village, et marche vers lui jusque-là. Relevé sur BDS 1.26.70.3 : quatre pillards entrés dans les bornes 6 à
+    /// 13 s après la défaite, à 10 à 38 blocs du centre et à moins de 32 sur chaque axe (village d'un lit, bornes de
+    /// 64 sur 64).
+    fn raiders_arrive(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
+        let area = self.area;
+        let Some(celebration) = self.celebration.as_mut() else {
+            return;
+        };
+        let arrived: Vec<u64> = ctx
+            .mobs
+            .all()
+            .filter(|mob| mob.state.raid == Some(self.id) && mob.health() > 0.0)
+            .filter(|mob| !celebration.has_raider(mob.base.entity_runtime_id))
+            .filter(|mob| area.contains(mob.base.position.map(|c| c.floor() as i32), 0))
+            .map(|mob| mob.base.entity_runtime_id)
+            .collect();
+        for id in arrived {
+            ctx.mobs.set_routine(id, None);
+            celebration.add_raider(ctx, id, rng);
+        }
+    }
+}
+
+/// Statistique d'événement de définition, envoyée au joueur.
+fn send_event(conn: &mut Connection, event: &str) {
+    let bytes = ActorDefinitionEvent {
+        actor_unique_id: conn.entity_unique_id,
+        event_name: event.to_string(),
+    }
+    .encode();
+    conn.player
+        .out
+        .to_self
+        .push((packet_id::LEGACY_TELEMETRY_EVENT, bytes));
+}
+
+/// Son d'un effet de présage reçu, joué par le joueur pour lui et ceux qui le voient.
+fn play_effect_sound(conn: &mut Connection, sound: &'static str) {
+    let bytes = LevelSoundEvent::player_sound(sound, conn.position).encode();
+    conn.player.out.to_all(packet_id::LEVEL_SOUND_EVENT, bytes);
+}
+
+/// Point d'apparition d'une vague : colonne tirée à distance du centre du village, sur sa surface. `None` si la
+/// colonne n'est pas chargée.
+fn spawn_origin(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    center: [f32; 3],
+    rng: &mut impl Rng,
+) -> Option<[i32; 3]> {
+    let angle = rng.gen_range(0.0..std::f32::consts::TAU);
+    let distance = rng.gen_range(super::waves::SPAWN_DISTANCE);
+    let x = (center[0] + angle.cos() * distance).floor() as i32;
+    let z = (center[2] + angle.sin() * distance).floor() as i32;
+    surface(cache, x, z).map(|y| [x, y, z])
+}
+
+/// Pieds d'un pillard : à quelques blocs du point d'apparition, au coin du bloc comme chez BDS.
+fn spawn_feet(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    origin: [i32; 3],
+    rng: &mut impl Rng,
+) -> Option<[f32; 3]> {
+    let spread = super::waves::SPAWN_SPREAD;
+    let x = origin[0] + rng.gen_range(-spread..=spread);
+    let z = origin[2] + rng.gen_range(-spread..=spread);
+    surface(cache, x, z).map(|y| [x as f32, y as f32, z as f32])
+}
+
+/// Hauteur des pieds sur la colonne, si elle est chargée.
+fn surface(cache: &mut crate::world::chunk_cache::ChunkCache, x: i32, z: i32) -> Option<i32> {
+    if !cache.is_loaded(x, z) {
+        return None;
+    }
+    crate::world::default_spawn::find_surface_in_loaded_world(cache, x, z).map(|y| y + 1)
+}

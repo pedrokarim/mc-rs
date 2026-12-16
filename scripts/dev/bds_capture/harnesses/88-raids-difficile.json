@@ -1,0 +1,427 @@
+{
+ "suite": "raids-difficile",
+ "description": "Raid complet en difficulté difficile sur BDS 1.26.70.3 : les cinq vagues du normal, puis 5 pillards, 2 vindicateurs et un évocateur, puis 6 vindicateurs, une sorcière, 2 évocateurs et deux ravageurs montés par un pillard et par un évocateur.",
+ "world": {
+  "generator": "flat",
+  "gamemode": "creative",
+  "difficulty": "hard",
+  "tick_distance": 8
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "time set 6000"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/tp @s 0.5 -60 6.5"
+  },
+  {
+   "wait_chunks": 2
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "raid-difficile",
+   "domain": "raids",
+   "description": "Sept vagues, puis la victoire.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/fill -1 -60 -1 1 -59 1 glass"
+    },
+    {
+     "command": "/fill 0 -60 0 0 -59 0 air"
+    },
+    {
+     "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+    },
+    {
+     "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/effect @s bad_omen 6000 0"
+    },
+    {
+     "wait": "40s"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "wait": "35s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/tp @s 0.5 -60 6.5"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "MobEffect"
+     ],
+     "fields": [
+      "Operation",
+      "EffectType",
+      "Amplifier",
+      "Particles",
+      "Duration"
+     ],
+     "tolerance": 2
+    },
+    {
+     "label": "événements de définition",
+     "packets": [
+      "Event"
+     ],
+     "fields": [
+      "Event.EventName"
+     ],
+     "present": true,
+     "order": "set"
+    },
+    {
+     "label": "première barre",
+     "packets": [
+      "BossEvent"
+     ],
+     "fields": [
+      "BossBarTitle",
+      "Colour",
+      "EventType",
+      "HealthPercentage",
+      "BossEntityUniqueID"
+     ],
+     "order": "first"
+    },
+    {
+     "label": "avancée du raid",
+     "packets": [
+      "Event"
+     ],
+     "fields": [
+      "Event.CurrentRaidWave",
+      "Event.TotalRaidWaves",
+      "Event.WonRaid"
+     ],
+     "present": true
+    },
+    {
+     "label": "pillards apparus",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "SoundType": "spawn"
+     },
+     "fields": [
+      "EntityType"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "cors",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "SoundType": "raid.horn"
+     },
+     "order": "count"
+    },
+    {
+     "label": "barre %raid.name - %raid.progress 0",
+     "packets": [
+      "BossEvent"
+     ],
+     "where": {
+      "BossBarTitle": "%raid.name - %raid.progress 0"
+     },
+     "fields": [
+      "BossBarTitle",
+      "Colour",
+      "EventType",
+      "HealthPercentage",
+      "BossEntityUniqueID"
+     ],
+     "order": "first"
+    },
+    {
+     "label": "barre %raid.name - %raid.victory",
+     "packets": [
+      "BossEvent"
+     ],
+     "where": {
+      "BossBarTitle": "%raid.name - %raid.victory"
+     },
+     "fields": [
+      "BossBarTitle",
+      "Colour",
+      "EventType",
+      "HealthPercentage",
+      "BossEntityUniqueID"
+     ],
+     "order": "first"
+    },
+    {
+     "packets": [
+      "OnScreenTextureAnimation"
+     ],
+     "fields": [
+      "AnimationType"
+     ]
+    },
+    {
+     "label": "fête des villageois",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:villager_v2",
+     "fields": [
+      "EntityMetadata.92"
+     ],
+     "bits": {
+      "EntityMetadata.92": [
+       29
+      ]
+     },
+     "present": true,
+     "order": "set"
+    },
+    {
+     "label": "fusées de la fête",
+     "packets": [
+      "AddActor"
+     ],
+     "where": {
+      "EntityType": "minecraft:fireworks_rocket"
+     },
+     "fields": [
+      "EntityType",
+      "EntityMetadata.16.compound.Fireworks.compound.Flight",
+      "EntityMetadata.16.compound.Fireworks.compound.Explosions.list.*.compound.FireworkType"
+     ],
+     "order": "first"
+    }
+   ]
+  }
+ ]
+}

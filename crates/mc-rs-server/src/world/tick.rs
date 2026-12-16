@@ -35,6 +35,8 @@ pub struct WorldState {
     pub age: u64,
     /// Minuteurs des `minecraft:delay_filter` des règles d'apparition (patrouilles).
     pub spawn_delays: crate::raid::patrol::DelayTimers,
+    /// Présages et raids en cours (`crate::raid::raids`).
+    pub raids: crate::raid::Raids,
 }
 
 /// LevelEvent de météo (PMMP `LevelEvent::START_RAIN`…).
@@ -65,6 +67,7 @@ impl WorldState {
             pending_weather_events: Vec::new(),
             age: 0,
             spawn_delays: Default::default(),
+            raids: Default::default(),
         }
     }
 

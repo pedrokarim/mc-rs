@@ -5,4 +5,9 @@
 //! de comportement (`pillager.json`, `vindicator.json`, `spawn_rules/pillager_patrol.json`).
 
 pub mod captain;
+pub mod celebration;
 pub mod patrol;
+pub mod raids;
+pub mod waves;
+
+pub use raids::Raids;

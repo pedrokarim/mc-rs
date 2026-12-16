@@ -317,7 +317,8 @@ impl EffectInstance {
             kind,
             duration_ticks,
             amplifier,
-            visible: true,
+            // BDS 1.26.70.3 donne `bad_omen` sans particules, même par `/effect` sans `hideParticles` (16 relevés).
+            visible: kind != EffectKind::BadOmen,
             ambient: false,
         }
     }

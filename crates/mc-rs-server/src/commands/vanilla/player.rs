@@ -246,7 +246,7 @@ pub fn effect(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             seconds.saturating_mul(20).min(1_000_000 * 20)
         };
         let mut effect = EffectInstance::new(kind, duration, amplifier as u8);
-        effect.visible = !hide;
+        effect.visible &= !hide;
         // PMMP `EffectCommand` : la réponse ne dépend pas de l'acceptation (un effet plus fort
         // déjà actif reste en place).
         holder.add(env, effect);

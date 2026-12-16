@@ -1506,6 +1506,21 @@ async fn main() {
                     passive: &mut passive_entities,
                     server_state: &server_state,
                 });
+                // Présages et raids des villages (`crate::raid::raids`), au rythme du jeu.
+                if world_gametick_fired {
+                    world_state.raids.tick(
+                        &mut crate::entity_interact::Ctx {
+                            connections: &mut connections,
+                            raknet: &mut raknet,
+                            mobs: &mut mob_entities,
+                            items: &mut item_entities,
+                            passive: &mut passive_entities,
+                            server_state: &server_state,
+                        },
+                        &mut projectiles,
+                        &worlds,
+                    );
+                }
 
                 drop(phase);
                 crate::watchdog::checkpoint(9); // mob_tick

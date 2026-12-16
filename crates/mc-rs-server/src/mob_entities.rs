@@ -2093,12 +2093,25 @@ impl MobEntity {
     }
 
     pub fn spawn_sound_packet(&self) -> Vec<u8> {
-        let mut position = self.kind.sound_position(self.base.position);
         if self.kind == MobKind::Wither {
-            position[1] = self.base.position[1] + crate::mob_wither::summon_sound_height();
+            let mut position = self.base.position;
+            position[1] += crate::mob_wither::summon_sound_height();
+            return self.sound_packet_at(
+                mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
+                position,
+            );
         }
+        self.sound_packet(mc_rs_proto::packets::world::LevelSoundEvent::SPAWN)
+    }
+
+    /// Son `sound` joué par le mob, à la hauteur des sons de son espèce.
+    pub fn sound_packet(&self, sound: &'static str) -> Vec<u8> {
+        self.sound_packet_at(sound, self.kind.sound_position(self.base.position))
+    }
+
+    fn sound_packet_at(&self, sound: &'static str, position: [f32; 3]) -> Vec<u8> {
         mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
-            mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
+            sound,
             position,
             self.kind.actor_type(),
             self.base.entity_unique_id,
@@ -2927,6 +2940,13 @@ impl MobEntityManager {
 
     pub fn get(&self, runtime_id: u64) -> Option<&MobEntity> {
         self.entities.get(&runtime_id)
+    }
+
+    /// Saut demandé de l'extérieur de l'IA (fête des pillards après un raid perdu), joué au prochain tick de marche.
+    pub fn request_jump(&mut self, runtime_id: u64) {
+        if let Some(ai) = self.ai.get_mut(&runtime_id) {
+            ai.memory.leap = true;
+        }
     }
 
     /// Marche de l'emploi du temps d'un villageois (`entity_interact::villager_life`).

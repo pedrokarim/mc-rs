@@ -825,6 +825,78 @@ ouverte passe avant le tirage au poids. Écarts restants :
 - chez BDS, les patrouilles de la copie sont arrivées toutes les 3 à 5 s, contre 2 à 4 s chez mc-rs. Le banc ne compare
   pas ce rythme : la règle du jeu le règle à dix minutes.
 
+### Raids
+
+Suites `raids`, `raids-facile` et `raids-difficile` (`88-raids*.json`) : un village d'un habitant (un lit, un villageois
+enfermé dans du verre), le joueur dans ses bornes, `bad_omen` donné par `/effect`, chaque vague tuée par `/kill` 20 s
+après son apparition. Chaque harnais finit son raid, par la victoire ou par la défaite (villageois tué) : un raid
+laissé en cours passe au harnais suivant, qui reçoit alors ses vagues. PMMP n'a pas de raids ; tout vient des relevés
+de BDS 1.26.70.3 et des définitions du pack (`player.json`, `villager_v2.json`, `minecraft:spawn_for_raid` et
+`minecraft:behavior.celebrate` des illageois).
+
+Le présage passe par la définition du joueur. Un tick après l'ajout de `bad_omen`, BDS joue `apply_effect.bad_omen` puis,
+le joueur étant dans un village, envoie la statistique `ActorDefinition` `minecraft:gain_raid_omen`, retire `bad_omen`
+(MobEffect de retrait avec la durée restante), ajoute `raid_omen` pour 30 s avec ses particules et l'animation d'écran 36
+(`OnScreenTextureAnimation`, l'identifiant de l'effet). Au tick suivant : `apply_effect.raid_omen` et
+`minecraft:clear_add_raid_omen`. `raid_omen` est toujours au niveau 0 (le groupe `minecraft:add_raid_omen` ne donne pas
+d'amplificateur) ; un joueur qui l'a déjà perd son `bad_omen` sans autre MobEffect. Le présage se gagne aussi pendant un
+raid du village, et pas dans un village dont le dernier villageois est mort. À la fin des 30 s : `minecraft:trigger_raid`,
+retrait de `raid_omen`, puis un tick plus tard `minecraft:remove_raid_trigger` et la première barre. Sur un village déjà
+en raid, le déclenchement ne change ni le nombre de vagues ni la barre.
+
+La barre est un SHOW renvoyé chaque seconde, rouge, sous l'identifiant du joueur qui la reçoit, jamais retirée par un
+HIDE. Avant chaque vague, elle se remplit en 15 s (titre `raid.name`) ; la vague apparaît au bout. Pendant le combat,
+elle suit la vie restante des pillards de la vague sur leur vie totale (ravageur seul en vie sur 3 pillards et un
+ravageur : 100 sur 172, soit 0,581). Le titre reste `raid.name` tant que trois pillards ou plus sont en vie, puis passe
+à « %raid.name - %raid.progress 2 », « 1 », « 0 » ; la vie suit le titre avec environ 1 s de retard, le temps de
+l'animation de mort. Une vague vaincue donne 2 s de « %raid.progress 0 », barre vide, puis la préparation suivante.
+Après la dernière, la statistique `RaidUpdate` (vague 5 sur 5, gagné), l'animation 29 du Héros du village, le drapeau
+`Celebrating` (93) levé sur les villageois, qui tirent une fusée toutes les 2 à 7 s (une étoile en éclat, vol 1), et la
+barre « %raid.name - %raid.victory » pendant 30 s. L'effet Héros du village n'est pas venu, en créatif comme en
+survie : les pillards tués par `/kill` ne comptent sans doute pas comme une participation du joueur.
+
+Quand le dernier villageois du village meurt, la barre passe au tick suivant à « %raid.name - %raid.defeat » en gardant
+son remplissage, sans statistique `RaidUpdate`, pendant 30 s. Chaque pillard en vie continue sa marche et, une fois
+entré dans les bornes du village, lève le drapeau 93 et joue `celebrate` toutes les 2 à 7 s en sautant pendant 30 s
+(`minecraft:start_celebrating`, que le village envoie aux illageois). Une vague qui arrivait a commencé la fête 6 à
+13 s après la défaite, à 10 à 38 blocs du centre ; des pillards déjà dans le village la commencent au tick même. La
+première barre du raid affiche parfois « %raid.progress 0 » avant « raid.name », selon le tick où elle tombe, et un
+titre « %raid.progress 2 » ou « 1 » peut apparaître ou non entre deux `/kill` : le banc ne compare ces titres que
+dans le harnais `seuil`, qui espace ses tirs de 4 s.
+
+Chaque vague apparaît autour d'un point tiré à 40,8 à 63,8 blocs du centre du village (25 vagues relevées), chaque
+pillard à 4 blocs au plus de ce point sur chaque axe, au coin d'un bloc. BDS envoie les sons `spawn`, puis la
+statistique `RaidUpdate` (vague à partir de 0, nombre de vagues, pas encore gagné), puis le cor `raid.horn` au point
+d'apparition. La composition ne varie pas d'un raid à l'autre (cinq raids en normal, trois en facile, un en
+difficile) ; le facile joue les trois premières vagues, le normal les cinq premières, le difficile les sept :
+
+| Vague | Composition |
+|---|---|
+| 1 | 4 pillards |
+| 2 | 3 pillards, 2 vindicateurs |
+| 3 | 3 pillards, un ravageur |
+| 4 | 3 sorcières, 3 pillards |
+| 5 | 4 vindicateurs, un évocateur, deux ravageurs dont un monté par un pillard |
+| 6 | 5 pillards, 2 vindicateurs, un évocateur |
+| 7 | 6 vindicateurs, une sorcière, 2 évocateurs, deux ravageurs montés par un pillard et par un évocateur |
+
+mc-rs suit ce déroulé dans `crate::raid` (`raids.rs`, `waves.rs`, `celebration.rs`). Les illageois du raid marchent
+vers le centre du village (`move_to_village`, rayon 2) et visent les villageois adultes qu'ils voient (pillard et
+ravageur 16 blocs, vindicateur 12, évocateur 20). Ceux du pillard et du vindicateur lâchent en plus les émeraudes de
+`raider_drops`. La statistique `PlayerDied` porte `in_raid` pour un joueur pris dans un raid. Le banc donne 5 harnais
+sur 6 (`dev-docs/inventaire/banc-raids.md`). Écarts restants :
+
+- les pillards marchent plus vite que chez BDS (environ 2,8 blocs/s contre 1,6, et plus encore après la défaite) : dans
+  `raids/defaite`, ils entrent dans le village au tick de la défaite ou 2 s plus tard, contre 6 à 13 s chez BDS, et
+  baissent le drapeau de fête avant la fin du harnais ;
+
+- `in_raid` de `PlayerDied` et l'effet Héros du village ne sont pas relevés : le joueur du banc, en créatif, ne meurt
+  pas par `/kill`, et le banc ne sait pas encore faire tuer un pillard par le joueur ;
+- la portée des joueurs pris dans le raid est supposée (bornes du village élargies de 64 blocs) ;
+- la distance du point d'apparition est tirée uniformément entre 40 et 64 blocs, loi non vérifiée ;
+- le vex ne vise pas encore les villageois, et aucun illageois ne vise les golems ;
+- un raid n'est pas sauvegardé : un redémarrage l'arrête.
+
 ### Four et meule
 
 `survie-outils/four` échouait par contrecoup : chez BDS, la casse d'un bloc de `pierre` aboutissait parfois au

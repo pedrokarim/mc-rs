@@ -184,6 +184,12 @@ pub struct BehaviorGroup {
 }
 
 impl BehaviorGroup {
+    /// Le groupe avec un comportement de plus parmi les comportements normaux.
+    pub fn with_behavior(mut self, behavior: Behavior) -> Self {
+        self.normal.push(BehaviorSlot::new(behavior));
+        self
+    }
+
     /// Construit un groupe. Voir `species::build_behavior_group` pour
     /// l'assemblage par espèce.
     pub fn new(

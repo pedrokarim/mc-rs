@@ -818,8 +818,8 @@ impl Connection {
     /// Statistique `PlayerDied`, que BDS 1.26.66.1 envoie au mort juste avant le DeathInfo : type d'acteur de
     /// l'instigateur (`ActorType::Undefined` sans instigateur), sa variante, cause des derniers dégâts. Relevé :
     /// `/kill` donne (1, -1, 13), une chute (1, -1, 5), un `/damage` porté par un zombie (199456, 0, 2).
-    // shortcut: variante de l'instigateur 0 (relevé pour un zombie) et mort hors raid, à relever sur BDS pour un
-    // mob à variantes (chat, cheval) et pendant un raid
+    // shortcut: variante de l'instigateur 0 (relevé pour un zombie), à relever sur BDS pour un mob à variantes (chat,
+    // cheval)
     fn player_died_event(&self) -> Vec<u8> {
         let damage = self.player.last_damage.as_ref();
         let instigator = damage
@@ -835,7 +835,7 @@ impl Connection {
                 0
             },
             damage_cause: damage.map_or(-1, |d| d.cause.actor_damage_cause()),
-            in_raid: false,
+            in_raid: self.player.in_raid,
         }
         .encode()
     }

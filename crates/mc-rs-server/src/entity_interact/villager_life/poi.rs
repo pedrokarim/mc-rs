@@ -70,6 +70,13 @@ pub(super) struct Dweller {
     bell_owner: bool,
 }
 
+impl Dweller {
+    /// Village de l'habitant.
+    pub(super) fn village(&self) -> Option<u64> {
+        self.village.map(|membership| membership.village)
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Village {
     id: u64,
@@ -104,6 +111,14 @@ impl Village {
             }],
             held: Vec::new(),
             bell: None,
+        }
+    }
+
+    fn area(&self) -> VillageArea {
+        VillageArea {
+            id: self.id,
+            min: self.min,
+            max: self.max,
         }
     }
 
@@ -207,6 +222,28 @@ pub(crate) struct SavedVillage {
     pub(crate) dwellers: Vec<SavedDweller>,
 }
 
+/// Bornes d'un village, lues par les raids.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct VillageArea {
+    pub(crate) id: u64,
+    pub(crate) min: BlockPos,
+    pub(crate) max: BlockPos,
+}
+
+impl VillageArea {
+    /// Centre des bornes.
+    pub(crate) fn center(&self) -> [f32; 3] {
+        std::array::from_fn(|axis| (self.min[axis] + self.max[axis]) as f32 / 2.0)
+    }
+
+    /// `pos` est-il dans les bornes élargies de `tolerance` blocs sur chaque axe ?
+    pub(crate) fn contains(&self, pos: BlockPos, tolerance: i32) -> bool {
+        (0..3).all(|axis| {
+            (self.min[axis] - tolerance..=self.max[axis] + tolerance).contains(&pos[axis])
+        })
+    }
+}
+
 /// Villages d'une dimension.
 #[derive(Debug, Default)]
 pub(crate) struct Villages {
@@ -224,6 +261,25 @@ impl Villages {
                 (village.min[axis] - tolerance..=village.max[axis] + tolerance).contains(&pos[axis])
             })
         })
+    }
+
+    /// Village dont les bornes contiennent `pos` (filtre `is_in_village`), le plus proche par son centre.
+    pub(crate) fn village_at(&self, pos: BlockPos) -> Option<VillageArea> {
+        self.list
+            .iter()
+            .filter(|village| {
+                (0..3).all(|axis| (village.min[axis]..=village.max[axis]).contains(&pos[axis]))
+            })
+            .min_by_key(|village| village.center_distance(pos))
+            .map(Village::area)
+    }
+
+    /// Bornes du village `id`, s'il existe encore.
+    pub(crate) fn area(&self, id: u64) -> Option<VillageArea> {
+        self.list
+            .iter()
+            .find(|village| village.id == id)
+            .map(Village::area)
     }
 
     fn get_mut(&mut self, id: u64) -> Option<&mut Village> {

@@ -115,9 +115,17 @@ pub fn is_captain(mob: &MobEntity) -> bool {
     mob.state.illager_role.is_some_and(IllagerRole::is_captain)
 }
 
-/// Table de butin d'un capitaine mort (`minecraft:loot` de son groupe), `None` pour un autre mob.
+/// Table de butin d'un capitaine ou d'un pillard de raid mort (`minecraft:loot` de son groupe), `None` pour un autre
+/// mob. `minecraft:raid_configuration` du pillard et du vindicateur ajoute aux leurs `raider_drops` (émeraudes).
 pub fn loot_table(mob: &MobEntity) -> Option<&'static str> {
-    is_captain(mob).then_some("minecraft:pillager_captain")
+    if is_captain(mob) {
+        return Some("minecraft:pillager_captain");
+    }
+    match (mob.kind, mob.state.raid) {
+        (MobKind::Pillager, Some(_)) => Some("minecraft:pillager_raid"),
+        (MobKind::Vindicator, Some(_)) => Some("minecraft:vindicator_raid"),
+        _ => None,
+    }
 }
 
 /// Objets que le capitaine lâche toujours à sa mort : la bannière de la poitrine (`slot_drop_chance` 1), après son

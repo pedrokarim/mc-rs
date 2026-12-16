@@ -174,6 +174,61 @@ impl SlashCommandEvent {
     }
 }
 
+/// Événement de définition d'acteur déclenché sur le joueur (variante `ActorDefinition`, type 18, rang 13) : nom de
+/// l'événement. BDS 1.26.70.3 l'envoie au joueur pour les événements du présage de raid (`minecraft:gain_raid_omen`,
+/// `minecraft:clear_add_raid_omen`, `minecraft:trigger_raid`, `minecraft:remove_raid_trigger`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActorDefinitionEvent {
+    pub actor_unique_id: i64,
+    pub event_name: String,
+}
+
+impl ActorDefinitionEvent {
+    const ACTOR_DEFINITION: i32 = 18;
+    const VARIANT: u32 = 13;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(16 + self.event_name.len());
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::ACTOR_DEFINITION,
+            Self::VARIANT,
+        );
+        w.write_string(&self.event_name);
+        w.into_bytes()
+    }
+}
+
+/// Avancée d'un raid (variante `RaidUpdate`, type 19, rang 14) : vague en cours (avant son apparition, à partir de
+/// 0), nombre de vagues et victoire. BDS 1.26.70.3 l'envoie au joueur à chaque vague et à la victoire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RaidUpdateEvent {
+    pub actor_unique_id: i64,
+    pub current_wave: i32,
+    pub total_waves: i32,
+    pub success: bool,
+}
+
+impl RaidUpdateEvent {
+    const RAID_UPDATE: i32 = 19;
+    const VARIANT: u32 = 14;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(24);
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::RAID_UPDATE,
+            Self::VARIANT,
+        );
+        w.write_var_i32(self.current_wave);
+        w.write_var_i32(self.total_waves);
+        w.write_bool(self.success);
+        w.into_bytes()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,5 +307,21 @@ mod tests {
         expected.push(24);
         expected.extend_from_slice(b"commands.fill.outOfWorld");
         assert_eq!(event.encode(), expected);
+    }
+    /// En-tête puis champs dans l'ordre du schéma Mojang 1.26.70 (`RaidUpdate.json`, `ActorDefinition.json`).
+    #[test]
+    fn raid_events_layout() {
+        let update = RaidUpdateEvent {
+            actor_unique_id: -1,
+            current_wave: 2,
+            total_waves: 5,
+            success: false,
+        };
+        assert_eq!(update.encode(), [0x01, 0x26, 0x01, 0x0e, 0x04, 0x0a, 0x00]);
+        let event = ActorDefinitionEvent {
+            actor_unique_id: -1,
+            event_name: "ab".into(),
+        };
+        assert_eq!(event.encode(), [0x01, 0x24, 0x01, 0x0d, 0x02, b'a', b'b']);
     }
 }

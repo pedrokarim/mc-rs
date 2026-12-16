@@ -1591,6 +1591,11 @@ impl LevelSoundEvent {
     pub const SPLASH: &'static str = "splash";
     pub const ITEM_FIZZ: &'static str = "item.fizz";
     pub const LAUNCH: &'static str = "launch";
+    /// Présage et raid, relevés sur BDS 1.26.70.3 : effet reçu (au tick suivant l'ajout) et cor d'une vague.
+    pub const APPLY_EFFECT_BAD_OMEN: &'static str = "apply_effect.bad_omen";
+    pub const APPLY_EFFECT_RAID_OMEN: &'static str = "apply_effect.raid_omen";
+    pub const RAID_HORN: &'static str = "raid.horn";
+    pub const CELEBRATE: &'static str = "celebrate";
     pub const BLAST: &'static str = "blast";
     pub const LARGE_BLAST: &'static str = "large.blast";
     pub const TWINKLE: &'static str = "twinkle";
@@ -1808,6 +1813,23 @@ impl ItemStackResponse {
                 containers: Vec::new(),
             }],
         }
+    }
+}
+
+// ── OnScreenTextureAnimation (S→C, 130) ──
+
+/// Animation d'écran d'un effet (schéma Mojang `OnScreenTextureAnimationPacketPayload` : `Effect Id` en uint32 sans
+/// compression, gophertunnel `io.Uint32`). BDS 1.26.70.3 l'envoie avec l'identifiant de l'effet : 36 au présage de
+/// raid, 29 au Héros du village.
+pub struct OnScreenTextureAnimation {
+    pub effect_id: u32,
+}
+
+impl OnScreenTextureAnimation {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(4);
+        w.write_u32_le(self.effect_id);
+        w.into_bytes()
     }
 }
 
