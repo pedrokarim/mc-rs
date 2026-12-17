@@ -2007,9 +2007,12 @@ impl Connection {
             None => md.push((key, ty, value)),
         };
         put(7, 1, MetadataValue::Short(player.air_ticks as i16));
-        // Joueur accroupi : boîte haute de 1,49 bloc (BDS 1.26.70.3, `effets/furtivite-rapide`).
+        // Joueur accroupi : boîte haute de 1,49 bloc ; relevé, BDS renvoie 1,8 (BDS 1.26.70.3,
+        // `effets/furtivite-rapide`). Absente des métadonnées tant qu'elle n'a pas changé, comme à la connexion.
         if self.is_sneaking {
             put(54, 3, MetadataValue::Float(SNEAKING_HEIGHT));
+        } else if self.player.box_height_sent {
+            put(54, 3, MetadataValue::Float(PLAYER_HEIGHT));
         }
         // Attaque tournoyante : boîte haute de 0,6 bloc (BDS 1.26.70.3, `armes/trident-impulsion`).
         if player.spin_attack_ticks > 0 {
@@ -2136,6 +2139,7 @@ impl Connection {
         if self.player.metadata_dirty && self.is_in_game() {
             self.player.metadata_dirty = false;
             let data = self.metadata_packet();
+            self.player.box_height_sent |= self.is_sneaking || self.player.spin_attack_ticks > 0;
             self.broadcast(packet_id::SET_ACTOR_DATA, data);
         }
         if self.player.held_item_dirty {

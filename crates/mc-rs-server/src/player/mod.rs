@@ -148,8 +148,11 @@ pub struct PlayerState {
     pub in_powder_snow: bool,
     /// Les autres joueurs ont retiré ce joueur mort de leur vue (`despawnFromAll`).
     pub despawned_for_viewers: bool,
-    /// Les métadonnées ont changé : renvoyer SetActorData au prochain tick.
+    /// Les métadonnées ont changé : renvoyer SetActorData au prochain tick.
     pub metadata_dirty: bool,
+    /// Une hauteur de boîte autre que la hauteur debout est partie (accroupi, attaque tournoyante) : la clé 54
+    /// reste ensuite dans les métadonnées, à 1,8 debout.
+    pub box_height_sent: bool,
     /// L'objet en main a changé : renvoyer MobEquipment aux autres joueurs.
     pub held_item_dirty: bool,
     /// Armure montrée aux autres joueurs par le dernier MobArmourEquipment ; `None` avant le premier tick en jeu.
@@ -223,6 +226,7 @@ impl Default for PlayerState {
             tick_motion: None,
             despawned_for_viewers: false,
             metadata_dirty: false,
+            box_height_sent: false,
             held_item_dirty: false,
             shown_armor: None,
             worn_armor: None,

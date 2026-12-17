@@ -507,6 +507,13 @@ evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie
 
 [[mechanic]]
 group = "Mobs"
+name = "Poisson d'argent des blocs infestés"
+status = "partiel"
+detail = "libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; chez mc-rs il mord le joueur moins de 2 s après sa sortie, chez BDS non (relevé par le chantier des blocs, délai de BDS pas encore mesuré par un harnais)"
+evidence = "banc : blocs-masse/infestes ; commit 0b9c86d3"
+
+[[mechanic]]
+group = "Mobs"
 name = "Montures et cavaliers"
 status = "fait"
 detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer"

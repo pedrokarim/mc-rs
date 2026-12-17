@@ -37,7 +37,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
-| Mécaniques : Mobs | 14 | 3 | 7 | 4 | 0 | 0 | 71 % |
+| Mécaniques : Mobs | 15 | 3 | 7 | 5 | 0 | 0 | 67 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 4 | 0 | 0 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
@@ -134,6 +134,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
+- `Poisson d'argent des blocs infestés` (partiel) : libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; chez mc-rs il mord le joueur moins de 2 s après sa sortie, chez BDS non (relevé par le chantier des blocs, délai de BDS pas encore mesuré par un harnais)
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent le chemin du perroquet qui suit son maître, le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée
