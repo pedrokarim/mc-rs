@@ -1,0 +1,75 @@
+<!--
+title: Roadmap
+description: What remains for MC-RS to behave like BDS, then the plugin platform that is its goal.
+layout: wide
+-->
+<h1>Roadmap</h1>
+
+<p class="lead">The project moves in two stages. First a server that behaves like BDS, measured against it; this is
+the current stage. Then a platform where a plugin adds content that the player receives on joining, without
+installing anything.</p>
+
+<!-- roadmap-frise -->
+
+<h2 id="parite">Stage 1: behave like BDS</h2>
+
+<p>The measured state of each area is on the <a href="overview.html#avancement">Overview</a> page. Below is what
+remains, area by area.</p>
+
+<h3 id="reseau">Network and connection</h3>
+
+<ul>
+  <li>End-to-end test with the 1.26.70 game over NetherNet. A bot goes through the same transport as the game,
+  300 connections out of 300; the game itself is still to be tried.</li>
+  <li>Loading by sub-chunks: BDS sends each column empty and the game requests its sub-chunks one by one, while MC-RS
+  sends the whole column (see <a href="protocol.html#chunks">Protocol</a>).</li>
+</ul>
+
+<h3 id="jeu">The game</h3>
+
+<ul>
+  <li>Player movement simulated by the server, as BDS does when it corrects the position sent by the game. Knockback
+  after a hit depends on it, and so does the slime's attack rate.</li>
+  <li>Mobs: the specific behaviors of the fourteen mobs added in 1.26.70, the path of a parrot following its owner,
+  pillagers walking during a raid, the Riptide spin attack.</li>
+  <li>Items: the brush on suspicious sand, trial chamber keys, repair at the grindstone.</li>
+  <li>Command blocks, and with them the <code>commandBlockOutput</code>, <code>commandBlocksEnabled</code> and
+  <code>maxCommandChainLength</code> rules.</li>
+  <li>Saved entities: tridents and projectiles in flight remain.</li>
+</ul>
+
+<h3 id="monde">The world</h3>
+
+<ul>
+  <li>Flow of the water and lava placed by generation.</li>
+  <li>Decoration (trees, grass, flowers) in the same places as BDS; terracotta bands in the badlands.</li>
+  <li>Structures: sculk patches in ancient cities, village decoration, canyons under the ocean.</li>
+  <li>Biomes: the sulfur in <code>sulfur_caves</code>, and a few columns at biome borders.</li>
+  <li>Nether: warts and vines, whose shape depends on the order in which chunks load.</li>
+</ul>
+
+<h3 id="vitesse">Speed</h3>
+
+<ul>
+  <li>Terrain generator: 17 ms per chunk on one core (27 until December 12), with identical blocks. Once in game, a
+  player arriving on a new world has their whole view (797 chunks) in 3.0 to 3.1 s, against 1.9 to 4.7 s on BDS
+  depending on the run; after a teleport, MC-RS stays faster than BDS (4.2 to 4.4 s against 8.1 to 10.0 s).</li>
+</ul>
+
+<h2 id="plateforme">Stage 2: the plugin platform</h2>
+
+<p>This is why the project exists: a plugin should change the game without the player installing anything. The
+pieces in place are <a href="plugins.html">Lua plugins</a> (commands, scheduled tasks, events),
+<a href="resource-packs.html">packs served by the server</a> and <a href="menu-forge.html">Menu Forge</a>.</p>
+
+<ul>
+  <li>World access: read and place blocks, create entities, read and modify players and their inventory without
+  going through a command.</li>
+  <li>Added content: items, blocks and entities declared by a plugin, sent to the game on joining with their
+  textures and texts.</li>
+  <li>Interfaces: data sources for Menu Forge lists, actions specific to a plugin.</li>
+  <li>Mechanics: change how the game works (damage, hunger, mob spawning) from a plugin.</li>
+</ul>
+
+<p>The detail of each work item is in the development notes: <code>dev-docs/99-ROADMAP.md</code> and the documents
+it cites.</p>

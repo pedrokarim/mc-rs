@@ -129,6 +129,26 @@
   }
 }
 
+/* Language switch: the name of the other language, shortened to its code on small screens. */
+.lang-switch__short {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* Five header buttons fit a 375 px wide window with a narrower gap. */
+  .site-header__end {
+    gap: var(--s1);
+  }
+
+  .lang-switch__long {
+    display: none;
+  }
+
+  .lang-switch__short {
+    display: inline;
+  }
+}
+
 /* Sous 960 px, le menu replié s'ouvre sous l'en-tête. */
 @media (max-width: 960px) {
   .site-nav[data-open='true'] {

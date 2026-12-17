@@ -1,0 +1,81 @@
+<!--
+title: Overview
+description: MC-RS is a Minecraft Bedrock Edition server written in Rust that reproduces the behavior of the official server, measured packet by packet.
+-->
+<h1>Overview</h1>
+
+<p class="lead">MC-RS is a Minecraft Bedrock Edition server written in Rust. It accepts the official client,
+generates its world and runs the game in survival, and it aims to behave exactly like Mojang's official server,
+BDS (Bedrock Dedicated Server).</p>
+
+<p>The project started as a rewrite of PocketMine-MP, the Bedrock server written in PHP: its logic (inventories,
+block breaking, combat) was the model, file by file. Since PocketMine-MP stopped at protocol 1001
+(Bedrock 1.26.30), the reference is BDS itself, observed in game by a test bench.</p>
+
+<h2>Two stages</h2>
+
+<ol class="steps">
+  <li><strong>A server that behaves like BDS.</strong> Each mechanic is measured against BDS 1.26.70.3: the same
+    bot plays the same scenario on both servers and expects the same packets. This is the current work, tracked on
+    the <a href="parity.html">Parity with BDS</a> page.</li>
+  <li><strong>A plugin and mod platform.</strong> This is why the project exists. A plugin should be able to add
+    content that the client receives on joining (items, blocks, entities, texts), change the interfaces and change
+    the rules of the game, without the player installing anything. The first pieces already exist:
+    <a href="plugins.html">Lua plugins</a>, <a href="resource-packs.html">packs served by the server</a> and
+    <a href="menu-forge.html">Menu Forge menus</a>.</li>
+</ol>
+
+<p>Parity comes first: added content is built on a base game that matches the original.</p>
+
+<h2 id="avancement">Where the project stands</h2>
+
+<p>The first two groups are measurements against BDS, never estimates. The game counts come from the
+<a href="parity.html">parity bench</a>: a bot plays the same scenario on both servers and compares the packets it
+receives. Each bar adds up the latest full run of its suites whose report is in the repository. The world shares
+come from maps and chunks captured with the same seed on both sides.</p>
+
+<!-- progress-board -->
+
+<p>The area chart starts from Mojang's lists (vanilla packs, protocol packets, BDS commands) and checks in the code
+what MC-RS does with each element. "Verified" means that a bench harness exercises it and passed; "implemented"
+means that the server handles it but no harness has compared it with BDS yet. The element-by-element detail is in
+<a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">the inventory</a>.</p>
+
+<p>The game itself joined MC-RS over NetherNet up to the version check on December 9, before the move to protocol
+2259; a full game session with the 1.26.70 game is still to be done. The server does not simulate player movement
+yet, which BDS corrects, and water placed by generation does not flow. The <a href="roadmap.html">roadmap</a> lists
+what comes next, in order.</p>
+
+<h2>Choosing Rust</h2>
+
+<p>A Minecraft server runs its game loop twenty times per second, and each pass has to fit in its 50 ms whatever
+the load. Rust gives performance close to C without a garbage collector, so without an unplanned pause in the
+middle of a tick, and its compiler rejects unprotected concurrent access between the game loop, the chunk
+generation threads and the network. The <a href="architecture.html#boucle">Architecture</a> page shows how the
+server loop, at 100 passes per second, carries the game's 20 ticks.</p>
+
+<h2>Comparison</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th></th><th>BDS</th><th>PocketMine-MP</th><th>MC-RS</th></tr></thead>
+<tbody>
+<tr><td>Language</td><td>C++</td><td>PHP</td><td>Rust</td></tr>
+<tr><td>Source code</td><td>closed</td><td>open (LGPL)</td><td>open (MIT)</td></tr>
+<tr><td>Bedrock version</td><td>the latest</td><td>stops at 1.26.30</td><td>1.26.70 (protocol 2259)</td></tr>
+<tr><td>Game behavior</td><td>the reference</td><td>rewritten by hand</td><td>measured against BDS</td></tr>
+<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>Lua: commands, tasks, events</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>In numbers</h2>
+
+<ul class="stats">
+  <li><strong>{{n.bench.ok}} / {{n.bench.total}}</strong><span>bench harnesses matching BDS</span></li>
+  <li><strong>{{n.inventory.percent}}</strong><span>of the {{n.inventory.total}} BDS elements implemented or verified</span></li>
+  <li><strong>{{n.crates.lines}}</strong><span>lines of Rust in {{n.crates.count}} crates</span></li>
+  <li><strong>2259</strong><span>protocol number served</span></li>
+</ul>
+
+<p>To try the server: <a href="install.html">Install and run</a>.</p>

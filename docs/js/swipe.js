@@ -1,6 +1,7 @@
-// Cartes comparées, page Monde : les deux images se superposent et une poignée déplace la limite entre elles.
-// Sans ce script, les deux cartes restent côte à côte.
+// Compared maps, World page: the two images are stacked and a handle moves the line between them. Without this
+// script, the two maps stay side by side.
 (() => {
+  const { t } = window.I18N;
   for (const compare of document.querySelectorAll('[data-swipe]')) {
     const figures = [...compare.querySelectorAll('figure')];
     if (figures.length !== 2) continue;
@@ -32,7 +33,7 @@
     range.max = '100';
     range.value = '50';
     range.className = 'swipe__range';
-    range.setAttribute('aria-label', `Part de la carte visible : ${left.caption} à gauche, ${right.caption} à droite`);
+    range.setAttribute('aria-label', t('swipe.label', { left: left.caption, right: right.caption }));
 
     const set = (value) => {
       const v = Math.max(0, Math.min(100, value));

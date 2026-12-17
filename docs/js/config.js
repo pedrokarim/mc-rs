@@ -1,6 +1,7 @@
-// Composeur de server.toml de la page Configuration. Les réglages viennent de js/config-schema.js, généré
-// depuis scripts/docs-site/config-schema.mjs : ce script ne contient aucun réglage en dur.
+// server.toml composer of the Configuration page. Settings come from js/<lang>/config-schema.js, generated from
+// scripts/docs-site/config-schema.mjs, and texts from js/<lang>/strings.js: this script holds no setting or text.
 (() => {
+  const t = (key, vars) => window.I18N.t(`config.${key}`, vars);
   const box = document.querySelector('[data-composer]');
   if (!box || !window.CONFIG_SCHEMA) return;
 
@@ -47,16 +48,16 @@
       const v = values.get(name);
       if (field.big) {
         const ok = /^-?\d+$/.test(v) && BigInt(v) >= -(2n ** 63n) && BigInt(v) < 2n ** 63n;
-        if (!ok) errors.set(name, 'Un entier de 64 bits.');
+        if (!ok) errors.set(name, t('errors.int64'));
       } else if (field.type === 'int') {
-        if (!Number.isInteger(v)) errors.set(name, 'Un nombre entier.');
-        else if (field.min !== undefined && v < field.min) errors.set(name, `Au moins ${field.min}.`);
-        else if (field.max !== undefined && v > field.max) errors.set(name, `Au plus ${field.max}.`);
+        if (!Number.isInteger(v)) errors.set(name, t('errors.int'));
+        else if (field.min !== undefined && v < field.min) errors.set(name, t('errors.min', { n: field.min }));
+        else if (field.max !== undefined && v > field.max) errors.set(name, t('errors.max', { n: field.max }));
       }
-      if (field.type === 'ip' && v !== null && !IPV4.test(v) && !v.includes(':')) errors.set(name, 'Une adresse IPv4 (203.0.113.10) ou IPv6.');
+      if (field.type === 'ip' && v !== null && !IPV4.test(v) && !v.includes(':')) errors.set(name, t('errors.ip'));
     }
     if (values.get('nethernet.public_ip') && values.get('nethernet.udp_port') === 0) {
-      errors.set('nethernet.udp_port', 'Avec une adresse publique, le port UDP doit être fixé : le serveur refuse de démarrer avec 0.');
+      errors.set('nethernet.udp_port', t('errors.udpPort'));
     }
     return errors;
   }
@@ -64,16 +65,16 @@
   function warnings(values) {
     const list = [];
     if (values.get('webui.enabled') && !values.get('webui.bind').startsWith('127.0.0.1') && !values.get('webui.tls.enabled')) {
-      list.push('Le panneau web écoute hors de la machine sans HTTPS : mots de passe et jetons circulent en clair.');
+      list.push(t('warnings.webui'));
     }
-    if (values.get('rcon.enabled') && values.get('rcon.password') === '') list.push('RCON est activé sans mot de passe.');
-    if (values.get('nethernet.enabled') === false) list.push('Sans NetherNet, le client Bedrock 1.26.6x ne peut pas se connecter.');
-    if (values.get('world.generator') !== 'noise') list.push('Pour un terrain identique à celui de BDS, choisissez le générateur noise.');
+    if (values.get('rcon.enabled') && values.get('rcon.password') === '') list.push(t('warnings.rcon'));
+    if (values.get('nethernet.enabled') === false) list.push(t('warnings.nethernet'));
+    if (values.get('world.generator') !== 'noise') list.push(t('warnings.generator'));
     if (values.get('query.enabled') && values.get('query.port') === values.get('server.port')) {
-      list.push('Query et le serveur ont le même port UDP : RakNet l\'occupe déjà, Query ne démarrera pas. Choisissez un autre port pour Query.');
+      list.push(t('warnings.query'));
     }
     for (const [name, { field }] of fields) {
-      if (field.notApplied && String(values.get(name)) !== String(field.default)) list.push(`${field.label} (${name}) est lu mais n'a pas encore d'effet dans le serveur.`);
+      if (field.notApplied && String(values.get(name)) !== String(field.default)) list.push(t('warnings.notApplied', { label: field.label, name }));
     }
     return list;
   }
@@ -134,7 +135,7 @@
       input(el.dataset.errorFor).toggleAttribute('aria-invalid', Boolean(message));
     }
 
-    const lines = ['# server.toml composé sur la documentation de MC-RS'];
+    const lines = [t('tomlHeader')];
     for (const section of window.CONFIG_SCHEMA) {
       const body = [];
       let changed = 0;
@@ -151,10 +152,10 @@
         body.push(`${field.key} = ${toml(field, v)}`);
       }
       const counter = box.querySelector(`[data-count-for="${section.id}"]`);
-      counter.textContent = changed ? `${changed} modifié${changed > 1 ? 's' : ''}` : '';
+      counter.textContent = changed ? t('changed', { n: changed }) : '';
       if (body.length) lines.push('', `[${section.id}]`, ...body);
     }
-    if (lines.length === 1) lines.push('', '# Tous les réglages ont leur valeur par défaut.');
+    if (lines.length === 1) lines.push('', t('tomlDefaults'));
     lastToml = `${lines.join('\n')}\n`;
 
     // Coloration, avec les mêmes classes que les blocs de code du site.
@@ -189,10 +190,10 @@
 
   const PRESETS = {
     defaults: {},
-    local: { 'server.motd': '§cMC-RS §fen local', 'gameplay.gamemode': 'creative', 'world.generator': 'noise' },
+    local: { 'server.motd': t('motdLocal'), 'gameplay.gamemode': 'creative', 'world.generator': 'noise' },
     bds: { 'world.generator': 'noise', 'world.seed': '4817747595384169343', 'gameplay.gamemode': 'survival', 'gameplay.do_weather_cycle': true },
     public: {
-      'server.motd': '§c§lMon serveur',
+      'server.motd': t('motdPublic'),
       'world.generator': 'noise',
       'nethernet.public_ip': '203.0.113.10',
       'nethernet.udp_port': 19133,
@@ -242,7 +243,7 @@
       write(name, value);
       known += 1;
     }
-    status.textContent = `${known} réglage${known > 1 ? 's' : ''} importé${known > 1 ? 's' : ''}${unknown.length ? ` ; inconnus de MC-RS, ignorés : ${unknown.join(', ')}` : ''}.`;
+    status.textContent = `${t('imported', { n: known })}${unknown.length ? t('unknown', { list: unknown.join(', ') }) : ''}.`;
     event.target.value = '';
     render();
   });
@@ -251,8 +252,8 @@
 
   box.querySelector('[data-copy-toml]').addEventListener('click', async (event) => {
     await navigator.clipboard.writeText(lastToml);
-    event.target.textContent = 'Copié';
-    setTimeout(() => (event.target.textContent = 'Copier'), 2000);
+    event.target.textContent = window.I18N.t('copied');
+    setTimeout(() => (event.target.textContent = window.I18N.t('copy')), 2000);
   });
 
   box.querySelector('[data-download-toml]').addEventListener('click', () => {

@@ -1,0 +1,61 @@
+<!--
+title: Commands
+description: MC-RS commands, those of BDS and those specific to the server, with a filterable list, and how to run them from the game, the console or RCON.
+layout: wide
+scripts: commands
+-->
+<h1>Commands</h1>
+
+<p class="lead">MC-RS announces the {{commands.vanilla}} commands of BDS 1.26.70.3 to the client, with the same
+parameters and the same completion, and runs {{commands.handled}} of them. It adds {{commands.extra}} server
+commands, most of them inherited from PocketMine-MP.</p>
+
+<h2 id="lancer">Where to type a command</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>From</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>The game</td><td>In the chat, with the slash: <code>/time set day</code>. The Tab key completes command names as well as player and block names.</td></tr>
+<tr><td>The server console</td><td>Without the slash: <code>time set day</code>. The console has every permission.</td></tr>
+<tr><td>RCON</td><td>Like the console, from an RCON client, once <code>[rcon]</code> is enabled with a password (<a href="configuration.html">Configuration</a>).</td></tr>
+<tr><td>The web panel</td><td>Console page, like the server console (<a href="web-panel.html">Web panel</a>).</td></tr>
+<tr><td>A plugin</td><td><code>run_command("…")</code> in the handler of one of the plugin's commands, on behalf of the player who typed it (<a href="plugins.html">Lua plugins</a>).</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Most commands are reserved for operators. A player becomes one with <code>/op &lt;name&gt;</code>, typed in the
+console.</p>
+
+<h2 id="liste">All commands</h2>
+
+<!-- commands-list -->
+
+<h2 id="reponses">Replies and errors</h2>
+
+<p>BDS commands reply with the game's texts, which the client translates into its own language: a player in English
+reads "Set the time to 1000". The keys and parameters of each reply were captured on BDS by the parity bench, as were
+the syntax error messages.</p>
+
+<p>The six commands announced without being run (<code>/editor-allowlist</code>, <code>/gametest</code>,
+<code>/place</code>, <code>/reloadpacketlimitconfig</code>, <code>/script</code>, <code>/serveridentity</code>)
+reply "Not implemented": they depend on Mojang's editor, tests or scripting, which MC-RS does not have.</p>
+
+<h2 id="entites">Summoned entities and selectors</h2>
+
+<p><code>/summon</code> also creates the entities that are not mobs, as BDS 1.26.66.1 sends them to the client: TNT,
+end crystal, experience orb, arrow, snowball, egg, bottle o' enchanting, splash potion, wind charge, firework rocket,
+lightning bolt and three minecarts: with TNT, with hopper, with command block. Lightning hurts whatever is within
+three blocks of it and sets it on fire, charges a creeper, turns a pig into a zombie pigman and a villager into a
+witch. A firework rocket explodes after a second and a half. A minecart with TNT explodes after a fall of four
+blocks, or four seconds after touching fire, lava or a powered activator rail.</p>
+
+<p>Selectors see these entities: <code>/kill @e[type=tnt]</code> removes the TNT without an explosion,
+<code>/tp @e[type=arrow] ~ ~5 ~</code> moves the arrow, <code>/execute as @e[type=xp_orb] run say</code> speaks on
+behalf of the orb (<code>[Experience Orb]</code>).</p>
+
+<h2 id="plugins">Plugin commands</h2>
+
+<p>A Lua plugin declares its commands in its code; they join the list sent to the client, with their completion,
+when the plugin loads.</p>

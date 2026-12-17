@@ -1,0 +1,121 @@
+<!--
+title: Survival and gameplay
+description: What plays in MC-RS the same as in BDS: a survival game, blocks, items, workstations, mobs, villages and raids, each point replayed on both servers.
+-->
+<h1>Survival and gameplay</h1>
+
+<p class="lead">A survival game, from the first logs to the Nether, is played by a bot on BDS 1.26.70.3 and then on
+MC-RS, and both servers must answer with the same packets: {{n.survival.ok}} checks out of {{n.survival.total}} give
+the same result. The rest of the game is measured the same way, topic by topic.</p>
+
+<h2 id="partie">The replayed game</h2>
+
+<p>Each row is a bench suite, played from start to finish on both servers. The details of the runs, with their
+dates, are on the <a href="parity.html#resultats">Parity with BDS</a> page.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>What the player does</th><th class="num">Identical</th></tr></thead>
+<tbody>
+<tr><td>Logs by hand, planks, crafting table, pickaxes (wooden, stone, iron), furnace and smelting iron</td><td class="num">{{suite.survie-outils}}</td></tr>
+<tr><td>Hunger and eating, potion, milk, falling, regeneration, drowning, lava, fire, death, items and experience picked up</td><td class="num">{{suite.survie-vie}}</td></tr>
+<tr><td>Chest, door, torch, bed and skipped night, buckets, wheat, fishing</td><td class="num">{{suite.survie-blocs}}</td></tr>
+<tr><td>Armor, sword fights against a zombie and a skeleton, durability, broken helmet</td><td class="num">{{suite.survie-combat}}</td></tr>
+<tr><td>Nether portal: building the frame, lighting it with flint and steel, going there and back</td><td class="num">{{suite.survie-nether}}</td></tr>
+<tr><td>After a disconnect, and after the server is stopped and restarted: inventory, health, effects and chest are still there</td><td class="num">{{suite.survie-sauvegarde}}</td></tr>
+<tr><td>Second player: chat, movement, hits, dropped items</td><td class="num">{{suite.survie-deux-joueurs}}</td></tr>
+<tr><td>Water and lava: flow, infinite source, obsidian, cobblestone</td><td class="num">{{suite.survie-liquides}}</td></tr>
+<tr><td>Redstone: 34 builds, from dust to dispenser</td><td class="num">{{suite.survie-redstone}}</td></tr>
+<tr><td>Crops, trees, fire, ice and snow</td><td class="num">{{suite.survie-cultures}}</td></tr>
+<tr><td>Game rules: one rule changed per harness, then the action it governs</td><td class="num">{{suite.survie-regles}}</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="blocs">Breaking and placing blocks</h2>
+
+<p>Breaking speed was captured on BDS for 190 blocks, at least one of each class (hardness, tool, required tool,
+tier), with each tool, as well as underwater and in the air. Like BDS, the server counts progress on each packet from the game
+and refuses a block reported as broken too early: dirt, 15 ticks by hand, is only accepted on the fifteenth. What a
+block drops comes from BDS for {{n.drops.observed}} block states out of {{n.drops.states}}, with each tool and with the Silk
+Touch and Fortune enchantments; the rest comes from the vanilla pack and PocketMine-MP.</p>
+
+<p>Blocks with their own behavior have their own suites: filled containers, beds, banners, decorated pots, falling
+blocks, scaffolding, support of plants and of blocks placed against another one. The other {{n.mass.total}} are
+placed by <code>/setblock</code> and by the player, then broken: {{n.mass.ok}} behave in every way as in BDS.</p>
+
+<p>Signs of every wood type (standing, wall, hanging) are edited as in BDS, and waxed and dyed the same way; shelves keep their three
+slots, switch to powered mode and talk to comparators.</p>
+
+<h2 id="objets">Items and workstations</h2>
+
+<p>The use of the 436 items that are neither blocks nor spawn eggs was replayed one by one: stack size,
+<code>/give</code>, pickup, eating, throwing, placing, clicking a block or an entity. {{suite.objets}} harnesses give
+the same packets. Still left: the brush on suspicious sand and the trial chamber keys.</p>
+
+<p>Recipes are the ones BDS {{n.recipes.bds}} sends to the game: {{n.recipes.total}} recipes (including
+{{n.recipes.cooking}} cooking and {{n.recipes.smithing}} smithing recipes) and {{n.recipes.mixes}} brewing stand
+mixes, all brewed on both servers. Crafting table, furnaces, smoker, blast furnace, campfire, brewing stand, anvil,
+grindstone, stonecutter, loom, enchanting, smithing and cartography tables, beacon and crafter open their window and
+work; grindstone repair is still to compare.</p>
+
+<p>Crossbow (Multishot, Piercing, firework rocket), trident (Loyalty, Impaling, Riptide, Channeling), spear and shield
+behave as in BDS, as do arrows shot from one player at another.</p>
+
+<h2 id="butin">Loot and trades</h2>
+
+<p>Loot tables other than block tables were rolled 300 times each with <code>/loot</code> on both servers, and their
+frequencies compared: {{n.loot.ok}} tables out of {{n.loot.total}}. The offers of twenty villagers of each profession
+and of the wandering trader follow those of BDS: enchanted books, dyed armor, explorer maps centered on the target
+structure.</p>
+
+<h2 id="redstone">Redstone</h2>
+
+<p>Dust and power, repeaters, torches, comparators, buttons, levers, pressure plates, pistons (sticky pistons too; 12-block limit, immovable obsidian), observers, droppers, dispensers,
+hoppers, iron doors and trapdoors, powered rails, detector rails: each build reacts on the same tick as in BDS, within two ticks when BDS itself varies from one run to
+the next. Daylight detectors, targets, lecterns, sculk sensors and jukeboxes have their own suite.</p>
+
+<h2 id="cultures">Crops and random ticks</h2>
+
+<p>Wheat and crops, sugar cane, cactus, bamboo, pumpkins and melons, trees, bone meal, farmland drying out, fire
+spreading: their pace follows <code>randomTickSpeed</code> as in BDS, as does the melting of ice and snow. The server picks its blocks
+at random as Bedrock does, over the full occupied height of the column; since then wheat grows at the same pace as in
+BDS, within 3%.</p>
+
+<h2 id="mobs">Mobs</h2>
+
+<p>Mobs spawn, move, despawn and fight as in BDS: armor, invulnerability after a hit, knockback, death and experience
+orb. Each behavior below was captured on BDS and then replayed on MC-RS.</p>
+
+<ul>
+  <li>Zombie, skeleton, creeper, witch, pillager, spider, slime, enderman, evoker, the zombie horse rider and its
+  spear charges.</li>
+  <li>Blaze, ghast and phantom: shots, flight and swooping attacks. Parrot (flights, the player's shoulder), vex and
+  allay (stash, note block).</li>
+  <li>Wither: built by the player, charge, black and blue skulls, explosions, half health, death.</li>
+  <li>The fourteen 1.26.70 mobs that were missing (axolotl, frog, tadpole, happy ghast, nautiluses…) spawn by
+  <code>/summon</code> and by egg, without their own behaviors.</li>
+  <li>Saving: mobs, mounts, boats, dropped items, orbs, arrows and primed TNT stay in the world after a restart, in the
+  BDS format. A tamed or leashed animal finds its player again.</li>
+  <li>Water, breeding, entities pushing each other, mount inventories; effects and enchantments that change movement.</li>
+</ul>
+
+<h2 id="villages">Villages, patrols and raids</h2>
+
+<p>Villagers claim beds and workstations, as well as the bell, in the order BDS gives them, follow the daily schedule, gather
+around the bell and move from one village to another when the borders change. A villager killed by a zombie can
+become a zombie, and is cured as in BDS. Pillager patrols spawn with their banner-carrying captain. A raid goes
+through its waves in all three difficulties, with its bar, and ends in victory or defeat; the pillagers still walk too
+fast there.</p>
+
+<h2 id="manque">What is still missing</h2>
+
+<ul>
+  <li>The server does not simulate player movement: it takes the position the game sends. BDS simulates it and
+  corrects the game when it drifts (378 corrections in its captures), for example for knockback after a hit. The
+  work is described in <code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>.</li>
+  <li>Command blocks are not executed: the rules <code>commandBlockOutput</code>, <code>commandBlocksEnabled</code>
+  and <code>maxCommandChainLength</code> have no effect. The others apply as in BDS, or only matter to the game.</li>
+  <li>The Riptide spin attack, the path of a parrot following its owner and the pillagers' walk are still to
+  rework.</li>
+</ul>

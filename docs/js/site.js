@@ -1,11 +1,13 @@
-// Comportements communs du site : thème, menus repliés, table des matières, copie du code, recherche, dernière release.
+// Shared site behavior: theme, folded menus, table of contents, code copy, search, latest release. Texts come from
+// js/<lang>/strings.js (window.I18N), generated from the site dictionaries.
 (() => {
   const root = document.documentElement;
+  const { t, locale, lang } = window.I18N;
 
   // Thème : le script du <head> l'a déjà posé avant le rendu ; ici, le bouton le change.
   const themeButton = document.querySelector('[data-theme-toggle]');
   const labelTheme = () => {
-    themeButton?.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre');
+    themeButton?.setAttribute('aria-label', t(root.dataset.theme === 'dark' ? 'theme.toLight' : 'theme.toDark'));
   };
   labelTheme();
   themeButton?.addEventListener('click', () => {
@@ -13,6 +15,13 @@
     localStorage.setItem('theme', root.dataset.theme);
     labelTheme();
   });
+
+  // Language switch: headings have the same ids in every language, so the section being read follows.
+  for (const link of document.querySelectorAll('[data-lang-switch]')) {
+    link.addEventListener('click', () => {
+      if (location.hash) link.hash = location.hash;
+    });
+  }
 
   // Menu de l'en-tête et menu latéral, repliés sur petit écran.
   const toggle = (button, target, labels) => {
@@ -23,7 +32,7 @@
       target.dataset.open = String(open);
     });
   };
-  toggle(document.querySelector('[data-menu]'), document.querySelector('.site-nav'), ['Ouvrir le menu', 'Fermer le menu']);
+  toggle(document.querySelector('[data-menu]'), document.querySelector('.site-nav'), [t('menu.open'), t('menu.close')]);
   toggle(document.querySelector('[data-sidebar]'), document.querySelector('.docs__sidebar'));
 
   // Table des matières : la section lue est mise en avant.
@@ -47,8 +56,8 @@
       const code = button.closest('.code').querySelector('code').innerText;
       await navigator.clipboard.writeText(code);
       const label = button.querySelector('span');
-      label.textContent = 'Copié';
-      setTimeout(() => (label.textContent = 'Copier'), 2000);
+      label.textContent = t('copied');
+      setTimeout(() => (label.textContent = t('copy')), 2000);
     });
   }
 
@@ -82,7 +91,8 @@
     }
   }
 
-  // Recherche : l'index (js/search-index.js) n'est chargé qu'à la première ouverture.
+  // Search: the index of the page's language (js/<lang>/search-index.js) is only loaded on first opening. Its URLs
+  // are relative to the site root.
   const box = document.querySelector('[data-search]');
   const input = document.getElementById('search-input');
   const list = document.querySelector('[data-search-results]');
@@ -93,7 +103,7 @@
     new Promise((resolve) => {
       if (index) return resolve(index);
       const script = document.createElement('script');
-      script.src = `${window.SITE_ROOT}js/search-index.js`;
+      script.src = `${window.SITE_ROOT}js/${lang}/search-index.js`;
       script.onload = () => resolve((index = window.SEARCH_INDEX));
       document.head.append(script);
     });
@@ -133,7 +143,7 @@
       ? hits
           .map(({ entry }) => `<li><a href="${window.SITE_ROOT}${entry.url}"><strong>${escape(entry.section || entry.title)}</strong>${entry.section ? `<small>${escape(entry.title)}</small>` : ''}<span>${excerpt(entry.text, words)}</span></a></li>`)
           .join('')
-      : '<li class="search__empty">Aucune page ne contient ces mots.</li>';
+      : `<li class="search__empty">${escape(t('search.empty'))}</li>`;
   }
 
   async function open() {
@@ -175,8 +185,8 @@
   const releaseLabels = document.querySelectorAll('[data-latest-release]');
   if (releaseLabels.length) {
     const show = ({ tag, date }) => {
-      const day = new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-      for (const label of releaseLabels) label.textContent = `Version ${tag.replace(/^v/, '')} du ${day}`;
+      const day = new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+      for (const label of releaseLabels) label.textContent = t('release', { version: tag.replace(/^v/, ''), date: day });
     };
     const cached = sessionStorage.getItem('latest-release');
     if (cached) {

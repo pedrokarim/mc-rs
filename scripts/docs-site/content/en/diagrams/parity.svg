@@ -1,0 +1,47 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 760 300" role="img" aria-labelledby="parity-title parity-desc">
+<title id="parity-title">The parity bench</title>
+<desc id="parity-desc">A harness describes a scenario. Two bots play it, one against BDS, the other against MC-RS, on a fresh world with the same seed. The packets received are normalized, then compared field by field; the harness passes or fails.</desc>
+<defs>
+<marker id="pa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+<marker id="pa-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow--accent" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--raised" x="10" y="100" width="150" height="100"/>
+<text class="d-title" x="26" y="128">Harness</text>
+<text class="d-code" x="26" y="152">"/give @s bread"</text>
+<text class="d-code" x="26" y="170">"use_item"</text>
+<text class="d-code" x="26" y="188">"wait 40"</text>
+
+<rect class="d-box" x="230" y="20" width="160" height="90"/>
+<text class="d-title" x="246" y="50">BDS 1.26.70.3</text>
+<text class="d-muted" x="246" y="72">official server,</text>
+<text class="d-muted" x="246" y="90">the reference</text>
+<rect class="d-box d-box--accent" x="230" y="190" width="160" height="90"/>
+<text class="d-title" x="246" y="220">MC-RS</text>
+<text class="d-muted" x="246" y="242">same seed,</text>
+<text class="d-muted" x="246" y="260">same settings</text>
+
+<rect class="d-box" x="450" y="100" width="140" height="100"/>
+<text class="d-title" x="466" y="128">Normalization</text>
+<text class="d-muted" x="466" y="150">entity and stack</text>
+<text class="d-muted" x="466" y="168">IDs, block states,</text>
+<text class="d-muted" x="466" y="186">player</text>
+
+<rect class="d-box d-box--raised" x="640" y="100" width="110" height="100"/>
+<text class="d-title" x="656" y="128">Verdict</text>
+<text class="d-text" x="656" y="152">passed, or</text>
+<text class="d-text" x="656" y="172">gaps, field</text>
+<text class="d-text" x="656" y="192">by field</text>
+
+<path class="d-line" d="M160 130 L226 76" marker-end="url(#pa-a)"/>
+<path class="d-line d-line--accent" d="M160 170 L226 224" marker-end="url(#pa-b)"/>
+<path class="d-line" d="M390 70 L446 128" marker-end="url(#pa-a)"/>
+<path class="d-line d-line--accent" d="M390 232 L446 174" marker-end="url(#pa-b)"/>
+<path class="d-line" d="M590 150 H636" marker-end="url(#pa-a)"/>
+<text class="d-muted" x="400" y="40">packets received</text>
+<text class="d-muted" x="400" y="270">packets received</text>
+</svg>
+</div>
+<figcaption>One harness of the bench: the <code>bds-capture</code> bots play the same scenario against both servers, then the tool compares what each one sent.</figcaption>
+</figure>

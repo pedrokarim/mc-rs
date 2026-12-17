@@ -1,0 +1,76 @@
+<!--
+title: Architecture
+description: How the MC-RS code is split into Rust crates, how the server loop runs, and where to find what in the repository.
+-->
+<h1>Architecture</h1>
+
+<p class="lead">MC-RS is a Cargo workspace of {{n.crates.count}} crates, about {{n.crates.lines}} lines of Rust. The
+server lives in <code>mc-rs-server</code>; the other crates hold the networking and the data formats, plus the tools,
+each testable on its own.</p>
+
+<!-- include: diagrams/crates.svg -->
+
+<h2 id="crates">The crates</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Crate</th><th>Role</th><th class="num">Lines</th></tr></thead>
+<tbody>
+<tr><td><code>mc-rs-server</code></td><td>The executable: server loop, connections, world, generation, entities, inventories, commands, plugins.</td><td class="num">{{n.crate.mc-rs-server}}</td></tr>
+<tr><td><code>mc-rs-proto</code></td><td>Reading and writing Bedrock packets, compressed batches, protocol version.</td><td class="num">{{n.crate.mc-rs-proto}}</td></tr>
+<tr><td><code>mc-rs-webui</code></td><td>The <a href="web-panel.html">web panel</a>: HTTP server, accounts, database, charts.</td><td class="num">{{n.crate.mc-rs-webui}}</td></tr>
+<tr><td><code>mc-rs-command</code></td><td>Generic command engine: catalog, line parsing, selectors (<code>@a</code>, <code>@p</code>…), permissions.</td><td class="num">{{n.crate.mc-rs-command}}</td></tr>
+<tr><td><code>mc-rs-raknet</code></td><td>The RakNet transport over UDP: sessions, reliability, acknowledgements, split packets.</td><td class="num">{{n.crate.mc-rs-raknet}}</td></tr>
+<tr><td><code>mc-rs-console</code></td><td>The terminal console: input with command completion, status bar.</td><td class="num">{{n.crate.mc-rs-console}}</td></tr>
+<tr><td><code>mc-rs-sim</code></td><td>Player simulator: measures load and tests how the server holds up.</td><td class="num">{{n.crate.mc-rs-sim}}</td></tr>
+<tr><td><code>mc-rs-nethernet</code></td><td>The NetherNet transport: HTTP handshake and WebRTC channels.</td><td class="num">{{n.crate.mc-rs-nethernet}}</td></tr>
+<tr><td><code>mc-rs-nbt</code></td><td>The NBT format as written on disk and as sent over the network.</td><td class="num">{{n.crate.mc-rs-nbt}}</td></tr>
+<tr><td><code>mc-rs-crypto</code></td><td>Game encryption (AES-256), key exchange and login tokens (ECDSA P-384, JWT).</td><td class="num">{{n.crate.mc-rs-crypto}}</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="boucle">The server loop</h2>
+
+<p>The server runs on a main <a href="https://tokio.rs/">tokio</a> loop that receives packets and moves the world
+forward. It beats 100 times per second; one beat in five, 20 times per second as in the game, it runs a game tick:
+mobs, growing blocks, redstone, liquids, time.</p>
+
+<ul>
+  <li>Chunk loading and generation run on separate threads (the machine's threads minus two, at least one), so they
+  do not block the loop. On a new world, the area around the spawn point is generated at startup, as PocketMine-MP
+  does.</li>
+  <li>Each connection keeps its state, from the handshake to the game: network, login, encryption, packs, spawn.</li>
+  <li>A watchdog monitors the loop. If it stops moving, it writes <code>logs/FREEZE-*.log</code> with the last step
+  reached; a crash writes <code>logs/CRASH-*.log</code> with the call stack.</li>
+  <li><code>/timings</code> measures the time spent in each step of the tick.</li>
+</ul>
+
+<h2 id="dossiers">Where to find what</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Folder</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td><code>crates/mc-rs-server/src/connection/</code></td><td>A connection: login, packs, chunks, movement, inventory, block breaking, forms.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/world/</code></td><td>Chunks, LevelDB storage, generators, Nether and End, light.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/world/worldgen/</code></td><td>The <code>noise</code> generator: density functions, aquifers, caves, structures, decoration.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/block/</code></td><td>Block behavior, redstone, physics.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/ai/</code></td><td>Mob AI: sensors, behaviors, pathfinding.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/station/</code></td><td>Workstations and containers.</td></tr>
+<tr><td><code>crates/mc-rs-server/src/commands/</code></td><td>Commands: one file per command or per family.</td></tr>
+<tr><td><code>crates/mc-rs-server/data/</code></td><td>Game data: block palette, items, recipes, biomes, generation data.</td></tr>
+<tr><td><code>scripts/</code></td><td>Data import, tools to compare with BDS, the build of this site.</td></tr>
+<tr><td><code>dev-docs/</code></td><td>Development notes, one per piece of work.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="tests">Tests and checks</h2>
+
+<pre data-lang="sh">cargo fmt
+cargo clippy --all-targets -- -D warnings
+cargo test</pre>
+
+<p>About 1,250 tests in <code>mc-rs-server</code> alone, 1,630 in the whole workspace. Game behavior is also checked
+against BDS by the <a href="parity.html">parity bench</a>.</p>

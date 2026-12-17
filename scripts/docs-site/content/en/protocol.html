@@ -1,0 +1,100 @@
+<!--
+title: Protocol
+description: The Bedrock protocol version MC-RS speaks, where packet formats come from since PocketMine-MP ended, how chunks travel, and how the server follows a new game version.
+scripts: chunk
+-->
+<h1>Protocol</h1>
+
+<p class="lead">MC-RS speaks protocol 2259, the one of Minecraft Bedrock 1.26.70. The number is written in one
+place, <code>CURRENT_PROTOCOL</code> in <code>crates/mc-rs-proto/src/lib.rs</code>; a client of another version is
+refused from its first packet.</p>
+
+<h2 id="paquets">Packets</h2>
+
+<p>The <code>mc-rs-proto</code> crate reads and writes every packet: IDs, variable-length integers, network NBT,
+batch compression (zlib, Snappy or none). Packets are grouped by domain: connection, chunks, entities, player,
+combat, commands, forms, workstations, world.</p>
+
+<p>One rule has held since the project started: no format is guessed. Every field comes from a reference read
+before the code is written, and a format that changes with the game is checked against the new reference, never
+against the old code.</p>
+
+<h2 id="chunks">A chunk, one sub-chunk at a time</h2>
+
+<p>The world travels in columns of 16 × 16 blocks, from y -64 to y 320: a chunk. Each column is cut into 24
+sub-chunks, 16 blocks high. A sub-chunk does not store its 4,096 blocks one by one: it keeps a palette, the list of
+states it contains, and for each block its index in that palette, on as few bits as possible. A sub-chunk of stone
+and air fits in 1 bit per block; a sub-chunk with a single state, like the air above the ground, has no indices at
+all.</p>
+
+<!-- chunk-explorer -->
+
+<p>MC-RS sends each whole column in a <code>LevelChunk</code>. BDS first sends an empty column and lets the game
+ask for its sub-chunks with <code>SubChunkRequest</code>. The bench captured this sequence on BDS 1.26.70.3; the game
+accepts both. Doing the same in MC-RS is a work item noted in
+<code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>, to be measured on loading time before and after.</p>
+
+<h2 id="references">Where the formats come from</h2>
+
+<p>PocketMine-MP was the reference up to protocol 1001 (Bedrock 1.26.30); its development stopped in July 2026.
+Since then, each format is cross-checked between three independent sources, and kept when they agree:</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Source</th><th>What we read there</th></tr></thead>
+<tbody>
+<tr><td>JSON schemas published by Mojang (<code>bedrock-protocol-docs</code>)</td><td>The official format of each packet, with the allowed values and the constraints the game checks</td></tr>
+<tr><td>gophertunnel</td><td>An implementation in Go, the most closely maintained</td></tr>
+<tr><td>CloudburstProtocol</td><td>An implementation in Java, one file per version</td></tr>
+<tr><td>BDS</td><td>What the official server actually sends, captured by the parity bench</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Game data (block list, items, creative inventory, blocks defined by packs) comes from CloudburstData and from the
+packets BDS 1.26.70.3 sends, stored in the format of dragonfly, which has not yet moved to 1.26.70. Recipes are the
+ones from BDS.</p>
+
+<div class="callout" role="note">
+  <!-- icon: info-box -->
+  <div>
+    <p class="callout__title">The game is stricter than a bot</p>
+    <p>Since 1.26.45, the game checks every field against the constraints in Mojang's schemas: a value outside the
+    list or an empty JSON is enough to disconnect it ("Block" screen). A bot that connects does not prove that the
+    game will.</p>
+  </div>
+</div>
+
+<h2 id="historique">Versions followed</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Date</th><th class="num">Protocol</th><th>Bedrock</th><th>Main reference</th></tr></thead>
+<tbody>
+<tr><td>February 2026</td><td class="num">924</td><td>1.26.0</td><td>PocketMine-MP</td></tr>
+<tr><td>April 2026</td><td class="num">944</td><td>1.26.10</td><td>PocketMine-MP</td></tr>
+<tr><td>July 2026</td><td class="num">1001</td><td>1.26.30</td><td>PocketMine-MP, last supported version</td></tr>
+<tr><td>September 2026</td><td class="num">2169</td><td>1.26.45</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>October 2026</td><td class="num">2193</td><td>1.26.51</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>December 4, 2026</td><td class="num">2225</td><td>1.26.60 to 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
+<tr><td>December 9, 2026</td><td class="num">2259</td><td>1.26.70</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.70.3</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="monter">Moving to a new version</h2>
+
+<ol class="steps">
+  <li>Update the references and find the latest released game version and its protocol number.</li>
+  <li>List the changed packets: Mojang's notes, Cloudburst's changelog, gophertunnel's diff between the two
+  versions.</li>
+  <li>Compare the MC-RS code with the new format, packet by packet.</li>
+  <li>Change <code>CURRENT_PROTOCOL</code> and <code>MINECRAFT_VERSION</code>.</li>
+  <li>If the block list changes, regenerate the registry and add a migration: existing worlds are converted the
+  next time they are opened.</li>
+  <li>Run the parity bench again against the BDS of the same version, then try with the game.</li>
+</ol>
+
+<p>The repository's coding agents have this procedure as a skill, <code>/update-protocol</code>. The details of each
+version bump are in <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code>,
+<code>37-PROTOCOL-2225.md</code> and <code>42-PROTOCOL-2259.md</code>.</p>

@@ -1,0 +1,81 @@
+<!--
+title: Menu Forge
+description: Design the server's menus in the Menu Forge studio and have MC-RS open them on Bedrock, without a plugin or hand-written interface JSON.
+-->
+<h1>Menu Forge</h1>
+
+<p class="lead"><a href="https://pedrokarim.github.io/menu-forge/">Menu Forge</a> is a studio for designing game
+menus on a chest grid: tabs, buttons, lists, text that changes. MC-RS reads its Bedrock export and opens these
+menus for players, along with the interface pack that goes with them.</p>
+
+<figure class="figure">
+  <img src="../img/menu-forge-studio.png" width="1440" height="900" loading="lazy"
+       alt="The Menu Forge studio: a shop with tabs designed on the chest grid, the list of elements on the left, the inspector of the &quot;Buy&quot; button on the right.">
+  <figcaption>A shop designed in the studio. Screenshot from the Menu Forge site.</figcaption>
+</figure>
+
+<h2 id="fonctionnement">From the studio to the game</h2>
+
+<!-- include: diagrams/menu-forge.svg -->
+
+<p>The studio exports a resource pack, which draws the menus in the game, and a <code>runtime.json</code> file,
+which describes what each slot does. At startup, MC-RS checks the file, adds the pack to the ones it sends to
+players and keeps the menu in memory. When a player clicks, the server runs the slot's actions and sends back the
+updated menu.</p>
+
+<h2 id="configurer">Configuration</h2>
+
+<pre data-lang="toml" data-file="run/server.toml">[menu_forge]
+enabled = true
+directory = "../menu_forge/export"
+menu_command = true</pre>
+
+<p><code>directory</code> is the studio's export folder, with <code>runtime.json</code> and <code>pack/</code>.
+With <code>menu_command = true</code>, <code>/menu</code> opens the Menu Forge menu of the same name when it
+exists. A missing or invalid export is written to the log, and the server starts without the menus.</p>
+
+<h2 id="modifier">Editing a menu</h2>
+
+<ol class="steps">
+  <li>Open <code>menu_forge/workspace/</code> as the workspace in the studio.</li>
+  <li>In the settings, under "Export for Bedrock", choose the <code>menu_forge/export/</code> folder.</li>
+  <li>Edit the menu, then click Bedrock: the studio exports and bumps the pack version.</li>
+  <li>If the look has changed, restart the server and reconnect: the game keeps a pack in its cache as long as its
+  version does not change. If only the actions have changed, <code>/mf reload</code> is enough.</li>
+</ol>
+
+<h2 id="actions">What a slot can do</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Action</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>back</code>, <code>close</code></td><td>Open another menu, go back to the previous one, close.</td></tr>
+<tr><td><code>setState</code></td><td>Change a value of the menu (selected tab, quantity), which changes what is shown.</td></tr>
+<tr><td><code>nextPage</code>, <code>prevPage</code></td><td>Turn the pages of a list.</td></tr>
+<tr><td><code>command</code></td><td>Run a command, as the player or as the console.</td></tr>
+<tr><td><code>sound</code></td><td>Play a sound to the player.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Text accepts <code>{viewer.name}</code>, <code>{viewer.uuid}</code> and <code>{mcrs.spawn}</code>, and a slot
+can be shown to operators only.</p>
+
+<h2 id="commandes">Commands</h2>
+
+<ul>
+  <li><code>/mf open &lt;menu&gt;</code> opens a menu, <code>/mf list</code> lists them, <code>/mf reload</code>
+  reads <code>runtime.json</code> again. Operators only.</li>
+  <li><code>/menu</code> opens the server's main menu; <code>/menu legacy</code> opens the old version, written in
+  the code.</li>
+</ul>
+
+<h2 id="limites">Limits</h2>
+
+<ul>
+  <li>Lists stay empty: the server has no data source to give them yet.</li>
+  <li><code>custom</code> actions are written to the log and have no effect.</li>
+  <li>Each click closes and reopens the menu, like any Bedrock form.</li>
+  <li>The in-game rendering has not yet been checked on every layout.</li>
+</ul>

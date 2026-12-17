@@ -1,0 +1,77 @@
+<!--
+title: Web panel
+description: The MC-RS admin panel in the browser: server status, players, console, world, configuration, accounts and the action log.
+-->
+<h1>Web panel</h1>
+
+<p class="lead">MC-RS ships with an admin panel. From a browser you can follow the server and manage players, and type
+commands without access to the machine. It is off by default.</p>
+
+<figure class="figure">
+  <img src="../img/web-panel-dashboard.png" width="1440" height="900" loading="lazy"
+       alt="Panel dashboard: 6 players out of 20, 19.8 ticks per second, 487 loaded chunks, memory, CPU, entities and charts of the last five minutes.">
+  <figcaption>The dashboard, with six players simulated by <code>mc-rs-sim</code>.</figcaption>
+</figure>
+
+<h2 id="activer">Turning it on</h2>
+
+<pre data-lang="toml" data-file="run/server.toml">[webui]
+enabled = true
+bind = "127.0.0.1:8080"</pre>
+
+<p>Restart the server and open <code>http://127.0.0.1:8080</code>. On the first visit, the panel asks you to
+create the administrator account; later visits ask you to sign in. The panel keeps accounts and sessions in
+<code>run/webui.db</code> (SQLite), along with the log.</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Do not expose it to the network without HTTPS</p>
+    <p>With <code>127.0.0.1</code>, only the server machine can reach the panel. To reach it from elsewhere, put an
+    HTTPS proxy in front of it (Caddy, nginx), or enable <code>[webui.tls]</code> with a certificate and its key:
+    otherwise passwords and sessions travel in clear text.</p>
+  </div>
+</div>
+
+<h2 id="pages">Pages</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Page</th><th>What you do there</th></tr></thead>
+<tbody>
+<tr><td>Dashboard</td><td>Ticks per second, players, chunks, entities, memory, CPU, world and time of day, with the history of the last five minutes. Updated live.</td></tr>
+<tr><td>Players</td><td>Connected players and their position, with the Kick, Op, Deop and Gamemode buttons.</td></tr>
+<tr><td>Console</td><td>The live server log, with a field to type a command that runs as if typed in the server console.</td></tr>
+<tr><td>World</td><td>Buttons to change the time and the weather. The difficulty is set here too.</td></tr>
+<tr><td>Configuration</td><td>Edit <code>server.toml</code>. The file is checked before it is written. Changes to the port and the tick rate, like those to the panel itself, apply after a restart.</td></tr>
+<tr><td>Audit log</td><td>Every action taken from the panel: who, when, what.</td></tr>
+<tr><td>Users</td><td>Create accounts and change their role or password.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="compare">
+  <figure>
+    <img src="../img/web-panel-players.png" width="1440" height="900" loading="lazy"
+         alt="Players page: six players with their position, their game mode and the Kick, Op, Deop and Gamemode buttons.">
+    <figcaption>Players</figcaption>
+  </figure>
+  <figure>
+    <img src="../img/web-panel-console.png" width="1440" height="900" loading="lazy"
+         alt="Console page: the server log with the replies to the list, time set day and seed commands.">
+    <figcaption>Console</figcaption>
+  </figure>
+</div>
+
+<h2 id="roles">Roles</h2>
+
+<p>An account is either an administrator or a moderator. Only an administrator edits the configuration and manages
+accounts. A moderator has access to everything else, the console included: they can run any command, including
+<code>op</code> and <code>stop</code>. Give this role only to someone you would trust with the server console.</p>
+
+<h2 id="base">Database</h2>
+
+<p>SQLite is enough for one server. For PostgreSQL or MongoDB, build the server with
+<code>--features mc-rs-webui/postgres</code> or <code>mc-rs-webui/mongodb</code>, then give a
+<code>postgres://</code> or <code>mongodb://</code> address in <code>database_url</code>. The length of a session
+is set by <code>session_duration_hours</code> (24 hours by default).</p>

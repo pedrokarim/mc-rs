@@ -2,10 +2,13 @@
  {
   "name": "ability",
   "aliases": [],
-  "description": "Donne ou retire une capacité à un joueur (vol, muet, constructeur…).",
+  "description": {
+   "en": "Gives or removes an ability from a player (fly, mute, world builder…).",
+   "fr": "Donne ou retire une capacité à un joueur (vol, muet, constructeur…)."
+  },
   "usage": "/ability <target> <mayfly|mute|worldbuilder|...> <true|false>",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -13,10 +16,13 @@
  {
   "name": "aimassist",
   "aliases": [],
-  "description": "Activer l'aide à la visée",
+  "description": {
+   "en": "Enable Aim Assist",
+   "fr": "Activer l'aide à la visée"
+  },
   "usage": "/aimassist <players> <clear>",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -26,10 +32,13 @@
   "aliases": [
    "whitelist"
   ],
-  "description": "Gérer la liste des autorisations du serveur.",
+  "description": {
+   "en": "Manages the server allowlist.",
+   "fr": "Gérer la liste des autorisations du serveur."
+  },
   "usage": "/allowlist <action> [name]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -37,10 +46,13 @@
  {
   "name": "ban",
   "aliases": [],
-  "description": "Bannit un joueur par son nom.",
+  "description": {
+   "en": "Bans a player by name.",
+   "fr": "Bannit un joueur par son nom."
+  },
   "usage": "/ban <player> [reason]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -48,10 +60,13 @@
  {
   "name": "ban-ip",
   "aliases": [],
-  "description": "Bannit une adresse IP, ou celle d'un joueur connecté.",
+  "description": {
+   "en": "Bans an IP address, or the address of an online player.",
+   "fr": "Bannit une adresse IP, ou celle d'un joueur connecté."
+  },
   "usage": "/ban-ip <ip|player>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -59,10 +74,13 @@
  {
   "name": "banlist",
   "aliases": [],
-  "description": "Affiche les bannissements.",
+  "description": {
+   "en": "Shows the bans.",
+   "fr": "Affiche les bannissements."
+  },
   "usage": "/banlist [players|ips|all]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -70,10 +88,13 @@
  {
   "name": "boss",
   "aliases": [],
-  "description": "Affiche une barre de boss à tous les joueurs et la règle.",
+  "description": {
+   "en": "Shows a boss bar to every player and sets it.",
+   "fr": "Affiche une barre de boss à tous les joueurs et la règle."
+  },
   "usage": "/boss <show|hide|title|health> [args]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -81,10 +102,13 @@
  {
   "name": "camera",
   "aliases": [],
-  "description": "Affiche une instruction pour l'appareil photo",
+  "description": {
+   "en": "Issues a camera instruction",
+   "fr": "Affiche une instruction pour l'appareil photo"
+  },
   "usage": "/camera <players> <detach_from_entity>",
   "forms": 41,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -92,10 +116,13 @@
  {
   "name": "camerashake",
   "aliases": [],
-  "description": "Applique des secousses à la caméra des joueurs avec une intensité et une durée spécifiées.",
+  "description": {
+   "en": "Applies shaking to the players' camera with a specified intensity and duration.",
+   "fr": "Applique des secousses à la caméra des joueurs avec une intensité et une durée spécifiées."
+  },
   "usage": "/camerashake <action> [player]",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -103,10 +130,13 @@
  {
   "name": "changesetting",
   "aliases": [],
-  "description": "Modifie un paramètre sur le serveur dédié en cours d'exécution.",
+  "description": {
+   "en": "Changes a setting on the dedicated server while it's running.",
+   "fr": "Modifie un paramètre sur le serveur dédié en cours d'exécution."
+  },
   "usage": "/changesetting <setting> <value>",
   "forms": 3,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -114,10 +144,13 @@
  {
   "name": "clear",
   "aliases": [],
-  "description": "Enlève les objets de l'inventaire du joueur.",
+  "description": {
+   "en": "Clears items from player inventory.",
+   "fr": "Enlève les objets de l'inventaire du joueur."
+  },
   "usage": "/clear [player] [itemName] [data] [maxCount]",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -125,10 +158,13 @@
  {
   "name": "clearspawnpoint",
   "aliases": [],
-  "description": "Supprime le point d'apparition d'un joueur.",
+  "description": {
+   "en": "Removes the spawn point for a player.",
+   "fr": "Supprime le point d'apparition d'un joueur."
+  },
   "usage": "/clearspawnpoint [player]",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -136,10 +172,13 @@
  {
   "name": "clone",
   "aliases": [],
-  "description": "Clone les blocs d'un endroit vers un autre.",
+  "description": {
+   "en": "Clones blocks from one region to another.",
+   "fr": "Clone les blocs d'un endroit vers un autre."
+  },
   "usage": "/clone <begin> <end> <destination> [maskMode] [cloneMode]",
   "forms": 2,
-  "group": "Blocs",
+  "group": "blocks",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -147,10 +186,13 @@
  {
   "name": "controlscheme",
   "aliases": [],
-  "description": "Définit ou efface le mode de commandes.",
+  "description": {
+   "en": "Sets or clears control scheme.",
+   "fr": "Définit ou efface le mode de commandes."
+  },
   "usage": "/controlscheme <players> <clear>",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -158,10 +200,13 @@
  {
   "name": "damage",
   "aliases": [],
-  "description": "Infligez des dégâts aux entités spécifiées.",
+  "description": {
+   "en": "Apply damage to the specified entities.",
+   "fr": "Infligez des dégâts aux entités spécifiées."
+  },
   "usage": "/damage <target> <amount> [cause]",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -171,10 +216,13 @@
   "aliases": [
    "alwaysday"
   ],
-  "description": "Verrouille et déverrouille le cycle jour-nuit.",
+  "description": {
+   "en": "Locks and unlocks the day-night cycle.",
+   "fr": "Verrouille et déverrouille le cycle jour-nuit."
+  },
   "usage": "/daylock [lock]",
   "forms": 1,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -182,10 +230,13 @@
  {
   "name": "defaultgamemode",
   "aliases": [],
-  "description": "Affiche ou change le mode de jeu des nouveaux joueurs.",
+  "description": {
+   "en": "Shows or changes the game mode of new players.",
+   "fr": "Affiche ou change le mode de jeu des nouveaux joueurs."
+  },
   "usage": "/defaultgamemode [mode]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -193,10 +244,13 @@
  {
   "name": "deop",
   "aliases": [],
-  "description": "Révoque le statut d'opérateur d'un joueur.",
+  "description": {
+   "en": "Revokes operator status from a player.",
+   "fr": "Révoque le statut d'opérateur d'un joueur."
+  },
   "usage": "/deop <player>",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -204,10 +258,13 @@
  {
   "name": "dialogue",
   "aliases": [],
-  "description": "Ouvre la fenêtre de dialogue du PNJ pour un joueur.",
+  "description": {
+   "en": "Opens NPC dialogue for a player.",
+   "fr": "Ouvre la fenêtre de dialogue du PNJ pour un joueur."
+  },
   "usage": "/dialogue <open> <npc> <player> [sceneName]",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -215,10 +272,13 @@
  {
   "name": "difficulty",
   "aliases": [],
-  "description": "Définit le niveau de difficulté.",
+  "description": {
+   "en": "Sets the difficulty level.",
+   "fr": "Définit le niveau de difficulté."
+  },
   "usage": "/difficulty <difficulty>",
   "forms": 2,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -226,10 +286,13 @@
  {
   "name": "dimension",
   "aliases": [],
-  "description": "Envoie un joueur dans l'Overworld, le Nether ou l'End.",
+  "description": {
+   "en": "Sends a player to the Overworld, the Nether or the End.",
+   "fr": "Envoie un joueur dans l'Overworld, le Nether ou l'End."
+  },
   "usage": "/dimension <overworld|nether|end> [player]",
   "forms": 1,
-  "group": "Téléportation",
+  "group": "teleport",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -237,10 +300,13 @@
  {
   "name": "dumpmemory",
   "aliases": [],
-  "description": "Affiche l'état de la mémoire du serveur.",
+  "description": {
+   "en": "Shows the memory state of the server.",
+   "fr": "Affiche l'état de la mémoire du serveur."
+  },
   "usage": "/dumpmemory",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -248,10 +314,13 @@
  {
   "name": "editor-allowlist",
   "aliases": [],
-  "description": "Permet de gérer la liste des autorisations de l'éditeur.",
+  "description": {
+   "en": "Manages the editor allowlist.",
+   "fr": "Permet de gérer la liste des autorisations de l'éditeur."
+  },
   "usage": "/editor-allowlist <action>",
   "forms": 1,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -259,10 +328,13 @@
  {
   "name": "effect",
   "aliases": [],
-  "description": "Applique ou annule des effets.",
+  "description": {
+   "en": "Add or remove status effects.",
+   "fr": "Applique ou annule des effets."
+  },
   "usage": "/effect <player> <Mode> [effect]",
   "forms": 3,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -270,10 +342,13 @@
  {
   "name": "enchant",
   "aliases": [],
-  "description": "Ajoute un enchantement à l'objet sélectionné par un joueur.",
+  "description": {
+   "en": "Adds an enchantment to a player's selected item.",
+   "fr": "Ajoute un enchantement à l'objet sélectionné par un joueur."
+  },
   "usage": "/enchant <player> <enchantmentName> [level]",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -281,10 +356,13 @@
  {
   "name": "event",
   "aliases": [],
-  "description": "Déclenche un événement pour le ou les objets spécifiés",
+  "description": {
+   "en": "Triggers an event for the specified object(s)",
+   "fr": "Déclenche un événement pour le ou les objets spécifiés"
+  },
   "usage": "/event <entity> <target> <eventName>",
   "forms": 1,
-  "group": "Entités",
+  "group": "entities",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -292,10 +370,13 @@
  {
   "name": "execute",
   "aliases": [],
-  "description": "Exécute une commande au nom d'une ou plusieurs entités.",
+  "description": {
+   "en": "Executes a command on behalf of one or more entities.",
+   "fr": "Exécute une commande au nom d'une ou plusieurs entités."
+  },
   "usage": "/execute <subcommand> <command>",
   "forms": 18,
-  "group": "Exécution",
+  "group": "execution",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -303,10 +384,13 @@
  {
   "name": "fill",
   "aliases": [],
-  "description": "Remplit une zone avec un bloc spécifique.",
+  "description": {
+   "en": "Fills all or parts of a region with a specific block.",
+   "fr": "Remplit une zone avec un bloc spécifique."
+  },
   "usage": "/fill <from> <to> <tileName> [oldBlockHandling]",
   "forms": 4,
-  "group": "Blocs",
+  "group": "blocks",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -314,10 +398,13 @@
  {
   "name": "fog",
   "aliases": [],
-  "description": "Ajouter ou supprimer le fichier des paramètres de brouillard",
+  "description": {
+   "en": "Add or remove fog settings file",
+   "fr": "Ajouter ou supprimer le fichier des paramètres de brouillard"
+  },
   "usage": "/fog <victim> <mode> <userProvidedId>",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -325,10 +412,13 @@
  {
   "name": "function",
   "aliases": [],
-  "description": "Exécuter les commandes trouvées dans le fichier fonction correspondant.",
+  "description": {
+   "en": "Runs commands found in the corresponding function file.",
+   "fr": "Exécuter les commandes trouvées dans le fichier fonction correspondant."
+  },
   "usage": "/function <name>",
   "forms": 1,
-  "group": "Fonctions",
+  "group": "functions",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -336,10 +426,13 @@
  {
   "name": "gamemode",
   "aliases": [],
-  "description": "Définit le mode de jeu d'un joueur.",
+  "description": {
+   "en": "Sets a player's game mode.",
+   "fr": "Définit le mode de jeu d'un joueur."
+  },
   "usage": "/gamemode <gameMode> [player]",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -347,10 +440,13 @@
  {
   "name": "gamerule",
   "aliases": [],
-  "description": "Définit ou interroge une valeur de règle de jeu.",
+  "description": {
+   "en": "Sets or queries a game rule value.",
+   "fr": "Définit ou interroge une valeur de règle de jeu."
+  },
   "usage": "/gamerule",
   "forms": 4,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -358,10 +454,13 @@
  {
   "name": "gametest",
   "aliases": [],
-  "description": "Interagit avec gametest.",
+  "description": {
+   "en": "Interacts with gametest.",
+   "fr": "Interagit avec gametest."
+  },
   "usage": "/gametest <mode>",
   "forms": 10,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -369,10 +468,13 @@
  {
   "name": "gc",
   "aliases": [],
-  "description": "Explique la gestion de la mémoire en Rust (commande héritée de PocketMine-MP).",
+  "description": {
+   "en": "Explains memory management in Rust (command inherited from PocketMine-MP).",
+   "fr": "Explique la gestion de la mémoire en Rust (commande héritée de PocketMine-MP)."
+  },
   "usage": "/gc",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -380,10 +482,13 @@
  {
   "name": "genbench",
   "aliases": [],
-  "description": "Mesure la génération des chunks pendant que le joueur explore, et liste les rapports.",
+  "description": {
+   "en": "Measures chunk generation while the player explores, and lists the reports.",
+   "fr": "Mesure la génération des chunks pendant que le joueur explore, et liste les rapports."
+  },
   "usage": "Usage: /genbench start [seconds] [fly_speed] | stop | status | list",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -391,10 +496,13 @@
  {
   "name": "give",
   "aliases": [],
-  "description": "Donne un objet à un joueur.",
+  "description": {
+   "en": "Gives an item to a player.",
+   "fr": "Donne un objet à un joueur."
+  },
   "usage": "/give <player> <itemName> [amount] [data] [components]",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -402,10 +510,13 @@
  {
   "name": "hud",
   "aliases": [],
-  "description": "Modifie la visibilité des éléments de l'ATH.",
+  "description": {
+   "en": "Changes the visibility of hud elements.",
+   "fr": "Modifie la visibilité des éléments de l'ATH."
+  },
   "usage": "/hud <target> <visible> [hud_element]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -413,10 +524,13 @@
  {
   "name": "inputpermission",
   "aliases": [],
-  "description": "Définit si l'entrée d'un joueur peut ou non affecter son personnage.",
+  "description": {
+   "en": "Sets whether or not a player's input can affect their character.",
+   "fr": "Définit si l'entrée d'un joueur peut ou non affecter son personnage."
+  },
   "usage": "/inputpermission <option> <targets> <permission> <state>",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -424,10 +538,13 @@
  {
   "name": "kick",
   "aliases": [],
-  "description": "Exclut un joueur du serveur.",
+  "description": {
+   "en": "Kicks a player from the server.",
+   "fr": "Exclut un joueur du serveur."
+  },
   "usage": "/kick <name> <reason>",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -435,10 +552,13 @@
  {
   "name": "kill",
   "aliases": [],
-  "description": "Tue toutes les entités (joueurs, créatures, etc.).",
+  "description": {
+   "en": "Kills entities (players, mobs, etc.).",
+   "fr": "Tue toutes les entités (joueurs, créatures, etc.)."
+  },
   "usage": "/kill [target]",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -446,10 +566,13 @@
  {
   "name": "list",
   "aliases": [],
-  "description": "Affiche la liste des joueurs en ligne.",
+  "description": {
+   "en": "Lists players on the server.",
+   "fr": "Affiche la liste des joueurs en ligne."
+  },
   "usage": "/list",
   "forms": 1,
-  "group": "Chat",
+  "group": "chat",
   "op": false,
   "origin": "vanilla",
   "handled": true
@@ -457,10 +580,13 @@
  {
   "name": "locate",
   "aliases": [],
-  "description": "Affiche les coordonnées de la structure ou du biome le plus proche pour un type donné.",
+  "description": {
+   "en": "Displays the coordinates for the closest structure or biome of a given type.",
+   "fr": "Affiche les coordonnées de la structure ou du biome le plus proche pour un type donné."
+  },
   "usage": "/locate <subcommand> <biome>",
   "forms": 4,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -468,10 +594,13 @@
  {
   "name": "loot",
   "aliases": [],
-  "description": "Laisse tomber la table de butin donnée dans l’inventaire spécifié ou dans le monde.",
+  "description": {
+   "en": "Drops the given loot table into the specified inventory or into the world.",
+   "fr": "Laisse tomber la table de butin donnée dans l’inventaire spécifié ou dans le monde."
+  },
   "usage": "/loot <target> <position> <source> <loot_table> [<tool>|mainhand|offhand]",
   "forms": 21,
-  "group": "Entités",
+  "group": "entities",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -479,10 +608,13 @@
  {
   "name": "me",
   "aliases": [],
-  "description": "Affiche un message à propos de vous.",
+  "description": {
+   "en": "Displays a message about yourself.",
+   "fr": "Affiche un message à propos de vous."
+  },
   "usage": "/me <message>",
   "forms": 1,
-  "group": "Chat",
+  "group": "chat",
   "op": false,
   "origin": "vanilla",
   "handled": true
@@ -490,10 +622,13 @@
  {
   "name": "menu",
   "aliases": [],
-  "description": "Ouvre le menu principal ou un panneau de l'interface.",
+  "description": {
+   "en": "Opens the main menu or a panel of the interface.",
+   "fr": "Ouvre le menu principal ou un panneau de l'interface."
+  },
   "usage": "/menu [panel]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": false,
   "origin": "mc-rs",
   "handled": true
@@ -501,10 +636,13 @@
  {
   "name": "mf",
   "aliases": [],
-  "description": "Ouvre, liste ou recharge les menus Menu Forge.",
+  "description": {
+   "en": "Opens, lists or reloads the Menu Forge menus.",
+   "fr": "Ouvre, liste ou recharge les menus Menu Forge."
+  },
   "usage": "/mf <open|list|reload> [menu]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -512,10 +650,13 @@
  {
   "name": "mobevent",
   "aliases": [],
-  "description": "Contrôle les événements que les créatures peuvent exécuter.",
+  "description": {
+   "en": "Controls what mob events are allowed to run.",
+   "fr": "Contrôle les événements que les créatures peuvent exécuter."
+  },
   "usage": "/mobevent <event> [value]",
   "forms": 1,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -523,10 +664,13 @@
  {
   "name": "music",
   "aliases": [],
-  "description": "Vous permet de contrôler la lecture de morceaux de musique.",
+  "description": {
+   "en": "Allows you to control playing music tracks.",
+   "fr": "Vous permet de contrôler la lecture de morceaux de musique."
+  },
   "usage": "/music <action> [fadeSeconds]",
   "forms": 4,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -534,10 +678,13 @@
  {
   "name": "op",
   "aliases": [],
-  "description": "Donne le statut d'opérateur à un joueur.",
+  "description": {
+   "en": "Grants operator status to a player.",
+   "fr": "Donne le statut d'opérateur à un joueur."
+  },
   "usage": "/op <player>",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -545,10 +692,13 @@
  {
   "name": "packstack",
   "aliases": [],
-  "description": "Affiche dans le chat la pile de packs du client ou du serveur.",
+  "description": {
+   "en": "Prints client or server pack stack to chat",
+   "fr": "Affiche dans le chat la pile de packs du client ou du serveur."
+  },
   "usage": "/packstack <stackType> [verbose] [exclude-vanilla]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": false,
   "origin": "vanilla",
   "handled": true
@@ -556,10 +706,13 @@
  {
   "name": "pardon",
   "aliases": [],
-  "description": "Lève le bannissement d'un joueur.",
+  "description": {
+   "en": "Lifts the ban on a player.",
+   "fr": "Lève le bannissement d'un joueur."
+  },
   "usage": "/pardon <player>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -567,10 +720,13 @@
  {
   "name": "pardon-ip",
   "aliases": [],
-  "description": "Lève le bannissement d'une adresse IP.",
+  "description": {
+   "en": "Lifts the ban on an IP address.",
+   "fr": "Lève le bannissement d'une adresse IP."
+  },
   "usage": "/pardon-ip <ip>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -578,10 +734,13 @@
  {
   "name": "particle",
   "aliases": [],
-  "description": "Crée un émetteur de particules",
+  "description": {
+   "en": "Creates a particle emitter",
+   "fr": "Crée un émetteur de particules"
+  },
   "usage": "/particle <effect> [position]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -591,10 +750,13 @@
   "aliases": [
    "ops"
   ],
-  "description": "Recharge et applique les permissions.",
+  "description": {
+   "en": "Reloads and applies permissions.",
+   "fr": "Recharge et applique les permissions."
+  },
   "usage": "/permission <action>",
   "forms": 2,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -602,10 +764,13 @@
  {
   "name": "place",
   "aliases": [],
-  "description": "Place une structure de casse-tête, fonctionnalité ou règle de fonct. dans le monde.",
+  "description": {
+   "en": "Places a jigsaw structure, feature, or feature rule in the world.",
+   "fr": "Place une structure de casse-tête, fonctionnalité ou règle de fonct. dans le monde."
+  },
   "usage": "/place <action> <feature> [position]",
   "forms": 4,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -613,10 +778,13 @@
  {
   "name": "playanimation",
   "aliases": [],
-  "description": "Permet à une ou plusieurs entités de jouer une animation unique. Suppose que toutes les variables sont configurées correctement.",
+  "description": {
+   "en": "Makes one or more entities play a one-off animation. Assumes all variables are setup correctly.",
+   "fr": "Permet à une ou plusieurs entités de jouer une animation unique. Suppose que toutes les variables sont configurées correctement."
+  },
   "usage": "/playanimation <entity> <animation> [next_state] [blend_out_time] [stop_expression] [controller]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -624,10 +792,13 @@
  {
   "name": "playsound",
   "aliases": [],
-  "description": "Joue un son.",
+  "description": {
+   "en": "Plays a sound.",
+   "fr": "Joue un son."
+  },
   "usage": "/playsound <sound> [player] [position] [volume] [pitch] [minimumVolume]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -635,10 +806,13 @@
  {
   "name": "plugins",
   "aliases": [],
-  "description": "Liste les plugins chargés.",
+  "description": {
+   "en": "Lists the loaded plugins.",
+   "fr": "Liste les plugins chargés."
+  },
   "usage": "/plugins",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": false,
   "origin": "mc-rs",
   "handled": true
@@ -646,10 +820,13 @@
  {
   "name": "recipe",
   "aliases": [],
-  "description": "Débloque une recette dans le livre de recettes d'un joueur.",
+  "description": {
+   "en": "Unlocks recipe in the recipe book for a player.",
+   "fr": "Débloque une recette dans le livre de recettes d'un joueur."
+  },
   "usage": "/recipe <give> <player> <recipe>",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -657,10 +834,13 @@
  {
   "name": "reload",
   "aliases": [],
-  "description": "Recharge tous les fichiers de fonction et de script de tous les packs de comportement.",
+  "description": {
+   "en": "Reloads all function and script files from all behavior packs.",
+   "fr": "Recharge tous les fichiers de fonction et de script de tous les packs de comportement."
+  },
   "usage": "/reload",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -668,10 +848,13 @@
  {
   "name": "reloadconfig",
   "aliases": [],
-  "description": "Recharge les fichiers de configuration liés aux variables, aux secrets, aux autorisations, etc.",
+  "description": {
+   "en": "Reloads configuration files relating to variables, secrets, permissions, etc.",
+   "fr": "Recharge les fichiers de configuration liés aux variables, aux secrets, aux autorisations, etc."
+  },
   "usage": "/reloadconfig",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -679,10 +862,13 @@
  {
   "name": "reloadpacketlimitconfig",
   "aliases": [],
-  "description": "Recharge depuis le fichier la limite de paquets par joueur.",
+  "description": {
+   "en": "Reload packet limit config from file",
+   "fr": "Recharge depuis le fichier la limite de paquets par joueur."
+  },
   "usage": "/reloadpacketlimitconfig",
   "forms": 1,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -690,10 +876,13 @@
  {
   "name": "replaceitem",
   "aliases": [],
-  "description": "Remplace les objets des inventaires.",
+  "description": {
+   "en": "Replaces items in inventories.",
+   "fr": "Remplace les objets des inventaires."
+  },
   "usage": "/replaceitem <block> <position> <slotType> <slotId> <itemName> [amount] [data] [components]",
   "forms": 4,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -701,10 +890,13 @@
  {
   "name": "ride",
   "aliases": [],
-  "description": "Fait chevaucher des entités sur d'autres entités, empêche les entités de chevaucher, permet aux montures d'éjecter les passagers ou invoque des montures ou passagers.",
+  "description": {
+   "en": "Makes entities ride other entities, stops entities from riding, makes rides evict their riders, or summons rides or riders.",
+   "fr": "Fait chevaucher des entités sur d'autres entités, empêche les entités de chevaucher, permet aux montures d'éjecter les passagers ou invoque des montures ou passagers."
+  },
   "usage": "/ride <riders> <mode>",
   "forms": 5,
-  "group": "Entités",
+  "group": "entities",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -712,10 +904,13 @@
  {
   "name": "save",
   "aliases": [],
-  "description": "Contrôle ou vérifie la sauvegarde des données de la partie sur le disque.",
+  "description": {
+   "en": "Control or check how the game saves data to disk.",
+   "fr": "Contrôle ou vérifie la sauvegarde des données de la partie sur le disque."
+  },
   "usage": "/save <mode>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -723,10 +918,13 @@
  {
   "name": "say",
   "aliases": [],
-  "description": "Envoie un message à d'autres joueurs via le tchat.",
+  "description": {
+   "en": "Sends a message in the chat to other players.",
+   "fr": "Envoie un message à d'autres joueurs via le tchat."
+  },
   "usage": "/say <message>",
   "forms": 1,
-  "group": "Chat",
+  "group": "chat",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -734,10 +932,13 @@
  {
   "name": "schedule",
   "aliases": [],
-  "description": "Planifie une action à exécuter une fois qu'une zone est chargée ou après un certain temps.",
+  "description": {
+   "en": "Schedules an action to be executed once an area is loaded, or after a certain amount of time.",
+   "fr": "Planifie une action à exécuter une fois qu'une zone est chargée ou après un certain temps."
+  },
   "usage": "/schedule <mode> <function>",
   "forms": 11,
-  "group": "Fonctions",
+  "group": "functions",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -745,10 +946,13 @@
  {
   "name": "scoreboard",
   "aliases": [],
-  "description": "Suit et affiche les résultats de différents objectifs.",
+  "description": {
+   "en": "Tracks and displays scores for various objectives.",
+   "fr": "Suit et affiche les résultats de différents objectifs."
+  },
   "usage": "/scoreboard <category> <action>",
   "forms": 11,
-  "group": "Scores",
+  "group": "scores",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -756,10 +960,13 @@
  {
   "name": "script",
   "aliases": [],
-  "description": "Commandes du débogueur de script.",
+  "description": {
+   "en": "Script debugger commands.",
+   "fr": "Commandes du débogueur de script."
+  },
   "usage": "/script <mode> <action>",
   "forms": 7,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -767,10 +974,13 @@
  {
   "name": "scriptevent",
   "aliases": [],
-  "description": "Déclenche un scénario avec un ID et un message.",
+  "description": {
+   "en": "Triggers a script event with an ID and message.",
+   "fr": "Déclenche un scénario avec un ID et un message."
+  },
   "usage": "/scriptevent <messageId> <message>",
   "forms": 1,
-  "group": "Fonctions",
+  "group": "functions",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -778,10 +988,13 @@
  {
   "name": "seed",
   "aliases": [],
-  "description": "Affiche la graine du monde.",
+  "description": {
+   "en": "Shows the world seed.",
+   "fr": "Affiche la graine du monde."
+  },
   "usage": "/seed",
   "forms": 1,
-  "group": "Monde",
+  "group": "world",
   "op": false,
   "origin": "mc-rs",
   "handled": true
@@ -789,10 +1002,13 @@
  {
   "name": "sendshowstoreoffer",
   "aliases": [],
-  "description": "Demande au joueur visé d'afficher une offre de la boutique.",
+  "description": {
+   "en": "Sends a request to show a store offer to the target player.",
+   "fr": "Demande au joueur visé d'afficher une offre de la boutique."
+  },
   "usage": "/sendshowstoreoffer <player> <redirectType>",
   "forms": 2,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -800,10 +1016,13 @@
  {
   "name": "serveridentity",
   "aliases": [],
-  "description": "Gère la clé d'identité du serveur. Utilisez enregistrer, supprimer ou état.",
+  "description": {
+   "en": "Manages the server identity key. Use save, delete, or status.",
+   "fr": "Gère la clé d'identité du serveur. Utilisez enregistrer, supprimer ou état."
+  },
   "usage": "/serveridentity <action>",
   "forms": 1,
-  "group": "Autres",
+  "group": "other",
   "op": true,
   "origin": "vanilla",
   "handled": false
@@ -811,10 +1030,13 @@
  {
   "name": "setblock",
   "aliases": [],
-  "description": "Remplace un bloc par un autre.",
+  "description": {
+   "en": "Changes a block to another block.",
+   "fr": "Remplace un bloc par un autre."
+  },
   "usage": "/setblock <position> <tileName> [oldBlockHandling]",
   "forms": 2,
-  "group": "Blocs",
+  "group": "blocks",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -822,10 +1044,13 @@
  {
   "name": "setmaxplayers",
   "aliases": [],
-  "description": "Définit le nombre maximum de joueurs pour cette session de jeu.",
+  "description": {
+   "en": "Sets the maximum number of players for this game session.",
+   "fr": "Définit le nombre maximum de joueurs pour cette session de jeu."
+  },
   "usage": "/setmaxplayers <maxPlayers>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -833,10 +1058,13 @@
  {
   "name": "setworldspawn",
   "aliases": [],
-  "description": "Définit le point d'apparition du monde.",
+  "description": {
+   "en": "Sets the world spawn.",
+   "fr": "Définit le point d'apparition du monde."
+  },
   "usage": "/setworldspawn [spawnPoint]",
   "forms": 1,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -844,10 +1072,13 @@
  {
   "name": "spawnpoint",
   "aliases": [],
-  "description": "Définit le point d'apparition d'un joueur.",
+  "description": {
+   "en": "Sets the spawn point for a player.",
+   "fr": "Définit le point d'apparition d'un joueur."
+  },
   "usage": "/spawnpoint [player] [spawnPos]",
   "forms": 1,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -855,10 +1086,13 @@
  {
   "name": "spreadplayers",
   "aliases": [],
-  "description": "Téléporte les entités dans des endroits aléatoires.",
+  "description": {
+   "en": "Teleports entities to random locations.",
+   "fr": "Téléporte les entités dans des endroits aléatoires."
+  },
   "usage": "/spreadplayers <x> <z> <spreadDistance> <maxRange> <victim> [maxHeight]",
   "forms": 1,
-  "group": "Téléportation",
+  "group": "teleport",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -866,10 +1100,13 @@
  {
   "name": "status",
   "aliases": [],
-  "description": "Affiche l'état du serveur : joueurs, mémoire, ticks.",
+  "description": {
+   "en": "Shows the server state: players, memory, ticks.",
+   "fr": "Affiche l'état du serveur : joueurs, mémoire, ticks."
+  },
   "usage": "/status",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": false,
   "origin": "mc-rs",
   "handled": true
@@ -877,10 +1114,13 @@
  {
   "name": "stop",
   "aliases": [],
-  "description": "Arrête le serveur.",
+  "description": {
+   "en": "Stops the server.",
+   "fr": "Arrête le serveur."
+  },
   "usage": "/stop",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -888,10 +1128,13 @@
  {
   "name": "stopsound",
   "aliases": [],
-  "description": "Arrête un son.",
+  "description": {
+   "en": "Stops a sound.",
+   "fr": "Arrête un son."
+  },
   "usage": "/stopsound <player> [sound]",
   "forms": 1,
-  "group": "Affichage",
+  "group": "display",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -899,10 +1142,13 @@
  {
   "name": "structure",
   "aliases": [],
-  "description": "Enregistre ou charge une structure dans le monde.",
+  "description": {
+   "en": "Saves or loads a structure in the world.",
+   "fr": "Enregistre ou charge une structure dans le monde."
+  },
   "usage": "/structure <action> <name>",
   "forms": 5,
-  "group": "Structures",
+  "group": "structures",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -910,10 +1156,13 @@
  {
   "name": "summon",
   "aliases": [],
-  "description": "Fait apparaître une entité.",
+  "description": {
+   "en": "Summons an entity.",
+   "fr": "Fait apparaître une entité."
+  },
   "usage": "/summon <entityType> <nameTag> [spawnPos]",
   "forms": 4,
-  "group": "Entités",
+  "group": "entities",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -921,10 +1170,13 @@
  {
   "name": "tag",
   "aliases": [],
-  "description": "Gère les étiquettes contenues dans les entités.",
+  "description": {
+   "en": "Manages tags stored in entities.",
+   "fr": "Gère les étiquettes contenues dans les entités."
+  },
   "usage": "/tag <entity> <action>",
   "forms": 2,
-  "group": "Scores",
+  "group": "scores",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -934,10 +1186,13 @@
   "aliases": [
    "tp"
   ],
-  "description": "Téléporte des entités (joueurs, créatures, etc.).",
+  "description": {
+   "en": "Teleports entities (players, mobs, etc.).",
+   "fr": "Téléporte des entités (joueurs, créatures, etc.)."
+  },
   "usage": "/teleport <destination>",
   "forms": 10,
-  "group": "Téléportation",
+  "group": "teleport",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -948,10 +1203,13 @@
    "w",
    "msg"
   ],
-  "description": "Envoie un message à un ou plusieurs joueurs.",
+  "description": {
+   "en": "Sends a private message to one or more players.",
+   "fr": "Envoie un message à un ou plusieurs joueurs."
+  },
   "usage": "/tell <target> <message>",
   "forms": 1,
-  "group": "Chat",
+  "group": "chat",
   "op": false,
   "origin": "vanilla",
   "handled": true
@@ -959,10 +1217,13 @@
  {
   "name": "tellraw",
   "aliases": [],
-  "description": "Envoie un message JSON aux joueurs.",
+  "description": {
+   "en": "Sends a JSON message to players.",
+   "fr": "Envoie un message JSON aux joueurs."
+  },
   "usage": "/tellraw <target> <raw json message>",
   "forms": 1,
-  "group": "Chat",
+  "group": "chat",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -970,10 +1231,13 @@
  {
   "name": "testfor",
   "aliases": [],
-  "description": "Compte les entités (joueurs, créatures, objets, etc.) qui correspondent aux conditions indiquées.",
+  "description": {
+   "en": "Counts entities (players, mobs, items, etc.) matching specified conditions.",
+   "fr": "Compte les entités (joueurs, créatures, objets, etc.) qui correspondent aux conditions indiquées."
+  },
   "usage": "/testfor <victim>",
   "forms": 1,
-  "group": "Scores",
+  "group": "scores",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -981,10 +1245,13 @@
  {
   "name": "testforblock",
   "aliases": [],
-  "description": "Teste si un bloc se trouve dans un endroit spécifié.",
+  "description": {
+   "en": "Tests whether a certain block is in a specific location.",
+   "fr": "Teste si un bloc se trouve dans un endroit spécifié."
+  },
   "usage": "/testforblock <position> <tileName> [blockStates]",
   "forms": 1,
-  "group": "Blocs",
+  "group": "blocks",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -992,10 +1259,13 @@
  {
   "name": "testforblocks",
   "aliases": [],
-  "description": "Teste si les blocs de deux zones correspondent.",
+  "description": {
+   "en": "Tests whether the blocks in two regions match.",
+   "fr": "Teste si les blocs de deux zones correspondent."
+  },
   "usage": "/testforblocks <begin> <end> <destination> [mode]",
   "forms": 1,
-  "group": "Blocs",
+  "group": "blocks",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1003,10 +1273,13 @@
  {
   "name": "tickingarea",
   "aliases": [],
-  "description": "Ajouter, supprimer ou afficher les zones persistantes.",
+  "description": {
+   "en": "Add, remove, or list ticking areas.",
+   "fr": "Ajouter, supprimer ou afficher les zones persistantes."
+  },
   "usage": "/tickingarea <mode>",
   "forms": 8,
-  "group": "Fonctions",
+  "group": "functions",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1014,10 +1287,13 @@
  {
   "name": "time",
   "aliases": [],
-  "description": "Modifie ou affiche l'heure du monde du jeu.",
+  "description": {
+   "en": "Changes or queries the world's game time.",
+   "fr": "Modifie ou affiche l'heure du monde du jeu."
+  },
   "usage": "/time <mode>",
   "forms": 12,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1025,10 +1301,13 @@
  {
   "name": "timings",
   "aliases": [],
-  "description": "Mesure le temps passé dans chaque étape du tick du serveur.",
+  "description": {
+   "en": "Measures the time spent in each step of the server tick.",
+   "fr": "Mesure le temps passé dans chaque étape du tick du serveur."
+  },
   "usage": "/timings [report|reset]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "mc-rs",
   "handled": true
@@ -1036,10 +1315,13 @@
  {
   "name": "title",
   "aliases": [],
-  "description": "Contrôle les titres sur l'écran.",
+  "description": {
+   "en": "Controls screen titles.",
+   "fr": "Contrôle les titres sur l'écran."
+  },
   "usage": "/title <player> <clear>",
   "forms": 4,
-  "group": "Chat",
+  "group": "chat",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1047,10 +1329,13 @@
  {
   "name": "titleraw",
   "aliases": [],
-  "description": "Contrôle les titres sur l'écran avec des messages JSON.",
+  "description": {
+   "en": "Controls screen titles with JSON messages.",
+   "fr": "Contrôle les titres sur l'écran avec des messages JSON."
+  },
   "usage": "/titleraw <player> <clear>",
   "forms": 4,
-  "group": "Chat",
+  "group": "chat",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1058,10 +1343,13 @@
  {
   "name": "toggledownfall",
   "aliases": [],
-  "description": "Inverse la météo.",
+  "description": {
+   "en": "Toggles the weather.",
+   "fr": "Inverse la météo."
+  },
   "usage": "/toggledownfall",
   "forms": 1,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1069,10 +1357,13 @@
  {
   "name": "transfer",
   "aliases": [],
-  "description": "Transfert un joueur vers un autre serveur.",
+  "description": {
+   "en": "Transfers a player to another server.",
+   "fr": "Transfert un joueur vers un autre serveur."
+  },
   "usage": "/transfer <pfidOrMSA> <server> [port]",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1080,10 +1371,13 @@
  {
   "name": "version",
   "aliases": [],
-  "description": "Affiche la version du serveur et du protocole.",
+  "description": {
+   "en": "Shows the server and protocol versions.",
+   "fr": "Affiche la version du serveur et du protocole."
+  },
   "usage": "/version",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": false,
   "origin": "mc-rs",
   "handled": true
@@ -1091,10 +1385,13 @@
  {
   "name": "weather",
   "aliases": [],
-  "description": "Définit la météo.",
+  "description": {
+   "en": "Sets the weather.",
+   "fr": "Définit la météo."
+  },
   "usage": "/weather <query>",
   "forms": 2,
-  "group": "Monde",
+  "group": "world",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1104,10 +1401,13 @@
   "aliases": [
    "connect"
   ],
-  "description": "Tente de se connecter au serveur WebSocket à l'URL indiquée.",
+  "description": {
+   "en": "Attempts to connect to the websocket server on the provided URL.",
+   "fr": "Tente de se connecter au serveur WebSocket à l'URL indiquée."
+  },
   "usage": "/wsserver <serverUri>",
   "forms": 1,
-  "group": "Serveur",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
   "handled": true
@@ -1115,10 +1415,13 @@
  {
   "name": "xp",
   "aliases": [],
-  "description": "Donne ou enlève de l'expérience à un joueur.",
+  "description": {
+   "en": "Adds or removes player experience.",
+   "fr": "Donne ou enlève de l'expérience à un joueur."
+  },
   "usage": "/xp <amount> [player]",
   "forms": 2,
-  "group": "Joueurs",
+  "group": "players",
   "op": true,
   "origin": "vanilla",
   "handled": true

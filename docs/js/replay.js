@@ -1,6 +1,7 @@
-// Harnais rejoué, page Parité : une étape à la fois, avec les boutons ou les flèches du clavier. Sans ce script,
-// toutes les étapes restent affichées l'une sous l'autre.
+// Replayed harness, Parity page: one step at a time, with the buttons or the arrow keys. Without this script, every
+// step stays shown one under the other.
 (() => {
+  const { t } = window.I18N;
   for (const figure of document.querySelectorAll('[data-replay]')) {
     const steps = [...figure.querySelectorAll('[data-step]')];
     const bar = figure.querySelector('[data-replay-bar]');
@@ -17,7 +18,7 @@
       });
       prev.disabled = current === 0;
       next.disabled = current === steps.length - 1;
-      count.textContent = `Étape ${current + 1} sur ${steps.length}`;
+      count.textContent = t('replay.step', { n: current + 1, total: steps.length });
       if (focus) steps[current].querySelector('.replay__title')?.focus({ preventScroll: true });
     };
 

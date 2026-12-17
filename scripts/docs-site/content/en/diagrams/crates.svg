@@ -1,0 +1,53 @@
+<figure class="figure">
+<div class="diagram">
+<svg viewBox="0 0 800 360" role="img" aria-labelledby="crates-title crates-desc">
+<title id="crates-title">The workspace crates and their dependencies</title>
+<desc id="crates-desc">mc-rs-server depends directly on the eight other crates in the drawing. mc-rs-nethernet also builds on mc-rs-raknet and mc-rs-crypto. The bottom crates depend on no other crate in the workspace.</desc>
+<defs>
+<marker id="cr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrow" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="d-box d-box--accent" x="270" y="14" width="260" height="78"/>
+<text class="d-title" x="400" y="44" text-anchor="middle">mc-rs-server</text>
+<text class="d-muted" x="400" y="66" text-anchor="middle">executable: game loop, world,</text>
+<text class="d-muted" x="400" y="82" text-anchor="middle">entities, commands, plugins</text>
+
+<rect class="d-box" x="30" y="160" width="155" height="64"/>
+<text class="d-title" x="107.5" y="186" text-anchor="middle">mc-rs-raknet</text>
+<text class="d-muted" x="107.5" y="206" text-anchor="middle">UDP transport</text>
+<rect class="d-box" x="225" y="160" width="155" height="64"/>
+<text class="d-title" x="302.5" y="186" text-anchor="middle">mc-rs-nethernet</text>
+<text class="d-muted" x="302.5" y="206" text-anchor="middle">HTTP + WebRTC</text>
+<rect class="d-box" x="420" y="160" width="155" height="64"/>
+<text class="d-title" x="497.5" y="186" text-anchor="middle">mc-rs-command</text>
+<text class="d-muted" x="497.5" y="206" text-anchor="middle">command engine</text>
+<rect class="d-box" x="615" y="160" width="155" height="64"/>
+<text class="d-title" x="692.5" y="186" text-anchor="middle">mc-rs-webui</text>
+<text class="d-muted" x="692.5" y="206" text-anchor="middle">web panel</text>
+
+<rect class="d-box" x="30" y="280" width="155" height="64"/>
+<text class="d-title" x="107.5" y="306" text-anchor="middle">mc-rs-proto</text>
+<text class="d-muted" x="107.5" y="326" text-anchor="middle">packets, batches</text>
+<rect class="d-box" x="225" y="280" width="155" height="64"/>
+<text class="d-title" x="302.5" y="306" text-anchor="middle">mc-rs-crypto</text>
+<text class="d-muted" x="302.5" y="326" text-anchor="middle">ECDH, AES, JWT</text>
+<rect class="d-box" x="420" y="280" width="155" height="64"/>
+<text class="d-title" x="497.5" y="306" text-anchor="middle">mc-rs-nbt</text>
+<text class="d-muted" x="497.5" y="326" text-anchor="middle">disk and network NBT</text>
+<rect class="d-box" x="615" y="280" width="155" height="64"/>
+<text class="d-title" x="692.5" y="306" text-anchor="middle">mc-rs-console</text>
+<text class="d-muted" x="692.5" y="326" text-anchor="middle">input and status bar</text>
+
+<path class="d-line" d="M290 92 L130 156" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M330 92 L310 156" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M470 92 L490 156" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M510 92 L670 156" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M270 60 H14 V312 H26" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M392 92 V244 L340 276" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M408 92 V244 L460 276" marker-end="url(#cr-a)"/>
+<path class="d-line" d="M530 60 H786 V312 H774" marker-end="url(#cr-a)"/>
+<path class="d-line d-line--accent d-line--dash" d="M225 192 H189" marker-end="url(#cr-a)"/>
+<path class="d-line d-line--accent d-line--dash" d="M302.5 224 V276" marker-end="url(#cr-a)"/>
+</svg>
+</div>
+<figcaption>The Cargo workspace. Solid lines: dependencies of mc-rs-server; dashed lines: mc-rs-nethernet reuses the packet queue of mc-rs-raknet and the keys of mc-rs-crypto. mc-rs-sim, a test client that simulates players, is not shown here.</figcaption>
+</figure>

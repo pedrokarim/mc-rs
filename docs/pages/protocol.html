@@ -1,25 +1,31 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protocole · MC-RS</title>
-<meta name="description" content="La version du protocole Bedrock que parle MC-RS, d'où viennent les formats de paquets depuis la fin de PocketMine-MP, comment voyagent les chunks, et comment le serveur suit une nouvelle version du jeu.">
-<meta property="og:title" content="Protocole · MC-RS">
-<meta property="og:description" content="La version du protocole Bedrock que parle MC-RS, d'où viennent les formats de paquets depuis la fin de PocketMine-MP, comment voyagent les chunks, et comment le serveur suit une nouvelle version du jeu.">
+<title>Protocol · MC-RS</title>
+<meta name="description" content="The Bedrock protocol version MC-RS speaks, where packet formats come from since PocketMine-MP ended, how chunks travel, and how the server follows a new game version.">
+<meta property="og:title" content="Protocol · MC-RS">
+<meta property="og:description" content="The Bedrock protocol version MC-RS speaks, where packet formats come from since PocketMine-MP ended, how chunks travel, and how the server follows a new game version.">
+<meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
 <meta name="theme-color" content="#1b1c21">
+<link rel="canonical" href="https://pedrokarim.github.io/mc-rs/pages/protocol.html">
+<link rel="alternate" hreflang="en" href="https://pedrokarim.github.io/mc-rs/pages/protocol.html">
+<link rel="alternate" hreflang="fr" href="https://pedrokarim.github.io/mc-rs/fr/pages/protocol.html">
+<link rel="alternate" hreflang="x-default" href="https://pedrokarim.github.io/mc-rs/pages/protocol.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/accent-redstone.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/site.css">
+<script src="../js/en/strings.js" defer></script>
 <script src="../js/site.js" defer></script>
 <script src="../js/chunk.js" defer></script>
 </head>
 <body>
-<a class="sr-only" href="#contenu">Aller au contenu</a>
+<a class="sr-only" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
@@ -28,186 +34,186 @@
 <g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
 <g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
 </svg>MC-RS</a>
-    <nav class="site-nav" aria-label="Principale">
-      <a href="../index.html">Accueil</a>
-      <a href="../pages/install.html">Démarrer</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Home</a>
+      <a href="../pages/install.html">Get started</a>
       <a href="../pages/overview.html" aria-current="page">Documentation</a>
     </nav>
     <div class="site-header__end">
-      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
-      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
-      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
-      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+      <a class="btn btn-sm lang-switch" href="../fr/pages/protocol.html" hreflang="fr" lang="fr" aria-label="Lire cette page en français" data-lang-switch><span class="lang-switch__long">Français</span><span class="lang-switch__short" aria-hidden="true">FR</span></a>
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Search</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="GitHub repository"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Switch to the light theme"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Open the menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
     </div>
   </div>
 </header>
 <div class="search" data-search hidden>
-  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
-    <label class="sr-only" for="search-input">Rechercher</label>
-    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search the documentation">
+    <label class="sr-only" for="search-input">Search</label>
+    <input class="input" id="search-input" type="search" placeholder="Search: NetherNet, server.toml, /menu…" autocomplete="off">
     <ul class="search__results" data-search-results></ul>
   </div>
 </div>
 <div class="docs">
 <aside class="docs__sidebar">
-  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Documentation pages</button>
   <nav class="side-nav" aria-label="Documentation">
-<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
-<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
-<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html" aria-current="page">Protocole</a></li></ul></div>
-<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
-<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+<div><h2>Getting started</h2><ul><li><a href="../pages/overview.html">Overview</a></li><li><a href="../pages/install.html">Install and run</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>The game</h2><ul><li><a href="../pages/world.html">World and generation</a></li><li><a href="../pages/gameplay.html">Survival and gameplay</a></li><li><a href="../pages/commands.html">Commands</a></li></ul></div>
+<div><h2>Networking</h2><ul><li><a href="../pages/networking.html">Player connections</a></li><li><a href="../pages/protocol.html" aria-current="page">Protocol</a></li></ul></div>
+<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Lua plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
+<div><h2>The project</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parity with BDS</a></li><li><a href="../pages/roadmap.html">Roadmap</a></li></ul></div>
   </nav>
 </aside>
-<main class="docs__content" id="contenu">
-  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Réseau</li></ol>
+<main class="docs__content" id="main-content">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Networking</li></ol>
   <article class="panel prose">
-<h1>Protocole</h1>
+<h1>Protocol</h1>
 
-<p class="lead">MC-RS parle le protocole 2259, celui de Minecraft Bedrock 1.26.70. Le numéro est écrit à
-un seul endroit, <code>CURRENT_PROTOCOL</code> dans <code>crates/mc-rs-proto/src/lib.rs</code> ; un client d'une
-autre version est refusé dès le premier paquet.</p>
+<p class="lead">MC-RS speaks protocol 2259, the one of Minecraft Bedrock 1.26.70. The number is written in one
+place, <code>CURRENT_PROTOCOL</code> in <code>crates/mc-rs-proto/src/lib.rs</code>; a client of another version is
+refused from its first packet.</p>
 
-<h2 id="paquets">Les paquets</h2>
+<h2 id="paquets">Packets</h2>
 
-<p>Le crate <code>mc-rs-proto</code> lit et écrit chaque paquet : identifiants, entiers à taille variable, NBT
-réseau, compression des lots (zlib, Snappy ou aucune). Les paquets se rangent par domaine :
-connexion, chunks, entités, joueur, combat, commandes, formulaires, postes de travail, monde.</p>
+<p>The <code>mc-rs-proto</code> crate reads and writes every packet: IDs, variable-length integers, network NBT,
+batch compression (zlib, Snappy or none). Packets are grouped by domain: connection, chunks, entities, player,
+combat, commands, forms, workstations, world.</p>
 
-<p>Une règle tient depuis le début du projet : aucun format n'est deviné. Chaque champ vient d'une référence
-lue avant d'écrire le code, et un format qui change avec le jeu se compare à la nouvelle référence, pas à
-l'ancien code.</p>
+<p>One rule has held since the project started: no format is guessed. Every field comes from a reference read
+before the code is written, and a format that changes with the game is checked against the new reference, never
+against the old code.</p>
 
-<h2 id="chunks">Un chunk, sous-chunk par sous-chunk</h2>
+<h2 id="chunks">A chunk, one sub-chunk at a time</h2>
 
-<p>Le monde voyage par colonnes de 16 × 16 blocs, de y -64 à y 320 : un chunk. Chaque colonne est coupée en 24
-sous-chunks de 16 blocs de haut. Un sous-chunk ne range pas ses 4 096 blocs en toutes lettres : il garde une
-palette, la liste des états qu'il contient, et pour chaque bloc son rang dans cette palette, sur aussi peu de bits
-que possible. Un sous-chunk de pierre et d'air tient en 1 bit par bloc ; un sous-chunk d'un seul état, comme l'air
-au-dessus du sol, n'a même pas de rangs.</p>
+<p>The world travels in columns of 16 × 16 blocks, from y -64 to y 320: a chunk. Each column is cut into 24
+sub-chunks, 16 blocks high. A sub-chunk does not store its 4,096 blocks one by one: it keeps a palette, the list of
+states it contains, and for each block its index in that palette, on as few bits as possible. A sub-chunk of stone
+and air fits in 1 bit per block; a sub-chunk with a single state, like the air above the ground, has no indices at
+all.</p>
 
 <figure class="chunk" data-chunk="[{&quot;index&quot;:-4,&quot;block&quot;:&quot;bedrock&quot;,&quot;palette&quot;:[&quot;minecraft:bedrock&quot;,&quot;minecraft:deepslate&quot;,&quot;minecraft:tuff&quot;,&quot;minecraft:air&quot;],&quot;bits&quot;:2,&quot;bytes&quot;:1024,&quot;air&quot;:false},{&quot;index&quot;:-3,&quot;block&quot;:&quot;deepslate&quot;,&quot;palette&quot;:[&quot;minecraft:deepslate&quot;,&quot;minecraft:tuff&quot;,&quot;minecraft:air&quot;,&quot;minecraft:deepslate_iron_ore&quot;,&quot;minecraft:lava&quot;],&quot;bits&quot;:3,&quot;bytes&quot;:1640,&quot;air&quot;:false},{&quot;index&quot;:-2,&quot;block&quot;:&quot;deepslate&quot;,&quot;palette&quot;:[&quot;minecraft:deepslate&quot;,&quot;minecraft:air&quot;,&quot;minecraft:deepslate_copper_ore&quot;],&quot;bits&quot;:2,&quot;bytes&quot;:1024,&quot;air&quot;:false},{&quot;index&quot;:-1,&quot;block&quot;:&quot;deepslate&quot;,&quot;palette&quot;:[&quot;minecraft:deepslate&quot;,&quot;minecraft:stone&quot;,&quot;minecraft:air&quot;],&quot;bits&quot;:2,&quot;bytes&quot;:1024,&quot;air&quot;:false},{&quot;index&quot;:0,&quot;block&quot;:&quot;stone&quot;,&quot;palette&quot;:[&quot;minecraft:stone&quot;,&quot;minecraft:deepslate&quot;,&quot;minecraft:granite&quot;,&quot;minecraft:air&quot;,&quot;minecraft:coal_ore&quot;,&quot;minecraft:iron_ore&quot;],&quot;bits&quot;:3,&quot;bytes&quot;:1640,&quot;air&quot;:false},{&quot;index&quot;:1,&quot;block&quot;:&quot;stone&quot;,&quot;palette&quot;:[&quot;minecraft:stone&quot;,&quot;minecraft:andesite&quot;,&quot;minecraft:air&quot;,&quot;minecraft:coal_ore&quot;,&quot;minecraft:water&quot;],&quot;bits&quot;:3,&quot;bytes&quot;:1640,&quot;air&quot;:false},{&quot;index&quot;:2,&quot;block&quot;:&quot;stone&quot;,&quot;palette&quot;:[&quot;minecraft:stone&quot;,&quot;minecraft:gravel&quot;,&quot;minecraft:air&quot;],&quot;bits&quot;:2,&quot;bytes&quot;:1024,&quot;air&quot;:false},{&quot;index&quot;:3,&quot;block&quot;:&quot;stone&quot;,&quot;palette&quot;:[&quot;minecraft:stone&quot;,&quot;minecraft:dirt&quot;,&quot;minecraft:gravel&quot;],&quot;bits&quot;:2,&quot;bytes&quot;:1024,&quot;air&quot;:false},{&quot;index&quot;:4,&quot;block&quot;:&quot;grass&quot;,&quot;palette&quot;:[&quot;minecraft:grass_block&quot;,&quot;minecraft:dirt&quot;,&quot;minecraft:stone&quot;,&quot;minecraft:short_grass&quot;,&quot;minecraft:air&quot;],&quot;bits&quot;:3,&quot;bytes&quot;:1640,&quot;air&quot;:false},{&quot;index&quot;:5,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:6,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:7,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:8,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:9,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:10,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:11,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:12,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:13,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:14,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:15,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:16,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:17,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:18,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true},{&quot;index&quot;:19,&quot;block&quot;:null,&quot;palette&quot;:[&quot;minecraft:air&quot;],&quot;bits&quot;:0,&quot;bytes&quot;:0,&quot;air&quot;:true}]">
-<div class="chunk__view"><svg class="chunk__svg" viewBox="-83 -584 112 616" width="112" height="616" shape-rendering="crispEdges" role="img" aria-label="Colonne de 24 sous-chunks empilés, de y -64 à y 320 : bedrock et ardoise en bas, pierre, surface d'herbe à y 64, puis quinze sous-chunks d'air.">
+<div class="chunk__view"><svg class="chunk__svg" viewBox="-83 -584 112 616" width="112" height="616" shape-rendering="crispEdges" role="img" aria-label="Column of 24 stacked sub-chunks, from y -64 to y 320: bedrock and deepslate at the bottom, stone, a grass surface at y 64, then fifteen air sub-chunks.">
 <defs><g id="chunk-bedrock-top"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#3a3a3a"/><rect x="0" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="0" width="1" height="1" fill="#222222"/><rect x="2" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="0" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="0" width="1" height="1" fill="#222222"/><rect x="6" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="7" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="1" width="1" height="1" fill="#222222"/><rect x="1" y="1" width="2" height="1" fill="#3a3a3a"/><rect x="3" y="1" width="1" height="1" fill="#222222"/><rect x="4" y="1" width="1" height="1" fill="#6a6a6a"/><rect x="5" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="1" width="1" height="1" fill="#222222"/><rect x="7" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="2" y="2" width="1" height="1" fill="#222222"/><rect x="3" y="2" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="2" width="1" height="1" fill="#222222"/><rect x="6" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="3" width="1" height="1" fill="#222222"/><rect x="2" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="3" y="3" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="3" width="1" height="1" fill="#222222"/><rect x="5" y="3" width="2" height="1" fill="#3a3a3a"/><rect x="7" y="3" width="1" height="1" fill="#222222"/><rect x="0" y="4" width="1" height="1" fill="#222222"/><rect x="1" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="2" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="4" width="1" height="1" fill="#222222"/><rect x="5" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="6" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="0" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="5" width="1" height="1" fill="#222222"/><rect x="3" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="6" y="5" width="1" height="1" fill="#222222"/><rect x="7" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="6" width="1" height="1" fill="#222222"/><rect x="2" y="6" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="6" width="1" height="1" fill="#222222"/><rect x="5" y="6" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="6" width="1" height="1" fill="#222222"/><rect x="0" y="7" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="7" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="7" width="1" height="1" fill="#222222"/><rect x="4" y="7" width="1" height="1" fill="#3a3a3a"/><rect x="5" y="7" width="1" height="1" fill="#222222"/><rect x="6" y="7" width="2" height="1" fill="#3a3a3a"/></g><g id="chunk-bedrock-left"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#3a3a3a"/><rect x="0" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="0" width="1" height="1" fill="#222222"/><rect x="2" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="0" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="0" width="1" height="1" fill="#222222"/><rect x="6" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="7" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="1" width="1" height="1" fill="#222222"/><rect x="1" y="1" width="2" height="1" fill="#3a3a3a"/><rect x="3" y="1" width="1" height="1" fill="#222222"/><rect x="4" y="1" width="1" height="1" fill="#6a6a6a"/><rect x="5" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="1" width="1" height="1" fill="#222222"/><rect x="7" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="2" y="2" width="1" height="1" fill="#222222"/><rect x="3" y="2" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="2" width="1" height="1" fill="#222222"/><rect x="6" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="3" width="1" height="1" fill="#222222"/><rect x="2" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="3" y="3" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="3" width="1" height="1" fill="#222222"/><rect x="5" y="3" width="2" height="1" fill="#3a3a3a"/><rect x="7" y="3" width="1" height="1" fill="#222222"/><rect x="0" y="4" width="1" height="1" fill="#222222"/><rect x="1" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="2" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="4" width="1" height="1" fill="#222222"/><rect x="5" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="6" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="0" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="5" width="1" height="1" fill="#222222"/><rect x="3" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="6" y="5" width="1" height="1" fill="#222222"/><rect x="7" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="6" width="1" height="1" fill="#222222"/><rect x="2" y="6" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="6" width="1" height="1" fill="#222222"/><rect x="5" y="6" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="6" width="1" height="1" fill="#222222"/><rect x="0" y="7" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="7" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="7" width="1" height="1" fill="#222222"/><rect x="4" y="7" width="1" height="1" fill="#3a3a3a"/><rect x="5" y="7" width="1" height="1" fill="#222222"/><rect x="6" y="7" width="2" height="1" fill="#3a3a3a"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.22"/></g><g id="chunk-bedrock-right"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#3a3a3a"/><rect x="0" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="0" width="1" height="1" fill="#222222"/><rect x="2" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="0" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="0" width="1" height="1" fill="#222222"/><rect x="6" y="0" width="1" height="1" fill="#3a3a3a"/><rect x="7" y="0" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="1" width="1" height="1" fill="#222222"/><rect x="1" y="1" width="2" height="1" fill="#3a3a3a"/><rect x="3" y="1" width="1" height="1" fill="#222222"/><rect x="4" y="1" width="1" height="1" fill="#6a6a6a"/><rect x="5" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="1" width="1" height="1" fill="#222222"/><rect x="7" y="1" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="2" y="2" width="1" height="1" fill="#222222"/><rect x="3" y="2" width="2" height="1" fill="#3a3a3a"/><rect x="5" y="2" width="1" height="1" fill="#222222"/><rect x="6" y="2" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="2" width="1" height="1" fill="#3a3a3a"/><rect x="0" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="1" y="3" width="1" height="1" fill="#222222"/><rect x="2" y="3" width="1" height="1" fill="#3a3a3a"/><rect x="3" y="3" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="3" width="1" height="1" fill="#222222"/><rect x="5" y="3" width="2" height="1" fill="#3a3a3a"/><rect x="7" y="3" width="1" height="1" fill="#222222"/><rect x="0" y="4" width="1" height="1" fill="#222222"/><rect x="1" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="2" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="4" width="1" height="1" fill="#222222"/><rect x="5" y="4" width="1" height="1" fill="#6a6a6a"/><rect x="6" y="4" width="2" height="1" fill="#3a3a3a"/><rect x="0" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="5" width="1" height="1" fill="#222222"/><rect x="3" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="4" y="5" width="2" height="1" fill="#3a3a3a"/><rect x="6" y="5" width="1" height="1" fill="#222222"/><rect x="7" y="5" width="1" height="1" fill="#6a6a6a"/><rect x="0" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="1" y="6" width="1" height="1" fill="#222222"/><rect x="2" y="6" width="2" height="1" fill="#3a3a3a"/><rect x="4" y="6" width="1" height="1" fill="#222222"/><rect x="5" y="6" width="1" height="1" fill="#3a3a3a"/><rect x="6" y="6" width="1" height="1" fill="#6a6a6a"/><rect x="7" y="6" width="1" height="1" fill="#222222"/><rect x="0" y="7" width="2" height="1" fill="#3a3a3a"/><rect x="2" y="7" width="1" height="1" fill="#6a6a6a"/><rect x="3" y="7" width="1" height="1" fill="#222222"/><rect x="4" y="7" width="1" height="1" fill="#3a3a3a"/><rect x="5" y="7" width="1" height="1" fill="#222222"/><rect x="6" y="7" width="2" height="1" fill="#3a3a3a"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.42"/></g><g id="chunk-deepslate-top"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#4d4d55"/><rect x="0" y="0" width="8" height="1" fill="#4d4d55"/><rect x="0" y="1" width="8" height="1" fill="#3c3c43"/><rect x="0" y="2" width="1" height="1" fill="#4d4d55"/><rect x="1" y="2" width="1" height="1" fill="#5d5d66"/><rect x="2" y="2" width="3" height="1" fill="#4d4d55"/><rect x="5" y="2" width="1" height="1" fill="#5d5d66"/><rect x="6" y="2" width="2" height="1" fill="#4d4d55"/><rect x="0" y="3" width="8" height="1" fill="#4d4d55"/><rect x="0" y="4" width="8" height="1" fill="#3c3c43"/><rect x="0" y="5" width="2" height="1" fill="#4d4d55"/><rect x="2" y="5" width="1" height="1" fill="#5d5d66"/><rect x="3" y="5" width="4" height="1" fill="#4d4d55"/><rect x="7" y="5" width="1" height="1" fill="#5d5d66"/><rect x="0" y="6" width="8" height="1" fill="#4d4d55"/><rect x="0" y="7" width="8" height="1" fill="#3c3c43"/></g><g id="chunk-deepslate-left"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#4d4d55"/><rect x="0" y="0" width="8" height="1" fill="#4d4d55"/><rect x="0" y="1" width="8" height="1" fill="#3c3c43"/><rect x="0" y="2" width="1" height="1" fill="#4d4d55"/><rect x="1" y="2" width="1" height="1" fill="#5d5d66"/><rect x="2" y="2" width="3" height="1" fill="#4d4d55"/><rect x="5" y="2" width="1" height="1" fill="#5d5d66"/><rect x="6" y="2" width="2" height="1" fill="#4d4d55"/><rect x="0" y="3" width="8" height="1" fill="#4d4d55"/><rect x="0" y="4" width="8" height="1" fill="#3c3c43"/><rect x="0" y="5" width="2" height="1" fill="#4d4d55"/><rect x="2" y="5" width="1" height="1" fill="#5d5d66"/><rect x="3" y="5" width="4" height="1" fill="#4d4d55"/><rect x="7" y="5" width="1" height="1" fill="#5d5d66"/><rect x="0" y="6" width="8" height="1" fill="#4d4d55"/><rect x="0" y="7" width="8" height="1" fill="#3c3c43"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.22"/></g><g id="chunk-deepslate-right"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#4d4d55"/><rect x="0" y="0" width="8" height="1" fill="#4d4d55"/><rect x="0" y="1" width="8" height="1" fill="#3c3c43"/><rect x="0" y="2" width="1" height="1" fill="#4d4d55"/><rect x="1" y="2" width="1" height="1" fill="#5d5d66"/><rect x="2" y="2" width="3" height="1" fill="#4d4d55"/><rect x="5" y="2" width="1" height="1" fill="#5d5d66"/><rect x="6" y="2" width="2" height="1" fill="#4d4d55"/><rect x="0" y="3" width="8" height="1" fill="#4d4d55"/><rect x="0" y="4" width="8" height="1" fill="#3c3c43"/><rect x="0" y="5" width="2" height="1" fill="#4d4d55"/><rect x="2" y="5" width="1" height="1" fill="#5d5d66"/><rect x="3" y="5" width="4" height="1" fill="#4d4d55"/><rect x="7" y="5" width="1" height="1" fill="#5d5d66"/><rect x="0" y="6" width="8" height="1" fill="#4d4d55"/><rect x="0" y="7" width="8" height="1" fill="#3c3c43"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.42"/></g><g id="chunk-stone-top"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#8c8c8c"/><rect x="0" y="0" width="2" height="1" fill="#8c8c8c"/><rect x="2" y="0" width="1" height="1" fill="#7a7a7a"/><rect x="3" y="0" width="4" height="1" fill="#8c8c8c"/><rect x="7" y="0" width="1" height="1" fill="#9e9e9e"/><rect x="0" y="1" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="1" width="1" height="1" fill="#9e9e9e"/><rect x="2" y="1" width="2" height="1" fill="#8c8c8c"/><rect x="4" y="1" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="1" width="3" height="1" fill="#8c8c8c"/><rect x="0" y="2" width="6" height="1" fill="#8c8c8c"/><rect x="6" y="2" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="2" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="3" width="1" height="1" fill="#7a7a7a"/><rect x="1" y="3" width="2" height="1" fill="#8c8c8c"/><rect x="3" y="3" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="3" width="4" height="1" fill="#8c8c8c"/><rect x="0" y="4" width="5" height="1" fill="#8c8c8c"/><rect x="5" y="4" width="1" height="1" fill="#7a7a7a"/><rect x="6" y="4" width="2" height="1" fill="#8c8c8c"/><rect x="0" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="5" width="1" height="1" fill="#7a7a7a"/><rect x="2" y="5" width="4" height="1" fill="#8c8c8c"/><rect x="6" y="5" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="3" y="6" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="7" y="6" width="1" height="1" fill="#7a7a7a"/><rect x="0" y="7" width="1" height="1" fill="#9e9e9e"/><rect x="1" y="7" width="3" height="1" fill="#8c8c8c"/><rect x="4" y="7" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="7" width="3" height="1" fill="#8c8c8c"/></g><g id="chunk-stone-left"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#8c8c8c"/><rect x="0" y="0" width="2" height="1" fill="#8c8c8c"/><rect x="2" y="0" width="1" height="1" fill="#7a7a7a"/><rect x="3" y="0" width="4" height="1" fill="#8c8c8c"/><rect x="7" y="0" width="1" height="1" fill="#9e9e9e"/><rect x="0" y="1" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="1" width="1" height="1" fill="#9e9e9e"/><rect x="2" y="1" width="2" height="1" fill="#8c8c8c"/><rect x="4" y="1" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="1" width="3" height="1" fill="#8c8c8c"/><rect x="0" y="2" width="6" height="1" fill="#8c8c8c"/><rect x="6" y="2" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="2" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="3" width="1" height="1" fill="#7a7a7a"/><rect x="1" y="3" width="2" height="1" fill="#8c8c8c"/><rect x="3" y="3" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="3" width="4" height="1" fill="#8c8c8c"/><rect x="0" y="4" width="5" height="1" fill="#8c8c8c"/><rect x="5" y="4" width="1" height="1" fill="#7a7a7a"/><rect x="6" y="4" width="2" height="1" fill="#8c8c8c"/><rect x="0" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="5" width="1" height="1" fill="#7a7a7a"/><rect x="2" y="5" width="4" height="1" fill="#8c8c8c"/><rect x="6" y="5" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="3" y="6" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="7" y="6" width="1" height="1" fill="#7a7a7a"/><rect x="0" y="7" width="1" height="1" fill="#9e9e9e"/><rect x="1" y="7" width="3" height="1" fill="#8c8c8c"/><rect x="4" y="7" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="7" width="3" height="1" fill="#8c8c8c"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.22"/></g><g id="chunk-stone-right"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#8c8c8c"/><rect x="0" y="0" width="2" height="1" fill="#8c8c8c"/><rect x="2" y="0" width="1" height="1" fill="#7a7a7a"/><rect x="3" y="0" width="4" height="1" fill="#8c8c8c"/><rect x="7" y="0" width="1" height="1" fill="#9e9e9e"/><rect x="0" y="1" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="1" width="1" height="1" fill="#9e9e9e"/><rect x="2" y="1" width="2" height="1" fill="#8c8c8c"/><rect x="4" y="1" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="1" width="3" height="1" fill="#8c8c8c"/><rect x="0" y="2" width="6" height="1" fill="#8c8c8c"/><rect x="6" y="2" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="2" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="3" width="1" height="1" fill="#7a7a7a"/><rect x="1" y="3" width="2" height="1" fill="#8c8c8c"/><rect x="3" y="3" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="3" width="4" height="1" fill="#8c8c8c"/><rect x="0" y="4" width="5" height="1" fill="#8c8c8c"/><rect x="5" y="4" width="1" height="1" fill="#7a7a7a"/><rect x="6" y="4" width="2" height="1" fill="#8c8c8c"/><rect x="0" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="1" y="5" width="1" height="1" fill="#7a7a7a"/><rect x="2" y="5" width="4" height="1" fill="#8c8c8c"/><rect x="6" y="5" width="1" height="1" fill="#9e9e9e"/><rect x="7" y="5" width="1" height="1" fill="#8c8c8c"/><rect x="0" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="3" y="6" width="1" height="1" fill="#9e9e9e"/><rect x="4" y="6" width="3" height="1" fill="#8c8c8c"/><rect x="7" y="6" width="1" height="1" fill="#7a7a7a"/><rect x="0" y="7" width="1" height="1" fill="#9e9e9e"/><rect x="1" y="7" width="3" height="1" fill="#8c8c8c"/><rect x="4" y="7" width="1" height="1" fill="#7a7a7a"/><rect x="5" y="7" width="3" height="1" fill="#8c8c8c"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.42"/></g><g id="chunk-grass-top"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#5fa833"/><rect x="0" y="0" width="8" height="1" fill="#5fa833"/><rect x="0" y="1" width="1" height="1" fill="#5fa833"/><rect x="1" y="1" width="1" height="1" fill="#3f7d22"/><rect x="2" y="1" width="2" height="1" fill="#5fa833"/><rect x="4" y="1" width="1" height="1" fill="#3f7d22"/><rect x="5" y="1" width="2" height="1" fill="#5fa833"/><rect x="7" y="1" width="1" height="1" fill="#3f7d22"/><rect x="0" y="2" width="1" height="1" fill="#3f7d22"/><rect x="1" y="2" width="1" height="1" fill="#8a5a36"/><rect x="2" y="2" width="1" height="1" fill="#3f7d22"/><rect x="3" y="2" width="2" height="1" fill="#8a5a36"/><rect x="5" y="2" width="1" height="1" fill="#3f7d22"/><rect x="6" y="2" width="1" height="1" fill="#8a5a36"/><rect x="7" y="2" width="1" height="1" fill="#3f7d22"/><rect x="0" y="3" width="3" height="1" fill="#8a5a36"/><rect x="3" y="3" width="1" height="1" fill="#6b4226"/><rect x="4" y="3" width="4" height="1" fill="#8a5a36"/><rect x="0" y="4" width="1" height="1" fill="#8a5a36"/><rect x="1" y="4" width="1" height="1" fill="#6b4226"/><rect x="2" y="4" width="4" height="1" fill="#8a5a36"/><rect x="6" y="4" width="1" height="1" fill="#6b4226"/><rect x="7" y="4" width="1" height="1" fill="#8a5a36"/><rect x="0" y="5" width="4" height="1" fill="#8a5a36"/><rect x="4" y="5" width="1" height="1" fill="#6b4226"/><rect x="5" y="5" width="3" height="1" fill="#8a5a36"/><rect x="0" y="6" width="2" height="1" fill="#8a5a36"/><rect x="2" y="6" width="1" height="1" fill="#6b4226"/><rect x="3" y="6" width="4" height="1" fill="#8a5a36"/><rect x="7" y="6" width="1" height="1" fill="#6b4226"/><rect x="0" y="7" width="1" height="1" fill="#6b4226"/><rect x="1" y="7" width="4" height="1" fill="#8a5a36"/><rect x="5" y="7" width="1" height="1" fill="#6b4226"/><rect x="6" y="7" width="2" height="1" fill="#8a5a36"/></g><g id="chunk-grass-left"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#5fa833"/><rect x="0" y="0" width="8" height="1" fill="#5fa833"/><rect x="0" y="1" width="1" height="1" fill="#5fa833"/><rect x="1" y="1" width="1" height="1" fill="#3f7d22"/><rect x="2" y="1" width="2" height="1" fill="#5fa833"/><rect x="4" y="1" width="1" height="1" fill="#3f7d22"/><rect x="5" y="1" width="2" height="1" fill="#5fa833"/><rect x="7" y="1" width="1" height="1" fill="#3f7d22"/><rect x="0" y="2" width="1" height="1" fill="#3f7d22"/><rect x="1" y="2" width="1" height="1" fill="#8a5a36"/><rect x="2" y="2" width="1" height="1" fill="#3f7d22"/><rect x="3" y="2" width="2" height="1" fill="#8a5a36"/><rect x="5" y="2" width="1" height="1" fill="#3f7d22"/><rect x="6" y="2" width="1" height="1" fill="#8a5a36"/><rect x="7" y="2" width="1" height="1" fill="#3f7d22"/><rect x="0" y="3" width="3" height="1" fill="#8a5a36"/><rect x="3" y="3" width="1" height="1" fill="#6b4226"/><rect x="4" y="3" width="4" height="1" fill="#8a5a36"/><rect x="0" y="4" width="1" height="1" fill="#8a5a36"/><rect x="1" y="4" width="1" height="1" fill="#6b4226"/><rect x="2" y="4" width="4" height="1" fill="#8a5a36"/><rect x="6" y="4" width="1" height="1" fill="#6b4226"/><rect x="7" y="4" width="1" height="1" fill="#8a5a36"/><rect x="0" y="5" width="4" height="1" fill="#8a5a36"/><rect x="4" y="5" width="1" height="1" fill="#6b4226"/><rect x="5" y="5" width="3" height="1" fill="#8a5a36"/><rect x="0" y="6" width="2" height="1" fill="#8a5a36"/><rect x="2" y="6" width="1" height="1" fill="#6b4226"/><rect x="3" y="6" width="4" height="1" fill="#8a5a36"/><rect x="7" y="6" width="1" height="1" fill="#6b4226"/><rect x="0" y="7" width="1" height="1" fill="#6b4226"/><rect x="1" y="7" width="4" height="1" fill="#8a5a36"/><rect x="5" y="7" width="1" height="1" fill="#6b4226"/><rect x="6" y="7" width="2" height="1" fill="#8a5a36"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.22"/></g><g id="chunk-grass-right"><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#5fa833"/><rect x="0" y="0" width="8" height="1" fill="#5fa833"/><rect x="0" y="1" width="1" height="1" fill="#5fa833"/><rect x="1" y="1" width="1" height="1" fill="#3f7d22"/><rect x="2" y="1" width="2" height="1" fill="#5fa833"/><rect x="4" y="1" width="1" height="1" fill="#3f7d22"/><rect x="5" y="1" width="2" height="1" fill="#5fa833"/><rect x="7" y="1" width="1" height="1" fill="#3f7d22"/><rect x="0" y="2" width="1" height="1" fill="#3f7d22"/><rect x="1" y="2" width="1" height="1" fill="#8a5a36"/><rect x="2" y="2" width="1" height="1" fill="#3f7d22"/><rect x="3" y="2" width="2" height="1" fill="#8a5a36"/><rect x="5" y="2" width="1" height="1" fill="#3f7d22"/><rect x="6" y="2" width="1" height="1" fill="#8a5a36"/><rect x="7" y="2" width="1" height="1" fill="#3f7d22"/><rect x="0" y="3" width="3" height="1" fill="#8a5a36"/><rect x="3" y="3" width="1" height="1" fill="#6b4226"/><rect x="4" y="3" width="4" height="1" fill="#8a5a36"/><rect x="0" y="4" width="1" height="1" fill="#8a5a36"/><rect x="1" y="4" width="1" height="1" fill="#6b4226"/><rect x="2" y="4" width="4" height="1" fill="#8a5a36"/><rect x="6" y="4" width="1" height="1" fill="#6b4226"/><rect x="7" y="4" width="1" height="1" fill="#8a5a36"/><rect x="0" y="5" width="4" height="1" fill="#8a5a36"/><rect x="4" y="5" width="1" height="1" fill="#6b4226"/><rect x="5" y="5" width="3" height="1" fill="#8a5a36"/><rect x="0" y="6" width="2" height="1" fill="#8a5a36"/><rect x="2" y="6" width="1" height="1" fill="#6b4226"/><rect x="3" y="6" width="4" height="1" fill="#8a5a36"/><rect x="7" y="6" width="1" height="1" fill="#6b4226"/><rect x="0" y="7" width="1" height="1" fill="#6b4226"/><rect x="1" y="7" width="4" height="1" fill="#8a5a36"/><rect x="5" y="7" width="1" height="1" fill="#6b4226"/><rect x="6" y="7" width="2" height="1" fill="#8a5a36"/><rect x="-0.08" y="-0.08" width="8.16" height="8.16" fill="#000" opacity="0.42"/></g></defs><text class="chunk__tick" x="-29" y="16" text-anchor="end">y -64</text><text class="chunk__tick" x="-29" y="-80" text-anchor="end">y 0</text><text class="chunk__tick" x="-29" y="-176" text-anchor="end">y 64</text><text class="chunk__tick" x="-29" y="-272" text-anchor="end">y 128</text><text class="chunk__tick" x="-29" y="-368" text-anchor="end">y 192</text><text class="chunk__tick" x="-29" y="-464" text-anchor="end">y 256</text><text class="chunk__tick" x="-29" y="-560" text-anchor="end">y 320</text><g class="chunk__air"><g class="chunk__cube chunk__cube--air" data-index="5"><polygon points="0,-240 20.8,-228 0,-216 -20.8,-228"/><polygon points="-20.8,-228 0,-216 0,-192 -20.8,-204"/><polygon points="0,-216 20.8,-228 20.8,-204 0,-192"/></g><g class="chunk__cube chunk__cube--air" data-index="6"><polygon points="0,-264 20.8,-252 0,-240 -20.8,-252"/><polygon points="-20.8,-252 0,-240 0,-216 -20.8,-228"/><polygon points="0,-240 20.8,-252 20.8,-228 0,-216"/></g><g class="chunk__cube chunk__cube--air" data-index="7"><polygon points="0,-288 20.8,-276 0,-264 -20.8,-276"/><polygon points="-20.8,-276 0,-264 0,-240 -20.8,-252"/><polygon points="0,-264 20.8,-276 20.8,-252 0,-240"/></g><g class="chunk__cube chunk__cube--air" data-index="8"><polygon points="0,-312 20.8,-300 0,-288 -20.8,-300"/><polygon points="-20.8,-300 0,-288 0,-264 -20.8,-276"/><polygon points="0,-288 20.8,-300 20.8,-276 0,-264"/></g><g class="chunk__cube chunk__cube--air" data-index="9"><polygon points="0,-336 20.8,-324 0,-312 -20.8,-324"/><polygon points="-20.8,-324 0,-312 0,-288 -20.8,-300"/><polygon points="0,-312 20.8,-324 20.8,-300 0,-288"/></g><g class="chunk__cube chunk__cube--air" data-index="10"><polygon points="0,-360 20.8,-348 0,-336 -20.8,-348"/><polygon points="-20.8,-348 0,-336 0,-312 -20.8,-324"/><polygon points="0,-336 20.8,-348 20.8,-324 0,-312"/></g><g class="chunk__cube chunk__cube--air" data-index="11"><polygon points="0,-384 20.8,-372 0,-360 -20.8,-372"/><polygon points="-20.8,-372 0,-360 0,-336 -20.8,-348"/><polygon points="0,-360 20.8,-372 20.8,-348 0,-336"/></g><g class="chunk__cube chunk__cube--air" data-index="12"><polygon points="0,-408 20.8,-396 0,-384 -20.8,-396"/><polygon points="-20.8,-396 0,-384 0,-360 -20.8,-372"/><polygon points="0,-384 20.8,-396 20.8,-372 0,-360"/></g><g class="chunk__cube chunk__cube--air" data-index="13"><polygon points="0,-432 20.8,-420 0,-408 -20.8,-420"/><polygon points="-20.8,-420 0,-408 0,-384 -20.8,-396"/><polygon points="0,-408 20.8,-420 20.8,-396 0,-384"/></g><g class="chunk__cube chunk__cube--air" data-index="14"><polygon points="0,-456 20.8,-444 0,-432 -20.8,-444"/><polygon points="-20.8,-444 0,-432 0,-408 -20.8,-420"/><polygon points="0,-432 20.8,-444 20.8,-420 0,-408"/></g><g class="chunk__cube chunk__cube--air" data-index="15"><polygon points="0,-480 20.8,-468 0,-456 -20.8,-468"/><polygon points="-20.8,-468 0,-456 0,-432 -20.8,-444"/><polygon points="0,-456 20.8,-468 20.8,-444 0,-432"/></g><g class="chunk__cube chunk__cube--air" data-index="16"><polygon points="0,-504 20.8,-492 0,-480 -20.8,-492"/><polygon points="-20.8,-492 0,-480 0,-456 -20.8,-468"/><polygon points="0,-480 20.8,-492 20.8,-468 0,-456"/></g><g class="chunk__cube chunk__cube--air" data-index="17"><polygon points="0,-528 20.8,-516 0,-504 -20.8,-516"/><polygon points="-20.8,-516 0,-504 0,-480 -20.8,-492"/><polygon points="0,-504 20.8,-516 20.8,-492 0,-480"/></g><g class="chunk__cube chunk__cube--air" data-index="18"><polygon points="0,-552 20.8,-540 0,-528 -20.8,-540"/><polygon points="-20.8,-540 0,-528 0,-504 -20.8,-516"/><polygon points="0,-528 20.8,-540 20.8,-516 0,-504"/></g><g class="chunk__cube chunk__cube--air" data-index="19"><polygon points="0,-576 20.8,-564 0,-552 -20.8,-564"/><polygon points="-20.8,-564 0,-552 0,-528 -20.8,-540"/><polygon points="0,-552 20.8,-564 20.8,-540 0,-528"/></g></g><g class="chunk__cube" data-index="-4"><use href="#chunk-bedrock-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -24)"/><use href="#chunk-bedrock-left" transform="matrix(2.6 1.5 0 3 -20.78 -12)"/><use href="#chunk-bedrock-right" transform="matrix(2.6 -1.5 0 3 0 0)"/></g><g class="chunk__cube" data-index="-3"><use href="#chunk-deepslate-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -48)"/><use href="#chunk-deepslate-left" transform="matrix(2.6 1.5 0 3 -20.78 -36)"/><use href="#chunk-deepslate-right" transform="matrix(2.6 -1.5 0 3 0 -24)"/></g><g class="chunk__cube" data-index="-2"><use href="#chunk-deepslate-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -72)"/><use href="#chunk-deepslate-left" transform="matrix(2.6 1.5 0 3 -20.78 -60)"/><use href="#chunk-deepslate-right" transform="matrix(2.6 -1.5 0 3 0 -48)"/></g><g class="chunk__cube" data-index="-1"><use href="#chunk-deepslate-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -96)"/><use href="#chunk-deepslate-left" transform="matrix(2.6 1.5 0 3 -20.78 -84)"/><use href="#chunk-deepslate-right" transform="matrix(2.6 -1.5 0 3 0 -72)"/></g><g class="chunk__cube" data-index="0"><use href="#chunk-stone-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -120)"/><use href="#chunk-stone-left" transform="matrix(2.6 1.5 0 3 -20.78 -108)"/><use href="#chunk-stone-right" transform="matrix(2.6 -1.5 0 3 0 -96)"/></g><g class="chunk__cube" data-index="1"><use href="#chunk-stone-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -144)"/><use href="#chunk-stone-left" transform="matrix(2.6 1.5 0 3 -20.78 -132)"/><use href="#chunk-stone-right" transform="matrix(2.6 -1.5 0 3 0 -120)"/></g><g class="chunk__cube" data-index="2"><use href="#chunk-stone-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -168)"/><use href="#chunk-stone-left" transform="matrix(2.6 1.5 0 3 -20.78 -156)"/><use href="#chunk-stone-right" transform="matrix(2.6 -1.5 0 3 0 -144)"/></g><g class="chunk__cube" data-index="3"><use href="#chunk-stone-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -192)"/><use href="#chunk-stone-left" transform="matrix(2.6 1.5 0 3 -20.78 -180)"/><use href="#chunk-stone-right" transform="matrix(2.6 -1.5 0 3 0 -168)"/></g><g class="chunk__cube" data-index="4"><use href="#chunk-grass-top" transform="matrix(2.6 1.5 -2.6 1.5 0 -216)"/><use href="#chunk-grass-left" transform="matrix(2.6 1.5 0 3 -20.78 -204)"/><use href="#chunk-grass-right" transform="matrix(2.6 -1.5 0 3 0 -192)"/></g></svg></div>
 <div class="chunk__side">
-  <label class="chunk__pick" for="chunk-pick">Sous-chunk <output data-chunk-index>0</output></label>
+  <label class="chunk__pick" for="chunk-pick">Sub-chunk <output data-chunk-index>0</output></label>
   <input class="chunk__range" id="chunk-pick" type="range" min="-4" max="19" step="1" value="0" data-chunk-range>
   <div class="chunk__detail" data-chunk-detail aria-live="polite">
-    <p><strong>Sous-chunk 0</strong>, de y 0 à y 15 : 4 096 blocs.</p>
+    <p><strong>Sub-chunk 0</strong>, from y 0 to y 15: 4,096 blocks.</p>
   </div>
   <div class="chunk__send">
-    <p class="chunk__send-title">Arrivée chez le client</p>
-    <div class="seg" role="group" aria-label="Rejouer l'envoi de la colonne" hidden data-chunk-buttons>
-      <button class="btn btn-sm" type="button" data-chunk-send="mcrs" aria-pressed="false">Comme MC-RS</button>
-      <button class="btn btn-sm" type="button" data-chunk-send="bds" aria-pressed="false">Comme BDS</button>
+    <p class="chunk__send-title">How the client receives it</p>
+    <div class="seg" role="group" aria-label="Replay how the column is sent" hidden data-chunk-buttons>
+      <button class="btn btn-sm" type="button" data-chunk-send="mcrs" aria-pressed="false">Like MC-RS</button>
+      <button class="btn btn-sm" type="button" data-chunk-send="bds" aria-pressed="false">Like BDS</button>
     </div>
     <div class="chunk__lists">
       <div data-chunk-list="mcrs">
         <p class="chunk__list-title">MC-RS</p>
         <ol class="chunk__packets">
-          <li data-at="0"><code>LevelChunk</code> : la colonne entière, ses 24 sous-chunks et ses biomes.</li>
+          <li data-at="0"><code>LevelChunk</code>: the whole column, its 24 sub-chunks and its biomes.</li>
         </ol>
       </div>
       <div data-chunk-list="bds">
         <p class="chunk__list-title">BDS</p>
         <ol class="chunk__packets">
-          <li data-at="0"><code>LevelChunk</code> : les biomes, aucun sous-chunk, et la limite de demande, 9 ici
-          (le plus haut sous-chunk utile, compté depuis le bas).</li>
-          <li data-at="1"><code>SubChunkRequest</code>, envoyé par le jeu : 24 décalages, de -4 à 19.</li>
-          <li data-at="2"><code>SubChunk</code> : un résultat par décalage, <code>Success</code> avec le sous-chunk, ou
-          <code>SuccessAllAir</code> pour un sous-chunk d'air.</li>
+          <li data-at="0"><code>LevelChunk</code>: the biomes, no sub-chunk, and the request limit, 9 here
+          (the highest useful sub-chunk, counted from the bottom).</li>
+          <li data-at="1"><code>SubChunkRequest</code>, sent by the game: 24 offsets, from -4 to 19.</li>
+          <li data-at="2"><code>SubChunk</code>: one result per offset, <code>Success</code> with the sub-chunk, or
+          <code>SuccessAllAir</code> for an air sub-chunk.</li>
         </ol>
       </div>
     </div>
-    <p class="chunk__volume">Dans la suite <code>connexion</code> du banc, une colonne pèse en moyenne 17,6 Ko chez MC-RS
-    et 20,0 Ko chez BDS (1,2 Ko de <code>LevelChunk</code>, 18,8 Ko de <code>SubChunk</code>) : la demande laisse au
-    jeu le choix de l'ordre, sans gagner de place.</p>
+    <p class="chunk__volume">In the bench's <code>connexion</code> suite, a column weighs 17.6 KB on average on MC-RS
+    and 20.0 KB on BDS (1.2 KB of <code>LevelChunk</code>, 18.8 KB of <code>SubChunk</code>): the request lets
+    the game choose the order, and saves no space.</p>
   </div>
 </div>
-<figcaption>Une colonne d'exemple, simplifiée : surface à y 64, air au-dessus. Choisir un sous-chunk montre sa palette
-et la place que prennent ses 4 096 blocs ; les deux boutons rejouent l'envoi de la colonne par chaque serveur.</figcaption>
+<figcaption>A sample column, simplified: surface at y 64, air above. Picking a sub-chunk shows its palette and the
+space its 4,096 blocks take; the two buttons replay how each server sends the column.</figcaption>
 </figure>
 
-<p>MC-RS envoie chaque colonne entière dans un <code>LevelChunk</code>. BDS envoie d'abord une colonne
-vide et laisse le jeu demander ses sous-chunks par <code>SubChunkRequest</code>. Le banc a relevé cette séquence sur
-BDS 1.26.70.3 ; le jeu accepte les deux. La reprendre dans MC-RS est un chantier noté dans
-<code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>, à mesurer avant et après sur le temps de chargement.</p>
+<p>MC-RS sends each whole column in a <code>LevelChunk</code>. BDS first sends an empty column and lets the game
+ask for its sub-chunks with <code>SubChunkRequest</code>. The bench captured this sequence on BDS 1.26.70.3; the game
+accepts both. Doing the same in MC-RS is a work item noted in
+<code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>, to be measured on loading time before and after.</p>
 
-<h2 id="references">D'où viennent les formats</h2>
+<h2 id="references">Where the formats come from</h2>
 
-<p>PocketMine-MP a été la référence jusqu'au protocole 1001 (Bedrock 1.26.30) ; son développement s'est arrêté en
-juillet 2026. Depuis, chaque format est croisé entre trois sources indépendantes, et retenu quand elles
-concordent :</p>
+<p>PocketMine-MP was the reference up to protocol 1001 (Bedrock 1.26.30); its development stopped in July 2026.
+Since then, each format is cross-checked between three independent sources, and kept when they agree:</p>
 
 <div class="table-wrap">
 <table class="table">
-<thead><tr><th>Source</th><th>Ce qu'on y lit</th></tr></thead>
+<thead><tr><th>Source</th><th>What we read there</th></tr></thead>
 <tbody>
-<tr><td>Schémas JSON publiés par Mojang (<code>bedrock-protocol-docs</code>)</td><td>Le format officiel de chaque paquet, avec les valeurs permises et les contraintes que le jeu vérifie</td></tr>
-<tr><td>gophertunnel</td><td>Une implémentation en Go, la plus suivie</td></tr>
-<tr><td>CloudburstProtocol</td><td>Une implémentation en Java, un fichier par version</td></tr>
-<tr><td>BDS</td><td>Ce que le serveur officiel envoie vraiment, relevé par le banc de parité</td></tr>
+<tr><td>JSON schemas published by Mojang (<code>bedrock-protocol-docs</code>)</td><td>The official format of each packet, with the allowed values and the constraints the game checks</td></tr>
+<tr><td>gophertunnel</td><td>An implementation in Go, the most closely maintained</td></tr>
+<tr><td>CloudburstProtocol</td><td>An implementation in Java, one file per version</td></tr>
+<tr><td>BDS</td><td>What the official server actually sends, captured by the parity bench</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>Les données du jeu (liste des blocs, objets, inventaire créatif, blocs définis par les packs) viennent de
-CloudburstData et des paquets que BDS 1.26.70.3 envoie, rangées au format de dragonfly, qui n'a pas encore suivi
-1.26.70. Les recettes sont celles de BDS.</p>
+<p>Game data (block list, items, creative inventory, blocks defined by packs) comes from CloudburstData and from the
+packets BDS 1.26.70.3 sends, stored in the format of dragonfly, which has not yet moved to 1.26.70. Recipes are the
+ones from BDS.</p>
 
 <div class="callout" role="note">
   <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h2v18H3V3zm16 0H5v2h14v14H5v2h16V3h-2zm-8 6h2V7h-2v2zm2 8h-2v-6h2v6z" fill="currentColor"/></svg>
   <div>
-    <p class="callout__title">Le jeu est plus strict qu'un bot</p>
-    <p>Depuis 1.26.45, le jeu vérifie chaque champ contre les contraintes des schémas de Mojang : une valeur hors
-    liste ou un JSON vide suffit à le déconnecter (écran « Block »). Un bot qui se connecte ne prouve donc pas que
-    le jeu se connectera.</p>
+    <p class="callout__title">The game is stricter than a bot</p>
+    <p>Since 1.26.45, the game checks every field against the constraints in Mojang's schemas: a value outside the
+    list or an empty JSON is enough to disconnect it ("Block" screen). A bot that connects does not prove that the
+    game will.</p>
   </div>
 </div>
 
-<h2 id="historique">Versions suivies</h2>
+<h2 id="historique">Versions followed</h2>
 
 <div class="table-wrap">
 <table class="table">
-<thead><tr><th>Date</th><th class="num">Protocole</th><th>Bedrock</th><th>Référence principale</th></tr></thead>
+<thead><tr><th>Date</th><th class="num">Protocol</th><th>Bedrock</th><th>Main reference</th></tr></thead>
 <tbody>
-<tr><td>Février 2026</td><td class="num">924</td><td>1.26.0</td><td>PocketMine-MP</td></tr>
-<tr><td>Avril 2026</td><td class="num">944</td><td>1.26.10</td><td>PocketMine-MP</td></tr>
-<tr><td>Juillet 2026</td><td class="num">1001</td><td>1.26.30</td><td>PocketMine-MP, dernière version prise en charge</td></tr>
-<tr><td>Septembre 2026</td><td class="num">2169</td><td>1.26.45</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
-<tr><td>Octobre 2026</td><td class="num">2193</td><td>1.26.51</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
-<tr><td>4 décembre 2026</td><td class="num">2225</td><td>1.26.60 à 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
-<tr><td>9 décembre 2026</td><td class="num">2259</td><td>1.26.70</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.70.3</td></tr>
+<tr><td>February 2026</td><td class="num">924</td><td>1.26.0</td><td>PocketMine-MP</td></tr>
+<tr><td>April 2026</td><td class="num">944</td><td>1.26.10</td><td>PocketMine-MP</td></tr>
+<tr><td>July 2026</td><td class="num">1001</td><td>1.26.30</td><td>PocketMine-MP, last supported version</td></tr>
+<tr><td>September 2026</td><td class="num">2169</td><td>1.26.45</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>October 2026</td><td class="num">2193</td><td>1.26.51</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
+<tr><td>December 4, 2026</td><td class="num">2225</td><td>1.26.60 to 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
+<tr><td>December 9, 2026</td><td class="num">2259</td><td>1.26.70</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.70.3</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2 id="monter">Passer à une nouvelle version</h2>
+<h2 id="monter">Moving to a new version</h2>
 
 <ol class="steps">
-  <li>Mettre à jour les références et repérer la dernière version publiée du jeu et son numéro de protocole.</li>
-  <li>Lister les paquets modifiés : notes de Mojang, liste des changements de Cloudburst, différences de
-  gophertunnel entre les deux versions.</li>
-  <li>Comparer le code de MC-RS au nouveau format, paquet par paquet.</li>
-  <li>Changer <code>CURRENT_PROTOCOL</code> et <code>MINECRAFT_VERSION</code>.</li>
-  <li>Si la liste des blocs change, regénérer le registre et ajouter une migration : les mondes existants sont
-  convertis à leur prochaine ouverture.</li>
-  <li>Rejouer le banc de parité contre le BDS de la même version, puis essayer avec le jeu.</li>
+  <li>Update the references and find the latest released game version and its protocol number.</li>
+  <li>List the changed packets: Mojang's notes, Cloudburst's changelog, gophertunnel's diff between the two
+  versions.</li>
+  <li>Compare the MC-RS code with the new format, packet by packet.</li>
+  <li>Change <code>CURRENT_PROTOCOL</code> and <code>MINECRAFT_VERSION</code>.</li>
+  <li>If the block list changes, regenerate the registry and add a migration: existing worlds are converted the
+  next time they are opened.</li>
+  <li>Run the parity bench again against the BDS of the same version, then try with the game.</li>
 </ol>
 
-<p>Les agents de code du dépôt ont cette procédure sous la forme d'un skill, <code>/update-protocol</code>. Le
-détail de chaque montée est dans <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code>,
-<code>37-PROTOCOL-2225.md</code> et <code>42-PROTOCOL-2259.md</code>.</p>
+<p>The repository's coding agents have this procedure as a skill, <code>/update-protocol</code>. The details of each
+version bump are in <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code>,
+<code>37-PROTOCOL-2225.md</code> and <code>42-PROTOCOL-2259.md</code>.</p>
 
   </article>
-  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/protocol.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
-  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/networking.html"><small>Page précédente</small>Connexion des joueurs</a><a href="../pages/plugins.html"><small>Page suivante</small>Plugins Lua</a></nav>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/en/protocol.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Edit this page on GitHub</a></p>
+  <nav class="page-nav" aria-label="Previous and next pages"><a href="../pages/networking.html"><small>Previous page</small>Player connections</a><a href="../pages/plugins.html"><small>Next page</small>Lua plugins</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#paquets">Les paquets</a></li><li class="toc-2"><a href="#chunks">Un chunk, sous-chunk par sous-chunk</a></li><li class="toc-2"><a href="#references">D'où viennent les formats</a></li><li class="toc-2"><a href="#historique">Versions suivies</a></li><li class="toc-2"><a href="#monter">Passer à une nouvelle version</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="On this page"><p class="docs__toc-title">On this page</p><ul><li class="toc-2"><a href="#paquets">Packets</a></li><li class="toc-2"><a href="#chunks">A chunk, one sub-chunk at a time</a></li><li class="toc-2"><a href="#references">Where the formats come from</a></li><li class="toc-2"><a href="#historique">Versions followed</a></li><li class="toc-2"><a href="#monter">Moving to a new version</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">
-    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+    <ul class="eco-links" aria-label="Related sites">
       <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
 <rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
 <g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
@@ -227,7 +233,7 @@ détail de chaque montée est dans <code>dev-docs/31-PROTOCOL-2169.md</code>, <c
 <g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
 </svg>MC-RS</a></li>
     </ul>
-    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+    <p>MIT license. Minecraft is a trademark of Mojang; MC-RS is not affiliated with or endorsed by Mojang.</p>
   </div>
 </footer>
 <script>window.SITE_ROOT = '../';</script>

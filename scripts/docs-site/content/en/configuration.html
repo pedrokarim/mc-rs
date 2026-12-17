@@ -1,0 +1,51 @@
+<!--
+title: Configuration
+description: Compose the MC-RS server.toml in your browser, with a preview of the server in the game's server list, and the reference for every setting.
+layout: wide
+scripts: config-schema, config
+-->
+<h1>Configuration</h1>
+
+<p class="lead">Everything is set in <code>server.toml</code>, in the folder the server is launched from. The
+file is created on first launch; a missing section or key takes its default value.</p>
+
+<p>Compose your file below: each change updates the file and the preview of the server as it will appear in the
+game's Servers tab. Nothing leaves your browser. Then copy the result into <code>run/server.toml</code> and restart
+the server.</p>
+
+<!-- config-composer -->
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">An unreadable file falls back to the defaults</p>
+    <p>If <code>server.toml</code> has a syntax error, the server starts with every default value, so on the
+    <code>world</code> world, and logs a warning at startup. Read the log after each manual edit.</p>
+  </div>
+</div>
+
+<h2>Settings reference</h2>
+
+<p>Settings marked "No effect yet" are read by the server but not applied yet: they are listed in the
+<a href="roadmap.html">roadmap</a>.</p>
+
+<!-- config-reference -->
+
+<h2>Environment variables</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>RUST_LOG</code></td><td>Log level, in the <code>env_logger</code> format (<code>info</code>, <code>debug,mc_rs_raknet=trace</code>). Overrides <code>[logging] level</code>.</td></tr>
+<tr><td><code>RUST_BACKTRACE=full</code></td><td>Full call stack, with function names, in crash reports.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>What is set in game</h2>
+
+<p>Part of the server state does not come from <code>server.toml</code> but from commands, and is kept in
+<code>server-state.json</code>: operators (<code>/op</code>), bans (<code>/ban</code>, <code>/ban-ip</code>), the
+allowlist (<code>/allowlist</code>), the default game mode (<code>/defaultgamemode</code>) and the difficulty
+(<code>/difficulty</code>). See <a href="commands.html">Commands</a>.</p>

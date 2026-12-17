@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survie et gameplay · MC-RS</title>
+<meta name="description" content="Ce qui se joue dans MC-RS comme dans BDS : partie de survie, blocs, objets, postes de travail, mobs, villages et raids, chaque point rejoué sur les deux serveurs.">
+<meta property="og:title" content="Survie et gameplay · MC-RS">
+<meta property="og:description" content="Ce qui se joue dans MC-RS comme dans BDS : partie de survie, blocs, objets, postes de travail, mobs, villages et raids, chaque point rejoué sur les deux serveurs.">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
+<meta name="theme-color" content="#1b1c21">
+<link rel="canonical" href="https://pedrokarim.github.io/mc-rs/fr/pages/gameplay.html">
+<link rel="alternate" hreflang="en" href="https://pedrokarim.github.io/mc-rs/pages/gameplay.html">
+<link rel="alternate" hreflang="fr" href="https://pedrokarim.github.io/mc-rs/fr/pages/gameplay.html">
+<link rel="alternate" hreflang="x-default" href="https://pedrokarim.github.io/mc-rs/pages/gameplay.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/accent-redstone.css">
+<link rel="stylesheet" href="../../css/components.css">
+<link rel="stylesheet" href="../../css/site.css">
+<script src="../../js/fr/strings.js" defer></script>
+<script src="../../js/site.js" defer></script>
+
+</head>
+<body>
+<a class="sr-only" href="#main-content">Aller au contenu</a>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a>
+    <nav class="site-nav" aria-label="Principale">
+      <a href="../index.html">Accueil</a>
+      <a href="../pages/install.html">Démarrer</a>
+      <a href="../pages/overview.html" aria-current="page">Documentation</a>
+    </nav>
+    <div class="site-header__end">
+      <a class="btn btn-sm lang-switch" href="../../pages/gameplay.html" hreflang="en" lang="en" aria-label="Read this page in English" data-lang-switch><span class="lang-switch__long">English</span><span class="lang-switch__short" aria-hidden="true">EN</span></a>
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="search" data-search hidden>
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
+    <label class="sr-only" for="search-input">Rechercher</label>
+    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+    <ul class="search__results" data-search-results></ul>
+  </div>
+</div>
+<div class="docs">
+<aside class="docs__sidebar">
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <nav class="side-nav" aria-label="Documentation">
+<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html" aria-current="page">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
+<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+  </nav>
+</aside>
+<main class="docs__content" id="main-content">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Le jeu</li></ol>
+  <article class="panel prose">
+<h1>Survie et gameplay</h1>
+
+<p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS 1.26.70.3 puis sur
+MC-RS, et les deux serveurs doivent répondre par les mêmes paquets : 149 vérifications sur
+149 donnent le même résultat. Le reste du jeu est mesuré de la même façon, thème par thème.</p>
+
+<h2 id="partie">La partie rejouée</h2>
+
+<p>Chaque ligne est une suite du banc, jouée d'un bout à l'autre sur les deux serveurs. Le détail des lancements,
+avec leurs dates, est sur la page <a href="parity.html#resultats">Parité avec BDS</a>.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Ce que fait le joueur</th><th class="num">Identique</th></tr></thead>
+<tbody>
+<tr><td>Bûches à la main, planches, établi, pioches en bois, en pierre et en fer, four et cuisson du fer</td><td class="num">14 / 14</td></tr>
+<tr><td>Faim et repas, potion, lait, chute, régénération, noyade, lave, feu, mort, objets et expérience ramassés</td><td class="num">8 / 8</td></tr>
+<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">9 / 9</td></tr>
+<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td></tr>
+<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">4 / 4</td></tr>
+<tr><td>Déconnexion, arrêt et relance du serveur : inventaire, santé, effets, coffre retrouvés</td><td class="num">6 / 6</td></tr>
+<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td></tr>
+<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td></tr>
+<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">34 / 34</td></tr>
+<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td></tr>
+<tr><td>Règles de jeu : une règle changée par harnais, puis l'action qu'elle gouverne</td><td class="num">35 / 35</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="blocs">Casser et poser des blocs</h2>
+
+<p>La vitesse de cassage a été relevée sur BDS pour 190 blocs, au moins un de chaque classe (dureté, outil, outil
+requis, rang), avec chaque outil, sous l'eau et en l'air. Comme BDS, le serveur compte la progression à chaque
+paquet du jeu et refuse un bloc annoncé cassé trop tôt : la terre, 15 ticks à la main, n'est acceptée qu'au
+quinzième. Ce qui tombe d'un bloc vient de BDS pour 23 511 états de bloc sur 25 047, avec
+chaque outil, Toucher de soie et Fortune ; le reste vient du pack vanilla et de PocketMine-MP.</p>
+
+<p>Les blocs qui ont un comportement propre ont leurs suites : conteneurs garnis, lits, bannières, pots décorés,
+blocs qui tombent, échafaudage, appui des plantes et des blocs posés contre un autre. Les 599 autres
+sont posés par <code>/setblock</code> et par le joueur, puis cassés : 589 se comportent en tout comme chez
+BDS.</p>
+
+<p>Les panneaux de toutes les essences (debout, au mur, suspendus) s'éditent, se cirent et se teignent comme dans
+BDS ; les étagères gardent leurs trois cases, passent en mode alimenté et parlent au comparateur.</p>
+
+<h2 id="objets">Objets et postes de travail</h2>
+
+<p>L'usage des 436 objets qui ne sont ni des blocs ni des œufs d'apparition a été rejoué un par un : taille des
+piles, <code>/give</code>, ramassage, repas, lancers, pose, clic sur un bloc ou une entité. 334 / 335
+harnais donnent les mêmes paquets. Restent le pinceau sur le sable suspect et les clés des chambres d'épreuve.</p>
+
+<p>Les recettes sont celles que BDS 1.26.70.3 envoie au jeu : 4 822 recettes (dont
+223 de cuisson et 13 de forge) et 218 mélanges de l'alambic,
+tous brassés sur les deux serveurs. Établi, fours, fumoir, haut fourneau, feu de camp, alambic, enclume, meule,
+tailleur de pierre, métier à tisser, tables d'enchantement, de forgeron et de cartographie, balise et crafteur ouvrent
+leur fenêtre et travaillent ; la réparation à la meule reste à comparer.</p>
+
+<p>Arbalète (Tir multiple, Perforation, fusée), trident (Loyauté, Empalement, Impulsion, Canalisation), lance et
+bouclier se comportent comme chez BDS, comme les flèches tirées d'un joueur à l'autre.</p>
+
+<h2 id="butin">Butin et échanges</h2>
+
+<p>Les tables de butin hors blocs ont été tirées 300 fois chacune par <code>/loot</code> sur les deux serveurs, et
+leurs fréquences comparées : 211 tables sur 212. Les offres de vingt villageois de chaque
+métier et du marchand ambulant suivent celles de BDS : livres enchantés, armures teintes, cartes d'exploration
+centrées sur la structure visée.</p>
+
+<h2 id="redstone">Redstone</h2>
+
+<p>Fil et puissance, répéteurs, torches, comparateurs, boutons, leviers, plaques de pression, pistons et pistons
+collants (limite de 12 blocs, obsidienne immobile), observateurs, droppers, distributeurs, entonnoirs, portes et
+trappes de fer, rails propulsés et détecteurs : chaque montage réagit au même tick que chez BDS, à deux ticks
+près quand BDS lui-même varie d'un lancement à l'autre. Capteurs de lumière, cibles, pupitres, capteurs sculk et
+juke-box ont leur suite.</p>
+
+<h2 id="cultures">Cultures et ticks aléatoires</h2>
+
+<p>Blé et cultures, canne à sucre, cactus, bambou, citrouilles et pastèques, arbres, poudre d'os, terre labourée
+qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme dans
+BDS. Le serveur tire ses blocs au hasard comme Bedrock, sur toute la hauteur occupée de la colonne ; le blé pousse
+depuis au même rythme que chez BDS, à 3 % près.</p>
+
+<h2 id="mobs">Mobs</h2>
+
+<p>Les mobs apparaissent, se déplacent, disparaissent et combattent comme dans BDS : armure, invulnérabilité
+après un coup, recul, mort et orbe d'expérience. Chaque comportement ci-dessous a été relevé sur BDS puis rejoué
+sur MC-RS.</p>
+
+<ul>
+  <li>Zombie, squelette, creeper, sorcière, pillard, araignée, slime, enderman, évocateur, cavalier du cheval zombie
+  et ses charges à la lance.</li>
+  <li>Blaze, ghast et phantom : tirs, vol et attaques en piqué. Perroquet (vols, épaule du joueur), vex et allay
+  (réserve, bloc musical).</li>
+  <li>Wither : construction par le joueur, charge, explosions, mi-vie, crânes noirs et bleus, mort.</li>
+  <li>Les quatorze mobs de 1.26.70 qui manquaient (axolotl, grenouille, têtard, happy ghast, nautiles…) apparaissent
+  par <code>/summon</code> et par œuf, sans leurs comportements propres.</li>
+  <li>Sauvegarde : mobs, montures, bateaux, objets au sol, orbes, flèches et TNT amorcée restent dans le monde après
+  un redémarrage, au format de BDS. Un animal apprivoisé ou en laisse retrouve son joueur.</li>
+  <li>Eau, reproduction, poussée entre entités, inventaire des montures, effets et enchantements de mouvement.</li>
+</ul>
+
+<h2 id="villages">Villages, patrouilles et raids</h2>
+
+<p>Les villageois prennent lits, postes et cloche dans l'ordre que leur donne BDS, suivent les horaires de la
+journée, se rassemblent autour de la cloche et passent d'un village à l'autre quand les frontières changent. Un
+villageois tué par un zombie peut devenir zombie, et se guérit comme chez BDS. Les patrouilles de pillards
+apparaissent avec leur capitaine à bannière. Un raid suit ses vagues dans les trois difficultés, avec sa barre, sa
+victoire et sa défaite ; les pillards y marchent encore trop vite.</p>
+
+<h2 id="manque">Ce qui manque encore</h2>
+
+<ul>
+  <li>Le serveur ne simule pas le déplacement du joueur : il prend la position que le jeu lui envoie. BDS le simule
+  et corrige le jeu quand il s'écarte (378 corrections dans ses relevés), par exemple pour le recul après un coup.
+  Le chantier est décrit dans <code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>.</li>
+  <li>Les blocs de commande ne sont pas exécutés : les règles <code>commandBlockOutput</code>,
+  <code>commandBlocksEnabled</code> et <code>maxCommandChainLength</code> restent sans effet. Les autres s'appliquent
+  comme chez BDS, ou ne servent qu'au jeu.</li>
+  <li>L'attaque tournoyante d'Impulsion, le chemin du perroquet qui suit son maître et la marche des pillards
+  restent à reprendre.</li>
+</ul>
+
+  </article>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/fr/gameplay.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
+  <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/world.html"><small>Page précédente</small>Monde et génération</a><a href="../pages/commands.html"><small>Page suivante</small>Commandes</a></nav>
+</main>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#partie">La partie rejouée</a></li><li class="toc-2"><a href="#blocs">Casser et poser des blocs</a></li><li class="toc-2"><a href="#objets">Objets et postes de travail</a></li><li class="toc-2"><a href="#butin">Butin et échanges</a></li><li class="toc-2"><a href="#redstone">Redstone</a></li><li class="toc-2"><a href="#cultures">Cultures et ticks aléatoires</a></li><li class="toc-2"><a href="#mobs">Mobs</a></li><li class="toc-2"><a href="#villages">Villages, patrouilles et raids</a></li><li class="toc-2"><a href="#manque">Ce qui manque encore</a></li></ul></nav></aside>
+</div>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+      <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>Menu Forge</a></li>
+      <li><a href="https://mcinfo.ascencia.re" data-ore="diamond"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MCInfo</a></li>
+      <li><a href="../index.html" aria-current="true" data-ore="redstone"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+<rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
+<g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
+<g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
+<g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
+</svg>MC-RS</a></li>
+    </ul>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+  </div>
+</footer>
+<script>window.SITE_ROOT = '../../';</script>
+</body>
+</html>

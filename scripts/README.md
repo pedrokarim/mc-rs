@@ -178,10 +178,15 @@ Lancés par `.github/workflows/release.yml` au push d'un tag `vX.Y.Z` ; procéd
 
 ## Site de documentation (`docs-site/`)
 
-`node scripts/docs-site/build.mjs` écrit le site public dans `docs/` à partir des pages de `docs-site/content/`
-(fragments HTML, schémas dans `content/diagrams/`). Il applique la typographie française hors du code, colore les
-blocs de code, construit l'index de la recherche et le formulaire de configuration (`config-schema.mjs`).
+`node scripts/docs-site/build.mjs` écrit le site public dans `docs/` en deux langues : l'anglais à la racine
+(`docs/index.html`, `docs/pages/`), le français sous `docs/fr/`. Les pages viennent de `docs-site/content/en/` et
+`docs-site/content/fr/` (fragments HTML, schémas dans `content/<langue>/diagrams/`), et chaque texte écrit par les
+modules (tableaux, légendes, menus, illustrations, scripts du navigateur) vient de `docs-site/i18n/en.mjs` et
+`docs-site/i18n/fr.mjs`, lus par `i18n.mjs`. Une page anglaise garde les ancres de la page française : ses titres
+reçoivent les identifiants des titres français à la même place, et la construction s'arrête si leur nombre diffère.
+Le script applique la typographie française aux seules pages françaises, colore les blocs de code, écrit un index
+de recherche par langue (`docs/js/<langue>/`) et le formulaire de configuration (`config-schema.mjs`).
 La liste des commandes vient de `commands.json`, écrit par
-`python -I scripts/docs-site/commands-data.py <BDS>/resource_packs/vanilla/texts/fr_FR.lang` : catalogue de BDS,
-commandes exécutées par mc-rs, descriptions françaises du jeu. Les relancer après un changement de commandes ou
-de réglages, puis commiter `docs/`.
+`python -I scripts/docs-site/commands-data.py <BDS>/resource_packs/vanilla/texts` : catalogue de BDS, commandes
+exécutées par mc-rs, descriptions anglaises et françaises du jeu (`en_US.lang`, `fr_FR.lang`). Les relancer après un
+changement de commandes ou de réglages, puis commiter `docs/`.

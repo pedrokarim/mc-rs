@@ -1,5 +1,5 @@
-// Chiffres du dépôt, comptés à la construction : crates du workspace et lignes de Rust de chacune, recettes et
-// objets lâchés relevés sur BDS. Le code tiers recopié dans crates/vendor/ n'est pas compté.
+// Repository numbers, counted at build time: workspace crates and the Rust lines of each, recipes and block drops
+// captured on BDS. Third-party code copied into crates/vendor/ is not counted.
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,8 +25,6 @@ function rustLines(dir) {
 /** Lignes de Rust par crate, de la plus grosse à la plus petite. */
 export const CRATES = members.map((name) => ({ name, lines: rustLines(join(repo, 'crates', name)) })).sort((a, b) => b.lines - a.lines);
 
-/** Arrondi à la centaine, écrit à la française. */
-const hundreds = (n) => (Math.round(n / 100) * 100).toLocaleString('fr-FR');
 
 const data = (rel) => JSON.parse(readFileSync(join(repo, 'crates', 'mc-rs-server', 'data', rel), 'utf8'));
 
@@ -40,18 +38,18 @@ const mixes = recipes.potion_mixes.length + recipes.container_mixes.length;
 
 /** Objets lâchés : un rang de table par état de la palette, -1 pour un état que BDS n'a pas donné. */
 const drops = data('block_drops_bds.json');
-const fr = (n) => n.toLocaleString('fr-FR');
-
-export const REPO_NUMBERS = {
-  'recipes.total': fr(recipeTotal),
-  'recipes.cooking': fr(cooking),
-  'recipes.smithing': fr(smithing),
-  'recipes.mixes': fr(mixes),
+/** Numbers for the page text ({{n.key}}), written in the language of `tr` (i18n.mjs). */
+export const repoNumbers = (tr) => ({
+  'recipes.total': tr.count(recipeTotal),
+  'recipes.cooking': tr.count(cooking),
+  'recipes.smithing': tr.count(smithing),
+  'recipes.mixes': tr.count(mixes),
   'recipes.bds': recipes.source.bds_version,
-  'drops.observed': fr(drops.states.filter((t) => t !== -1).length),
-  'drops.states': fr(drops.states.length),
+  'drops.observed': tr.count(drops.states.filter((t) => t !== -1).length),
+  'drops.states': tr.count(drops.states.length),
   'drops.bds': drops.source.bds,
   'crates.count': String(CRATES.length),
-  'crates.lines': `${(Math.round(CRATES.reduce((a, c) => a + c.lines, 0) / 1000) * 1000).toLocaleString('fr-FR')}`,
-  ...Object.fromEntries(CRATES.map((c) => [`crate.${c.name}`, hundreds(c.lines)])),
-};
+  'crates.lines': tr.count(Math.round(CRATES.reduce((a, c) => a + c.lines, 0) / 1000) * 1000),
+  // Rounded to the hundred.
+  ...Object.fromEntries(CRATES.map((c) => [`crate.${c.name}`, tr.count(Math.round(c.lines / 100) * 100)])),
+});

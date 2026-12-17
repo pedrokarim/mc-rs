@@ -1,0 +1,114 @@
+<!--
+title: Player connections
+description: How a player joins MC-RS over NetherNet or RakNet, which ports to open, the operator key, and the game's error screens.
+-->
+<h1>Player connections</h1>
+
+<p class="lead">Since version 1.26.60, Minecraft only joins a server over NetherNet, a WebRTC transport. MC-RS
+serves NetherNet and the older RakNet transport at the same time, on the same port number.</p>
+
+<!-- include: diagrams/transports.svg -->
+
+<h2 id="transports">Two transports</h2>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th></th><th>NetherNet</th><th>RakNet</th></tr></thead>
+<tbody>
+<tr><td>Used by</td><td>The game, from 1.26.60</td><td>Bots, tools, the game up to 1.26.5x</td></tr>
+<tr><td>Ports</td><td>TCP <code>port</code> for the handshake, then UDP (<code>udp_port</code>, or a random port per player)</td><td>UDP <code>port</code></td></tr>
+<tr><td>Encryption</td><td>DTLS, from WebRTC</td><td>Minecraft's AES, negotiated at login</td></tr>
+<tr><td>Name, world and players in the list</td><td><code>GET /v1/join</code> on the TCP port; in the local network tab, discovery on UDP port 7551 (<code>lan_visibility</code>, off by default)</td><td>RakNet ping on the UDP port, in the BDS format</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="arrivee">What happens when a player connects</h2>
+
+<ol class="steps">
+  <li><strong>Handshake.</strong> The game calls <code>/v1/join</code> over HTTP on the server's TCP port, sends its
+  WebRTC offer and receives the server's, signed with the operator key.</li>
+  <li><strong>Data channel.</strong> The game and the server open a direct WebRTC connection; everything else goes
+  through it.</li>
+  <li><strong>Login.</strong> The server checks the game version and reads the player's identity, signed by their
+  Xbox account.</li>
+  <li><strong>Packs.</strong> The server offers its resource packs; the game downloads the ones it does not
+  have.</li>
+  <li><strong>Joining the world.</strong> World data, chunks around the player, then the spawn.</li>
+</ol>
+
+<!-- include: diagrams/login.svg -->
+
+<p>What the server sends between login and spawn follows BDS 1.26.70.3: packet order, item registry, block states
+of the creative inventory and of the recipes, unlocked recipes, player metadata. The bench compares this sequence
+packet by packet ({{suite.connexion}} matching harnesses), then the server's answers to the game's requests
+({{suite.paquets-du-client}}).</p>
+
+<h2 id="cle">The operator key</h2>
+
+<p>On first start, MC-RS creates a key in <code>run/nethernet_identity_key.pem</code> and writes its fingerprint to
+the log. The handshake runs over HTTP without a certificate, so on their first connection the game asks the player
+whether they trust this key. Later connections go through without the question.</p>
+
+<div class="callout callout--warn" role="note">
+  <!-- icon: warning-box -->
+  <div>
+    <p class="callout__title">Keep this file</p>
+    <p>Deleting or replacing the key asks every player the question again. Back it up with the world.</p>
+  </div>
+</div>
+
+<h2 id="ports">Opening the server to the Internet</h2>
+
+<p>On a local network there is nothing to set. Behind a router or a firewall, NetherNet needs a fixed UDP port and
+the public address to announce to players.</p>
+
+<pre data-lang="toml" data-file="run/server.toml">[server]
+port = 19132
+
+[nethernet]
+udp_port = 19133
+public_ip = "203.0.113.10"</pre>
+
+<p>Then, on the router, forward to the server machine:</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Port</th><th>Protocol</th><th>For</th></tr></thead>
+<tbody>
+<tr><td class="num">19132</td><td>TCP</td><td>NetherNet handshake</td></tr>
+<tr><td class="num">19132</td><td>UDP</td><td>Server list ping, and RakNet</td></tr>
+<tr><td class="num">19133</td><td>UDP</td><td>Player data over NetherNet</td></tr>
+<tr><td class="num">7551</td><td>UDP</td><td>Local network discovery, only with <code>lan_visibility</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>With <code>public_ip</code>, the server refuses to start if <code>udp_port</code> is 0: the router has to forward
+a known port. If the router forwards a different public port number, set it in <code>public_port</code>. The
+<a href="configuration.html">configuration composer</a> has a "Public server behind a NAT" preset.</p>
+
+<p>On Windows, allow <code>mc-rs-server.exe</code> through the firewall, for TCP and UDP: a rule on the program also
+covers the random ports picked when <code>udp_port</code> is 0.</p>
+
+<h2 id="erreurs">The game's error screens</h2>
+
+<p>When the game cannot connect, it shows a word ("Terracotta", "Block"…) and a code
+<code>InitialConnection-NNN</code>. The number is the cause, in Mojang's <code>DisconnectFailReason</code>
+list.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Screen</th><th>Cause</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>Terracotta, 149</td><td>Unsupported transport: the game did not find NetherNet</td><td>Check that <code>[nethernet] enabled = true</code> is set and that the TCP port can be reached (firewall, forwarding)</td></tr>
+<tr><td>Block, 90</td><td>Packet rejected by the game</td><td>A field the server sent does not match the expected format: note the game version and report the problem with the server log</td></tr>
+<tr><td>Boat, 148</td><td>Missing structure data</td><td>The server does not match the game version: use a version of MC-RS that supports it</td></tr>
+<tr><td>"Incompatible protocol version"</td><td>The game version differs from the server's</td><td>MC-RS accepts the 1.26.70 game: update the game or the server</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A server that does not show up in the list at all is not answering the UDP ping: port, firewall, or the server
+is stopped. The full list of codes is in the development notes
+(<code>dev-docs/35-CODES-ERREUR-CLIENT.md</code>).</p>

@@ -1,25 +1,31 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Présentation · MC-RS</title>
-<meta name="description" content="MC-RS est un serveur Minecraft Bedrock Edition écrit en Rust, qui reproduit le comportement du serveur officiel, mesuré paquet par paquet.">
-<meta property="og:title" content="Présentation · MC-RS">
-<meta property="og:description" content="MC-RS est un serveur Minecraft Bedrock Edition écrit en Rust, qui reproduit le comportement du serveur officiel, mesuré paquet par paquet.">
+<title>Overview · MC-RS</title>
+<meta name="description" content="MC-RS is a Minecraft Bedrock Edition server written in Rust that reproduces the behavior of the official server, measured packet by packet.">
+<meta property="og:title" content="Overview · MC-RS">
+<meta property="og:description" content="MC-RS is a Minecraft Bedrock Edition server written in Rust that reproduces the behavior of the official server, measured packet by packet.">
+<meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
 <meta name="theme-color" content="#1b1c21">
+<link rel="canonical" href="https://pedrokarim.github.io/mc-rs/pages/overview.html">
+<link rel="alternate" hreflang="en" href="https://pedrokarim.github.io/mc-rs/pages/overview.html">
+<link rel="alternate" hreflang="fr" href="https://pedrokarim.github.io/mc-rs/fr/pages/overview.html">
+<link rel="alternate" hreflang="x-default" href="https://pedrokarim.github.io/mc-rs/pages/overview.html">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script>document.documentElement.dataset.theme = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/accent-redstone.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/site.css">
+<script src="../js/en/strings.js" defer></script>
 <script src="../js/site.js" defer></script>
 
 </head>
 <body>
-<a class="sr-only" href="#contenu">Aller au contenu</a>
+<a class="sr-only" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="site-header__inner">
     <a class="wordmark" href="../index.html"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
@@ -28,295 +34,296 @@
 <g class="ore__hi"><rect x="1" y="1" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/></g>
 <g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
 </svg>MC-RS</a>
-    <nav class="site-nav" aria-label="Principale">
-      <a href="../index.html">Accueil</a>
-      <a href="../pages/install.html">Démarrer</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Home</a>
+      <a href="../pages/install.html">Get started</a>
       <a href="../pages/overview.html" aria-current="page">Documentation</a>
     </nav>
     <div class="site-header__end">
-      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Rechercher</span><kbd>/</kbd></button>
-      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="Dépôt GitHub"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
-      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Passer au thème clair"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
-      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Ouvrir le menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
+      <a class="btn btn-sm lang-switch" href="../fr/pages/overview.html" hreflang="fr" lang="fr" aria-label="Lire cette page en français" data-lang-switch><span class="lang-switch__long">Français</span><span class="lang-switch__short" aria-hidden="true">FR</span></a>
+      <button class="btn btn-sm search-open" type="button" data-search-open aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z" fill="currentColor"/></svg><span>Search</span><kbd>/</kbd></button>
+      <a class="btn btn-sm btn-icon" href="https://github.com/pedrokarim/mc-rs" aria-label="GitHub repository"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg></a>
+      <button class="btn btn-sm btn-icon" type="button" data-theme-toggle aria-label="Switch to the light theme"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z" fill="currentColor"/></svg><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></svg></button>
+      <button class="btn btn-sm btn-icon site-menu-btn" type="button" data-menu aria-expanded="false" aria-label="Open the menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg></button>
     </div>
   </div>
 </header>
 <div class="search" data-search hidden>
-  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Rechercher dans la documentation">
-    <label class="sr-only" for="search-input">Rechercher</label>
-    <input class="input" id="search-input" type="search" placeholder="Rechercher : NetherNet, server.toml, /menu…" autocomplete="off">
+  <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search the documentation">
+    <label class="sr-only" for="search-input">Search</label>
+    <input class="input" id="search-input" type="search" placeholder="Search: NetherNet, server.toml, /menu…" autocomplete="off">
     <ul class="search__results" data-search-results></ul>
   </div>
 </div>
 <div class="docs">
 <aside class="docs__sidebar">
-  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Pages de la documentation</button>
+  <button class="btn docs__sidebar-btn" type="button" data-sidebar aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm16 5H4v2h16v-2z" fill="currentColor"/></svg>Documentation pages</button>
   <nav class="side-nav" aria-label="Documentation">
-<div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html" aria-current="page">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
-<div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
-<div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
-<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
-<div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
+<div><h2>Getting started</h2><ul><li><a href="../pages/overview.html" aria-current="page">Overview</a></li><li><a href="../pages/install.html">Install and run</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
+<div><h2>The game</h2><ul><li><a href="../pages/world.html">World and generation</a></li><li><a href="../pages/gameplay.html">Survival and gameplay</a></li><li><a href="../pages/commands.html">Commands</a></li></ul></div>
+<div><h2>Networking</h2><ul><li><a href="../pages/networking.html">Player connections</a></li><li><a href="../pages/protocol.html">Protocol</a></li></ul></div>
+<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Lua plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
+<div><h2>The project</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parity with BDS</a></li><li><a href="../pages/roadmap.html">Roadmap</a></li></ul></div>
   </nav>
 </aside>
-<main class="docs__content" id="contenu">
-  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Démarrer</li></ol>
+<main class="docs__content" id="main-content">
+  <ol class="crumbs"><li><a href="../pages/overview.html">Documentation</a></li><li>Getting started</li></ol>
   <article class="panel prose">
-<h1>Présentation</h1>
+<h1>Overview</h1>
 
-<p class="lead">MC-RS est un serveur Minecraft Bedrock Edition écrit en Rust. Il accueille le client officiel, génère
-son monde et fait tourner le jeu en survie, et il vise un comportement identique à celui du serveur officiel
-de Mojang, BDS (Bedrock Dedicated Server).</p>
+<p class="lead">MC-RS is a Minecraft Bedrock Edition server written in Rust. It accepts the official client,
+generates its world and runs the game in survival, and it aims to behave exactly like Mojang's official server,
+BDS (Bedrock Dedicated Server).</p>
 
-<p>Le projet est né comme une réécriture de PocketMine-MP, le serveur Bedrock en PHP : sa logique (inventaires,
-cassage des blocs, combat) a servi de modèle, fichier par fichier. Depuis que PocketMine-MP s'est arrêté au
-protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en jeu par un banc de tests.</p>
+<p>The project started as a rewrite of PocketMine-MP, the Bedrock server written in PHP: its logic (inventories,
+block breaking, combat) was the model, file by file. Since PocketMine-MP stopped at protocol 1001
+(Bedrock 1.26.30), the reference is BDS itself, observed in game by a test bench.</p>
 
-<h2 id="deux-etapes">Deux étapes</h2>
+<h2 id="deux-etapes">Two stages</h2>
 
 <ol class="steps">
-  <li><strong>Un serveur qui se comporte comme BDS.</strong> Chaque mécanique est mesurée contre BDS 1.26.70.3 :
-    même scénario joué par le même bot sur les deux serveurs, mêmes paquets attendus. C'est le travail en
-    cours, suivi sur la page <a href="parity.html">Parité avec BDS</a>.</li>
-  <li><strong>Une plateforme de plugins et de mods.</strong> C'est la raison d'être du projet. Un plugin doit
-    pouvoir ajouter du contenu que le client reçoit à la connexion (objets, blocs, entités, textes), changer les
-    interfaces et changer les règles du jeu, sans que le joueur installe quoi que ce soit. Les premières briques
-    existent déjà : <a href="plugins.html">plugins Lua</a>, <a href="resource-packs.html">packs servis par le
-    serveur</a> et <a href="menu-forge.html">menus Menu Forge</a>.</li>
+  <li><strong>A server that behaves like BDS.</strong> Each mechanic is measured against BDS 1.26.70.3: the same
+    bot plays the same scenario on both servers and expects the same packets. This is the current work, tracked on
+    the <a href="parity.html">Parity with BDS</a> page.</li>
+  <li><strong>A plugin and mod platform.</strong> This is why the project exists. A plugin should be able to add
+    content that the client receives on joining (items, blocks, entities, texts), change the interfaces and change
+    the rules of the game, without the player installing anything. The first pieces already exist:
+    <a href="plugins.html">Lua plugins</a>, <a href="resource-packs.html">packs served by the server</a> and
+    <a href="menu-forge.html">Menu Forge menus</a>.</li>
 </ol>
 
-<p>La parité passe d'abord : un contenu ajouté se construit sur un jeu de base fidèle.</p>
+<p>Parity comes first: added content is built on a base game that matches the original.</p>
 
-<h2 id="avancement">Où en est le projet</h2>
+<h2 id="avancement">Where the project stands</h2>
 
-<p>Les deux premiers groupes sont des mesures contre BDS, jamais des estimations. Les comptes du jeu viennent du
-<a href="parity.html">banc de parité</a> : un bot joue le même scénario sur les deux serveurs et compare les paquets
-reçus. Chaque barre additionne le dernier lancement complet de ses suites dont le rapport est dans le dépôt. Les
-parts du monde viennent de cartes et de chunks relevés avec la même graine des deux côtés.</p>
+<p>The first two groups are measurements against BDS, never estimates. The game counts come from the
+<a href="parity.html">parity bench</a>: a bot plays the same scenario on both servers and compares the packets it
+receives. Each bar adds up the latest full run of its suites whose report is in the repository. The world shares
+come from maps and chunks captured with the same seed on both sides.</p>
 
 <section class="meters-group">
-<h3 id="le-jeu-rejoue-contre-bds">Le jeu, rejoué contre BDS</h3>
+<h3 id="le-jeu-rejoue-contre-bds">The game, replayed against BDS</h3>
 <ul class="meters" data-reveal>
 <li class="meter meter--done" style="--v: 100.00">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html">Partie de survie</a><span class="meter__value">149 sur 149</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100.0" aria-label="Partie de survie : 149 sur 149, harnais identiques, des premières bûches au Nether, redstone, cultures et règles de jeu comprises"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
-  <p class="meter__note">harnais identiques, des premières bûches au Nether, redstone, cultures et règles de jeu comprises</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html">Survival game</a><span class="meter__value">149 of 149</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100.0" aria-label="Survival game: 149 of 149, matching harnesses, from the first logs to the Nether, with redstone, crops and game rules"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
+  <p class="meter__note">matching harnesses, from the first logs to the Nether, with redstone, crops and game rules</p>
 </li>
 <li class="meter" style="--v: 89.74">
-  <div class="meter__head"><a class="meter__name" href="networking.html">Connexion et paquets</a><span class="meter__value">35 sur 39</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="89.7" aria-label="Connexion et paquets : 35 sur 39, harnais identiques : séquence de connexion, paquets du client, refus, statistiques"><span class="meter__fill" style="background-image: url(../img/blocks/redstone.svg)"></span></div>
-  <p class="meter__note">harnais identiques : séquence de connexion, paquets du client, refus, statistiques</p>
+  <div class="meter__head"><a class="meter__name" href="networking.html">Connection and packets</a><span class="meter__value">35 of 39</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="89.7" aria-label="Connection and packets: 35 of 39, matching harnesses: login sequence, client packets, refusals, statistics"><span class="meter__fill" style="background-image: url(../img/blocks/redstone.svg)"></span></div>
+  <p class="meter__note">matching harnesses: login sequence, client packets, refusals, statistics</p>
 </li>
 <li class="meter" style="--v: 98.28">
-  <div class="meter__head"><a class="meter__name" href="commands.html">Joueur, commandes et administration</a><span class="meter__value">57 sur 58</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.3" aria-label="Joueur, commandes et administration : 57 sur 58, harnais identiques : modes de jeu, opérateurs, liste d'autorisation, réglages du serveur"><span class="meter__fill" style="background-image: url(../img/blocks/command.svg)"></span></div>
-  <p class="meter__note">harnais identiques : modes de jeu, opérateurs, liste d'autorisation, réglages du serveur</p>
+  <div class="meter__head"><a class="meter__name" href="commands.html">Player, commands and administration</a><span class="meter__value">57 of 58</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.3" aria-label="Player, commands and administration: 57 of 58, matching harnesses: game modes, operators, allowlist, server settings"><span class="meter__fill" style="background-image: url(../img/blocks/command.svg)"></span></div>
+  <p class="meter__note">matching harnesses: game modes, operators, allowlist, server settings</p>
 </li>
 <li class="meter" style="--v: 99.48">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#objets">Inventaire, objets et postes</a><span class="meter__value">385 sur 387</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.5" aria-label="Inventaire, objets et postes : 385 sur 387, harnais identiques : demandes de pile, postes de travail, usage de chaque objet"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
-  <p class="meter__note">harnais identiques : demandes de pile, postes de travail, usage de chaque objet</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#objets">Inventory, items and workstations</a><span class="meter__value">385 of 387</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.5" aria-label="Inventory, items and workstations: 385 of 387, matching harnesses: stack requests, workstations, use of each item"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
+  <p class="meter__note">matching harnesses: stack requests, workstations, use of each item</p>
 </li>
 <li class="meter" style="--v: 98.56">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#mobs">Mobs et combat</a><span class="meter__value">137 sur 139</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.6" aria-label="Mobs et combat : 137 sur 139, harnais identiques : apparition, déplacements, attaques, wither, volants, armes"><span class="meter__fill" style="background-image: url(../img/blocks/spawner.svg)"></span></div>
-  <p class="meter__note">harnais identiques : apparition, déplacements, attaques, wither, volants, armes</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#mobs">Mobs and combat</a><span class="meter__value">137 of 139</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.6" aria-label="Mobs and combat: 137 of 139, matching harnesses: spawning, movement, attacks, wither, flying mobs, weapons"><span class="meter__fill" style="background-image: url(../img/blocks/spawner.svg)"></span></div>
+  <p class="meter__note">matching harnesses: spawning, movement, attacks, wither, flying mobs, weapons</p>
 </li>
 <li class="meter" style="--v: 93.75">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#villages">Villages, patrouilles et raids</a><span class="meter__value">15 sur 16</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="93.8" aria-label="Villages, patrouilles et raids : 15 sur 16, harnais identiques : villageois, patrouilles de pillards, vagues des raids"><span class="meter__fill" style="background-image: url(../img/blocks/emerald.svg)"></span></div>
-  <p class="meter__note">harnais identiques : villageois, patrouilles de pillards, vagues des raids</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#villages">Villages, patrols and raids</a><span class="meter__value">15 of 16</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="93.8" aria-label="Villages, patrols and raids: 15 of 16, matching harnesses: villagers, pillager patrols, raid waves"><span class="meter__fill" style="background-image: url(../img/blocks/emerald.svg)"></span></div>
+  <p class="meter__note">matching harnesses: villagers, pillager patrols, raid waves</p>
 </li>
 <li class="meter" style="--v: 98.33">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#blocs">Blocs posés et cassés</a><span class="meter__value">589 sur 599</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.3" aria-label="Blocs posés et cassés : 589 sur 599, blocs sans comportement propre, posés par commande et par le joueur puis cassés : toutes les comparaisons identiques"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
-  <p class="meter__note">blocs sans comportement propre, posés par commande et par le joueur puis cassés : toutes les comparaisons identiques</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#blocs">Blocks placed and broken</a><span class="meter__value">589 of 599</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.3" aria-label="Blocks placed and broken: 589 of 599, blocks with no behavior of their own, placed by command and by the player, then broken: every comparison matches"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
+  <p class="meter__note">blocks with no behavior of their own, placed by command and by the player, then broken: every comparison matches</p>
 </li>
 <li class="meter" style="--v: 99.53">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#butin">Tables de butin</a><span class="meter__value">211 sur 212</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.5" aria-label="Tables de butin : 211 sur 212, tables tirées 300 fois chacune par /loot, mêmes fréquences que BDS"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
-  <p class="meter__note">tables tirées 300 fois chacune par /loot, mêmes fréquences que BDS</p>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#butin">Loot tables</a><span class="meter__value">211 of 212</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.5" aria-label="Loot tables: 211 of 212, tables rolled 300 times each with /loot, same frequencies as BDS"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
+  <p class="meter__note">tables rolled 300 times each with /loot, same frequencies as BDS</p>
 </li>
 </ul>
 </section>
 <section class="meters-group">
-<h3 id="le-monde-compare-bloc-a-bloc">Le monde, comparé bloc à bloc</h3>
+<h3 id="le-monde-compare-bloc-a-bloc">The world, compared block by block</h3>
 <ul class="meters" data-reveal>
 <li class="meter" style="--v: 99.40">
-  <div class="meter__head"><a class="meter__name" href="world.html">Biomes de l'Overworld</a><span class="meter__value">99,4 %</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.4" aria-label="Biomes de l'Overworld : 99,4 %, des colonnes ont le même biome que chez BDS, même graine"><span class="meter__fill" style="background-image: url(../img/blocks/grass.svg)"></span></div>
-  <p class="meter__note">des colonnes ont le même biome que chez BDS, même graine</p>
+  <div class="meter__head"><a class="meter__name" href="world.html">Overworld biomes</a><span class="meter__value">99.4%</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.4" aria-label="Overworld biomes: 99.4%, of the columns have the same biome as on BDS, same seed"><span class="meter__fill" style="background-image: url(../img/blocks/grass.svg)"></span></div>
+  <p class="meter__note">of the columns have the same biome as on BDS, same seed</p>
 </li>
 <li class="meter" style="--v: 95.92">
-  <div class="meter__head"><a class="meter__name" href="world.html#biomes">Biomes trouvés par /locate</a><span class="meter__value">141 sur 147</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="95.9" aria-label="Biomes trouvés par /locate : 141 sur 147, harnais identiques : chaque biome cherché, puis 3 × 3 colonnes autour du point de BDS"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
-  <p class="meter__note">harnais identiques : chaque biome cherché, puis 3 × 3 colonnes autour du point de BDS</p>
+  <div class="meter__head"><a class="meter__name" href="world.html#biomes">Biomes found by /locate</a><span class="meter__value">141 of 147</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="95.9" aria-label="Biomes found by /locate: 141 of 147, matching harnesses: each biome searched, then 3 × 3 columns around the BDS point"><span class="meter__fill" style="background-image: url(../img/blocks/log.svg)"></span></div>
+  <p class="meter__note">matching harnesses: each biome searched, then 3 × 3 columns around the BDS point</p>
 </li>
 <li class="meter" style="--v: 99.60">
-  <div class="meter__head"><a class="meter__name" href="world.html">Eau et cavités</a><span class="meter__value">99,6 %</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.6" aria-label="Eau et cavités : 99,6 %, des blocs d'eau et d'air des aquifères aux mêmes places"><span class="meter__fill" style="background-image: url(../img/blocks/water.svg)"></span></div>
-  <p class="meter__note">des blocs d'eau et d'air des aquifères aux mêmes places</p>
+  <div class="meter__head"><a class="meter__name" href="world.html">Water and caves</a><span class="meter__value">99.6%</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.6" aria-label="Water and caves: 99.6%, of the aquifer water and air blocks in the same places"><span class="meter__fill" style="background-image: url(../img/blocks/water.svg)"></span></div>
+  <p class="meter__note">of the aquifer water and air blocks in the same places</p>
 </li>
 <li class="meter" style="--v: 99.70">
-  <div class="meter__head"><a class="meter__name" href="world.html#nether">Nether</a><span class="meter__value">99,7 %</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.7" aria-label="Nether : 99,7 %, des blocs identiques dans la zone la moins fidèle des trois relevées"><span class="meter__fill" style="background-image: url(../img/blocks/netherrack.svg)"></span></div>
-  <p class="meter__note">des blocs identiques dans la zone la moins fidèle des trois relevées</p>
+  <div class="meter__head"><a class="meter__name" href="world.html#nether">Nether</a><span class="meter__value">99.7%</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.7" aria-label="Nether: 99.7%, of the blocks match in the least accurate of the three captured areas"><span class="meter__fill" style="background-image: url(../img/blocks/netherrack.svg)"></span></div>
+  <p class="meter__note">of the blocks match in the least accurate of the three captured areas</p>
 </li>
 <li class="meter meter--done" style="--v: 100.00">
-  <div class="meter__head"><a class="meter__name" href="world.html#end">Île centrale de l'End</a><span class="meter__value">100 %</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100.0" aria-label="Île centrale de l'End : 100 %, des blocs identiques"><span class="meter__fill" style="background-image: url(../img/blocks/endstone.svg)"></span></div>
-  <p class="meter__note">des blocs identiques</p>
+  <div class="meter__head"><a class="meter__name" href="world.html#end">End main island</a><span class="meter__value">100%</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100.0" aria-label="End main island: 100%, of the blocks match"><span class="meter__fill" style="background-image: url(../img/blocks/endstone.svg)"></span></div>
+  <p class="meter__note">of the blocks match</p>
 </li>
 <li class="meter" style="--v: 66.67">
-  <div class="meter__head"><a class="meter__name" href="world.html#structures">Structures</a><span class="meter__value">8 sur 12</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66.7" aria-label="Structures : 8 sur 12, familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
-  <p class="meter__note">familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches</p>
+  <div class="meter__head"><a class="meter__name" href="world.html#structures">Structures</a><span class="meter__value">8 of 12</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66.7" aria-label="Structures: 8 of 12, structure families built as on BDS; villages, ancient cities and ruined portals still close"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
+  <p class="meter__note">structure families built as on BDS; villages, ancient cities and ruined portals still close</p>
 </li>
 </ul>
 </section>
 <section class="meters-group">
-<h3 id="tout-ce-que-contient-bds-au-17-decembre-2026">Tout ce que contient BDS, au 17 décembre 2026</h3>
+<h3 id="tout-ce-que-contient-bds-au-17-decembre-2026">Everything BDS contains, as of December 17, 2026</h3>
 <figure class="inv" data-reveal>
-<ul class="inv__legend" aria-label="États"><li><span class="inv__swatch inv__seg--verified"></span>vérifié contre BDS</li><li><span class="inv__swatch inv__seg--done"></span>codé</li><li><span class="inv__swatch inv__seg--partial"></span>partiel</li><li><span class="inv__swatch inv__seg--unsorted"></span>pas encore trié</li><li><span class="inv__swatch inv__seg--missing"></span>absent</li></ul>
+<ul class="inv__legend" aria-label="States"><li><span class="inv__swatch inv__seg--verified"></span>verified against BDS</li><li><span class="inv__swatch inv__seg--done"></span>implemented</li><li><span class="inv__swatch inv__seg--partial"></span>partial</li><li><span class="inv__swatch inv__seg--unsorted"></span>not yet sorted</li><li><span class="inv__swatch inv__seg--missing"></span>missing</li></ul>
 <ul class="inv__rows">
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Recettes</a>
-  <span class="inv__bar" role="img" aria-label="Recettes : 74 vérifiés contre BDS, 1 872 codés, sur 1 946"><span class="inv__seg inv__seg--verified" style="flex-grow: 74" title="Recettes : 74 vérifiés contre BDS sur 1 946"></span><span class="inv__seg inv__seg--done" style="flex-grow: 1872" title="Recettes : 1 872 codés sur 1 946"></span></span>
-  <span class="inv__value">100 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Recipes</a>
+  <span class="inv__bar" role="img" aria-label="Recipes: 74 verified against BDS, 1,872 implemented, out of 1,946"><span class="inv__seg inv__seg--verified" style="flex-grow: 74" title="Recipes: 74 verified against BDS of 1,946"></span><span class="inv__seg inv__seg--done" style="flex-grow: 1872" title="Recipes: 1,872 implemented of 1,946"></span></span>
+  <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
   <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Biomes</a>
-  <span class="inv__bar" role="img" aria-label="Biomes : 51 vérifiés contre BDS, 39 codés, sur 90"><span class="inv__seg inv__seg--verified" style="flex-grow: 51" title="Biomes : 51 vérifiés contre BDS sur 90"></span><span class="inv__seg inv__seg--done" style="flex-grow: 39" title="Biomes : 39 codés sur 90"></span></span>
-  <span class="inv__value">100 %</span>
+  <span class="inv__bar" role="img" aria-label="Biomes: 51 verified against BDS, 39 implemented, out of 90"><span class="inv__seg inv__seg--verified" style="flex-grow: 51" title="Biomes: 51 verified against BDS of 90"></span><span class="inv__seg inv__seg--done" style="flex-grow: 39" title="Biomes: 39 implemented of 90"></span></span>
+  <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Règles d'apparition</a>
-  <span class="inv__bar" role="img" aria-label="Règles d'apparition : 1 vérifié contre BDS, 60 codés, sur 61"><span class="inv__seg inv__seg--verified" style="flex-grow: 1" title="Règles d'apparition : 1 vérifié contre BDS sur 61"></span><span class="inv__seg inv__seg--done" style="flex-grow: 60" title="Règles d'apparition : 60 codés sur 61"></span></span>
-  <span class="inv__value">100 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Spawn rules</a>
+  <span class="inv__bar" role="img" aria-label="Spawn rules: 1 verified against BDS, 60 implemented, out of 61"><span class="inv__seg inv__seg--verified" style="flex-grow: 1" title="Spawn rules: 1 verified against BDS of 61"></span><span class="inv__seg inv__seg--done" style="flex-grow: 60" title="Spawn rules: 60 implemented of 61"></span></span>
+  <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Enchantements</a>
-  <span class="inv__bar" role="img" aria-label="Enchantements : 4 vérifiés contre BDS, 38 codés, sur 42"><span class="inv__seg inv__seg--verified" style="flex-grow: 4" title="Enchantements : 4 vérifiés contre BDS sur 42"></span><span class="inv__seg inv__seg--done" style="flex-grow: 38" title="Enchantements : 38 codés sur 42"></span></span>
-  <span class="inv__value">100 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Enchantments</a>
+  <span class="inv__bar" role="img" aria-label="Enchantments: 4 verified against BDS, 38 implemented, out of 42"><span class="inv__seg inv__seg--verified" style="flex-grow: 4" title="Enchantments: 4 verified against BDS of 42"></span><span class="inv__seg inv__seg--done" style="flex-grow: 38" title="Enchantments: 38 implemented of 42"></span></span>
+  <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Échanges</a>
-  <span class="inv__bar" role="img" aria-label="Échanges : 14 vérifiés contre BDS, 13 codés, sur 27"><span class="inv__seg inv__seg--verified" style="flex-grow: 14" title="Échanges : 14 vérifiés contre BDS sur 27"></span><span class="inv__seg inv__seg--done" style="flex-grow: 13" title="Échanges : 13 codés sur 27"></span></span>
-  <span class="inv__value">100 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Trades</a>
+  <span class="inv__bar" role="img" aria-label="Trades: 14 verified against BDS, 13 implemented, out of 27"><span class="inv__seg inv__seg--verified" style="flex-grow: 14" title="Trades: 14 verified against BDS of 27"></span><span class="inv__seg inv__seg--done" style="flex-grow: 13" title="Trades: 13 implemented of 27"></span></span>
+  <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Tables de butin</a>
-  <span class="inv__bar" role="img" aria-label="Tables de butin : 248 vérifiés contre BDS, 89 codés, 1 partiel, sur 338"><span class="inv__seg inv__seg--verified" style="flex-grow: 248" title="Tables de butin : 248 vérifiés contre BDS sur 338"></span><span class="inv__seg inv__seg--done" style="flex-grow: 89" title="Tables de butin : 89 codés sur 338"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Tables de butin : 1 partiel sur 338"></span></span>
-  <span class="inv__value">99,7 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Loot tables</a>
+  <span class="inv__bar" role="img" aria-label="Loot tables: 248 verified against BDS, 89 implemented, 1 partial, out of 338"><span class="inv__seg inv__seg--verified" style="flex-grow: 248" title="Loot tables: 248 verified against BDS of 338"></span><span class="inv__seg inv__seg--done" style="flex-grow: 89" title="Loot tables: 89 implemented of 338"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Loot tables: 1 partial of 338"></span></span>
+  <span class="inv__value">99.7%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Blocs</a>
-  <span class="inv__bar" role="img" aria-label="Blocs : 580 vérifiés contre BDS, 903 codés, 10 partiels, sur 1 493"><span class="inv__seg inv__seg--verified" style="flex-grow: 580" title="Blocs : 580 vérifiés contre BDS sur 1 493"></span><span class="inv__seg inv__seg--done" style="flex-grow: 903" title="Blocs : 903 codés sur 1 493"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 10" title="Blocs : 10 partiels sur 1 493"></span></span>
-  <span class="inv__value">99,3 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Blocks</a>
+  <span class="inv__bar" role="img" aria-label="Blocks: 580 verified against BDS, 903 implemented, 10 partial, out of 1,493"><span class="inv__seg inv__seg--verified" style="flex-grow: 580" title="Blocks: 580 verified against BDS of 1,493"></span><span class="inv__seg inv__seg--done" style="flex-grow: 903" title="Blocks: 903 implemented of 1,493"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 10" title="Blocks: 10 partial of 1,493"></span></span>
+  <span class="inv__value">99.3%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Entités</a>
-  <span class="inv__bar" role="img" aria-label="Entités : 57 vérifiés contre BDS, 71 codés, 2 partiels, 1 absent, sur 131"><span class="inv__seg inv__seg--verified" style="flex-grow: 57" title="Entités : 57 vérifiés contre BDS sur 131"></span><span class="inv__seg inv__seg--done" style="flex-grow: 71" title="Entités : 71 codés sur 131"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 2" title="Entités : 2 partiels sur 131"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 1" title="Entités : 1 absent sur 131"></span></span>
-  <span class="inv__value">97,7 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Entities</a>
+  <span class="inv__bar" role="img" aria-label="Entities: 57 verified against BDS, 71 implemented, 2 partial, 1 missing, out of 131"><span class="inv__seg inv__seg--verified" style="flex-grow: 57" title="Entities: 57 verified against BDS of 131"></span><span class="inv__seg inv__seg--done" style="flex-grow: 71" title="Entities: 71 implemented of 131"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 2" title="Entities: 2 partial of 131"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 1" title="Entities: 1 missing of 131"></span></span>
+  <span class="inv__value">97.7%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Effets</a>
-  <span class="inv__bar" role="img" aria-label="Effets : 2 vérifiés contre BDS, 35 codés, 1 partiel, sur 38"><span class="inv__seg inv__seg--verified" style="flex-grow: 2" title="Effets : 2 vérifiés contre BDS sur 38"></span><span class="inv__seg inv__seg--done" style="flex-grow: 35" title="Effets : 35 codés sur 38"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Effets : 1 partiel sur 38"></span></span>
-  <span class="inv__value">97,4 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Effects</a>
+  <span class="inv__bar" role="img" aria-label="Effects: 2 verified against BDS, 35 implemented, 1 partial, out of 38"><span class="inv__seg inv__seg--verified" style="flex-grow: 2" title="Effects: 2 verified against BDS of 38"></span><span class="inv__seg inv__seg--done" style="flex-grow: 35" title="Effects: 35 implemented of 38"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Effects: 1 partial of 38"></span></span>
+  <span class="inv__value">97.4%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Objets</a>
-  <span class="inv__bar" role="img" aria-label="Objets : 319 vérifiés contre BDS, 188 codés, 18 partiels, sur 525"><span class="inv__seg inv__seg--verified" style="flex-grow: 319" title="Objets : 319 vérifiés contre BDS sur 525"></span><span class="inv__seg inv__seg--done" style="flex-grow: 188" title="Objets : 188 codés sur 525"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 18" title="Objets : 18 partiels sur 525"></span></span>
-  <span class="inv__value">96,6 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Items</a>
+  <span class="inv__bar" role="img" aria-label="Items: 319 verified against BDS, 188 implemented, 18 partial, out of 525"><span class="inv__seg inv__seg--verified" style="flex-grow: 319" title="Items: 319 verified against BDS of 525"></span><span class="inv__seg inv__seg--done" style="flex-grow: 188" title="Items: 188 implemented of 525"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 18" title="Items: 18 partial of 525"></span></span>
+  <span class="inv__value">96.6%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="commands.html">Commandes</a>
-  <span class="inv__bar" role="img" aria-label="Commandes : 30 vérifiés contre BDS, 46 codés, 6 absents, sur 82"><span class="inv__seg inv__seg--verified" style="flex-grow: 30" title="Commandes : 30 vérifiés contre BDS sur 82"></span><span class="inv__seg inv__seg--done" style="flex-grow: 46" title="Commandes : 46 codés sur 82"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 6" title="Commandes : 6 absents sur 82"></span></span>
-  <span class="inv__value">92,7 %</span>
+  <a class="inv__name" href="commands.html">Commands</a>
+  <span class="inv__bar" role="img" aria-label="Commands: 30 verified against BDS, 46 implemented, 6 missing, out of 82"><span class="inv__seg inv__seg--verified" style="flex-grow: 30" title="Commands: 30 verified against BDS of 82"></span><span class="inv__seg inv__seg--done" style="flex-grow: 46" title="Commands: 46 implemented of 82"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 6" title="Commands: 6 missing of 82"></span></span>
+  <span class="inv__value">92.7%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="gameplay.html#manque">Règles de jeu</a>
-  <span class="inv__bar" role="img" aria-label="Règles de jeu : 1 vérifié contre BDS, 36 codés, 3 absents, sur 40"><span class="inv__seg inv__seg--verified" style="flex-grow: 1" title="Règles de jeu : 1 vérifié contre BDS sur 40"></span><span class="inv__seg inv__seg--done" style="flex-grow: 36" title="Règles de jeu : 36 codés sur 40"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 3" title="Règles de jeu : 3 absents sur 40"></span></span>
-  <span class="inv__value">92,5 %</span>
+  <a class="inv__name" href="gameplay.html#manque">Game rules</a>
+  <span class="inv__bar" role="img" aria-label="Game rules: 1 verified against BDS, 36 implemented, 3 missing, out of 40"><span class="inv__seg inv__seg--verified" style="flex-grow: 1" title="Game rules: 1 verified against BDS of 40"></span><span class="inv__seg inv__seg--done" style="flex-grow: 36" title="Game rules: 36 implemented of 40"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 3" title="Game rules: 3 missing of 40"></span></span>
+  <span class="inv__value">92.5%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Paquets</a>
-  <span class="inv__bar" role="img" aria-label="Paquets : 96 vérifiés contre BDS, 85 codés, 40 pas encore triés, 2 absents, sur 223"><span class="inv__seg inv__seg--verified" style="flex-grow: 96" title="Paquets : 96 vérifiés contre BDS sur 223"></span><span class="inv__seg inv__seg--done" style="flex-grow: 85" title="Paquets : 85 codés sur 223"></span><span class="inv__seg inv__seg--unsorted" style="flex-grow: 40" title="Paquets : 40 pas encore triés sur 223"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 2" title="Paquets : 2 absents sur 223"></span></span>
-  <span class="inv__value">81,2 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Packets</a>
+  <span class="inv__bar" role="img" aria-label="Packets: 96 verified against BDS, 85 implemented, 40 not yet sorted, 2 missing, out of 223"><span class="inv__seg inv__seg--verified" style="flex-grow: 96" title="Packets: 96 verified against BDS of 223"></span><span class="inv__seg inv__seg--done" style="flex-grow: 85" title="Packets: 85 implemented of 223"></span><span class="inv__seg inv__seg--unsorted" style="flex-grow: 40" title="Packets: 40 not yet sorted of 223"></span><span class="inv__seg inv__seg--missing" style="flex-grow: 2" title="Packets: 2 missing of 223"></span></span>
+  <span class="inv__value">81.2%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Mécaniques du moteur</a>
-  <span class="inv__bar" role="img" aria-label="Mécaniques du moteur : 58 vérifiés contre BDS, 18 codés, 21 partiels, sur 97"><span class="inv__seg inv__seg--verified" style="flex-grow: 58" title="Mécaniques du moteur : 58 vérifiés contre BDS sur 97"></span><span class="inv__seg inv__seg--done" style="flex-grow: 18" title="Mécaniques du moteur : 18 codés sur 97"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 21" title="Mécaniques du moteur : 21 partiels sur 97"></span></span>
-  <span class="inv__value">78,4 %</span>
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Engine mechanics</a>
+  <span class="inv__bar" role="img" aria-label="Engine mechanics: 58 verified against BDS, 18 implemented, 21 partial, out of 97"><span class="inv__seg inv__seg--verified" style="flex-grow: 58" title="Engine mechanics: 58 verified against BDS of 97"></span><span class="inv__seg inv__seg--done" style="flex-grow: 18" title="Engine mechanics: 18 implemented of 97"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 21" title="Engine mechanics: 21 partial of 97"></span></span>
+  <span class="inv__value">78.4%</span>
 </li>
 </ul>
-<figcaption>Chaque barre est un domaine de BDS, découpé par état ; le pourcentage compte les éléments vérifiés et codés.
-Survoler une couleur donne son nombre.</figcaption>
+<figcaption>Each bar is a BDS domain, split by state; the percentage counts the verified and implemented elements.
+Hover over a color to see its count.</figcaption>
 <details class="inv__table">
-<summary>Les nombres en tableau</summary>
+<summary>The numbers as a table</summary>
 <div class="table-wrap">
 <table class="table">
-<thead><tr><th>Domaine</th><th class="num">vérifié</th><th class="num">codé</th><th class="num">partiel</th><th class="num">pas encore trié</th><th class="num">absent</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td>Recettes</td><td class="num">74</td><td class="num">1 872</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">1 946</td></tr><tr><td>Biomes</td><td class="num">51</td><td class="num">39</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">90</td></tr><tr><td>Règles d'apparition</td><td class="num">1</td><td class="num">60</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">61</td></tr><tr><td>Enchantements</td><td class="num">4</td><td class="num">38</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">42</td></tr><tr><td>Échanges</td><td class="num">14</td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">27</td></tr><tr><td>Tables de butin</td><td class="num">248</td><td class="num">89</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">338</td></tr><tr><td>Blocs</td><td class="num">580</td><td class="num">903</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">1 493</td></tr><tr><td>Entités</td><td class="num">57</td><td class="num">71</td><td class="num">2</td><td class="num">0</td><td class="num">1</td><td class="num">131</td></tr><tr><td>Effets</td><td class="num">2</td><td class="num">35</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">38</td></tr><tr><td>Objets</td><td class="num">319</td><td class="num">188</td><td class="num">18</td><td class="num">0</td><td class="num">0</td><td class="num">525</td></tr><tr><td>Commandes</td><td class="num">30</td><td class="num">46</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">82</td></tr><tr><td>Règles de jeu</td><td class="num">1</td><td class="num">36</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">40</td></tr><tr><td>Paquets</td><td class="num">96</td><td class="num">85</td><td class="num">0</td><td class="num">40</td><td class="num">2</td><td class="num">223</td></tr><tr><td>Mécaniques du moteur</td><td class="num">58</td><td class="num">18</td><td class="num">21</td><td class="num">0</td><td class="num">0</td><td class="num">97</td></tr></tbody>
+<thead><tr><th>Domain</th><th class="num">verified</th><th class="num">implemented</th><th class="num">partial</th><th class="num">not yet sorted</th><th class="num">missing</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td>Recipes</td><td class="num">74</td><td class="num">1,872</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">1,946</td></tr><tr><td>Biomes</td><td class="num">51</td><td class="num">39</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">90</td></tr><tr><td>Spawn rules</td><td class="num">1</td><td class="num">60</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">61</td></tr><tr><td>Enchantments</td><td class="num">4</td><td class="num">38</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">42</td></tr><tr><td>Trades</td><td class="num">14</td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">27</td></tr><tr><td>Loot tables</td><td class="num">248</td><td class="num">89</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">338</td></tr><tr><td>Blocks</td><td class="num">580</td><td class="num">903</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">1,493</td></tr><tr><td>Entities</td><td class="num">57</td><td class="num">71</td><td class="num">2</td><td class="num">0</td><td class="num">1</td><td class="num">131</td></tr><tr><td>Effects</td><td class="num">2</td><td class="num">35</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">38</td></tr><tr><td>Items</td><td class="num">319</td><td class="num">188</td><td class="num">18</td><td class="num">0</td><td class="num">0</td><td class="num">525</td></tr><tr><td>Commands</td><td class="num">30</td><td class="num">46</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">82</td></tr><tr><td>Game rules</td><td class="num">1</td><td class="num">36</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">40</td></tr><tr><td>Packets</td><td class="num">96</td><td class="num">85</td><td class="num">0</td><td class="num">40</td><td class="num">2</td><td class="num">223</td></tr><tr><td>Engine mechanics</td><td class="num">58</td><td class="num">18</td><td class="num">21</td><td class="num">0</td><td class="num">0</td><td class="num">97</td></tr></tbody>
 </table>
 </div>
 </details>
 </figure>
 </section>
 
-<p>Le graphique des domaines part des listes de Mojang (packs vanilla, paquets du protocole, commandes de BDS) et regarde
-dans le code ce que MC-RS fait de chaque élément. « Vérifié » veut dire qu'un harnais du banc l'exerce et a réussi ;
-« codé », que le serveur le traite sans qu'un harnais l'ait encore comparé à BDS. Le détail, élément par élément,
-est dans <a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">l'inventaire</a>.</p>
+<p>The area chart starts from Mojang's lists (vanilla packs, protocol packets, BDS commands) and checks in the code
+what MC-RS does with each element. "Verified" means that a bench harness exercises it and passed; "implemented"
+means that the server handles it but no harness has compared it with BDS yet. The element-by-element detail is in
+<a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">the inventory</a>.</p>
 
-<p>Le jeu lui-même a rejoint MC-RS en NetherNet jusqu'au contrôle de version le 9 décembre, avant le passage au
-protocole 2259 ; une partie complète avec le jeu 1.26.70 reste à faire. Le serveur ne simule pas encore le
-déplacement du joueur, que BDS corrige, et l'eau posée par la génération ne coule pas. La
-<a href="roadmap.html">feuille de route</a> donne la suite dans l'ordre.</p>
+<p>The game itself joined MC-RS over NetherNet up to the version check on December 9, before the move to protocol
+2259; a full game session with the 1.26.70 game is still to be done. The server does not simulate player movement
+yet, which BDS corrects, and water placed by generation does not flow. The <a href="roadmap.html">roadmap</a> lists
+what comes next, in order.</p>
 
-<h2 id="le-choix-de-rust">Le choix de Rust</h2>
+<h2 id="le-choix-de-rust">Choosing Rust</h2>
 
-<p>Un serveur Minecraft fait tourner sa boucle de jeu vingt fois par seconde, et chaque tour doit tenir dans ses
-50 ms quelle que soit la charge. Rust donne des performances proches du C sans ramasse-miettes, donc sans
-pause imprévue au milieu d'un tick, et son compilateur refuse les accès concurrents non protégés entre la
-boucle de jeu, les threads de génération des chunks et le réseau. La page <a href="architecture.html#boucle">Architecture</a>
-montre comment la boucle du serveur, à 100 tours par seconde, porte les 20 ticks du jeu.</p>
+<p>A Minecraft server runs its game loop twenty times per second, and each pass has to fit in its 50 ms whatever
+the load. Rust gives performance close to C without a garbage collector, so without an unplanned pause in the
+middle of a tick, and its compiler rejects unprotected concurrent access between the game loop, the chunk
+generation threads and the network. The <a href="architecture.html#boucle">Architecture</a> page shows how the
+server loop, at 100 passes per second, carries the game's 20 ticks.</p>
 
-<h2 id="comparaison">Comparaison</h2>
+<h2 id="comparaison">Comparison</h2>
 
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th></th><th>BDS</th><th>PocketMine-MP</th><th>MC-RS</th></tr></thead>
 <tbody>
-<tr><td>Langage</td><td>C++</td><td>PHP</td><td>Rust</td></tr>
-<tr><td>Code source</td><td>fermé</td><td>ouvert (LGPL)</td><td>ouvert (MIT)</td></tr>
-<tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.70 (protocole 2259)</td></tr>
-<tr><td>Comportement du jeu</td><td>la référence</td><td>réécrit à la main</td><td>mesuré contre BDS</td></tr>
-<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua : commandes, tâches, événements</td></tr>
+<tr><td>Language</td><td>C++</td><td>PHP</td><td>Rust</td></tr>
+<tr><td>Source code</td><td>closed</td><td>open (LGPL)</td><td>open (MIT)</td></tr>
+<tr><td>Bedrock version</td><td>the latest</td><td>stops at 1.26.30</td><td>1.26.70 (protocol 2259)</td></tr>
+<tr><td>Game behavior</td><td>the reference</td><td>rewritten by hand</td><td>measured against BDS</td></tr>
+<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>Lua: commands, tasks, events</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2 id="en-chiffres">En chiffres</h2>
+<h2 id="en-chiffres">In numbers</h2>
 
 <ul class="stats">
-  <li><strong>931 / 951</strong><span>harnais du banc identiques à BDS</span></li>
-  <li><strong>98 %</strong><span>des 5 133 éléments de BDS codés ou vérifiés</span></li>
-  <li><strong>241 000</strong><span>lignes de Rust en 10 crates</span></li>
-  <li><strong>2259</strong><span>numéro du protocole servi</span></li>
+  <li><strong>936 / 956</strong><span>bench harnesses matching BDS</span></li>
+  <li><strong>98%</strong><span>of the 5,133 BDS elements implemented or verified</span></li>
+  <li><strong>242,000</strong><span>lines of Rust in 10 crates</span></li>
+  <li><strong>2259</strong><span>protocol number served</span></li>
 </ul>
 
-<p>Pour essayer le serveur : <a href="install.html">Installer et lancer</a>.</p>
+<p>To try the server: <a href="install.html">Install and run</a>.</p>
 
   </article>
-  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/overview.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
-  <nav class="page-nav" aria-label="Pages voisines"><span></span><a href="../pages/install.html"><small>Page suivante</small>Installer et lancer</a></nav>
+  <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/en/overview.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Edit this page on GitHub</a></p>
+  <nav class="page-nav" aria-label="Previous and next pages"><span></span><a href="../pages/install.html"><small>Next page</small>Install and run</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#deux-etapes">Deux étapes</a></li><li class="toc-2"><a href="#avancement">Où en est le projet</a></li><li class="toc-3"><a href="#le-jeu-rejoue-contre-bds">Le jeu, rejoué contre BDS</a></li><li class="toc-3"><a href="#le-monde-compare-bloc-a-bloc">Le monde, comparé bloc à bloc</a></li><li class="toc-3"><a href="#tout-ce-que-contient-bds-au-17-decembre-2026">Tout ce que contient BDS, au 17 décembre 2026</a></li><li class="toc-2"><a href="#le-choix-de-rust">Le choix de Rust</a></li><li class="toc-2"><a href="#comparaison">Comparaison</a></li><li class="toc-2"><a href="#en-chiffres">En chiffres</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="On this page"><p class="docs__toc-title">On this page</p><ul><li class="toc-2"><a href="#deux-etapes">Two stages</a></li><li class="toc-2"><a href="#avancement">Where the project stands</a></li><li class="toc-3"><a href="#le-jeu-rejoue-contre-bds">The game, replayed against BDS</a></li><li class="toc-3"><a href="#le-monde-compare-bloc-a-bloc">The world, compared block by block</a></li><li class="toc-3"><a href="#tout-ce-que-contient-bds-au-17-decembre-2026">Everything BDS contains, as of December 17, 2026</a></li><li class="toc-2"><a href="#le-choix-de-rust">Choosing Rust</a></li><li class="toc-2"><a href="#comparaison">Comparison</a></li><li class="toc-2"><a href="#en-chiffres">In numbers</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">
-    <ul class="eco-links" aria-label="Les sites de l'écosystème">
+    <ul class="eco-links" aria-label="Related sites">
       <li><a href="https://pedrokarim.github.io/menu-forge/" data-ore="gold"><svg class="ore" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
 <rect width="8" height="8" fill="#7f7f7f"/><rect x="0" y="0" width="3" height="1" fill="#8f8f8f"/><rect x="5" y="2" width="3" height="1" fill="#6f6f6f"/><rect x="1" y="5" width="2" height="1" fill="#8f8f8f"/><rect x="4" y="7" width="4" height="1" fill="#6f6f6f"/><rect x="0" y="3" width="1" height="2" fill="#6f6f6f"/><rect x="6" y="5" width="2" height="1" fill="#8f8f8f"/>
 <g class="ore__nugget"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="6" width="1" height="1"/></g>
@@ -336,7 +343,7 @@ montre comment la boucle du serveur, à 100 tours par seconde, porte les 20 tick
 <g class="ore__lo"><rect x="2" y="2" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/></g>
 </svg>MC-RS</a></li>
     </ul>
-    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+    <p>MIT license. Minecraft is a trademark of Mojang; MC-RS is not affiliated with or endorsed by Mojang.</p>
   </div>
 </footer>
 <script>window.SITE_ROOT = '../';</script>

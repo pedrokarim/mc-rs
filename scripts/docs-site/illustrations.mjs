@@ -1,6 +1,6 @@
-// Illustrations des pages, rendues à la construction : scènes isométriques du harnais rejoué (page Parité) et
-// colonne de chunk à explorer (page Protocole). Les scripts de docs/js/ n'ajoutent que l'interaction ; sans eux,
-// tout reste lisible.
+// Page illustrations, rendered at build time: isometric scenes of the replayed harness (Parity page) and the chunk
+// column to explore (Protocol page). The scripts of docs/js/ only add interaction; without them, everything stays
+// readable. Texts come from the dictionaries (i18n/<lang>.mjs, `illustrations`).
 
 import { isoParts, isoScene } from './iso.mjs';
 
@@ -17,24 +17,22 @@ function platform() {
 
 const SCENES = {
   'parity-setup': {
-    label: 'Plateforme de pierre en y = 199, un bloc de terre posé dessus en (2, 200, 0).',
     cubes: [...platform(), { block: 'dirt', x: 2, y: 1, z: 0 }],
   },
   'parity-break': {
-    label: 'Le même bloc de terre, fissuré : le bot le frappe.',
     cubes: [...platform(), { block: 'dirt-cracked', x: 2, y: 1, z: 0 }],
   },
   'parity-after': {
-    label: 'Le bloc a disparu ; un petit cube de terre, l\'objet lâché, est posé à sa place.',
     cubes: [...platform(), { block: 'dirt', x: 2.35, y: 1, z: 0.35, s: 0.3 }],
   },
 };
 
-/** Une scène du harnais rejoué, par son nom : <!-- iso: parity-setup -->. */
-export function isoFigure(name) {
+/** A scene of the replayed harness, by name: <!-- iso: parity-setup -->. Its label is illustrations.scenes.<name>. */
+export function isoFigure(tr, name) {
   const scene = SCENES[name];
-  if (!scene) throw new Error(`illustrations.mjs : scène « ${name} » inconnue`);
-  return isoScene({ id: `iso-${name}`, cubes: scene.cubes, size: 26, label: scene.label, className: 'iso replay__scene' });
+  if (!scene) throw new Error(`illustrations.mjs: unknown scene "${name}"`);
+  const label = esc(tr.t(`illustrations.scenes.${name}`));
+  return isoScene({ id: `iso-${name}`, cubes: scene.cubes, size: 26, label, className: 'iso replay__scene' });
 }
 
 // ── Colonne de chunk ───────────────────────────────────────────────────────────────────────────────────
@@ -75,8 +73,9 @@ function subChunks() {
   return list;
 }
 
-/** Colonne isométrique de 24 sous-chunks, avec le détail de chacun et l'arrivée chez le client. */
-export function chunkExplorer() {
+/** Isometric column of 24 sub-chunks, with the detail of each and how the client receives them. */
+export function chunkExplorer(tr) {
+  const t = (key, vars) => tr.t(`illustrations.chunk.${key}`, vars);
   const size = 24;
   const subs = subChunks();
   // Un sous-chunk d'air est un cube vide : on dessine son contour, pas de texture.
@@ -106,47 +105,42 @@ export function chunkExplorer() {
   const left = bounds.minX - 62;
   const width = bounds.maxX + 8 - left;
   const height = bounds.maxY + 8 - (minY - 8);
-  const svg = `<svg class="chunk__svg" viewBox="${Math.round(left)} ${Math.round(minY - 8)} ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}" shape-rendering="crispEdges" role="img" aria-label="Colonne de 24 sous-chunks empilés, de y -64 à y 320 : bedrock et ardoise en bas, pierre, surface d'herbe à y 64, puis quinze sous-chunks d'air.">
+  const svg = `<svg class="chunk__svg" viewBox="${Math.round(left)} ${Math.round(minY - 8)} ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}" shape-rendering="crispEdges" role="img" aria-label="${esc(t('svgLabel'))}">
 <defs>${defs}</defs>${ticks.join('')}<g class="chunk__air">${outline}</g>${faces}</svg>`;
   const data = esc(JSON.stringify(subs));
   return `<figure class="chunk" data-chunk="${data}">
 <div class="chunk__view">${svg}</div>
 <div class="chunk__side">
-  <label class="chunk__pick" for="chunk-pick">Sous-chunk <output data-chunk-index>0</output></label>
+  <label class="chunk__pick" for="chunk-pick">${t('pick')} <output data-chunk-index>0</output></label>
   <input class="chunk__range" id="chunk-pick" type="range" min="${BOTTOM}" max="${TOP}" step="1" value="0" data-chunk-range>
   <div class="chunk__detail" data-chunk-detail aria-live="polite">
-    <p><strong>Sous-chunk 0</strong>, de y 0 à y 15 : 4 096 blocs.</p>
+    ${tr.t('client.chunk.head', { index: 0, from: 0, to: 15, blocks: tr.count(4096) })}
   </div>
   <div class="chunk__send">
-    <p class="chunk__send-title">Arrivée chez le client</p>
-    <div class="seg" role="group" aria-label="Rejouer l'envoi de la colonne" hidden data-chunk-buttons>
-      <button class="btn btn-sm" type="button" data-chunk-send="mcrs" aria-pressed="false">Comme MC-RS</button>
-      <button class="btn btn-sm" type="button" data-chunk-send="bds" aria-pressed="false">Comme BDS</button>
+    <p class="chunk__send-title">${t('sendTitle')}</p>
+    <div class="seg" role="group" aria-label="${esc(t('replayLabel'))}" hidden data-chunk-buttons>
+      <button class="btn btn-sm" type="button" data-chunk-send="mcrs" aria-pressed="false">${t('asMcrs')}</button>
+      <button class="btn btn-sm" type="button" data-chunk-send="bds" aria-pressed="false">${t('asBds')}</button>
     </div>
     <div class="chunk__lists">
       <div data-chunk-list="mcrs">
         <p class="chunk__list-title">MC-RS</p>
         <ol class="chunk__packets">
-          <li data-at="0"><code>LevelChunk</code> : la colonne entière, ses 24 sous-chunks et ses biomes.</li>
+          <li data-at="0">${t('mcrsLevelChunk')}</li>
         </ol>
       </div>
       <div data-chunk-list="bds">
         <p class="chunk__list-title">BDS</p>
         <ol class="chunk__packets">
-          <li data-at="0"><code>LevelChunk</code> : les biomes, aucun sous-chunk, et la limite de demande, ${TOP_USEFUL} ici
-          (le plus haut sous-chunk utile, compté depuis le bas).</li>
-          <li data-at="1"><code>SubChunkRequest</code>, envoyé par le jeu : 24 décalages, de -4 à 19.</li>
-          <li data-at="2"><code>SubChunk</code> : un résultat par décalage, <code>Success</code> avec le sous-chunk, ou
-          <code>SuccessAllAir</code> pour un sous-chunk d'air.</li>
+          <li data-at="0">${t('bdsLevelChunk', { top: TOP_USEFUL })}</li>
+          <li data-at="1">${t('bdsRequest')}</li>
+          <li data-at="2">${t('bdsSubChunk')}</li>
         </ol>
       </div>
     </div>
-    <p class="chunk__volume">Dans la suite <code>connexion</code> du banc, une colonne pèse en moyenne 17,6 Ko chez MC-RS
-    et 20,0 Ko chez BDS (1,2 Ko de <code>LevelChunk</code>, 18,8 Ko de <code>SubChunk</code>) : la demande laisse au
-    jeu le choix de l'ordre, sans gagner de place.</p>
+    <p class="chunk__volume">${t('volume')}</p>
   </div>
 </div>
-<figcaption>Une colonne d'exemple, simplifiée : surface à y 64, air au-dessus. Choisir un sous-chunk montre sa palette
-et la place que prennent ses 4 096 blocs ; les deux boutons rejouent l'envoi de la colonne par chaque serveur.</figcaption>
+<figcaption>${t('caption')}</figcaption>
 </figure>`;
 }

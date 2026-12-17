@@ -1,6 +1,7 @@
-// Colonne de chunk, page Protocole : choisir un sous-chunk montre sa palette, et les deux boutons rejouent l'envoi
-// de la colonne par MC-RS et par BDS. Sans ce script, la colonne et les deux listes de paquets restent affichées.
+// Chunk column, Protocol page: picking a sub-chunk shows its palette, and the two buttons replay how MC-RS and BDS
+// send the column. Without this script, the column and both packet lists stay shown.
 (() => {
+  const { t, locale } = window.I18N;
   const figure = document.querySelector('[data-chunk]');
   if (!figure) return;
   const subs = JSON.parse(figure.dataset.chunk);
@@ -11,7 +12,7 @@
   const buttons = [...figure.querySelectorAll('[data-chunk-send]')];
   const lists = [...figure.querySelectorAll('[data-chunk-list]')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fmt = (n) => n.toLocaleString('fr-FR');
+  const fmt = (n) => n.toLocaleString(locale);
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   function select(index) {
@@ -20,13 +21,14 @@
     output.textContent = String(index);
     for (const cube of cubes) cube.classList.toggle('is-selected', Number(cube.dataset.index) === index);
     const from = index * 16;
-    const head = `<p><strong>Sous-chunk ${index}</strong>, de y ${from} à y ${from + 15} : ${fmt(4096)} blocs.</p>`;
+    const head = t('chunk.head', { index, from, to: from + 15, blocks: fmt(4096) });
     if (sub.bits === 0) {
-      detail.innerHTML = `${head}<p>Un seul état, <code>${esc(sub.palette[0])}</code> : 0 bit par bloc, aucun rang à envoyer.</p>`;
+      detail.innerHTML = `${head}${t('chunk.single', { state: esc(sub.palette[0]) })}`;
       return;
     }
     const chips = sub.palette.map((name, i) => `<li><span class="chunk__slot">${i}</span><code>${esc(name)}</code></li>`).join('');
-    detail.innerHTML = `${head}<p>Palette de ${sub.palette.length} états. Chaque bloc ne garde que son rang dans la palette, sur ${sub.bits} bit${sub.bits > 1 ? 's' : ''}, soit ${fmt(sub.bytes)} octets pour les ${fmt(4096)} rangs.</p><ol class="chunk__palette">${chips}</ol>`;
+    const text = t('chunk.palette', { states: sub.palette.length, n: sub.bits, bytes: fmt(sub.bytes), blocks: fmt(4096) });
+    detail.innerHTML = `${head}${text}<ol class="chunk__palette">${chips}</ol>`;
   }
 
   range.addEventListener('input', () => select(Number(range.value)));

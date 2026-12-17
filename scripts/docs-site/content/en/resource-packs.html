@@ -1,0 +1,75 @@
+<!--
+title: Packs and interfaces
+description: Serve resource packs to players from MC-RS, and change how the server's menus look without the player installing anything.
+-->
+<h1>Packs and interfaces</h1>
+
+<p class="lead">Packs placed in <code>resource_packs/</code> are sent to every player when they connect. The game
+downloads them and checks their hash before applying them for the session. The player installs nothing.</p>
+
+<h2 id="ajouter">Adding a pack</h2>
+
+<p>Put the pack in the packs folder, either a folder or a <code>.mcpack</code> file, then restart the
+server:</p>
+
+<pre data-lang="text">resource_packs/
+  mcrs_ui/            (folder: the server compresses it at startup)
+    manifest.json
+    pack_icon.png
+    ui/…
+  my_pack.mcpack      (file: sent as is)</pre>
+
+<p>The server reads <code>manifest.json</code> for the pack's identifier and version, and logs the number of
+loaded packs at startup. The folder is set in <code>[resource_pack]</code> (<a
+href="configuration.html#resource_pack">Configuration</a>).</p>
+
+<div class="callout" role="note">
+  <!-- icon: info-box -->
+  <div>
+    <p class="callout__title">Keep packs required</p>
+    <p>With <code>must_accept = true</code> (the default), a player who declines the packs cannot join. Without
+    this option, the game may draw its own interfaces over the ones from the pack.</p>
+  </div>
+</div>
+
+<h2 id="menus">Menus that look like the server</h2>
+
+<p>A server opens its menus with the game's forms: a list of buttons, or fields to fill in. The
+<code>mcrs_ui</code> pack, shipped with MC-RS, replaces the screen of these forms. The server slips an invisible
+code at the start of the title (<code>§m§a</code>, <code>§m§f</code>…), and the pack picks the layout from that
+code.</p>
+
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Code</th><th>Layout</th></tr></thead>
+<tbody>
+<tr><td><code>§m§a</code></td><td>Grid of buttons</td></tr>
+<tr><td><code>§m§b</code></td><td>Buttons on the left, description on the right</td></tr>
+<tr><td><code>§m§c</code></td><td>Banner at the top, list of buttons below</td></tr>
+<tr><td><code>§m§d</code></td><td>Grid of images with their titles</td></tr>
+<tr><td><code>§m§e</code></td><td>Square image and description</td></tr>
+<tr><td><code>§m§f</code></td><td>Message of the day: a banner over text and buttons</td></tr>
+<tr><td><code>§m§0</code></td><td>Shop: category tabs and a grid of products</td></tr>
+<tr><td><code>§m§1</code></td><td>Image carousel with a link and buttons</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Without the pack, the player sees the game's ordinary form with the same content, so a menu works
+everywhere. <code>/menu</code> opens the server menu, with a demo of all eight layouts. The pack also changes the
+chest screen and the HUD, and the scoreboard as well.</p>
+
+<p>To design these menus without writing the interface JSON by hand, see <a href="menu-forge.html">Menu
+Forge</a>.</p>
+
+<h2 id="outils">Tools</h2>
+
+<ul>
+  <li><code>dump_pack</code> compresses a pack folder into a <code>.zip</code>, the same way the server does, so
+  you can inspect it.</li>
+  <li><code>decrypt_pack</code> decrypts an encrypted pack when you have its key, to read the content of a pack
+  you are allowed to use.</li>
+</ul>
+
+<p>How the pipeline and each layout work in detail is described in
+<code>dev-docs/16-RESOURCE-PACK-PIPELINE.md</code> and <code>dev-docs/17-UI-LAYOUTS.md</code>.</p>

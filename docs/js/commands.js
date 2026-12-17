@@ -1,6 +1,7 @@
-// Filtre de la liste des commandes (page Commandes). La liste est déjà dans la page ; ce script ne fait que
-// masquer les lignes qui ne correspondent pas.
+// Filter of the command list (Commands page). The list is already in the page; this script only hides the rows
+// that do not match.
 (() => {
+  const { t } = window.I18N;
   const root = document.querySelector('[data-commands]');
   if (!root) return;
   const search = root.querySelector('[data-cmd-search]');
@@ -24,7 +25,7 @@
       row.hidden = !ok;
       if (ok) shown += 1;
     }
-    count.textContent = shown === rows.length ? `${rows.length} commandes` : `${shown} sur ${rows.length} commandes`;
+    count.textContent = shown === rows.length ? t('commands.all', { n: rows.length }) : t('commands.some', { shown, n: rows.length });
     empty.hidden = shown > 0;
   }
 

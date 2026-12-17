@@ -1,0 +1,199 @@
+<!--
+title: Parity with BDS
+description: How MC-RS is compared with Mojang's official server: a bot plays the same scenario on both servers and every packet it receives is compared.
+scripts: replay
+-->
+<h1>Parity with BDS</h1>
+
+<p class="lead">BDS, Mojang's dedicated server, is the reference. To find out whether MC-RS behaves like it, a bot
+plays the same scenario on both servers, with the same world, and compares the packets it receives, field by field.
+The reference version is BDS 1.26.70.3.</p>
+
+<!-- include: diagrams/parity.svg -->
+
+<h2 id="deroulement">How a comparison runs</h2>
+
+<ol class="steps">
+  <li><strong>Two fresh worlds.</strong> BDS and MC-RS start on the same seed, with the same game mode, the same
+  difficulty and the same view distance.</li>
+  <li><strong>The same scenario, played twice.</strong> One bot connects to BDS, another to MC-RS, and each plays
+  every step: move, break a block, open a chest, type a command. Both sessions run at the same time.</li>
+  <li><strong>Normalization.</strong> Whatever changes from one session to the next is replaced by a marker: entity
+  IDs, item stack IDs, the player's ID. Blocks become their name and states, whatever number each server gives
+  them.</li>
+  <li><strong>Comparison.</strong> The packets of each step are compared field by field; the step passes if nothing
+  differs, within 0.001 for floating-point numbers.</li>
+</ol>
+
+<p>The bot is <code>bds-capture</code>, written in Go on top of gophertunnel, in
+<code>scripts/dev/bds_capture/</code>. Each scenario is called a harness; the harnesses on one theme make up a suite,
+which shares a world and a bot. Two runs give the same verdicts, except where both servers roll dice (mob movement,
+experience from an ore): those harnesses compare frequencies.</p>
+
+<h2 id="harnais">A harness, step by step</h2>
+
+<p>The <code>casse-terre-main-nue</code> harness of the <code>blocs</code> suite breaks a dirt block by hand.
+Everything below comes from the repository: the harness file, <code>harnesses/04-blocs.json</code>, and the report
+of the December 6 run, in <code>dev-docs/38-PARITE-BDS.md</code>.</p>
+
+<figure class="replay" data-replay>
+<div class="replay__bar" hidden data-replay-bar>
+  <button class="btn btn-sm" type="button" data-replay-prev>Previous step</button>
+  <p class="replay__count" data-replay-count aria-live="polite"></p>
+  <button class="btn btn-sm btn-primary" type="button" data-replay-next>Next step</button>
+</div>
+<ol class="replay__steps">
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">1. The setup</p>
+    <p>Both bots play the suite's setup, each on its own server: rules frozen, a stone platform at y = 199, the
+    player in the middle, inventory cleared, four dirt blocks in hand. The previous harness, <code>pose-terre</code>,
+    placed a dirt block at (2, 200, 0).</p>
+<pre data-lang="text" data-file="setup of the blocs suite">gamerule doDaylightCycle false
+gamerule doWeatherCycle false
+gamerule doMobSpawning false
+/fill -6 199 -6 6 199 6 stone
+/tp @s 0.5 200 0.5
+/kill @e[type=!player]
+/kill @e[type=item]
+/clear @s
+/give @s dirt 4</pre>
+  </div>
+  <div class="replay__media"><!-- iso: parity-setup --></div>
+</li>
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">2. The harness steps</p>
+    <p>The bot selects an empty hotbar slot, hits the dirt for 20 ticks (by hand, it breaks in 0.75 s), waits, moves
+    onto the block's spot to pick up what dropped, then comes back. The harness window runs from the first step to
+    3 s after the last one.</p>
+<pre data-lang="json" data-file="harnesses/04-blocs.json">{"hotbar": 1}
+{"break": [2, 200, 0], "face": 1, "ticks": 20}
+{"wait": "1s"}
+{"command": "/tp @s 2.5 200 0.5"}
+{"wait": "1s"}
+{"command": "/tp @s 0.5 200 0.5"}</pre>
+  </div>
+  <div class="replay__media"><!-- iso: parity-break --></div>
+</li>
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">3. What is compared</p>
+    <p>A harness compares only what tells whether the action went as it does on BDS. This one keeps:</p>
+    <ul>
+      <li>the <code>UpdateBlock</code> packets in the area from (0, 197, -2) to (4, 202, 2), in any order;</li>
+      <li>the <code>LevelEvent</code> packets, by type and position (cracks, breaking speed, particles);</li>
+      <li>the <code>LevelSoundEvent</code> packets, by sound and position;</li>
+      <li>the dropped item's stack (<code>AddItemActor</code>);</li>
+      <li>the block at (2, 200, 0) at the end;</li>
+      <li>the player's inventory.</li>
+    </ul>
+  </div>
+</li>
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">4. Normalization</p>
+    <p>To say "this block became air", BDS sends the network hash of the block state and MC-RS its index in the
+    game's palette. Both become the same text before the comparison, using Mojang's list of states. The player becomes
+    <code>$self</code>, other entities <code>$entity</code>, item stacks <code>$stack</code>.</p>
+<pre data-lang="json" data-file="a normalized UpdateBlock">{"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}</pre>
+  </div>
+</li>
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">5. The December 6 verdict</p>
+    <p>BDS sent nine <code>UpdateBlock</code> packets in the area, MC-RS a single one: BDS sends the air of the broken
+    block and of its neighbors several times, while MC-RS only sent the broken block, like PocketMine-MP. The rest of
+    the harness matched. The extra packets are highlighted.</p>
+    <div class="replay__compare">
+      <div>
+        <p class="replay__side">BDS</p>
+        <ol class="replay__packets">
+          <li>UpdateBlock (2, 200, 0) air</li>
+          <li class="replay__extra">UpdateBlock (2, 200, 0) air<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock (2, 200, 0) air<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock (2, 200, 0) air<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock, not detailed<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock, not detailed<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock, not detailed<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock, not detailed<span class="sr-only">, missing on MC-RS</span></li>
+          <li class="replay__extra">UpdateBlock, not detailed<span class="sr-only">, missing on MC-RS</span></li>
+        </ol>
+      </div>
+      <div>
+        <p class="replay__side">MC-RS</p>
+        <ol class="replay__packets">
+          <li>UpdateBlock (2, 200, 0) air</li>
+        </ol>
+      </div>
+    </div>
+<pre data-lang="text" data-file="report of December 6 (in French)" lang="fr">UpdateBlock : (liste) : 9 élément(s) chez BDS, 1 chez mc-rs
+UpdateBlock : [1] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [2] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}
+UpdateBlock : [3] : seulement chez BDS : {"Flags":3,"Layer":0,"NewBlockRuntimeID":"minecraft:air","Position":[2,200,0]}</pre>
+    <p class="replay__note">The report only details the first three gaps; it does not give the position of the other
+    five packets.</p>
+  </div>
+</li>
+<li class="replay__step" data-step>
+  <div class="replay__text">
+    <p class="replay__title">6. The fix</p>
+    <p>Later captures on BDS 1.26.70.3, in the <code>blocs</code> and <code>casse-duree</code> suites, gave the rule:
+    when the server breaks the block itself, it sends the block and the one above it twice, with the break particle,
+    then the block once more on the next tick. If the game predicted the break and the server accepts it, only that
+    last send goes out. MC-RS has done the same since then (<code>sync_server_break</code>, details in
+    <code>dev-docs/36-CASSAGE-DE-BLOCS.md</code>). The table below keeps the December 6 run until the
+    <code>blocs</code> suite has been run again in full.</p>
+  </div>
+  <div class="replay__media"><!-- iso: parity-after --></div>
+</li>
+</ol>
+</figure>
+
+<h2 id="resultats">Where MC-RS stands</h2>
+
+<p>The bench has {{n.bench.all-suites}} suites. {{n.bench.suites}} have a complete run report in the repository:
+{{n.bench.ok}} harnesses out of {{n.bench.total}} give the same packets as BDS there. For each suite, the table takes
+the latest complete run and dates it by the day its report was written. The {{n.bench.unreported}} others were run
+while they were being worked on, but their result is only written as text, in <code>dev-docs/38-PARITE-BDS.md</code>:
+they are listed without a number.</p>
+
+<!-- bench-table -->
+
+<p>Some gaps are intended. MC-RS keeps the commands it has on top of BDS (<code>/ban</code>, <code>/menu</code>,
+<code>/timings</code>…): the command catalog harness records them as additions. Where PocketMine-MP did things
+differently for a reason, for example not revealing a player's platform, the gap is recorded as a deliberate
+choice.</p>
+
+<h2 id="elements">Item-by-item captures</h2>
+
+<p>Three captures have no scenario: each compares the items of a Mojang list one by one.</p>
+
+<ul>
+  <li>blocks without their own behavior, placed by <code>/setblock</code> and by the player, then broken:
+  {{n.mass.ok}} out of {{n.mass.total}} have all their comparisons matching
+  (<code>dev-docs/inventaire/blocs-masse.json</code>);</li>
+  <li>loot tables other than blocks, rolled 300 times each with <code>/loot</code> and compared by frequency:
+  {{n.loot.ok}} out of {{n.loot.total}};</li>
+  <li>the offers of twenty villagers of each profession and of the wandering trader: {{n.trades.ok}} trade tables out
+  of {{n.trades.total}}, enchanted books, dyed armor and explorer maps included.</li>
+</ul>
+
+<p>The rest is compared against what BDS produced: chunks generated by BDS, read from its database and compared block
+by block (<a href="world.html">World and generation</a>), items dropped by {{n.drops.observed}} block states broken on
+BDS with each tool, Fortune and Silk Touch, the command catalog and the text of its replies, recipes sent by BDS.</p>
+
+<h2 id="lancer">Running the bench</h2>
+
+<p>You need a copy of BDS 1.26.70.3 in <code>run/bds/</code>, MC-RS built in release mode, and Go to build the bot.
+The first connection asks you to link a Microsoft account to the bot, with a code to enter at microsoft.com/link:
+since 1.26.70.3, BDS only speaks NetherNet, and the bot joins it the way the game does.</p>
+
+<pre data-lang="powershell">cargo build --release -p mc-rs-server
+cd scripts\dev\bds_capture; $env:GOARCH = "amd64"; go build -o bds-capture.exe .; cd ..\..\..
+scripts\dev\bds_capture\bds-capture.exe parity -only blocs,commandes</pre>
+
+<p><code>-only</code> plays suites or harnesses (<code>commandes,mobs/cochons-errants</code>). Without it, every suite
+runs, which takes more than two and a half hours. BDS does not replay a suite that has not changed: its packets are
+kept in <code>run/parity/bds-cache/</code>, and only MC-RS plays; <code>-refresh-bds</code> makes it play again. Full
+method, how to write a harness, and commented gaps: <code>dev-docs/38-PARITE-BDS.md</code>.</p>
