@@ -53,6 +53,8 @@ son suivi.
   bloquait la boucle principale, corrections et méthode pour rejouer la mesure
 - [`41-CONSOLE-INTERACTIVE.md`](41-CONSOLE-INTERACTIVE.md) : console du terminal (crate `mc-rs-console`) :
   logo, saisie avec complétion et aide en ligne, barre d’état, réglages et étapes restantes
+- [`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md) : corrections de mouvement
+  (`CorrectPlayerMovePrediction`) et chargement par sous-chunks demandés, relevés sur BDS et travail à prévoir
 
 ## Monde et génération
 

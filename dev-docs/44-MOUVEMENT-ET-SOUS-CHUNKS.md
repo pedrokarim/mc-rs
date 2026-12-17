@@ -1,0 +1,96 @@
+# Mouvement tenu par le serveur et chargement par sous-chunks : relevé et cadrage
+
+Deux paquets que BDS 1.26.70.3 envoie souvent et que mc-rs n'envoie pas : `CorrectPlayerMovePrediction` (161) et
+`SubChunk` (174). Relevé du 16 décembre 2026 dans les relevés du banc de parité (`run/parity/results/*/bds_s2c.bin`,
+57 suites), formats d'après le schéma Mojang du tag `v1.26.70`. Rien n'est codé : chacun est un chantier à part, à
+mesurer contre BDS avant et après.
+
+## CorrectPlayerMovePrediction
+
+### Format
+
+Schéma `CorrectPlayerMovePredictionPacketPayload` : type de prédiction (0 joueur, 1 véhicule), position corrigée,
+élan corrigé, rotation et vitesse angulaire (véhicule seulement), au sol, et le tick corrigé, celui du
+`PlayerAuthInput` du client auquel la correction répond. gophertunnel le lit dans le même ordre.
+
+### Relevé sur BDS
+
+378 corrections dans les relevés, toutes de type 0 (joueur), élan nul, position aux yeux ; 326 au sol, 52 en l'air.
+
+- 300 suivent de moins de 100 ms un `MovePlayer` de téléportation (les `/tp` des harnais) : BDS place le joueur, puis
+  corrige le premier `PlayerAuthInput` qui ne part pas de la nouvelle position. Les suites qui téléportent le plus en
+  ont le plus (`panneaux` 102, `chunks` 18 pendant la mise en place).
+- Après un `/tp` en hauteur, BDS fait tomber le joueur et le corrige pendant la chute (voir
+  [`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Ajouter un harnais ») : le bot finit 130 blocs plus bas chez
+  BDS et reste en l'air chez mc-rs.
+- Les autres suivent un recul ou un changement de situation : balle de shulker (`entites/source-shulker_bullet`, 18),
+  charge de vent de la brise (5), explosion d'ancre de réapparition (`survie-regles/ancre-explose`, 5), passage
+  dans le Nether (`survie-regles/lit-nether`, 6), eau qui s'étend sous le joueur (`survie-liquides/eau-etalee`, 5),
+  perroquet posé sur l'épaule (`volants/perroquet-epaule`, 5).
+- Monture : BDS mène le bateau et corrige en type 1 environ tous les six ticks (voir
+  [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md), « Position des montures : écart avec BDS »). Les relevés de ce document n'en
+  contiennent pas, le banc ne conduisant pas de bateau.
+
+### État de mc-rs
+
+`StartGame` déclare le même réglage de mouvement que BDS (le harnais `connexion/startgame` passe ; historique de
+40 ticks gardé par le client pour les corrections). Le serveur prend ensuite la position que le client donne dans
+`PlayerAuthInput`, sans simuler le mouvement ni le vérifier, et n'envoie jamais de correction. Le client du joueur
+fait seul sa chute, ses reculs et sa nage.
+
+### Travail à prévoir
+
+1. Simuler le mouvement du joueur à partir de chaque `PlayerAuthInput` : touches, drapeaux (saut, accroupi, nage,
+   vol plané), vitesse et effets, collisions avec les blocs autour, gravité, liquides, échelles. Le moteur des mobs
+   (`mob_physics`) en couvre une partie.
+2. Comparer, au même tick, la position simulée à celle du client, et corriger au-delà d'un écart à relever sur BDS
+   (tolérance, tick renvoyé, position aux yeux).
+3. Imposer côté serveur ce qui ne vient pas des touches : téléportation (corriger tant que le client n'a pas
+   rejoint la position), recul, explosion, monture (type 1).
+4. Lire `ClientMovementPredictionSync` (322), que le vrai client envoie pour décrire son état de prédiction
+   (drapeaux, boîte, vitesses, santé, faim) et que le bot du banc n'envoie pas.
+5. Mesurer avec des harnais qui comparent les corrections (nombre, type, tick, position) dans les cas ci-dessus.
+
+Le risque est connu : une simulation fausse renvoie sans cesse le joueur en arrière et rend le jeu injouable. Le
+chantier doit donc garder la possibilité de couper la correction tant que chaque cas n'est pas mesuré.
+
+## SubChunk
+
+### Relevé sur BDS
+
+Le banc fait calculer les chunks par le serveur (`client-side-chunk-generation-enabled=false`). BDS envoie alors
+chaque colonne en `LevelChunk` « à la demande » : 0 sous-chunk, la limite de demande présente (de 9 à 12 dans la
+suite `connexion` : le plus haut sous-chunk utile), cache de blobs désactivé, 1,2 Ko en moyenne (biomes et données
+de la colonne). Le client répond par un `SubChunkRequest` (dimension, centre, 24 décalages, de y -4 à y 19) et BDS
+renvoie un `SubChunk` par demande : pour chaque décalage, le résultat (`Success`, `SuccessAllAir`,
+`LevelChunkDoesntExist`, `WrongDimension`, `PlayerDoesntExist`, `IndexOutOfBounds`), le sous-chunk sérialisé, la
+carte des hauteurs (`NoData`, `HasData`, `AllTooHigh`, `AllTooLow`, `AllCopied`) et l'identifiant de blob quand le
+cache sert.
+
+Dans la suite `connexion` : 153 `LevelChunk`, 153 demandes et 153 `SubChunk` ; dans tous les relevés, 15 210 demandes
+et autant de réponses. Le bot fait ses premières demandes juste après `PlayStatus` (apparition), et le premier
+`SubChunk` arrive 110 ms plus tard.
+
+Volume par colonne dans la suite `connexion` : 20,0 Ko chez BDS (1,2 Ko de `LevelChunk` et 18,8 Ko de `SubChunk`),
+17,6 Ko chez mc-rs, qui met les 24 sous-chunks dans le `LevelChunk`. Le mode à la demande ne réduit donc pas le
+volume ; il laisse le client choisir l'ordre et le moment des sous-chunks qu'il demande.
+
+### État de mc-rs
+
+Chaque colonne part entière dans un `LevelChunk` (24 sous-chunks, sans limite de demande), au rythme de
+`chunk_load_queue`. Le chargement est déjà au niveau de BDS
+([`40-PERFORMANCE.md`](40-PERFORMANCE.md), banc `bds-capture genbench`), et le client l'accepte : le bot du banc joue
+toutes les suites ainsi.
+
+### Travail à prévoir
+
+1. Envoyer les `LevelChunk` à la demande, avec la limite du plus haut sous-chunk non vide de la colonne.
+2. Répondre aux `SubChunkRequest` : décalages relus autour du centre, sous-chunks lus dans le cache, résultat de
+   chaque entrée (tout air, colonne absente, dimension autre, hors des limites), carte des hauteurs.
+3. Garder le cache de blobs coupé, comme BDS dans le banc (`ClientCacheStatus` lu, `ClientCacheBlobStatus` et
+   `ClientCacheMissResponse` sans usage).
+4. Mesurer avant et après avec `bds-capture genbench` : temps de la vue complète, et ordre des paquets de la
+   connexion.
+
+Ce changement touche le chemin de tous les chunks. Il ne vaut la peine que s'il apporte une parité de séquence
+voulue ou un gain mesuré au chargement.
