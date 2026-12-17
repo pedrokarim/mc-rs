@@ -126,7 +126,15 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
   cette étape, sans se connecter à un serveur. Le bot se présente à Xbox Live comme le Minecraft d'iOS
   (`xblConfig`, `auth.go`) : depuis le 16 décembre 2026, Xbox Live refuse les appareils Android de la machine. Le
   jeton est enregistré dans `%APPDATA%\mc-rs\bds-capture-token-ios.json`, et l'appareil Xbox Live (valable
-  14 jours, partagé par tous les processus du banc) dans `bds-capture-device-ios.json`, hors du dépôt.
+  14 jours, partagé par tous les processus du banc) dans `bds-capture-device-ios.json`, hors du dépôt. La session
+  Xbox Live (jetons utilisateur, titre et XSTS) est gardée à côté de son jeton (`bds-capture-token-ios-session.json`,
+  un fichier par jeton) et reprise par les bancs suivants tant que ses jetons sont valides ; un échec
+  d'authentification l'efface, et la connexion suivante repart de zéro. La chaîne Minecraft
+  (`multiplayer.minecraft.net/authentication`), la connexion PlayFab et les jetons de session Minecraft sont
+  toujours demandés à chaque connexion : la chaîne est signée pour une clé que le `Dialer` de gophertunnel tire à
+  chaque connexion, sans moyen de lui en passer une. Chaque requête d'authentification est écrite dans le journal
+  (`[xbl] requête`), avec leur nombre par connexion (`[xbl] connexion`) : le 17 décembre 2026, une passe qui
+  connecte le bot à BDS et à mc-rs en faisait 17, et 13 avec la session reprise.
 - `scenario` joue un scénario de joueur (JSON : liste d'étapes) contre BDS (lancé par l'outil avec `-exe`, commandes
   passées sur sa console) ou contre mc-rs (`-network raknet`, `-offline`, commandes envoyées en `CommandRequest`).
   Étapes : `{"cmd": "summon cow 6 -60 0"}`, `{"wait": 2}` (secondes), `{"mark": "étiquette"}` (heure écrite dans

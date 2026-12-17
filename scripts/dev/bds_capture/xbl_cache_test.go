@@ -11,7 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/df-mc/go-xsapi/v2/xal/sisu"
 	"github.com/df-mc/go-xsapi/v2/xal/xasd"
+	"github.com/df-mc/go-xsapi/v2/xal/xasu"
+	"github.com/df-mc/go-xsapi/v2/xal/xsts"
 )
 
 // Le jeton d'appareil et sa clé relus du disque sont ceux qui ont été écrits.
@@ -92,5 +95,65 @@ func TestAuthChainTooManyIsRecognised(t *testing.T) {
 	}
 	if isAuthChainTooMany(nil) {
 		t.Fatal("nil pris pour un 429")
+	}
+}
+
+// The SISU session of a token file sits next to it, one file per token: the second player's token keeps its own.
+func TestSessionPathFollowsTokenFile(t *testing.T) {
+	dir := t.TempDir()
+	first := &savingTokenSource{path: filepath.Join(dir, "bds-capture-token-ios.json")}
+	second := &savingTokenSource{path: filepath.Join(dir, "bot2.json")}
+	if got := sessionPath(first); got != filepath.Join(dir, "bds-capture-token-ios-session.json") {
+		t.Fatalf("session du jeton : %s", got)
+	}
+	if sessionPath(first) == sessionPath(second) {
+		t.Fatal("deux jetons partagent une session")
+	}
+	if sessionPath(nil) != "" {
+		t.Fatal("une source sans fichier a une session sur disque")
+	}
+}
+
+// A kept session is read back with its tokens while one of them is still valid, and ignored once all have expired.
+func TestSessionFileRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.json")
+	later := time.Now().Add(time.Hour)
+	snap := sisu.Snapshot{
+		UserToken: &xasu.Token{Token: "user", NotAfter: later},
+		XSTSTokens: map[string]*xsts.Token{
+			"http://xboxlive.com": {Token: "xsts", NotAfter: later},
+		},
+	}
+	data, _ := json.Marshal(snap)
+	if err := writeFileAtomic(path, data); err != nil {
+		t.Fatal(err)
+	}
+	got := readSession(path)
+	if got == nil || got.UserToken.Token != "user" || got.XSTSTokens["http://xboxlive.com"].Token != "xsts" {
+		t.Fatalf("session relue différente : %+v", got)
+	}
+
+	past := time.Now().Add(-time.Hour)
+	snap.UserToken.NotAfter = past
+	snap.XSTSTokens["http://xboxlive.com"].NotAfter = past
+	data, _ = json.Marshal(snap)
+	if err := writeFileAtomic(path, data); err != nil {
+		t.Fatal(err)
+	}
+	if readSession(path) != nil {
+		t.Fatal("session expirée reprise")
+	}
+	if readSession(filepath.Join(t.TempDir(), "absente.json")) != nil {
+		t.Fatal("session absente reprise")
+	}
+}
+
+// Only authentication failures drop the kept session: a server not ready yet does not.
+func TestOnlyAuthFailuresDropTheSession(t *testing.T) {
+	if !isAuthFailure(errors.New("dial minecraft: login to playfab: 401 Unauthorized")) {
+		t.Fatal("refus de PlayFab non reconnu")
+	}
+	if isAuthFailure(errors.New("dial nethernet: connection refused")) {
+		t.Fatal("échec de transport pris pour un refus d'authentification")
 	}
 }

@@ -37,6 +37,11 @@ import (
 // répondu 1133 (modifications simultanées du même joueur), puis multiplayer.minecraft.net 429. Toute connexion
 // authentifiée (SISU, PlayFab, chaîne Minecraft) passe donc sous un verrou de fichier commun à tous les processus,
 // et un 429 de la chaîne arrête le processus comme un refus d'appareil.
+//
+// The SISU session (user, title and XSTS tokens per relying party) is kept on disk next to the Microsoft token it
+// comes from, one file per token, and resumed by later processes while its tokens are valid: a new bench skips the
+// SISU authorization and the XSTS requests. The Minecraft chain (multiplayer.minecraft.net/authentication) is still
+// requested on every dial: see dialXBL.
 
 // errDeviceRefused : XASD a refusé la demande d'appareil. Le banc s'arrête au lieu de réessayer.
 var errDeviceRefused = errors.New("Xbox Live refuse la demande d'appareil (device/authenticate)")
@@ -114,10 +119,27 @@ func dialXBL(d minecraft.Dialer, network, addr string, timeout time.Duration) (*
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
+	before := authRequests.Load()
 	if d.TokenSource != nil {
 		ctx = auth.WithXBLTokenCache(ctx, xblCache(d.TokenSource))
+		if d.HTTPClient == nil {
+			d.HTTPClient = countingHTTPClient
+		}
 	}
+	// shortcut: gophertunnel's Dialer draws a new key on every dial and asks multiplayer.minecraft.net for a chain
+	// signed for that key, with no field to pass a key or a ready chain, so /authentication runs once per dial; come
+	// back to cache the chain (and the multiplayer token, bound to the same key) when the Dialer takes either.
 	conn, err := d.DialContext(ctx, network, addr)
+	if d.TokenSource != nil {
+		log.Printf("[xbl] connexion : %d requête(s) d'authentification (%d depuis le lancement)",
+			authRequests.Load()-before, authRequests.Load())
+		if err != nil && !xblRefused() && isAuthFailure(err) {
+			// Kept tokens may be the cause (revoked, or from another device): the next try starts a fresh session.
+			dropSession(d.TokenSource)
+		} else if err == nil {
+			saveSession(d.TokenSource)
+		}
+	}
 	if isAuthChainTooMany(err) {
 		return nil, refuseXBL(fmt.Errorf("%w : %v", errAuthChainRefused, err))
 	}
@@ -127,17 +149,117 @@ func dialXBL(d minecraft.Dialer, network, addr string, timeout time.Duration) (*
 	return conn, err
 }
 
-// xblCache rend le cache de jetons de src, créé au premier appel avec l'appareil gardé sur disque.
+// authRequests counts the HTTP requests of the process's authenticated dials (Xbox Live, PlayFab, Minecraft
+// services), to measure what a suite costs.
+var authRequests atomic.Int64
+
+// countingHTTPClient: HTTP client of the authenticated dials, which counts and logs every request.
+var countingHTTPClient = &http.Client{Transport: countingTransport{next: http.DefaultTransport}}
+
+type countingTransport struct{ next http.RoundTripper }
+
+func (t countingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	n := authRequests.Add(1)
+	resp, err := t.next.RoundTrip(req)
+	status := "échec"
+	if err == nil {
+		status = resp.Status
+	}
+	log.Printf("[xbl] requête %d : %s %s%s : %s", n, req.Method, req.URL.Host, req.URL.Path, status)
+	return resp, err
+}
+
+// xblCache returns the token cache of src, created on first use with the device kept on disk and the session kept
+// for its token, if any.
 func xblCache(src oauth2.TokenSource) *auth.XBLTokenCache {
 	xblMu.Lock()
 	defer xblMu.Unlock()
 	cache, ok := xblSessions[src]
 	if !ok {
-		session := xblConfig.New(src, &sisu.SessionConfig{DeviceTokenSource: xblDevice})
-		cache = xblConfig.ReuseTokenCache(session)
+		conf := &sisu.SessionConfig{DeviceTokenSource: xblDevice, HTTPClient: countingHTTPClient}
+		if path := sessionPath(src); path != "" {
+			conf.Snapshot = readSession(path)
+		}
+		cache = xblConfig.ReuseTokenCache(xblConfig.New(src, conf))
 		xblSessions[src] = cache
 	}
 	return cache
+}
+
+// sessionPath: file of the SISU session of src, next to its Microsoft token (the second player's token has its own);
+// empty for a source without a file.
+func sessionPath(src oauth2.TokenSource) string {
+	saving, ok := src.(*savingTokenSource)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSuffix(saving.path, filepath.Ext(saving.path)) + "-session.json"
+}
+
+// readSession reads the kept session; nil if it is missing, unreadable, or has no valid token left.
+func readSession(path string) *sisu.Snapshot {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var snap sisu.Snapshot
+	if json.Unmarshal(data, &snap) != nil {
+		return nil
+	}
+	valid := snap.UserToken.Valid() || snap.TitleToken.Valid()
+	for _, t := range snap.XSTSTokens {
+		valid = valid || t.Valid()
+	}
+	if !valid {
+		return nil
+	}
+	log.Printf("[xbl] session Xbox Live reprise de %s", path)
+	return &snap
+}
+
+// saveSession keeps the session of src after a successful dial (under the dial lock).
+func saveSession(src oauth2.TokenSource) {
+	path := sessionPath(src)
+	if path == "" {
+		return
+	}
+	xblMu.Lock()
+	cache := xblSessions[src]
+	xblMu.Unlock()
+	if cache == nil {
+		return
+	}
+	data, err := json.Marshal(cache.Session().Snapshot())
+	if err == nil {
+		err = writeFileAtomic(path, data)
+	}
+	if err != nil {
+		log.Printf("session Xbox Live non enregistrée : %v", err)
+	}
+}
+
+// isAuthFailure tells whether a failed dial comes from authentication (Xbox Live, PlayFab, Minecraft services) rather
+// than from the transport: a server not ready yet does not drop the session.
+func isAuthFailure(err error) bool {
+	msg := strings.ToLower(err.Error())
+	for _, part := range []string{"xbox live", "xal/", "xsts", "playfab", "auth", "multiplayer token"} {
+		if strings.Contains(msg, part) {
+			return true
+		}
+	}
+	return false
+}
+
+// dropSession forgets the session of src, in memory and on disk: the next dial starts from scratch.
+func dropSession(src oauth2.TokenSource) {
+	xblMu.Lock()
+	delete(xblSessions, src)
+	xblMu.Unlock()
+	if path := sessionPath(src); path != "" {
+		if err := os.Remove(path); err == nil {
+			log.Printf("[xbl] session gardée abandonnée après un échec de connexion : %s", path)
+		}
+	}
 }
 
 // storedDevice : contenu du fichier de l'appareil. La clé signe les requêtes au nom du jeton : les deux vont ensemble.
