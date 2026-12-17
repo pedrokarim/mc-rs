@@ -164,7 +164,7 @@ client : le bot construit la scène et joue la prise à l'allure d'un joueur, e
 caméra du client qui filme (le spectateur). Le même script sur les deux serveurs donne deux prises de la même scène.
 
 ```text
-bds-capture demo -target bds -script demos/survie.json -bds <copie>/bedrock_server.exe -bds-port 19150
+bds-capture demo -target bds -script demos/survie.json -token <jeton du bot de démo> -bds <copie>/bedrock_server.exe -bds-port 19150
 bds-capture demo -target mcrs -script demos/survie.json -mcrs <chemin>/mc-rs-server.exe -mcrs-port 19145
 bds-capture demo -target mcrs -script demos/paysage.json -alone
 ```
@@ -173,7 +173,7 @@ Déroulement :
 1. le serveur démarre sur un monde `demo` neuf (dossier effacé à chaque lancement), graine 4817747595384169343
    (monde par défaut chez BDS, générateur `noise` chez mc-rs), authentification Xbox exigée, distance de vue de
    12 chunks (`-view-distance`). mc-rs tourne dans `run/demo/` ;
-2. le bot (compte du jeton du banc) rejoint le serveur, est téléporté sur l'ancre et joue `setup` ;
+2. le bot (compte du jeton de `-token`, celui du banc par défaut) rejoint le serveur, est téléporté sur l'ancre et joue `setup` ;
 3. le terminal affiche « en attente du spectateur » avec l'adresse à rejoindre. Dès que le spectateur est en jeu
    près du bot, le bot joue `viewer` : mode spectateur, téléportation près de la scène, interface cachée, caméra
    du premier plan ;
@@ -183,10 +183,17 @@ Déroulement :
    paquets visibles reçus (caméra, blocs, objets ramassés, coffre…), à comparer d'un serveur à l'autre ; les paquets
    sont gardés dans `run/demo/takes/<script>/`.
 
+Si la démo s'arrête avant la fin (bot refusé par Xbox Live, pas de spectateur dans le délai `-wait`, Ctrl + C), le
+serveur est arrêté aussi : resté ouvert, il bloquerait le monde `demo` au lancement suivant.
+
 ### Filmer une prise
 
 - Le spectateur se connecte avec un autre compte Microsoft que celui du bot : un compte connecté deux fois au même
-  serveur en est déconnecté à la seconde arrivée.
+  serveur en est déconnecté à la seconde arrivée. Le spectateur garde donc le compte du jeu, et le bot de démo
+  prend un second compte, avec son propre jeton passé par `-token`. Ce jeton s'obtient une fois par
+  `bds-capture login -token <chemin>`, hors du dépôt comme les autres. Le second compte doit avoir un profil Xbox
+  (un pseudo choisi une fois sur xbox.com ou dans le jeu) : sans lui, Xbox Live refuse la connexion
+  (`AccountCreationRequiredError`). Le banc de parité et les autres commandes gardent le jeton par défaut.
 - Dans le client : distance d'affichage de 12 chunks au moins, sinon les plans larges montrent le bord du monde.
 - Adresse : « Jouer », onglet « Serveurs », « Ajouter un serveur », adresse 127.0.0.1 si le client tourne sur la
   même machine (sinon l'adresse de la machine du serveur sur le réseau local), port `-bds-port` pour BDS ou

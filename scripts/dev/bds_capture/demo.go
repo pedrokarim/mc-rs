@@ -12,10 +12,13 @@ import (
 	"log"
 	"math"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/go-gl/mathgl/mgl32"
@@ -163,13 +166,30 @@ func demo(args []string) {
 		network, addr = "raknet", fmt.Sprintf("127.0.0.1:%d", *mcrsPort)
 		viewerAddr = fmt.Sprintf("127.0.0.1, port %d", *mcrsPort)
 	}
-	if err == nil {
-		err = server.waitReady(3 * time.Minute)
-	}
 	if err != nil {
 		log.Fatalf("%s : %v", *target, err)
 	}
-	defer server.stop("stop", 30*time.Second)
+	// From here on, every exit stops the server: log.Fatalf skips deferred calls, and a server left running
+	// keeps the demo world locked for the next run.
+	// shortcut: a hard kill of bds-capture (TerminateProcess) still leaves the server running; put it in a
+	// Windows job object if takes are ever stopped that way.
+	var stopOnce sync.Once
+	stopServer := func() { stopOnce.Do(func() { server.stop("stop", 30*time.Second) }) }
+	defer stopServer()
+	fatalf := func(format string, args ...any) {
+		log.Printf(format, args...)
+		stopServer()
+		os.Exit(1)
+	}
+	interrupt := make(chan os.Signal, 1)
+	signal.Notify(interrupt, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-interrupt
+		fatalf("interrompu : arrêt du serveur")
+	}()
+	if err := server.waitReady(3 * time.Minute); err != nil {
+		fatalf("%s : %v", *target, err)
+	}
 
 	setup := script.Setup
 	for len(setup) > 0 && setup[0].Console != "" {
@@ -178,7 +198,7 @@ func demo(args []string) {
 	}
 	b, err := dialBot(*target, network, addr, token, hashes)
 	if err != nil {
-		log.Fatalf("bot : %v", err)
+		fatalf("bot : %v", err)
 	}
 	b.mu.Lock()
 	b.palette = palette
@@ -215,7 +235,7 @@ func demo(args []string) {
 	} else {
 		log.Printf("en attente du spectateur : rejoindre %s (%s), monde « demo »", viewerAddr, *target)
 		if run.viewer = b.waitViewer(*viewer, *wait); run.viewer == "" {
-			log.Fatalf("aucun spectateur en %s", *wait)
+			fatalf("aucun spectateur en %s", *wait)
 		}
 		log.Printf("spectateur %s en jeu", run.viewer)
 		run.playAll("viewer", script.Viewer, 0)
