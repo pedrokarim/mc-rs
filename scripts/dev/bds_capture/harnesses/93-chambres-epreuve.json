@@ -1,6 +1,6 @@
 {
   "suite": "chambres-epreuve",
-  "description": "Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage) et générateur d'épreuve (œuf, détection du joueur, vagues de mobs, récompense, recharge). Le coffre est en (2, 200, 0), le générateur en (0, 200, 5), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements.",
+  "description": "Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage), générateur d'épreuve (œuf, détection du joueur, vagues de mobs, récompense, recharge) et présage d'épreuve (mode sinistre, mauvais présage converti, générateur d'objet sinistre). Le coffre est en (2, 200, 0), le générateur en (0, 200, 5), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -329,6 +329,218 @@
       "compare": [
         {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 3},
         {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]}
+      ]
+    },
+    {
+      "name": "presage-epreuve",
+      "domain": "blocs",
+      "description": "Joueur sous Présage d'épreuve qui arrive devant un générateur à œuf de husk en attente : le générateur passe sinistre (événements 3616 et 3615) puis actif au tick suivant, et ses mobs apparaissent avec l'événement 3612 des générateurs sinistres (donnée 1). Le générateur d'objet sinistre, tiré au hasard, n'est pas comparé ici (harnais presage-objet).",
+      "prepare": [
+        {
+          "command": "/setblock 0 200 5 air"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -30"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 99999 255 true"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 -30"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s trial_omen 600 0"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "4s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
+        {"label": "tuiles", "packets": ["BlockActorData"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData"], "order": "set"}
+      ]
+    },
+    {
+      "name": "presage-mauvais",
+      "domain": "blocs",
+      "description": "Joueur sous Mauvais présage de niveau 2 devant un générateur en attente : BDS lui ôte le Mauvais présage et lui donne le Présage d'épreuve pour 18 000 ticks par niveau (36 000 ici), avec le son apply_effect.trial_omen, et le générateur passe sinistre.",
+      "prepare": [
+        {
+          "command": "/setblock 0 200 5 air"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -30"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 99999 255 true"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 -30"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s bad_omen 600 1"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "2s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
+        {"label": "présage d'épreuve", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self", "EffectType": 31}, "fields": ["EffectType", "Operation", "Amplifier", "Duration"]},
+        {"label": "mauvais présage", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self", "EffectType": 28}, "fields": ["EffectType", "Operation", "Amplifier"]},
+        {"label": "apply_effect.trial_omen", "packets": ["LevelSoundEvent"], "where": {"SoundType": "apply_effect.trial_omen"}, "fields": ["SoundType"], "order": "count"},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData"], "where": {"EventData": 0}, "order": "set"}
+      ]
+    },
+    {
+      "name": "presage-actif",
+      "domain": "blocs",
+      "description": "Présage d'épreuve donné pendant qu'un générateur normal est actif avec deux husks : à la détection suivante, BDS le passe sinistre (3616), retire ses deux mobs sans les tuer (événement 3612 de donnée 0 à leurs pieds, RemoveActor et son trial_spawner.spawn_mob au tick suivant) et repart de zéro. Le /effect joue le son apply_effect.trial_omen. Les RemoveActor ne sont pas comptés : des entités des harnais précédents partent pendant la fenêtre, à des moments différents sur les deux serveurs.",
+      "prepare": [
+        {
+          "command": "/setblock 0 200 5 air"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -30"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 99999 255 true"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 -30"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "4s"},
+        {"command": "/effect @s trial_omen 600 0"},
+        {"wait": "2s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
+        {"label": "événements du passage", "packets": ["LevelEvent"], "where": {"EventData": 0}, "fields": ["EventType", "EventData"], "order": "any"},
+        {"label": "son du présage", "packets": ["LevelSoundEvent"], "where": {"SoundType": "apply_effect.trial_omen"}, "fields": ["SoundType"], "order": "count"}
+      ]
+    },
+    {
+      "name": "presage-objet",
+      "domain": "blocs",
+      "description": "Générateur sinistre actif : un générateur d'objet sinistre (minecraft:ominous_item_spawner) apparaît au-dessus du joueur ou d'un des mobs, annoncé par l'événement 3612 au générateur, avec ses sons spawn_item_begin, about_to_spawn_item puis spawn_item, et lâche un objet de la table items_to_drop_when_ominous (flèche ou potion persistante tirée vers le bas). Seul le premier est comparé : BDS en fait parfois un deuxième 160 ticks plus tard, parfois aucun en 8 000 ticks.",
+      "prepare": [
+        {
+          "command": "/setblock 0 200 5 air"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/tp @s 0.5 200 -30"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 99999 255 true"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/tp @s 0.5 200 -30"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"command": "/effect @s trial_omen 600 0"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "16s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "générateur d'objet", "packets": ["AddActor"], "where": {"EntityType": "minecraft:ominous_item_spawner"}, "fields": ["EntityType", "Velocity"], "order": "first"},
+        {"label": "ominous_item_spawner.spawn_item_begin", "packets": ["LevelSoundEvent"], "where": {"SoundType": "ominous_item_spawner.spawn_item_begin"}, "fields": ["SoundType"], "order": "first"},
+        {"label": "ominous_item_spawner.about_to_spawn_item", "packets": ["LevelSoundEvent"], "where": {"SoundType": "ominous_item_spawner.about_to_spawn_item"}, "fields": ["SoundType"], "order": "first"},
+        {"label": "ominous_item_spawner.spawn_item", "packets": ["LevelSoundEvent"], "where": {"SoundType": "ominous_item_spawner.spawn_item"}, "fields": ["SoundType"], "order": "first"}
       ]
     }
   ]

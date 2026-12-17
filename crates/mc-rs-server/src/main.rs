@@ -115,6 +115,7 @@ pub mod mob_xp;
 pub mod nether_portal;
 pub mod nethernet;
 mod object_entities;
+mod ominous_item_spawner;
 #[allow(dead_code)]
 pub mod pack_encoder;
 pub mod painting;
@@ -375,6 +376,8 @@ async fn main() {
     let mut passive_entities = crate::passive_entities::PassiveEntityManager::new();
     // Projectiles et nuages d'effet lancés par les joueurs.
     let mut projectiles = crate::projectile::ProjectileManager::new();
+    // Ominous item spawners of the trial spawners (`ominous_item_spawner.rs`).
+    let mut ominous_item_spawners = crate::ominous_item_spawner::OminousItemSpawnerManager::new();
     // Éclairs et wagonnets à TNT de `/summon` (`lightning.rs`, `tnt_minecart.rs`).
     let mut lightning = crate::lightning::Lightning::new();
     let mut tnt_minecarts = crate::tnt_minecart::TntMinecarts::new();
@@ -1028,6 +1031,19 @@ async fn main() {
                                     eyes: c.position,
                                     creative: c.gamemode == 1,
                                     spectator: c.gamemode == 3,
+                                    omen: {
+                                        use crate::effects::EffectKind;
+                                        let effects = &c.player.effects;
+                                        if effects.has(EffectKind::TrialOmen) {
+                                            Some(crate::block::world::Omen::Trial)
+                                        } else {
+                                            effects.get(EffectKind::BadOmen).map(|e| {
+                                                crate::block::world::Omen::Bad {
+                                                    amplifier: e.amplifier,
+                                                }
+                                            })
+                                        }
+                                    },
                                 },
                             )
                         })
@@ -1069,6 +1085,31 @@ async fn main() {
                         mob_entities: &mut mob_entities,
                     };
                     crate::effect_reactions::silverfish_from_block(&mut world, dimension, position);
+                }
+                for unique_id in effects.discarded_mobs {
+                    let runtime_id = mob_entities
+                        .all()
+                        .find(|m| m.base.entity_unique_id == unique_id)
+                        .map(|m| m.base.entity_runtime_id);
+                    if let Some(mob) = runtime_id.and_then(|id| mob_entities.remove(id)) {
+                        let remove = mob.remove_packet();
+                        broadcast_entity_packet_culled(
+                            &mut connections,
+                            &mut raknet,
+                            unique_id,
+                            packet_id::REMOVE_ACTOR,
+                            &remove,
+                        );
+                    }
+                }
+                for r in effects.item_spawners {
+                    let (dimension, packets) = ominous_item_spawners.spawn(
+                        r.dimension,
+                        r.position,
+                        r.item,
+                        &mut rand::thread_rng(),
+                    );
+                    send_to_dimension(&mut connections, &mut raknet, dimension, &packets);
                 }
                 for request in effects.trial_mobs {
                     let mut world = crate::player::world::World {
@@ -2276,6 +2317,29 @@ async fn main() {
                 // Projectiles, puis paquets et demandes des joueurs (santé, coups, objets) :
                 // `projectile/`, `player/world.rs`.
                 let phase = crate::timings::phase("projectiles");
+                if game_tick {
+                    let (broadcasts, releases) = ominous_item_spawners.tick();
+                    for (dimension, packets) in broadcasts {
+                        send_to_dimension(&mut connections, &mut raknet, dimension, &packets);
+                    }
+                    for r in releases {
+                        use crate::ominous_item_spawner::Released;
+                        match crate::ominous_item_spawner::release(r, &mut rand::thread_rng()) {
+                            Released::Projectile(p) => projectiles.summon(*p),
+                            Released::Item(spawn, sound) => {
+                                let dimension = spawn.dimension;
+                                spawn_and_broadcast_item_entity(
+                                    "ominous_item_spawner",
+                                    &mut connections,
+                                    &mut raknet,
+                                    &mut item_entities,
+                                    spawn,
+                                );
+                                send_to_dimension(&mut connections, &mut raknet, dimension, &[sound]);
+                            }
+                        }
+                    }
+                }
                 let mut world = crate::player::world::World {
                     connections: &mut connections,
                     raknet: &mut raknet,
@@ -2315,6 +2379,7 @@ async fn main() {
                     passive_entities: &mut passive_entities,
                     projectiles: &mut projectiles,
                     lightning: &mut lightning,
+                    ominous_item_spawners: &mut ominous_item_spawners,
                 };
                 objects.apply(
                     std::mem::take(&mut server_state.command_state.object_actions),
@@ -2471,6 +2536,10 @@ struct BlockEffects {
     silverfish: Vec<(i32, [i32; 3])>,
     /// Mobs des générateurs d'épreuve.
     trial_mobs: Vec<crate::block::trial_spawner::mobs::TrialMob>,
+    /// Mobs removed without dying (trial spawner turning ominous).
+    discarded_mobs: Vec<i64>,
+    /// Ominous item spawners of trial spawners.
+    item_spawners: Vec<crate::ominous_item_spawner::Release>,
     orbs: Vec<(i32, [f32; 3], u32)>,
 }
 
@@ -2489,6 +2558,8 @@ fn send_block_effects(
     let mut notes = Vec::new();
     let mut silverfish = Vec::new();
     let mut trial_mobs = Vec::new();
+    let mut discarded_mobs = Vec::new();
+    let mut item_spawners = Vec::new();
     let mut orbs = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
@@ -2582,6 +2653,23 @@ fn send_block_effects(
                     position,
                     baby,
                 }),
+                EntityRequest::TrialOmen { player, duration } => {
+                    if let Some(conn) = connections
+                        .values_mut()
+                        .find(|c| c.entity_unique_id == player)
+                    {
+                        conn.receive_trial_omen(duration);
+                    }
+                }
+                EntityRequest::DiscardMob { unique_id } => discarded_mobs.push(unique_id),
+                EntityRequest::OminousItemSpawner { position, item } => {
+                    item_spawners.push(crate::ominous_item_spawner::Release {
+                        unique_id: 0,
+                        dimension: out.dimension,
+                        position,
+                        item,
+                    })
+                }
                 EntityRequest::BeaconEffects {
                     position,
                     radius,
@@ -2639,6 +2727,8 @@ fn send_block_effects(
         notes,
         silverfish,
         trial_mobs,
+        discarded_mobs,
+        item_spawners,
         orbs,
     }
 }

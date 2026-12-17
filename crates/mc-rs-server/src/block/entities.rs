@@ -459,6 +459,9 @@ impl BlockEntities {
             | EntityRequest::NoteHeard { .. }
             | EntityRequest::Silverfish { .. }
             | EntityRequest::TrialMob { .. }
+            | EntityRequest::TrialOmen { .. }
+            | EntityRequest::DiscardMob { .. }
+            | EntityRequest::OminousItemSpawner { .. }
             | EntityRequest::Explosion(_) => Vec::new(),
         };
         Broadcast { dimension, packets }

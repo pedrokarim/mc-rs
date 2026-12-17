@@ -410,7 +410,6 @@ NEVER_CREATED = {
 
 # Entities whose mechanic is missing, in whole or in part: (status, detail).
 MISSING_MECHANIC = {
-    "minecraft:ominous_item_spawner": ("absent", "objet d'une cage d'épreuve sinistre : cages d'épreuve non portées"),
     "minecraft:area_effect_cloud": (
         "partiel",
         "nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)",

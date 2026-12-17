@@ -1294,6 +1294,29 @@ impl Connection {
         }
     }
 
+    /// Bad omen turned into trial omen by a trial spawner (Java `TrialSpawnerData.transformBadOmenIntoTrialOmen`):
+    /// BDS 1.26.70.3 sends the trial omen first, then removes the bad omen.
+    pub fn receive_trial_omen(&mut self, duration: i32) {
+        if !self.is_in_game() || !self.player.effects.has(EffectKind::BadOmen) {
+            return;
+        }
+        self.add_effect(EffectInstance::new(EffectKind::TrialOmen, duration, 0));
+        self.remove_effect(EffectKind::BadOmen);
+    }
+
+    /// `apply_effect.trial_omen`, sent by BDS 1.26.70.3 the tick after the effect is added (by `/effect` or by a
+    /// trial spawner that turns bad omen into trial omen), 0.2 below the eyes (`raid/raids.rs` watches the effect).
+    pub fn play_trial_omen_sound(&mut self) {
+        let position = [self.position[0], self.position[1] - 0.2, self.position[2]];
+        self.broadcast_sound_all(LevelSoundEvent::actor_sound(
+            "apply_effect.trial_omen",
+            position,
+            "minecraft:player",
+            self.entity_unique_id,
+            false,
+        ));
+    }
+
     pub fn clear_effects(&mut self) {
         for action in self.player.effects.clear() {
             self.apply_effect_action(action);

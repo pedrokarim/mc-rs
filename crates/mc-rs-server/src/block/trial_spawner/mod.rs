@@ -24,8 +24,9 @@ use rand::Rng;
 use self::config::{Config, Potential};
 use super::behavior::{Behavior, InteractContext, ItemChange};
 use super::state;
-use super::world::{BlockWorld, EntityRequest};
+use super::world::{BlockWorld, EntityRequest, Omen};
 use crate::block_entities::{BlockEntity, BlockEntityKind};
+use mc_rs_proto::packets::player::ItemStack;
 
 const STATE: &str = "trial_spawner_state";
 
@@ -40,6 +41,10 @@ const COOLDOWN: i32 = 5;
 const EVENT_DETECT: i32 = 3611;
 const EVENT_SPAWN: i32 = 3612;
 const EVENT_EJECT: i32 = 3613;
+/// Players detected by an ominous spawner (data: registered players).
+const EVENT_DETECT_OMINOUS: i32 = 3615;
+/// Spawner turning ominous.
+const EVENT_BECOME_OMINOUS: i32 = 3616;
 
 /// Portée de détection écrite dans la tuile (`required_player_range`).
 const PLAYER_RANGE: i32 = 14;
@@ -51,6 +56,11 @@ const FIRST_EJECTION: u64 = 60;
 const EJECTION_PERIOD: u64 = 30;
 /// Distance au-delà de laquelle un mob n'est plus suivi (Java `MAX_MOB_TRACKING_DISTANCE`).
 const MOB_TRACKING_DISTANCE: f32 = 47.0;
+/// First ominous item spawner attempt after the switch, then one every 20 ticks (BDS 1.26.70.3).
+const ITEM_SPAWNER_DELAY: u64 = 28;
+const ITEM_SPAWNER_RETRY: u64 = 20;
+/// Player box height (Java `Player.STANDING_DIMENSIONS`).
+const PLAYER_HEIGHT: f32 = 1.8;
 
 pub fn is_trial_spawner(id: u32) -> bool {
     state::short_name(id) == "trial_spawner"
@@ -66,12 +76,26 @@ enum Action {
         baby: bool,
     },
     Eject,
+    /// Ominous item spawner above a target (Java `TrialSpawner.spawnOminousOminousItemSpawner`).
+    ItemSpawner {
+        position: [f32; 3],
+        item: ItemStack,
+    },
+    /// Turning ominous (Java `TrialSpawner.applyOminous`): `activate` when the detection also activates a waiting
+    /// spawner, the mobs of the cycle are removed with their feet.
+    BecomeOminous {
+        activate: bool,
+        mobs: Vec<(i64, [f32; 3])>,
+    },
 }
 
-/// Ce que BDS garde en mémoire sans le sauvegarder.
+/// What BDS keeps in memory without saving it.
 #[derive(Debug, Clone, Default)]
 pub struct Runtime {
-    pending: Option<(u64, Action)>,
+    /// Changes decided on a tick, applied on the tick they name.
+    pending: Vec<(u64, Action)>,
+    /// An ominous item spawner already came out during this active phase.
+    item_spawner_done: bool,
 }
 
 /// Tuile neuve, aux clés que BDS sauvegarde.
@@ -239,7 +263,7 @@ fn detection_tick(pos: [i32; 3], now: u64) -> bool {
 
 /// Joueurs détectés (Java `PlayerDetector.NO_CREATIVE_PLAYERS`) : hors créatif et spectateur, bloc des pieds à moins
 /// de 14 blocs du générateur, yeux en vue du centre du bloc.
-fn detect(w: &mut BlockWorld, pos: [i32; 3], range: i32) -> Vec<i64> {
+fn detect(w: &mut BlockWorld, pos: [i32; 3], range: i32) -> Vec<(i64, Option<Omen>)> {
     let players = w.cache.block_updates.players.clone();
     let center = super::world::center(pos);
     players
@@ -255,8 +279,24 @@ fn detect(w: &mut BlockWorld, pos: [i32; 3], range: i32) -> Vec<i64> {
             (d as f64) < (range as f64).powi(2)
         })
         .filter(|p| crate::projectile::ray::line_of_sight(w.cache, center, p.eyes, Some(pos)))
-        .map(|p| p.unique_id)
+        .map(|p| (p.unique_id, p.omen))
         .collect()
+}
+
+/// Feet of a tracked mob, from the entity boxes of the tick.
+fn mob_feet(w: &BlockWorld, unique_id: i64) -> Option<[f32; 3]> {
+    let e = w
+        .cache
+        .block_updates
+        .redstone
+        .entities
+        .iter()
+        .find(|e| e.unique_id == Some(unique_id))?;
+    Some([
+        (e.min[0] + e.max[0]) / 2.0,
+        e.min[1],
+        (e.min[2] + e.max[2]) / 2.0,
+    ])
 }
 
 /// Mob encore suivi : vivant dans la dimension et à moins de 47 blocs (Java `shouldMobBeUntracked`).
@@ -344,10 +384,16 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
         return;
     };
     let tracked = uuids(be, "current_mobs");
-    let pending = be
-        .trial_spawner
-        .as_deref_mut()
-        .and_then(|r| r.pending.take_if(|(at, _)| now >= *at));
+    let pending: Vec<Action> = match be.trial_spawner.as_deref_mut() {
+        Some(r) => {
+            let (due, later) = std::mem::take(&mut r.pending)
+                .into_iter()
+                .partition(|(at, _)| now >= *at);
+            r.pending = later;
+            due.into_iter().map(|(_, action)| action).collect()
+        }
+        None => Vec::new(),
+    };
     let alive = alive_mobs(w, pos, &tracked);
     let Some(be) = w.block_entity_mut(pos) else {
         return;
@@ -356,14 +402,17 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
         set_uuids(be, "current_mobs", &alive);
     }
     let cfg = config(be, ominous);
-    if let Some((_, action)) = pending {
-        apply(w, pos, id, action, cfg.as_ref(), &mut rng);
+    if !pending.is_empty() {
+        for action in pending {
+            let id = w.get(pos);
+            apply(w, pos, id, action, cfg.as_ref(), &mut rng);
+        }
         return;
     }
     if be
         .trial_spawner
         .as_deref()
-        .is_some_and(|r| r.pending.is_some())
+        .is_some_and(|r| !r.pending.is_empty())
     {
         return;
     }
@@ -404,23 +453,94 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
             } else {
                 Vec::new()
             };
+            let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
+            // Java `TrialSpawnerData.tryDetectPlayers`: a detected player with an omen turns the spawner ominous
+            // first (trial omen before bad omen), then the new players register.
+            let omen_player = if ominous {
+                None
+            } else {
+                detected
+                    .iter()
+                    .find(|(_, omen)| *omen == Some(Omen::Trial))
+                    .or_else(|| {
+                        detected
+                            .iter()
+                            .find(|(_, omen)| matches!(omen, Some(Omen::Bad { .. })))
+                    })
+                    .copied()
+            };
+            let became_ominous = omen_player.is_some();
+            let mut removed_mobs = Vec::new();
+            if let Some((player, omen)) = omen_player {
+                if let Some(Omen::Bad { amplifier }) = omen {
+                    w.spawn(EntityRequest::TrialOmen {
+                        player,
+                        duration: 18_000 * (amplifier as i32 + 1),
+                    });
+                }
+                w.level_event(EVENT_BECOME_OMINOUS, corner, 0);
+                for mob in alive.iter().copied() {
+                    if let Some(feet) = mob_feet(w, mob) {
+                        w.level_event(EVENT_SPAWN, feet, 0);
+                        removed_mobs.push((mob, feet));
+                    }
+                }
+                let ominous_cfg = w.block_entity(pos).and_then(|be| config(be, true));
+                let ticks = ominous_cfg.as_ref().map_or(20, |c| c.ticks_between_spawn) as u64;
+                let picked = ominous_cfg
+                    .as_ref()
+                    .and_then(|c| pick_potential(c, &mut rng));
+                if let Some(be) = w.block_entity_mut(pos) {
+                    // Java `TrialSpawnerData.resetAfterBecomingOminous`.
+                    be.extra_nbt
+                        .insert("total_mobs_spawned".into(), NbtTag::Int(0));
+                    set_uuids(be, "current_mobs", &[]);
+                    set_long(be, "next_mob_spawns_at", now + ticks);
+                    set_long(be, "cooldown_end_at", now + ITEM_SPAWNER_DELAY);
+                    if let Some(r) = be.trial_spawner.as_deref_mut() {
+                        r.item_spawner_done = false;
+                    }
+                    if let Some(p) = picked {
+                        set_spawn_data(be, &p.entity);
+                    }
+                }
+            }
             let Some(be) = w.block_entity_mut(pos) else {
                 return;
             };
             let mut registered = uuids(be, "registered_players");
             let before = registered.len();
-            for player in detected {
+            for (player, _) in detected {
                 if !registered.contains(&player) {
                     registered.push(player);
                 }
             }
-            if registered.len() > before {
+            let new_players = registered.len() > before;
+            if new_players {
                 set_uuids(be, "registered_players", &registered);
                 let next =
-                    (long(be, "next_mob_spawns_at").max(0) as u64).max(now + 1 + FIRST_SPAWN_DELAY);
+                    (long(be, "next_mob_spawns_at").max(0) as u64).max(now + FIRST_SPAWN_DELAY);
                 set_long(be, "next_mob_spawns_at", next);
-                let corner = [pos[0] as f32, pos[1] as f32, pos[2] as f32];
-                w.level_event(EVENT_DETECT, corner, registered.len() as i32);
+                let event = if ominous || became_ominous {
+                    EVENT_DETECT_OMINOUS
+                } else {
+                    EVENT_DETECT
+                };
+                w.level_event(event, corner, registered.len() as i32);
+            }
+            if became_ominous {
+                schedule(
+                    w,
+                    pos,
+                    now + 1,
+                    Action::BecomeOminous {
+                        activate: current == WAITING_FOR_PLAYERS,
+                        mobs: removed_mobs,
+                    },
+                );
+                return;
+            }
+            if new_players {
                 if current == WAITING_FOR_PLAYERS {
                     schedule(w, pos, now + 1, Action::State(ACTIVE));
                 }
@@ -484,6 +604,10 @@ fn tick_one(w: &mut BlockWorld, pos: [i32; 3]) {
                 set_long(be, "next_mob_spawns_at", 0);
                 set_uuids(be, "registered_players", &[]);
                 be.extra_nbt.remove("selected_loot_table");
+                // Java `TrialSpawner.removeOminous` at the end of the cooldown.
+                // shortcut: end of an ominous cooldown taken from Java, not measured (36,000 ticks), to measure with a
+                // harness that shortens target_cooldown_length once the bench can write a tile.
+                let id = state::with_bool(id, "ominous", false).unwrap_or(id);
                 set_state(w, pos, id, WAITING_FOR_PLAYERS);
             }
         }
@@ -496,7 +620,7 @@ fn schedule(w: &mut BlockWorld, pos: [i32; 3], at: u64, action: Action) {
         .block_entity_mut(pos)
         .and_then(|be| be.trial_spawner.as_deref_mut())
     {
-        r.pending = Some((at, action));
+        r.pending.push((at, action));
     }
 }
 
@@ -515,9 +639,24 @@ fn active(
     };
     let fallback = Config::base(Vec::new());
     let cfg = cfg.unwrap_or(&fallback);
-    let additional = uuids(be, "registered_players").len().saturating_sub(1);
+    let registered = uuids(be, "registered_players");
+    let additional = registered.len().saturating_sub(1);
     let spawned = int(be, "total_mobs_spawned").max(0) as u32;
     let current = uuids(be, "current_mobs");
+    let item_due = ominous
+        && now as i64 >= long(be, "cooldown_end_at")
+        && !be
+            .trial_spawner
+            .as_deref()
+            .is_some_and(|r| r.item_spawner_done);
+    if item_due {
+        set_long(be, "cooldown_end_at", now + ITEM_SPAWNER_RETRY);
+        let table = cfg.items_to_drop_when_ominous.clone();
+        try_item_spawner(w, pos, &registered, &current, &table, now, rng);
+    }
+    let Some(be) = w.block_entity_mut(pos) else {
+        return;
+    };
     if spawned >= cfg.target_total(additional) {
         if current.is_empty() {
             set_long(
@@ -566,6 +705,103 @@ fn active(
     );
 }
 
+/// Ominous item spawner attempt. Measured on BDS 1.26.70.3 (`chambres-epreuve`): the first one comes 28, 68 or
+/// 128 ticks after the spawner turned ominous, on a 20-tick slot; it stands on the x and z of a player or a mob of
+/// the spawner, 2.72 or 4.72 blocks above its head. The target is a mob or a player with even odds and the attempt
+/// fails when the chosen side has nobody in range (Java `selectEntityToSpawnItemAbove`).
+// shortcut: one item spawner per active phase; BDS made the next one 160 ticks later in one capture, 2,080 in
+// another, none in 8,000 in a third, and the rule is not known; to read in bedrock_server.exe.
+fn try_item_spawner(
+    w: &mut BlockWorld,
+    pos: [i32; 3],
+    registered: &[i64],
+    mobs: &[i64],
+    table: &str,
+    now: u64,
+    rng: &mut impl Rng,
+) {
+    let center = super::world::center(pos);
+    let range =
+        w.block_entity(pos)
+            .map_or(PLAYER_RANGE, |be| match int(be, "required_player_range") {
+                0 => PLAYER_RANGE,
+                r => r,
+            }) as f32;
+    let in_range = |feet: [f32; 3]| {
+        (0..3).map(|i| (feet[i] - center[i]).powi(2)).sum::<f32>() <= range * range
+    };
+    // Feet and height of each candidate.
+    let targets: Vec<([f32; 3], f32)> = if rng.gen::<bool>() {
+        mobs.iter()
+            .filter_map(|&id| {
+                let e = w
+                    .cache
+                    .block_updates
+                    .redstone
+                    .entities
+                    .iter()
+                    .find(|e| e.unique_id == Some(id))?;
+                let feet = [
+                    (e.min[0] + e.max[0]) / 2.0,
+                    e.min[1],
+                    (e.min[2] + e.max[2]) / 2.0,
+                ];
+                Some((feet, e.max[1] - e.min[1]))
+            })
+            .filter(|(feet, _)| in_range(*feet))
+            .collect()
+    } else {
+        w.cache
+            .block_updates
+            .players
+            .iter()
+            .filter(|p| registered.contains(&p.unique_id) && !p.creative && !p.spectator)
+            .map(|p| {
+                let feet = [p.eyes[0], p.eyes[1] - crate::player::EYE_HEIGHT, p.eyes[2]];
+                (feet, PLAYER_HEIGHT)
+            })
+            .filter(|(feet, _)| in_range(*feet))
+            .collect()
+    };
+    let Some(&(feet, height)) = targets.get(rng.gen_range(0..targets.len().max(1))) else {
+        return;
+    };
+    // shortcut: height above the head fitted on six BDS samples (2.72 or 4.72 blocks), to refine with more captures.
+    let lift = 2.72 + 2.0 * rng.gen_range(0..2) as f32;
+    let position = [feet[0], feet[1] + height + lift, feet[2]];
+    let block = position.map(|v| v.floor() as i32);
+    if !w.is_loaded(block)
+        || !crate::projectile::ray::collision_boxes(w.get(block)).is_empty()
+        || !crate::projectile::ray::line_of_sight(
+            w.cache,
+            [feet[0], feet[1] + height, feet[2]],
+            position,
+            None,
+        )
+    {
+        return;
+    }
+    // Java `TrialSpawnerData.getDispensingItems(...).getRandomValue`: one of the items the table gives.
+    let ctx = crate::loot_table::LootContext::default();
+    let items = crate::loot_table::roll_items(table, &ctx, rng);
+    if items.is_empty() {
+        return;
+    }
+    let item = items[rng.gen_range(0..items.len())].clone();
+    if let Some(r) = w
+        .block_entity_mut(pos)
+        .and_then(|be| be.trial_spawner.as_deref_mut())
+    {
+        r.item_spawner_done = true;
+    }
+    w.level_event(
+        EVENT_SPAWN,
+        [pos[0] as f32, pos[1] as f32, pos[2] as f32],
+        1,
+    );
+    schedule(w, pos, now + 1, Action::ItemSpawner { position, item });
+}
+
 /// Changement décidé au tick précédent.
 fn apply(
     w: &mut BlockWorld,
@@ -610,6 +846,21 @@ fn apply(
                 position,
                 baby,
             });
+        }
+        Action::ItemSpawner { position, item } => {
+            w.spawn(EntityRequest::OminousItemSpawner { position, item });
+        }
+        Action::BecomeOminous { activate, mobs } => {
+            let ominous_id = state::with_bool(id, "ominous", true).unwrap_or(id);
+            w.set(pos, ominous_id);
+            w.send_block_entity(pos);
+            if activate {
+                set_state(w, pos, ominous_id, ACTIVE);
+            }
+            for (unique_id, feet) in mobs {
+                w.spawn(EntityRequest::DiscardMob { unique_id });
+                w.world_sound("trial_spawner.spawn_mob", feet);
+            }
         }
         Action::Eject => {
             let Some(be) = w.block_entity_mut(pos) else {

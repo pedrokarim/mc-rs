@@ -59,6 +59,7 @@ pub fn display_name(actor_type: &str) -> Option<&'static str> {
         "thrown_trident" => "Trident",
         "fireworks_rocket" => "Firework Rocket",
         "lightning_bolt" => "Lightning Bolt",
+        "ominous_item_spawner" => "Ominous Item Spawner",
         "wind_charge_projectile" | "breeze_wind_charge_projectile" => "Wind Charge",
         "fireball" => "Fireball",
         "small_fireball" => "Small Fireball",
@@ -145,6 +146,7 @@ pub struct Stores<'a> {
     pub passive_entities: &'a mut crate::passive_entities::PassiveEntityManager,
     pub projectiles: &'a mut crate::projectile::ProjectileManager,
     pub lightning: &'a mut crate::lightning::Lightning,
+    pub ominous_item_spawners: &'a mut crate::ominous_item_spawner::OminousItemSpawnerManager,
 }
 
 impl Stores<'_> {
@@ -172,6 +174,7 @@ impl Stores<'_> {
         );
         objects.extend(self.projectiles.objects());
         objects.extend(self.lightning.objects());
+        objects.extend(self.ominous_item_spawners.objects());
         objects.extend(summons.iter().map(crate::summon::Summon::object));
         objects.iter().map(selector_entity).collect()
     }
@@ -221,6 +224,8 @@ impl Stores<'_> {
         } else if self.projectiles.remove(runtime_id) {
             // RemoveActor au prochain tick des projectiles.
         } else if let Some((dimension, packet)) = self.lightning.remove(runtime_id) {
+            crate::send_to_dimension(connections, raknet, dimension, &[packet]);
+        } else if let Some((dimension, packet)) = self.ominous_item_spawners.remove(runtime_id) {
             crate::send_to_dimension(connections, raknet, dimension, &[packet]);
         }
     }

@@ -196,7 +196,7 @@ fn effects(w: &mut BlockWorld, pos: [i32; 3], face: Facing, shot: Shot) {
 }
 
 /// Loi normale centrée réduite (Box-Muller), pour l'écart aléatoire des tirs (Java `nextGaussian`).
-fn gaussian(rng: &mut impl Rng) -> f32 {
+pub(crate) fn gaussian(rng: &mut impl Rng) -> f32 {
     let u1: f32 = rng.gen_range(f32::EPSILON..1.0);
     let u2: f32 = rng.gen();
     (-2.0 * u1.ln()).sqrt() * (std::f32::consts::TAU * u2).cos()

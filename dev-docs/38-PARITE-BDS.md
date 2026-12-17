@@ -858,8 +858,6 @@ les deux ruines sous-marines passent, ainsi que le coffre secret du camp abandon
 
 Restent :
 - le coffre commun du camp abandonné : ses cartes de camp n'ont pas de structure à viser (camps non générés) ;
-- le coffre-fort des chambres d'épreuve n'a aucun comportement dans mc-rs : ses tables (`reward`, `reward_ominous` et
-  leurs sous-tables) ne sont tirées que par `/loot` ;
 - les coffres et tonneaux posés avec une `LootTable` se remplissent à l'ouverture comme avant, sans être comparés,
   et sans le biome de leur position (`biome_has_tag` les traite comme des plaines) ;
 - la variante de marque du villageois (biome du village) n'est jamais posée par mc-rs : un villageois né dans la
@@ -1101,9 +1099,10 @@ chez mc-rs, alors que BDS règle le générateur (`spawn_data`, état 1).
 
 ### Chambres d'épreuve
 
-Suite `chambres-epreuve` (`93-chambres-epreuve.json`), jouée contre BDS 1.26.70.3 : le coffre-fort et le générateur
-d'épreuve, en 12 harnais, 12 réussis le 17 décembre 2026. Le coffre-fort est dans
-`crates/mc-rs-server/src/block/vault.rs`, le générateur dans `crates/mc-rs-server/src/block/trial_spawner/`.
+Suite `chambres-epreuve` (`93-chambres-epreuve.json`), jouée contre BDS 1.26.70.3 : le coffre-fort, le générateur
+d'épreuve et le présage d'épreuve, en 16 harnais, 16 réussis le 17 décembre 2026. Le coffre-fort est dans
+`crates/mc-rs-server/src/block/vault.rs`, le générateur dans `crates/mc-rs-server/src/block/trial_spawner/`, le
+générateur d'objet sinistre dans `crates/mc-rs-server/src/ominous_item_spawner.rs`.
 
 Relevés de BDS repris par mc-rs pour le coffre-fort (`vault`) :
 - l'état avance à l'échéance `state_updating_resumes_at` de la tuile, toutes les 20 ticks ; BDS envoie l'événement
@@ -1144,6 +1143,24 @@ Relevés de BDS repris par mc-rs pour le générateur d'épreuve (`trial_spawner
   la table est tirée une fois par cycle. Au 90e tick, recharge et `trial_spawner.close_shutter` ; elle survit au
   redémarrage du serveur.
 
+Relevés de BDS repris par mc-rs pour le présage d'épreuve et le mode sinistre (harnais `presage-*`) :
+- un générateur qui détecte un joueur sous présage d'épreuve, ou à défaut sous mauvais présage, passe sinistre :
+  événement 3616 (donnée 0) au coin du bloc, puis 3615 pour l'inscription (3611 hors mode sinistre), et au tick suivant le
+  bloc `ominous=1` (deux états d'un coup s'il passe aussi actif) avec sa tuile. Le mauvais présage est retiré et
+  remplacé par le présage d'épreuve pour 18 000 ticks par niveau ; `apply_effect.trial_omen` part au tick qui suit
+  l'ajout de l'effet, par `/effect` comme par la conversion ;
+- un générateur déjà actif garde son état : ses mobs en vie reçoivent l'événement 3612 de donnée 0 à leurs pieds,
+  puis au tick suivant `RemoveActor` et `trial_spawner.spawn_mob` à leur place, sans mourir. Le compte des mobs
+  repart de zéro et le premier mob sinistre vient `ticks_between_spawn` plus tard ;
+- en sinistre, le générateur tente un générateur d'objet (`minecraft:ominous_item_spawner`) 28 ticks après le
+  passage puis toutes les 20 ticks : au-dessus d'un de ses mobs ou d'un joueur inscrit, tirés à pile ou face comme
+  chez Java, la tentative échoue quand le côté tiré n'a personne. L'événement 3612 (donnée 1) part au générateur
+  seul, puis au tick suivant `AddActor` (objet en métadonnée 16, boîte 0,6 × 1,8) et
+  `ominous_item_spawner.spawn_item_begin` ; `about_to_spawn_item` 36 ticks avant l'objet, qui sort 60 à 120 ticks
+  après l'apparition : `RemoveActor`, projectile tiré vers le bas (potion persistante à 0,5 bloc par tick, flèche
+  à 1,1 environ), `disappeared` et `ominous_item_spawner.spawn_item`. L'objet est un de ceux que tire la table
+  `items_to_drop_when_ominous`. `/kill` retire le générateur d'objet sans son objet.
+
 Le banc ne compte plus parmi les changements de blocs un renvoi aux drapeaux 2 de l'état déjà envoyé à la même
 position, ramène l'objet montré à « présent » ou « absent » et normalise les joueurs reliés. Les tuiles du coffre se
 comparent par valeurs distinctes : leur nombre suit l'horloge de chaque monde. `blocs-masse` compare aussi les
@@ -1156,7 +1173,12 @@ Restent, sans harnais : le son `vault.reject_rewarded_player` quand un joueur r
 que d'autres gardent actif, et le délai de 15 ticks entre deux sons d'échec que Java impose. Pour le générateur :
 l'élan des objets éjectés (deux relevés seulement), un joueur arrivé pendant la recharge, plusieurs joueurs, les mobs
 partis à plus de 47 blocs, le slime en deux tailles des chambres et les générateurs des chambres générées, que la
-suite ne pose pas.
+suite ne pose pas. Pour le mode sinistre : mc-rs ne fait qu'un générateur d'objet par phase active, alors que BDS en
+a fait un deuxième 160 ticks après le premier dans une capture, 2 080 ticks après dans une autre et aucun en
+8 000 ticks dans une troisième (règle à lire dans `bedrock_server.exe`) ; la hauteur au-dessus de la tête (2,72 ou
+4,72 blocs) est ajustée sur six relevés ; les flèches à effet partent en flèches simples et les charges de feu et de
+vent tombent en objets au sol (aucune capture) ; le générateur d'objet n'est pas envoyé à un joueur qui arrive
+pendant sa vie ; le retour au mode normal à la fin de la recharge n'est pas mesuré.
 
 ### Redémarrage du serveur
 

@@ -7,11 +7,11 @@ lit ce tableau pour l'état des blocs, objets, effets et entités des chambres d
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**12 harnais, 12 réussis, 0 échoués.**
+**16 harnais, 16 réussis, 0 échoués.**
 
 ### Suite `chambres-epreuve`
 
-Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage) et générateur d'épreuve (œuf, détection du joueur, vagues de mobs, récompense, recharge). Le coffre est en (2, 200, 0), le générateur en (0, 200, 5), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements. Fichier : `harnesses/93-chambres-epreuve.json`.
+Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage), générateur d'épreuve (œuf, détection du joueur, vagues de mobs, récompense, recharge) et présage d'épreuve (mode sinistre, mauvais présage converti, générateur d'objet sinistre). Le coffre est en (2, 200, 0), le générateur en (0, 200, 5), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements. Fichier : `harnesses/93-chambres-epreuve.json`.
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
@@ -27,6 +27,10 @@ Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'app
 | `generateur-redemarrage` | blocs | réussi |  |
 | `generateur-creatif` | blocs | réussi |  |
 | `generateur-regle` | blocs | réussi |  |
+| `presage-epreuve` | blocs | réussi |  |
+| `presage-mauvais` | blocs | réussi |  |
+| `presage-actif` | blocs | réussi |  |
+| `presage-objet` | blocs | réussi |  |
 
 ### Détail des écarts
 

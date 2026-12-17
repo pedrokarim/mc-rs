@@ -628,6 +628,22 @@ impl Projectile {
         projectile
     }
 
+    /// Item released by an ominous item spawner (`ominous_item_spawner.rs`), shot downward. BDS 1.26.70.3 sends, in
+    /// one tick, AddActor, `disappeared`, then `extra` (the spawner's `spawn_item` sound): the `/summon` path.
+    pub fn from_item_spawner(
+        kind: ProjectileKind,
+        position: [f32; 3],
+        motion: [f32; 3],
+        dimension: i32,
+        potion: (u16, bool),
+        extra: Vec<(u32, Vec<u8>)>,
+    ) -> Self {
+        let mut projectile = Self::aimed(kind, position, motion, dimension);
+        (projectile.potion, projectile.linger) = potion;
+        projectile.after_spawn = extra;
+        projectile
+    }
+
     /// Projectile shot by a mob: arrow, splash potion or charge. A mob's arrow cannot be picked up.
     pub fn from_mob(
         kind: ProjectileKind,
@@ -1835,6 +1851,8 @@ impl ProjectileManager {
         for projectile in &mut summoned {
             sync(world, projectile);
             projectile.pending = projectile.summoned_spawn_packets();
+            let extra = std::mem::take(&mut projectile.after_spawn);
+            projectile.pending.splice(1..1, extra);
             sync(world, projectile);
         }
         launched.append(&mut summoned);

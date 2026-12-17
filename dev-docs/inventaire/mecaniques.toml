@@ -31,9 +31,9 @@ status = "vérifié"
 detail = "donné et retiré comme chez BDS, sans particules ; son passage en présage de raid dans un village est mesuré par la suite raids (dev-docs/inventaire/banc-raids.md)"
 
 [measured_effects.trial_omen]
-harness = "effets/mauvais-presage-epreuve"
-status = "partiel"
-detail = "BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté"
+harness = "chambres-epreuve/presage-mauvais"
+status = "vérifié"
+detail = "quand un générateur d'épreuve détecte un joueur sous mauvais présage, BDS 1.26.70.3 le change en présage d'épreuve (18 000 ticks par niveau, son apply_effect.trial_omen) et le générateur passe en mode sinistre ; mc-rs fait de même (suite chambres-epreuve)"
 
 [measured_enchantments.depth_strider]
 harness = "effets/agilite-aquatique"

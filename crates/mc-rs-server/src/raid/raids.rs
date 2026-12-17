@@ -74,6 +74,7 @@ struct Watch {
     /// Effets de présage vus au tick précédent : le son `apply_effect.*` part au tick qui suit l'ajout.
     bad_omen: bool,
     raid_omen: bool,
+    trial_omen: bool,
     /// Événement de définition à envoyer au tick suivant (`clear_add_raid_omen`, `remove_raid_trigger`).
     follow_up: Option<&'static str>,
     /// Présage de raid en cours : tick de sa fin naturelle.
@@ -177,8 +178,13 @@ impl Raids {
             if raid_omen.is_some() && !watch.raid_omen {
                 play_effect_sound(conn, LevelSoundEvent::APPLY_EFFECT_RAID_OMEN);
             }
+            let trial_omen = conn.player.effects.get(EffectKind::TrialOmen).is_some();
+            if trial_omen && !watch.trial_omen {
+                conn.play_trial_omen_sound();
+            }
             watch.bad_omen = bad_omen;
             watch.raid_omen = raid_omen.is_some();
+            watch.trial_omen = trial_omen;
 
             let feet = conn.feet_position().map(|v| v.floor() as i32);
             let dimension = conn.current_dimension;

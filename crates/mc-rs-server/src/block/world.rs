@@ -85,6 +85,18 @@ pub struct TickPlayer {
     pub eyes: [f32; 3],
     pub creative: bool,
     pub spectator: bool,
+    /// Omen effect the player carries, read by trial spawners.
+    pub omen: Option<Omen>,
+}
+
+/// Omen that turns a trial spawner ominous (Java `TrialSpawnerData.findPlayerWithOminousEffect`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Omen {
+    Trial,
+    /// Bad omen, turned into trial omen by the spawner that detects the player.
+    Bad {
+        amplifier: u8,
+    },
 }
 
 /// Entité demandée par un bloc (créée par la boucle principale).
@@ -131,6 +143,16 @@ pub enum EntityRequest {
     NoteHeard { position: [i32; 3] },
     /// Poisson d'argent qui sort d'un bloc infesté cassé (`families::infested`), au coin du bloc.
     Silverfish { position: [i32; 3] },
+    /// Bad omen of a player turned into trial omen by a trial spawner: trial omen added for `duration` ticks, bad
+    /// omen removed (BDS 1.26.70.3).
+    TrialOmen { player: i64, duration: i32 },
+    /// Ominous item spawner of a trial spawner (`ominous_item_spawner.rs`).
+    OminousItemSpawner {
+        position: [f32; 3],
+        item: mc_rs_proto::packets::player::ItemStack,
+    },
+    /// Mob of a trial spawner removed without dying when the spawner turns ominous (Java `Entity.discard`).
+    DiscardMob { unique_id: i64 },
     /// Mob d'un générateur d'épreuve (`trial_spawner::mobs`).
     TrialMob {
         spawner: [i32; 3],

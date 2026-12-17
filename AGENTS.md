@@ -223,8 +223,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   des camps), et les offres de 20 villageois de chaque métier et du marchand ambulant (suite `echanges`, 14 harnais
   sur 14) : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers. Cartes d'exploration
   centrées sur la structure visée comme chez BDS (suite `cartes`, 22 harnais sur 32 ; restent les camps et les
-  chambres d'épreuves). Reste le coffre-fort des chambres d'épreuve
-  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Tables de butin et échanges »)
+  chambres d'épreuves) ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Tables de butin et échanges »)
+- Chambres d'épreuve mesurées contre BDS 1.26.70.3 (suite `chambres-epreuve`, 16 harnais sur 16) : coffre-fort (clé,
+  butin éjecté, joueurs récompensés gardés au redémarrage), générateur d'épreuve (œuf, vagues de mobs, récompense,
+  recharge), présage d'épreuve, mode sinistre et générateur d'objet sinistre. Restent le rythme des générateurs
+  d'objet sinistres après le premier et les générateurs des chambres générées
+  ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Chambres d'épreuve »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).

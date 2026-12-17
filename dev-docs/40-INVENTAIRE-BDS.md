@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 96 | 85 | 0 | 40 | 2 | 81 % |
 | Commandes | 82 | 32 | 44 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 59 | 69 | 2 | 0 | 1 | 98 % |
+| Entités | 131 | 60 | 69 | 2 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 319 | 188 | 18 | 0 | 0 | 97 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -30,7 +30,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
 | Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
-| Effets | 38 | 2 | 35 | 1 | 0 | 0 | 97 % |
+| Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
 | Mécaniques : Joueur | 20 | 18 | 0 | 2 | 0 | 0 | 90 % |
@@ -68,7 +68,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `minecraft:area_effect_cloud` (partiel) : nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)
 - `minecraft:dragon_fireball` (partiel) : boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage de souffle à l'impact (shortcut dans projectile/mod.rs)
-- `minecraft:ominous_item_spawner` (absent) : objet d'une cage d'épreuve sinistre : cages d'épreuve non portées
 
 ### Blocs
 
@@ -107,10 +106,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Tables de butin
 
 - `chests/abandoned_camp_common_chest` (partiel) : écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)
-
-### Effets
-
-- `minecraft:trial_omen` (partiel) : BDS ne change pas le mauvais présage en présage d'épreuve dans les 4 s où le joueur reste près d'un générateur réglé ; le générateur d'épreuve n'est pas porté
 
 ### Mécaniques : Monde
 
