@@ -306,6 +306,19 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   client exige JigsawStructureData avant StartGame :
   [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md) § 7
 
+## Langue du projet
+
+Depuis le 2026-12-17, l'anglais est la langue principale du projet et le français la langue secondaire.
+
+- Messages de commit et descriptions de PR : en anglais, portée comprise (`feat(mobs): …`), typographie anglaise
+  (pas d'espace insécable, décimales avec un point). Aucun trailer d'assistant, pas d'octet de contrôle, pas de
+  liste à tirets dans le corps.
+- Commentaires du code : en anglais pour tout commentaire nouveau ou réécrit. Les anciens passent en anglais au fil
+  des modifications, sans campagne de traduction.
+- Ce que le public voit en premier est en anglais : description du dépôt GitHub, `README.md`, site de
+  documentation. La version française reste à côté (`README.fr.md`, pages françaises du site).
+- Les documents internes (`dev-docs/`, ce fichier) restent en français pour l'instant.
+
 ## Communication
 
 L'utilisateur parle français. Il veut un serveur qui rivalise avec PocketMine-MP. Toujours se baser sur le code source PMMP pour implémenter. Ne jamais deviner, ne jamais prototyper — faire les choses proprement du premier coup.
