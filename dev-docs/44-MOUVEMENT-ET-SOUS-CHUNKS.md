@@ -65,9 +65,25 @@ de 1,5 bloc par tick (`MovePlayer` « reset », absente de BDS) ne vaut plus p
 réapparaît envoyait une entrée au point de réapparition avant sa demande de réapparition, et mc-rs le renvoyait au
 point de sa mort (`dimensions/mort-dans-le-nether`).
 
-Restent sans correction la chute après un `/tp` en hauteur, les reculs (balle de shulker, charge de vent,
-explosion) et les montures : ils demandent la simulation du joueur. Le client fait seul sa chute, ses reculs et sa
-nage.
+Chute après un `/tp` à 15 blocs au-dessus d'une plateforme chargée, essai du 17 décembre 2026 : quand une seule
+entrée du bot attend au moment du `/tp`, BDS ne corrige pas sa chute, qui suit la même gravité. Quand deux entrées
+attendent (une téléportation sur six), le bot tombe un tick après BDS : BDS le corrige 13 ticks après la
+téléportation, puis toutes les six entrées, et sa première correction (vitesse −0,8731, 5,554 blocs de chute) n'est
+pas sur la trajectoire de la gravité vanilla. Les 17 corrections de chute de la suite `chunks` sont ce cas, avec les
+mêmes valeurs. Le résultat dépend du moment où le bot envoie ses entrées : pas de harnais pour l'instant, et mc-rs ne
+corrige pas ce cas.
+
+Reculs, relevé du 17 décembre 2026 : 88 corrections de BDS suivent un `SetActorMotion` du joueur (`sons-melee` 29,
+`cavalier` 28, `dragon` 13, `armes` 7, `survie-combat` 5, `bouclier` 4, `mobs-restes` 2). Elles ne suivent pas le
+seuil de 0,5 bloc des téléportations : dans `sons-melee`, BDS corrige le bot à 0,32 bloc de son entrée (à
+l'atterrissage) puis à 0,17 bloc (en l'air), et ne corrige pas l'écart de 0,57 bloc du premier tick du recul. Sa
+trajectoire horizontale diffère de la physique vanilla que suit le bot (frottement 0,546 au sol au premier tick, puis
+0,91 en l'air) : pour un recul de 0,40 bloc par tick, BDS parcourt 1,75 bloc en onze ticks, le bot 1,79, et la vitesse
+de BDS à l'atterrissage est plus forte (0,131 avant le frottement du sol, 0,0714 après, la même à chaque
+atterrissage relevé). Il faut donc relever sur BDS, par des harnais dédiés, le tick où il applique le recul, ses
+frottements et sa règle de correction avant de simuler les reculs. Restent aussi l'eau qui pousse le joueur
+(`survie-liquides`, 6 corrections) et les effets (`effets` 4, `nuages` 3), puis les montures, qui demandent la même
+physique. Le client fait seul ses reculs et sa nage.
 
 ### Travail à prévoir
 

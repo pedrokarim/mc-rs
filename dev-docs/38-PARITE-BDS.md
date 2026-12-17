@@ -1566,9 +1566,11 @@ Contraintes de BDS dont les suites tiennent compte :
 - le bot fait ce que le client fait de lui-même : il applique le recul reçu (`SetActorMotion`, freiné à chaque
   tick comme chez le client), et il retombe après une téléportation ou une correction de BDS (gravité du
   client, arrêt sur le premier bloc plein, attente tant que le sous-chunk n'est pas reçu). BDS corrige la
-  position d'un client qui ne le fait pas, mc-rs non : sans cela, le recul d'un zombie poussait le joueur chez
-  BDS seulement, et le joueur restait chez mc-rs à 0,1 bloc du sol au réveil (`lit-et-nuit`,
-  `reapparition-au-lit`). Un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc
+  position d'un client qui ne le fait pas : sans cela, le recul d'un zombie poussait le joueur chez BDS
+  seulement. Depuis le 17 décembre 2026, mc-rs corrige comme BDS après une téléportation, un changement de
+  dimension et au lit ; il pose le joueur réveillé par une correction, et `lit-et-nuit` passe (le drapeau
+  `MOVING` n'y diffère plus). Les reculs restent sans correction chez mc-rs
+  ([`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md)). Un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc
   par BDS et pas par mc-rs : les harnais ne placent le joueur que sur des cases libres ;
 - BDS donne à une entité un identifiant unique distinct de son identifiant d'exécution (mc-rs prend le même) :
   le bot retire de son modèle l'entité d'un `RemoveActor` par son identifiant unique ;
