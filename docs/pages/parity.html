@@ -276,9 +276,9 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Where MC-RS stands</h2>
 
-<p>The bench has 89 suites. 49 have a complete run report in the repository:
-936 harnesses out of 956 give the same packets as BDS there. For each suite, the table takes
-the latest complete run and dates it by the day its report was written. The 40 others were run
+<p>The bench has 95 suites. 54 have a complete run report in the repository:
+971 harnesses out of 993 give the same packets as BDS there. For each suite, the table takes
+the latest complete run and dates it by the day its report was written. The 41 others were run
 while they were being worked on, but their result is only written as text, in <code>dev-docs/38-PARITE-BDS.md</code>:
 they are listed without a number.</p>
 
@@ -450,13 +450,19 @@ they are listed without a number.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Other suites<span class="cfg-count">12 of 12 harnesses match</span></summary>
+<summary>Other suites<span class="cfg-count">47 of 49 harnesses match</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Matching</th><th>Capture and gaps</th></tr></thead>
 <tbody>
-<tr class="bench__none"><td><code>structures</code></td><td class="num">21 harnesses</td><td>No complete report in the repository</td></tr>
-<tr><td><code>chambres-epreuve</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>December 17</td></tr>
+<tr><td><code>dragon</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>December 17</td></tr>
+<tr><td><code>nuages</code></td><td class="num"><span class="state state--warn">1 / 2</span></td><td>December 17<ul class="bench__gaps" lang="fr"><li><code>persistant-degats</code> : Effet instantané : BDS applique ce nuage aux ticks 5, 10, 15, 20 puis 145 (blessure à 5, 15 et 145), règle non trouvée ; mc-rs suit la règle des autres effets, comme le souffle du dragon (un coup toutes les 20 ticks dans dragon/vol)…</li></ul></td></tr>
+<tr class="bench__none"><td><code>perroquet-suivi</code></td><td class="num">6 harnesses</td><td>No complete report in the repository</td></tr>
+<tr><td><code>sons-melee</code></td><td class="num"><span class="state state--warn">11 / 12</span></td><td>December 17<ul class="bench__gaps" lang="fr"><li><code>ravager</code> : Attaque retardée (`delayed_attack` : 0,75 s, coup à mi-course) : BDS joue `attack.strong` aux pieds du ravageur six ticks avant chaque coup, toutes les 31 ticks ; mc-rs frappe comme un mob de mêlée ordinaire, sans ce son. sons du mob : 4…</li></ul></td></tr>
+<tr class="bench__none"><td><code>structures</code></td><td class="num">23 harnesses</td><td>No complete report in the repository</td></tr>
+<tr><td><code>chambres-epreuve</code></td><td class="num"><span class="state state--ok">16 / 16</span></td><td>December 17</td></tr>
+<tr><td><code>camera</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>December 17</td></tr>
+<tr><td><code>ramassage</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>December 17</td></tr>
 </tbody>
 </table>
 </div>

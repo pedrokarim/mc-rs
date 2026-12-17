@@ -72,8 +72,9 @@
 <h1>Monde et génération</h1>
 
 <p class="lead">Avec le générateur <code>noise</code>, une graine donne dans MC-RS le même relief, les mêmes
-biomes et les mêmes structures que dans BDS. La décoration (arbres, herbe, fleurs) suit un tirage propre au
-serveur et diffère au bloc près.</p>
+biomes et les mêmes structures que dans BDS. Dans les plaines, l'herbe, les fleurs et les buissons suivent les
+tirages de BDS ; ailleurs, la décoration (arbres, herbe, fleurs) suit un tirage propre au serveur et diffère au bloc
+près.</p>
 
 <h2 id="comparaison">La même graine dans les deux serveurs</h2>
 
@@ -101,8 +102,10 @@ Faites glisser la limite pour passer d'une carte à l'autre.</p>
   <li><strong>95 %</strong><span>des colonnes dans le même biome, ici à la lisière d'une jungle</span></li>
 </ul>
 
-<p>Les arbres, l'herbe et les fleurs ne tombent pas aux mêmes places : MC-RS les pose avec son propre tirage au
-hasard, en suivant les espèces et les densités de chaque biome.</p>
+<p>Dans les plaines, l'herbe, les hautes herbes, les fleurs et les buissons viennent des règles de features de BDS,
+avec ses tirages : sur 64 chunks de plaine, 75 % des plantes de BDS sont au même bloc dans MC-RS, et 87 % là où le
+terrain est le même. Les arbres et les plantes des autres biomes ne tombent pas encore aux mêmes places : MC-RS les
+pose avec son propre tirage au hasard, en suivant les espèces et les densités de chaque biome.</p>
 
 <h2 id="generateurs">Choisir un générateur</h2>
 
@@ -144,7 +147,8 @@ seed = <span class="tok-n">4817747595384169343</span></code></pre>
 <tr><td>Grottes de bruit (fromage, spaghetti, nouilles)</td><td><span class="state state--ok">98,1 %</span> des vides sous y = 0</td></tr>
 <tr><td>Grottes en tunnels</td><td><span class="state state--ok">98,2 %</span></td></tr>
 <tr><td>Canyons</td><td><span class="state state--warn">Faits sur terre</span>, absents sous l'océan</td></tr>
-<tr><td>Arbres, herbe, fleurs</td><td><span class="state state--warn">Mêmes espèces et densités</span>, à d'autres places</td></tr>
+<tr><td>Herbe, fleurs et buissons des plaines</td><td><span class="state state--warn">75 % au même bloc</span> sur 64 chunks, 87 % là où le terrain est le même</td></tr>
+<tr><td>Arbres, plantes des autres biomes</td><td><span class="state state--warn">Mêmes espèces et densités</span>, à d'autres places</td></tr>
 <tr><td>Champignons géants</td><td><span class="state state--warn">91,5 % des blocs identiques</span> sur 81 chunks de champignonnière. Les poses en forêt sombre et en marais restent à porter.</td></tr>
 <tr><td>Écoulement de l'eau et de la lave posées par la génération</td><td><span class="state state--bad">Pas encore</span> : une source posée en falaise ne coule pas</td></tr>
 <tr><td>Bandes de terre cuite des badlands</td><td><span class="state state--bad">Pas encore</span> : terre cuite uniforme</td></tr>

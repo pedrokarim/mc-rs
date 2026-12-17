@@ -35457,8 +35457,8 @@
    "domain": "Mécaniques : Monde",
    "id": "Décor : arbres, fleurs, herbes",
    "status": "partiel",
-   "detail": "arbres et fleurs pas encore aux places de BDS (feuille de route, étape 1)",
-   "evidence": "scripts/docs-site/progress.mjs, MILESTONES"
+   "detail": "herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; arbres et plantes des autres biomes pas encore",
+   "evidence": "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règles de BDS) ; bancs : chunks, structures"
   },
   {
    "domain": "Mécaniques : Monde",

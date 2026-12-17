@@ -72,7 +72,8 @@
 <h1>World and generation</h1>
 
 <p class="lead">With the <code>noise</code> generator, a seed gives MC-RS the same terrain and biomes as BDS, and
-the same structures. Decoration (trees, grass, flowers) uses the server's own random draws and differs block by block.</p>
+the same structures. In plains, grass, flowers and bushes follow the draws of BDS; elsewhere, decoration (trees, grass,
+flowers) uses the server's own random draws and differs block by block.</p>
 
 <h2 id="comparaison">The same seed on both servers</h2>
 
@@ -100,8 +101,10 @@ divider to switch from one map to the other.</p>
   <li><strong>95%</strong><span>of columns in the same biome, here at the edge of a jungle</span></li>
 </ul>
 
-<p>Trees, grass and flowers do not land in the same places: MC-RS places them with its own random draws, following
-the species and densities of each biome.</p>
+<p>In plains, grass, tall grass, flowers and bushes come from the feature rules of BDS, with its random draws: in an
+area of 64 plains chunks, 75% of the plants of BDS are at the same block in MC-RS, and 87% where the terrain is the same.
+Trees, and the plants of other biomes, do not land in the same places yet: MC-RS places them with its own random draws,
+following the species and densities of each biome.</p>
 
 <h2 id="generateurs">Choosing a generator</h2>
 
@@ -143,7 +146,8 @@ seed = <span class="tok-n">4817747595384169343</span></code></pre>
 <tr><td>Noise caves (cheese, spaghetti, noodle)</td><td><span class="state state--ok">98.1%</span> of the voids below y = 0</td></tr>
 <tr><td>Tunnel caves</td><td><span class="state state--ok">98.2%</span></td></tr>
 <tr><td>Ravines</td><td><span class="state state--warn">Done on land</span>, missing under the ocean</td></tr>
-<tr><td>Trees, grass, flowers</td><td><span class="state state--warn">Same species and densities</span>, in other places</td></tr>
+<tr><td>Grass, flowers and bushes of plains</td><td><span class="state state--warn">75% at the same block</span> over 64 chunks, 87% where the terrain is the same</td></tr>
+<tr><td>Trees, plants of other biomes</td><td><span class="state state--warn">Same species and densities</span>, in other places</td></tr>
 <tr><td>Huge mushrooms</td><td><span class="state state--warn">91.5% of blocks identical</span> over 81 mushroom fields chunks. Placement in dark forests and swamps is still to port.</td></tr>
 <tr><td>Flow of water and lava placed by generation</td><td><span class="state state--bad">Not yet</span>: a source placed in a cliff does not flow</td></tr>
 <tr><td>Badlands terracotta bands</td><td><span class="state state--bad">Not yet</span>: plain terracotta</td></tr>

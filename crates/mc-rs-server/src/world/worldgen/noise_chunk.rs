@@ -960,6 +960,9 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 5) Décoration riche par biome (lianes, herbe/fleurs, aquatique :
     // kelp/seagrass/coraux). Pilotée par les noms de biome Java, opère
     // directement sur la grille. (Les arbres sont posés en 4b ci-dessus.)
+    // The plants that the surface rules of BDS place (step 6c) are left out in the biomes they cover.
+    static SURFACE_DECOR: LazyLock<super::surface_decor::SurfaceDecor> =
+        LazyLock::new(|| super::surface_decor::SurfaceDecor::load(&BIOMES.names));
     super::decoration::decorate(
         &mut grid,
         seed,
@@ -969,6 +972,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         &BIOMES.names,
         &ground,
         &biome3d,
+        &|biome, kind| SURFACE_DECOR.covers(biome, kind),
     );
 
     // 6) Structures (épaves…), après la décoration, puis les donjons, que BDS pose après les structures : une
@@ -987,7 +991,22 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     if let Some(deep_dark) = *DEEP_DARK {
         super::deep_dark::place(&mut grid, seed, chunk_x, chunk_z, deep_dark, &biomes_of);
     }
-    // 6c) Snow and ice of the cold biomes, which BDS lays after the structures.
+    // 6c) Grass, tall grass, flowers and bushes of the surface rules of BDS, which run after the structures, from this
+    // chunk and from its neighbours. Their draws read the heightmap of the noise (`chunk_surfaces`), the same from
+    // every chunk.
+    {
+        let surfaces: std::cell::RefCell<HashMap<(i32, i32), SurfaceGrid>> =
+            std::cell::RefCell::new(HashMap::new());
+        let top_of = |x: i32, z: i32| -> i32 {
+            let mut cache = surfaces.borrow_mut();
+            let s = cache
+                .entry((x >> 4, z >> 4))
+                .or_insert_with(|| chunk_surfaces(seed, &router, x >> 4, z >> 4));
+            s[(x & 15) as usize][(z & 15) as usize]
+        };
+        SURFACE_DECOR.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of, &top_of);
+    }
+    // 6d) Snow and ice of the cold biomes, which BDS lays after the structures.
     super::decoration::freeze_top_layer(&mut grid, &biome_idx, &BIOMES.names);
     let mut block_entities: Vec<_> = structures
         .into_iter()

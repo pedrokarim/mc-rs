@@ -765,7 +765,46 @@ grottes luxuriantes, deep dark. Les arbres suivent la composition vanilla de cha
 (`random_selector`) et les formes d'arbres d'Allay (`trees.rs`).
 
 Le harnais `surface` de `bds-capture parity -only chunks` relève des écarts dans la position de l’herbe et des
-fleurs. Ces plantes utilisent encore les tirages de mc-rs.
+fleurs. Hors des biomes que couvrent les règles de BDS portées (ci-dessous), ces plantes utilisent encore les tirages
+de mc-rs.
+
+### Herbe, fleurs et buissons des règles de BDS
+
+`surface_decor.rs` rejoue les règles de `definitions/feature_rules` de BDS que `scripts/dev/build_surface_decor.py`
+traduit dans `data/worldgen/bedrock/surface_decor.json` : pour l’instant, l’herbe et les hautes herbes des plaines
+(`plains_first_double_plant_grass_feature`, `plains_after_surface_tall_grass_feature_rules`), leurs fleurs
+(`plains_after_surface_flowers_feature_rules`) et les buissons de onze biomes
+(`overworld_after_surface_bush_feature_rules`). Dans ces biomes, `decoration.rs` ne pose plus l’herbe, les fleurs ou
+les buissons qu’une règle couvre.
+
+Tirages de BDS (moteur des règles, Windows `0x14580b170`) :
+
+- un MT19937 de graine `rule_seed(graine du chunk, FNV-1 64 bits du nom de la règle)` tire la chance
+  (`{numerator, denominator}` : pas de tirage si les deux sont égaux), puis x et z avec `nextInt(16)`, à la hauteur
+  `query.heightmap` ; dans un chunk à plusieurs biomes, la position doit avoir le biome de la règle ;
+- un second MT19937 de même graine sert à la feature, pour toutes ses itérations ;
+- `scatter_feature` tire ses décalages dans l’ordre `coordinate_eval_order`, puis la feature imbriquée avec le même
+  générateur ;
+- `single_block_feature` tire toujours `nextInt(poids total)`, même avec un seul bloc ; la double herbe tire une fois,
+  et une seconde quand la moitié basse est posée ;
+- `LegacyFlowerFeature` (ELF `0x51d18f0`) ne tire rien si l’origine n’est pas de l’air, choisit la fleur
+  (`query.noise(x / 200, z / 200) < -0,8` donne une tulipe), puis fait ses essais, six tirages par décalage.
+
+Chaque chunk rejoue les règles de ses huit voisins et les siennes, et n’écrit que dans sa grille. Les tirages qui
+dépendent du monde lisent la hauteur du bruit (`chunk_surfaces`) et les cases déjà prises par les règles précédentes,
+les mêmes depuis tous les chunks : aucune couture. Les plans d’un chunk d’origine sont gardés en cache.
+
+Plaines de la graine 4817747595384169343, chunks (-45, -109) à (-38, -102), comparées à BDS 1.26.70.3 : 74,6 % des
+3 151 plantes de BDS au même bloc (17,0 % avant), 78,9 % dans la même colonne. 83,7 % des colonnes ont le même bloc
+de surface à la même hauteur, et ces colonnes portent 86,5 % des plantes au même bloc. Le prototype Python des mêmes
+règles, lancé sur le terrain de BDS, retrouvait 98,98 % des plantes : le reste de l’écart vient du relief et de la
+hauteur, que la carte de BDS mesure après les arbres et les structures. Village des plaines (-44, -94) de la suite
+`structures` : 51,2 % des plantes au même bloc (6,1 % avant), 96,96 % des blocs de la boîte identiques (96,93 %).
+Générateur `noise` sur un cœur, mesures en alternance sur une machine que chargent d’autres serveurs : 22,3 s pour 797 chunks avant, 22,7 s après (+2 %).
+
+Restent les tulipes (ordre supposé, commentaire `shortcut:`), les fleurs des autres biomes (autre variante de
+`LegacyFlowerFeature`), les arbres (features C++ héritées), citrouilles, cannes à sucre et champignons, et la hauteur
+lue sous les arbres et les structures.
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.

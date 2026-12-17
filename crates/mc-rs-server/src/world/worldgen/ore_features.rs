@@ -58,7 +58,7 @@ struct RawReplace {
 }
 
 #[derive(Clone, Copy)]
-enum Distribution {
+pub(super) enum Distribution {
     /// `lo + nextInt(hi - lo)`, borne haute exclue.
     Uniform,
     /// Somme de deux tirages uniformes, borne haute incluse.
@@ -66,14 +66,14 @@ enum Distribution {
 }
 
 #[derive(Clone, Copy)]
-struct Coordinate {
+pub(super) struct Coordinate {
     distribution: Distribution,
     lo: i32,
     hi: i32,
 }
 
 impl Coordinate {
-    fn parse((name, lo, hi): &(String, i32, i32)) -> Self {
+    pub(super) fn parse((name, lo, hi): &(String, i32, i32)) -> Self {
         let distribution = match name.as_str() {
             "uniform" => Distribution::Uniform,
             "triangle" => Distribution::Triangle,
@@ -87,7 +87,7 @@ impl Coordinate {
     }
 
     /// Tirage d'une coordonnée (`0xc81f230`).
-    fn sample(&self, r: &mut BedrockRandom) -> i32 {
+    pub(super) fn sample(&self, r: &mut BedrockRandom) -> i32 {
         let range = self.hi - self.lo;
         match self.distribution {
             Distribution::Uniform => {
@@ -102,7 +102,7 @@ impl Coordinate {
     }
 
     /// Plus petite et plus grande valeur possibles.
-    fn span(&self) -> (i32, i32) {
+    pub(super) fn span(&self) -> (i32, i32) {
         match self.distribution {
             Distribution::Uniform => (self.lo, (self.hi - 1).max(self.lo)),
             Distribution::Triangle => (self.lo, self.hi.max(self.lo)),

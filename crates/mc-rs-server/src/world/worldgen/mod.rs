@@ -30,4 +30,5 @@ pub mod sculk;
 pub mod spline;
 pub mod structures;
 pub mod surface;
+pub mod surface_decor;
 pub mod trees;

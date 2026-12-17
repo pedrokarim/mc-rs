@@ -15,6 +15,7 @@
 use super::super::block_registry::BLOCKS;
 use super::super::random::Random;
 use super::noise_chunk::{grid_index, MAX_Y, MIN_Y, SEA_LEVEL};
+use super::surface_decor::DecorKind;
 
 /// Palette d'IDs runtime résolus une fois.
 pub(super) struct Pal {
@@ -631,6 +632,7 @@ pub fn decorate(
     biome_names: &[String],
     surfaces: &[[i32; 16]; 16],
     biome3d: &[[[u16; 4]; 4]],
+    covered: &dyn Fn(&str, DecorKind) -> bool,
 ) {
     let pal = Pal::new();
     let mut rng = Random::new(
@@ -655,7 +657,15 @@ pub fn decorate(
     // ── Plantes hautes au sol (cactus / bambou / canne / arbustes morts) AVANT
     // l'herbe : sinon l'herbe occupe `ground+1` et la base de ces plantes (posée
     // uniquement sur de l'air) ne s'écrit pas → elles flottent au-dessus. ──
-    decorate_special(grid, &pal, biome_idx, biome_names, surfaces, &mut rng);
+    decorate_special(
+        grid,
+        &pal,
+        biome_idx,
+        biome_names,
+        surfaces,
+        &mut rng,
+        covered,
+    );
 
     // ── Herbe / fougères & fleurs : DATA-DRIVEN + posées en TOUFFES (clumps)
     // comme vanilla (`random_patch` : `tries` brins autour d'un centre). Densité
@@ -676,6 +686,7 @@ pub fn decorate(
         veg_n,
         super::features::grass_patches,
         false,
+        covered,
     );
     decorate_patches(
         grid,
@@ -687,6 +698,7 @@ pub fn decorate(
         veg_n,
         super::features::flower_patches,
         true,
+        covered,
     );
 
     // ── Aquatique : kelp / seagrass / coraux ──
@@ -722,7 +734,13 @@ fn decorate_patches(
     noise: f64,
     patches_of: fn(&str) -> &'static [super::features::Patch],
     flower: bool,
+    covered: &dyn Fn(&str, DecorKind) -> bool,
 ) {
+    let kind = if flower {
+        DecorKind::Flowers
+    } else {
+        DecorKind::Grass
+    };
     let biome_at = |lx: usize, lz: usize| -> &str { &biome_names[biome_idx[lx][lz] as usize] };
     // Poids = nombre de colonnes par biome dans le chunk.
     let mut weights: Vec<(&str, i32)> = Vec::new();
@@ -740,6 +758,9 @@ fn decorate_patches(
     // Facteur réglable pour retrouver ce rendu (le sol réapparaît).
     const GRASS_GROUND_SCALE: f64 = 0.35;
     for (biome, w) in weights {
+        if covered(biome, kind) {
+            continue;
+        }
         let frac = w as f64 / 256.0;
         for patch in patches_of(biome) {
             let scale = if flower { 1.0 } else { GRASS_GROUND_SCALE };
@@ -792,6 +813,7 @@ fn decorate_special(
     biome_names: &[String],
     surfaces: &[[i32; 16]; 16],
     rng: &mut Random,
+    covered: &dyn Fn(&str, DecorKind) -> bool,
 ) {
     let biome_at = |lx: usize, lz: usize| -> &str { &biome_names[biome_idx[lx][lz] as usize] };
     for _ in 0..6 {
@@ -922,9 +944,19 @@ fn decorate_special(
     }
 
     // Buissons (`patch_bush`, officiel 1/4) — petit patch sur l'herbe.
+    // Bushes of the biomes the surface rules of BDS cover are placed there (`surface_decor`).
     if rng.next_bounded_int(4) == 0 {
         for _ in 0..(2 + rng.next_bounded_int(4)) {
-            on_grass(grid, rng, pal.bush);
+            let lx = rng.next_bounded_int(16);
+            let lz = rng.next_bounded_int(16);
+            let ground = surfaces[lx as usize][lz as usize];
+            if ground > SEA_LEVEL
+                && !covered(biome_at(lx as usize, lz as usize), DecorKind::Bush)
+                && at(grid, lx, ground, lz) == pal.grass_block
+                && at(grid, lx, ground + 1, lz) == pal.air
+            {
+                plant(grid, pal, lx, ground + 1, lz, pal.bush);
+            }
         }
     }
 
@@ -1049,6 +1081,7 @@ mod tests {
             &names,
             &surf,
             &[[[0u16; 4]; 4]; 1],
+            &|_, _| false,
         );
         let pal = Pal::new();
         let vines = grid.iter().filter(|&&b| b == pal.vine).count();
@@ -1068,6 +1101,7 @@ mod tests {
             &names,
             &surf,
             &[[[0u16; 4]; 4]; 1],
+            &|_, _| false,
         );
         freeze_top_layer(&mut grid, &idx, &names);
         let pal = Pal::new();
@@ -1169,6 +1203,7 @@ mod tests {
             &names,
             &surf,
             &[[[0u16; 4]; 4]; 1],
+            &|_, _| false,
         );
         let coral = grid
             .iter()

@@ -1,0 +1,247 @@
+{
+ "rules": [
+  {
+   "id": "minecraft:plains_first_double_plant_grass_feature",
+   "pass": "first_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    4
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:grass_double_plant_patch_feature",
+   "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains"
+   ]
+  },
+  {
+   "id": "minecraft:overworld_after_surface_bush_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    4
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_bush_feature",
+   "biomes": [
+    "minecraft:birch_forest",
+    "minecraft:forest",
+    "minecraft:frozen_river",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:sunflower_plains",
+    "minecraft:the_void",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills"
+   ]
+  },
+  {
+   "id": "minecraft:plains_after_surface_flowers_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "noise": {
+     "offset": 8,
+     "scale": 200.0,
+     "threshold": -0.8,
+     "below": 4,
+     "otherwise": 1
+    }
+   },
+   "scatter_chance": [
+    1,
+    8
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_plains_flower_feature",
+   "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains"
+   ]
+  },
+  {
+   "id": "minecraft:plains_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "noise": {
+     "offset": 8,
+     "scale": 200.0,
+     "threshold": -0.8,
+     "below": 5,
+     "otherwise": 10
+    }
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_tall_grass_feature",
+   "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains"
+   ]
+  }
+ ],
+ "features": {
+  "minecraft:grass_double_plant_patch_feature": {
+   "scatter": {
+    "iterations": 32,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:grass_double_plant_feature"
+   }
+  },
+  "minecraft:grass_double_plant_feature": {
+   "double_plant": {
+    "block": "minecraft:tall_grass",
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:short_grass"
+    ]
+   }
+  },
+  "minecraft:scatter_bush_feature": {
+   "scatter": {
+    "iterations": 24,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -5,
+     5
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -5,
+     5
+    ],
+    "feature": "minecraft:bush_feature"
+   }
+  },
+  "minecraft:bush_feature": {
+   "single_block": {
+    "block": "minecraft:bush",
+    "may_replace": [
+     "minecraft:air"
+    ]
+   }
+  },
+  "minecraft:scatter_plains_flower_feature": {
+   "scatter": {
+    "iterations": 64,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -6,
+     6
+    ],
+    "y": [
+     "triangle",
+     -2,
+     2
+    ],
+    "z": [
+     "triangle",
+     -6,
+     6
+    ],
+    "feature": "minecraft:legacy:plains_flower_feature"
+   }
+  },
+  "minecraft:legacy:plains_flower_feature": {
+   "legacy_flower": {
+    "kind": "plains",
+    "tries": 1
+   }
+  },
+  "minecraft:scatter_tall_grass_feature": {
+   "scatter": {
+    "iterations": 32,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:tall_grass_feature"
+   }
+  },
+  "minecraft:tall_grass_feature": {
+   "single_block": {
+    "block": "minecraft:short_grass",
+    "may_replace": [
+     "minecraft:air"
+    ]
+   }
+  }
+ }
+}
