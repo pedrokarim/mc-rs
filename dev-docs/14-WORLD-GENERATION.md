@@ -323,7 +323,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS) ; restent l'herbe, les arbres, le foin et les melons des features du décor, la neige et un terrain plus haut d'un bloc sous le village enneigé | features du décor, neige posée avant les structures (`decorate_snow`), relief du désert |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
-| Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
+| Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques ; cité du chunk 105, -41 avec son sculk : 94,06 % des blocs des boîtes des pièces identiques, 20 coffres sur 20 avec la table et la graine de butin de BDS | faces et étalement des veines, tirés au hasard par BDS ; ordre des plaques des chunks voisins |
 | Fort | 2 relevés : toutes les pièces à la place de BDS, hauteur comprise ; 99,05 et 97,92 % des blocs du fort identiques, états compris | poissons d'argent du générateur, blocs à la jonction avec une mine |
 | Monument | 2 relevés : orientation, salles et décor de BDS, 100 et 99,81 % des blocs du monument identiques | test du gardien déjà présent dans le chunk ; les 25 blocs restants sont du terrain sous un pilier |
 | Manoir | 2 relevés : toutes les pièces à la place, dans la rotation et le miroir de BDS ; 99,24 et 99,99 % des blocs identiques, 98,82 et 99,78 % états compris | |
@@ -531,8 +531,10 @@ Mesure (graine 4817747595384169343, cités des chunks 105, -41 et 124, 27, 84 et
 `list_city_pieces` et relevé de BDS) : toutes les pièces sont à la place et dans la rotation de BDS ; 76,45 et
 74,50 % des blocs de la cité identiques, 94,97 et 94,17 % de toute la boîte, sans sculk. L'écart restant était le
 sculk : un peu plus de 8 000 blocs de chaque cité recouverts chez BDS, par les plaques des éléments
-`sculk_catalyst_with_patches_city` et surtout par celles du deep dark, posées après les structures. Restent une
-trentaine de fils de redstone sans leurs états de raccord.
+`sculk_catalyst_with_patches_city` et surtout par celles du deep dark, posées après les structures. Les fils de
+redstone des gabarits gardent leurs raccords (`redstone_north`… depuis 1.26.50) et sont posés éteints, quel que
+soit le `power` du gabarit : 41 écarts sur la cité du chunk 105, -41 avant, aucun après. Les 20 coffres de cette
+cité ont la table et la graine de butin de BDS (sous-chunks relevés par `bds-capture scenario -subchunks`).
 
 #### Plaques de sculk
 
@@ -552,12 +554,32 @@ et les structures des voisins ; ce qu'elle y pose n'est pas gardé. Le deep dar
 chunk d'origine sont simulées une fois sur le terrain avant features de ses voisins avec leurs structures, puis
 chaque chunk reprend celles des 3 × 3 chunks autour, sur un bloc resté celui que la plaque a lu.
 
+Les veines suivent la règle `minecraft:sculk_vein_feature` de la passe `after_underground_pass` (pack 1.19.20) :
+`Math.Random(204, 250)` positions par chunk, évalué par Molang avec le générateur du chunk comme dans le Nether,
+y de -64 à 255, biome `deep_dark`. La feature `multiface_feature` (0x143b83e50 dans l'exécutable Windows de BDS
+1.26.52.3) part d'une case d'air ou d'eau, cherche un bloc d'appui dans un ordre mélangé des six directions, sur la
+case de départ puis sur ses voisines, pose la face et étend la veine une fois (`chance_of_spreading` 1,0). Chez
+BDS, la recherche le long d'une direction relit `départ + direction` à chacun de ses 20 pas sans avancer. Le
+mélange et l'étalement tirent dans un générateur propre au thread, semé par la source aléatoire du système
+(0x1411889d0, `BCryptGenRandom`) : les faces et l'étalement des veines de BDS changent d'une génération à
+l'autre ; seules les positions essayées viennent de la graine du monde. mc-rs tire ce mélange dans le générateur
+de la règle. Les veines d'un chunk sont posées avant les plaques, qui les lisent ; celles qui sortent du chunk ne
+sont pas gardées.
+
+Sans `coordinate_eval_order` dans les deux règles, BDS tire x, z puis y, comme dans le Nether. Sur
+la cité du chunk 105, -41, 37 % des départs d'air contre un bloc d'appui tirés x, z, y portent une veine chez BDS,
+contre 10 % tirés x, y, z (17 % pour z, x, y et 16 % avec la graine du chunk). Les plaques suivent le même
+ordre.
+
 Mesure (cité du chunk 105, -41, 176 chunks relevés, blocs de sculk de l'un ou l'autre monde) : 79 blocs identiques
 sur 51 038 avant, 18 363 sur 78 143 (23,5 %) après, pour 47 225 blocs de sculk chez mc-rs et 50 816 chez BDS. La
 plaque de cité du chunk 99, -43 donne 118 blocs identiques sur 125 dans son chunk ; aucun chunk du deep dark ne
 dépasse 56 %. Restent les veines de la règle `minecraft:sculk_vein_feature` (`after_underground_pass`, feature
 `multiface_feature`, non portée), l'ordre de décoration des chunks voisins, et la source de l'écart des plaques du
-deep dark (tirage des pousses rares absentes, ordre des coordonnées) à chercher dans BDS.
+deep dark (tirage des pousses rares absentes, ordre des coordonnées) à chercher dans BDS. Avec l'ordre x, z, y
+et les veines (harnais `cite-105-m41-nord` et `cite-105-m41-sud` de la suite `structures`, boîtes des pièces) :
+94,06 % des blocs identiques contre 91,99 % avant, et 16 888 écarts de sculk ou de veine contre 31 329 dans
+les deux boîtes. Les 7 392 cases que mc-rs n'envoie pas au bot sont au bord de la distance de vue.
 
 #### Forts
 
@@ -827,8 +849,8 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 - Villages : features du décor, neige que BDS pose après les structures, relief sous le village du désert.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
-- Cités antiques et deep dark : plaques de sculk à rapprocher de BDS (23,5 % des blocs de sculk identiques), veines
-  du deep dark (`multiface_feature`), états de raccord des fils de redstone, contenu des coffres non comparé à BDS.
+- Cités antiques et deep dark : ordre des plaques des chunks voisins, veines qui débordent du chunk ; les faces et
+  l'étalement des veines restent tirés au hasard par BDS.
 - Créatures des structures : sorts de l'évocateur, créatures en attente de `doMobSpawning` gardées dans la
   sauvegarde du chunk.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.

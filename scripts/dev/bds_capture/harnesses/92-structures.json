@@ -289,6 +289,28 @@
         {"wait": "6s"}
       ],
       "compare": [{"blocks": {"from": [-362, 58, 2808], "to": [-239, 88, 2982]}}]
+    },
+    {
+      "name": "cite-105-m41-nord",
+      "domain": "génération",
+      "description": "Cité antique du chunk de départ (105, -41), moitié nord de son emprise de mc-rs ((1556, -52, -783) à (1736, -22, -529)), avec deux blocs de marge.",
+      "steps": [
+        {"command": "/tp @s 1646.5 -10 -721.5"},
+        {"wait_chunks": 6},
+        {"wait": "8s"}
+      ],
+      "compare": [{"blocks": {"from": [1554, -54, -785], "to": [1738, -20, -656]}}]
+    },
+    {
+      "name": "cite-105-m41-sud",
+      "domain": "génération",
+      "description": "Cité antique du chunk de départ (105, -41), moitié sud de son emprise de mc-rs ((1556, -52, -783) à (1736, -22, -529)), avec deux blocs de marge.",
+      "steps": [
+        {"command": "/tp @s 1646.5 -10 -591.5"},
+        {"wait_chunks": 6},
+        {"wait": "8s"}
+      ],
+      "compare": [{"blocks": {"from": [1554, -54, -655], "to": [1738, -20, -527]}}]
     }
   ]
 }

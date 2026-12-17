@@ -233,6 +233,11 @@ def neighbour_states(short, props, target, undated=False):
     if (short.endswith('_fence') or short.endswith('_pane') or short.endswith('_bars'))             and all(props.get(k) in ('true', 'false') for k in CW):
         for k in ('east', 'north', 'south', 'west'):
             extra.append(f"minecraft:connection_{k}={1 if props[k] == 'true' else 0}")
+    if short == 'redstone_wire' and all(k in props for k in CW):
+        # Redstone wire connections, added in 1.26.50: BDS keeps the template ones (ancient cities, `structures`
+        # suite).
+        for k in ('east', 'north', 'south', 'west'):
+            extra.append(f"redstone_{k}={props[k]}")
     name, _, rest = target.partition('[')
     rest = rest.rstrip(']')
     parts = [r for r in rest.split(',') if r]
@@ -258,6 +263,9 @@ def neighbour_states(short, props, target, undated=False):
         # BDS oriente le pot à l'opposé de la table de Geyser (chambres d'épreuves, BDS 1.26.66).
         d = next(int(v) for k, v in (q.split('=', 1) for q in parts) if k == 'direction')
         fixed = {'direction': str((d + 2) % 4)}
+    elif short == 'redstone_wire':
+        # BDS places template redstone wire unpowered, whatever `power` says (ancient cities, `structures` suite).
+        fixed = {'redstone_signal': '0'}
     elif short == 'bell':
         # BDS turns template bells half a turn, standing or hanging (5 bells out of 5 in the villages of the
         # `structures` suite).

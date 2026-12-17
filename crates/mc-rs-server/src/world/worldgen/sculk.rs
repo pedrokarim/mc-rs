@@ -823,6 +823,121 @@ pub fn place_patch(
     true
 }
 
+/// Blocks `minecraft:sculk_vein_feature` attaches a vein to (`can_place_on`, vanilla pack 1.19.20).
+///
+/// shortcut: the pack also lists `minecraft:planks`, a pre-flattening name that resolves to no 1.26 state here;
+/// revisit if BDS veins show up on the planks of ancient cities.
+const VEIN_SUPPORTS: &[&str] = &[
+    "minecraft:stone",
+    "minecraft:deepslate",
+    "minecraft:cobbled_deepslate",
+    "minecraft:deepslate_tiles",
+    "minecraft:cracked_deepslate_tiles",
+    "minecraft:deepslate_bricks",
+    "minecraft:cracked_deepslate_bricks",
+    "minecraft:tuff",
+];
+
+static VEIN_SUPPORT: LazyLock<Vec<bool>> = LazyLock::new(|| {
+    let mut support = vec![false; state::state_count() as usize];
+    for name in VEIN_SUPPORTS {
+        for id in state::states_of(name) {
+            support[id as usize] = true;
+        }
+    }
+    support
+});
+
+/// Air or any water (BDS 1.26.52.3 Windows, 0x143b83e50: the air block, or a block of material 5).
+fn air_or_water(block: u32) -> bool {
+    block == ids().air
+        || matches!(
+            BLOCKS.name_for(block),
+            Some("minecraft:water" | "minecraft:flowing_water")
+        )
+}
+
+/// Shuffle of a direction list as BDS does it (0x143b83e50): for `i` from 1, swap with `next % (i + 1)`.
+fn shuffle_dirs(rng: &mut BedrockRandom, dirs: &mut [usize]) {
+    for i in 1..dirs.len() {
+        let j = (rng.next_u32() % (i as u32 + 1)) as usize;
+        dirs.swap(i, j);
+    }
+}
+
+/// `placeGrowthIfPossible` of the multiface feature (0x143b84880): the first direction of `dirs` whose neighbour
+/// is a support decides. A vein face is added there, then the vein spreads once toward a random direction
+/// (`chance_of_spreading` 1.0). Returns whether a vein was placed; a support whose face takes no vein stops the
+/// search.
+fn place_vein_growth(
+    world: &mut impl SculkWorld,
+    rng: &mut BedrockRandom,
+    pos: (i32, i32, i32),
+    dirs: &[usize],
+) -> bool {
+    for &dir in dirs {
+        if !VEIN_SUPPORT[get(world, step(pos, dir)) as usize] {
+            continue;
+        }
+        let current = get(world, pos);
+        let placed = state_for_placement(world, current, pos, dir);
+        if placed == current {
+            return false;
+        }
+        set(world, pos, placed);
+        // `spreadFromFaceTowardRandomDirection`: the first direction, in random order, that spreads.
+        for to in all_shuffled(rng) {
+            if let Some((target, face)) = spread_pos(world, DEFAULT_SPREAD, placed, pos, dir, to) {
+                let current = get(world, target);
+                let spread = state_for_placement(world, current, target, face);
+                set(world, target, spread);
+                break;
+            }
+        }
+        return true;
+    }
+    false
+}
+
+/// Places one `minecraft:sculk_vein_feature` (`multiface_feature`, 0x143b83e50) at `origin`: a vein on the origin
+/// if it touches a support, else on one of its six neighbours. Unlike Java, the search along a direction never
+/// moves past the first neighbour: BDS reads `origin + direction` on every one of its `search_range` steps.
+///
+/// shortcut: BDS shuffles the directions and draws the spread with a thread-local generator seeded by the system's
+/// cryptographic random source (0x1411889d0), so its vein faces and spreads change from one run to the next; `rng`
+/// stands in for it. Only the positions tried come from the world seed.
+pub fn place_vein_feature(
+    world: &mut impl SculkWorld,
+    rng: &mut BedrockRandom,
+    origin: (i32, i32, i32),
+) -> bool {
+    if !air_or_water(get(world, origin)) {
+        return false;
+    }
+    let mut dirs = [0, 1, 2, 3, 4, 5];
+    shuffle_dirs(rng, &mut dirs);
+    if place_vein_growth(world, rng, origin, &dirs) {
+        return true;
+    }
+    for &dir in &dirs {
+        let mut others: Vec<usize> = dirs
+            .iter()
+            .copied()
+            .filter(|&d| d != opposite(dir))
+            .collect();
+        shuffle_dirs(rng, &mut others);
+        let pos = step(origin, dir);
+        let block = get(world, pos);
+        if !air_or_water(block) && !is_vein(block) {
+            continue;
+        }
+        if place_vein_growth(world, rng, pos, &others) {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -855,6 +970,17 @@ mod tests {
         assert!(placed.len() > 20, "{} blocs de sculk", placed.len());
         assert!(placed.iter().all(|((x, _, z), _)| x * x + z * z < 16 * 16));
         assert!(world.0.values().any(|&b| is_vein(b)));
+    }
+
+    /// A vein feature in the air above deepslate covers the floor face of the origin; an origin inside the rock
+    /// places nothing.
+    #[test]
+    fn vein_feature_covers_the_floor() {
+        let mut world = Flat(HashMap::new());
+        let mut rng = BedrockRandom::new(7);
+        assert!(place_vein_feature(&mut world, &mut rng, (0, 0, 0)));
+        assert!(has_face(world.get(0, 0, 0), 0));
+        assert!(!place_vein_feature(&mut world, &mut rng, (0, -3, 0)));
     }
 
     /// Mélange des six directions de BDS : une permutation de 0..6 consommant cinq tirages.
