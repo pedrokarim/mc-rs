@@ -1,0 +1,361 @@
+{
+ "suite": "dragon",
+ "description": "Vol et attaques du dragon de l'Ender mesurés contre BDS : le joueur arrive dans l'End par commande, le combat commence, puis on suit le dragon.",
+ "world": {
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "vol",
+   "domain": "mobs",
+   "description": "Joueur en survie sous Résistance V, sur une dalle d'obsidienne à 40 blocs au sud du portail, 90 s. Les phases du dragon sont tirées au hasard (sur 90 s, BDS a fait 4 poses, 4 tirs et une charge) : on compare ce qui doit arriver, sans compter les paquets. Le nombre de boules garde une large tolérance.",
+   "steps": [
+    {
+     "command": "/effect @s resistance 200 255 true"
+    },
+    {
+     "command": "/effect @s instant_health 1 10 true"
+    },
+    {
+     "command": "/execute in the_end run tp @s 0.5 90 40.5"
+    },
+    {
+     "wait_chunks": 1
+    },
+    {
+     "command": "/fill -3 89 37 3 89 43 obsidian"
+    },
+    {
+     "command": "/tp @s 0.5 90 40.5"
+    },
+    {
+     "wait": "90s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "dragon apparu",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:ender_dragon"
+     },
+     "order": "count"
+    },
+    {
+     "label": "boules de feu du dragon",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:dragon_fireball"
+     },
+     "order": "count",
+     "tolerance": 6
+    },
+    {
+     "label": "sons du dragon",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:ender_dragon"
+     },
+     "order": "set"
+    },
+    {
+     "label": "dragon posé (SITTING)",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:ender_dragon",
+     "fields": [
+      "EntityMetadata.0"
+     ],
+     "present": true,
+     "bits": {
+      "EntityMetadata.0": [
+       24
+      ]
+     },
+     "order": "set"
+    },
+    {
+     "label": "joueur visé (clé 6)",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:ender_dragon",
+     "fields": [
+      "EntityMetadata.6"
+     ],
+     "present": true,
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "cristaux",
+   "domain": "mobs",
+   "description": "Cristaux des piliers : absents quand doMobSpawning est faux à l'arrivée dans l'End, puis règle rétablie.",
+   "steps": [
+    {
+     "command": "/effect @s resistance 200 255 true"
+    },
+    {
+     "command": "/execute in the_end run tp @s 0.5 90 40.5"
+    },
+    {
+     "wait_chunks": 1
+    },
+    {
+     "command": "/fill -3 89 37 3 89 43 obsidian"
+    },
+    {
+     "command": "/tp @s 0.5 90 40.5"
+    },
+    {
+     "wait": "5s"
+    },
+    {
+     "command": "/testfor @e[type=ender_crystal,r=50]"
+    },
+    {
+     "command": "/testforblock 42 70 0 obsidian"
+    },
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/testfor @e[type=ender_crystal,r=50]"
+    },
+    {
+     "command": "/testfor @e[type=ender_dragon]"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "réponses aux commandes",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages"
+     ],
+     "order": "count"
+    }
+   ]
+  },
+  {
+   "name": "cristal-resistance",
+   "domain": "mobs",
+   "description": "Même cristal frappé dans l'Overworld, joueur sous Résistance IV (80 % des dégâts retirés) : vie restante après l'explosion.",
+   "steps": [
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/execute in overworld run tp @s 0.5 150 0.5 0 0"
+    },
+    {
+     "wait_chunks": 1
+    },
+    {
+     "command": "/fill -6 149 -6 6 149 6 stone"
+    },
+    {
+     "command": "/fill -6 150 -6 6 156 6 air"
+    },
+    {
+     "command": "/tp @s 0.5 150 0.5 0 0"
+    },
+    {
+     "command": "/effect @s resistance 60 3 true"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon ender_crystal 0.5 150 3.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "attack": "minecraft:ender_crystal"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "vie du joueur",
+     "packets": [
+      "UpdateAttributes"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "Attributes"
+     ],
+     "order": "last"
+    }
+   ]
+  },
+  {
+   "name": "cristal-frappe",
+   "domain": "mobs",
+   "description": "Dans l'Overworld, loin du dragon, cristal de l'End invoqué à 3 blocs du joueur sur une dalle de pierre en hauteur, frappé à la main : explosion, blocs cassés et mort du joueur (64 points sans protection).",
+   "steps": [
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/execute in overworld run tp @s 0.5 150 0.5 0 0"
+    },
+    {
+     "wait_chunks": 1
+    },
+    {
+     "command": "/fill -6 149 -6 6 149 6 stone"
+    },
+    {
+     "command": "/fill -6 150 -6 6 156 6 air"
+    },
+    {
+     "command": "/tp @s 0.5 150 0.5 0 0"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon ender_crystal 0.5 150 3.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "attack": "minecraft:ender_crystal"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "entités apparues",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "order": "count"
+    },
+    {
+     "label": "son de l'explosion",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": ""
+     },
+     "order": "set"
+    },
+    {
+     "label": "particules de l'explosion",
+     "packets": [
+      "LevelEvent"
+     ],
+     "fields": [
+      "EventType",
+      "EventData"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "cristal qui saute",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:ender_crystal",
+     "fields": [
+      "EntityMetadata.55"
+     ],
+     "present": true,
+     "order": "last"
+    },
+    {
+     "label": "cause de la mort",
+     "packets": [
+      "DeathInfo"
+     ],
+     "fields": [
+      "Cause"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "cause du coup",
+     "packets": [
+      "Event"
+     ],
+     "fields": [
+      "Event.EntityDamageCause"
+     ],
+     "present": true,
+     "order": "set"
+    }
+   ],
+   "expectDeath": true
+  }
+ ]
+}

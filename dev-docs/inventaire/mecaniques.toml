@@ -565,8 +565,8 @@ evidence = "banc : equipement-des-mobs/zombie, equipement-des-mobs/vache, equipe
 group = "Mobs"
 name = "Combat du dragon de l'Ender"
 status = "partiel"
-detail = "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée"
-evidence = "dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; crates/mc-rs-server/src/dragon_fight_manager.rs"
+detail = "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé (suite dragon) ; reste le nuage de souffle de la boule de feu et des flammes (area_effect_cloud)"
+evidence = "banc : dragon/vol, dragon/cristaux, dragon/cristal-resistance, dragon/cristal-frappe ; dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; dev-docs/18-MOB-AI.md (Dragon de l'Ender)"
 
 [[mechanic]]
 group = "Mobs"

@@ -136,7 +136,7 @@ impl ProjectileKind {
         match self {
             Self::Trident => (0.25, 0.35),
             // `collision_box` de `small_fireball.json` et de `fireball.json`.
-            Self::Charge(SMALL_FIREBALL) => (0.31, 0.31),
+            Self::Charge(SMALL_FIREBALL | DRAGON_FIREBALL) => (0.31, 0.31),
             Self::Charge(GHAST_FIREBALL) => (1.0, 1.0),
             _ => (0.25, 0.25),
         }
@@ -334,6 +334,8 @@ pub const LLAMA_SPIT: &str = "minecraft:llama_spit";
 pub const SMALL_FIREBALL: &str = "minecraft:small_fireball";
 /// Boule de feu du ghast (`fireball.json`).
 pub const GHAST_FIREBALL: &str = "minecraft:fireball";
+/// Ender dragon fireball (`dragon_fireball.json`).
+pub const DRAGON_FIREBALL: &str = "minecraft:dragon_fireball";
 
 /// Ce que le tick d'un projectile demande au reste du monde.
 #[derive(Debug, Clone)]
@@ -626,7 +628,7 @@ impl Projectile {
         projectile
     }
 
-    /// Projectile tiré par un mob : flèche, potion jetable ou charge. Une flèche de mob ne se ramasse pas.
+    /// Projectile shot by a mob: arrow, splash potion or charge. A mob's arrow cannot be picked up.
     pub fn from_mob(
         kind: ProjectileKind,
         position: [f32; 3],
@@ -637,13 +639,15 @@ impl Projectile {
         let mut projectile = Self::aimed(kind, position, motion, dimension);
         projectile.owner = Some(owner);
         projectile.pickup = Pickup::None;
-        // BDS 1.26.66.1 (`special.json`) : la potion de la sorcière a aussi son `reappeared`, et le crachat du lama sur
-        // 1.26.70.3 (`monstres/lama`).
+        // BDS 1.26.66.1 (`special.json`): the witch's potion also has its `reappeared`, and the llama spit on
+        // 1.26.70.3 (`monstres/lama`), like the dragon fireball (`dragon/vol`).
         projectile.reappears = matches!(
             kind,
             ProjectileKind::Arrow
                 | ProjectileKind::SplashPotion
-                | ProjectileKind::Charge(LLAMA_SPIT | SMALL_FIREBALL | GHAST_FIREBALL)
+                | ProjectileKind::Charge(
+                    LLAMA_SPIT | SMALL_FIREBALL | GHAST_FIREBALL | DRAGON_FIREBALL
+                )
         );
         projectile
     }
@@ -1433,7 +1437,8 @@ impl Projectile {
                 damage += trident::impaling_bonus(impaling, cache, target.feet(), target.bbox);
             }
         }
-        if damage >= 0.0 {
+        // The dragon fireball does no contact damage: `on_hit` of `dragon_fireball.json` has no `impact_damage`.
+        if damage >= 0.0 && self.kind != ProjectileKind::Charge(DRAGON_FIREBALL) {
             events.push(Event::Damage {
                 owner: self.owner,
                 target,
@@ -1552,6 +1557,10 @@ impl Projectile {
             // Petite boule de feu : feu dans l'air devant la face touchée si `mobGriefing` le permet
             // (`fire_affected_by_griefing` de `small_fireball.json` ; BDS 1.26.70.3, `volants-restes/blaze-tirs` : feu
             // au sol là où les boules retombent).
+            // Dragon fireball: removed at the first block (`remove_on_hit` of `dragon_fireball.json`).
+            // shortcut: no breath cloud (`spawn_aoe_cloud`) and no `explode` sound; revisit in the next work item,
+            // `dragon_fireball` and `area_effect_cloud`.
+            ProjectileKind::Charge(DRAGON_FIREBALL) => self.despawn = true,
             ProjectileKind::Charge(SMALL_FIREBALL) => {
                 if let Some(face) = crate::block::facing::Facing::from_index(i32::from(result.face))
                 {

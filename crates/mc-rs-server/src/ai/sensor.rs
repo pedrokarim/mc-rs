@@ -9,7 +9,7 @@ use crate::world::chunk_cache::ChunkCache;
 
 /// Ligne de vue dégagée entre deux points (raycast voxel pas à pas) ?
 /// Aucun bloc qui a une boîte de collision ne doit obstruer le segment (une toile ou une fleur laissent voir).
-fn line_of_sight(cache: &mut ChunkCache, from: [f32; 3], to: [f32; 3]) -> bool {
+pub(crate) fn line_of_sight(cache: &mut ChunkCache, from: [f32; 3], to: [f32; 3]) -> bool {
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
     if dist < 0.001 {

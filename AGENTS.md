@@ -242,7 +242,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   Les quatorze mobs de 1.26.70
   qui manquaient (axolotl, grenouille, têtard, frostbite, parched, happy ghast, nautiles, cube de soufre…) apparaissent
   par `/summon` et par œuf comme chez BDS (suite `entites`, 58 harnais sur 58), sans leurs comportements propres.
-  Restent le chemin du perroquet qui suit son maître, le phantom, le ghast et le blaze :
+  Blaze, ghast et phantom mesurés par la suite `volants-restes` (8 harnais sur 8) ; vol, tirs et cristaux du dragon de
+  l'Ender par la suite `dragon` (4 sur 4). Restent le chemin du perroquet qui suit son maître et le nuage de souffle du
+  dragon :
   [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
   [`dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 

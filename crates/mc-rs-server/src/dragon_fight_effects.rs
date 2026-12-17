@@ -37,6 +37,26 @@ pub fn apply(
                 let rid = e.base.entity_runtime_id;
                 mob_entities.set_dimension(rid, 2);
                 dragon_fight.on_dragon_spawned(rid, e.base.entity_unique_id);
+                // AddActor then the `spawn` sound, like a summoned mob (`dragon/vol` on BDS 1.26.70.3).
+                if let Some(dragon) = mob_entities.get(rid) {
+                    let (targets, packets) =
+                        crate::mob_network::announce_spawn(connections, dragon);
+                    for addr in targets {
+                        let Some(conn) = connections.get_mut(&addr) else {
+                            continue;
+                        };
+                        for (id, bytes) in &packets {
+                            let pkt = conn.encode_compressed_packet(*id, bytes);
+                            let prep = conn.prepare_for_send(pkt);
+                            raknet.send_to_session(
+                                &addr,
+                                prep,
+                                mc_rs_raknet::protocol::datagram::Reliability::ReliableOrdered,
+                                false,
+                            );
+                        }
+                    }
+                }
             }
             DE::SpawnCrystal(crystal) => {
                 let rid = crate::player_registry::next_entity_id() as u64;
@@ -134,11 +154,11 @@ pub fn apply(
     }
 }
 
-/// Cristal de l'End détruit par un coup ou par l'explosion d'un autre cristal (`EntityEnderCrystal::attackEntityFrom`
-/// de Java 1.12) : celui qui soignait le dragon lui retire 10 points avant l'explosion (BDS 1.26.66.1 : de 200 à
-/// 190 points, cause 10), l'interruption éventuelle de la réapparition passe avant l'explosion (portail rallumé),
-/// puis le cristal disparaît dans une explosion de puissance 6 qui emporte les cristaux proches au tick suivant.
-/// `false` pour un cristal inconnu ou indestructible.
+/// End crystal destroyed by a hit or by another crystal's explosion (`EntityEnderCrystal::attackEntityFrom`
+/// of Java 1.12): the one healing the dragon takes 10 points from it before the explosion (BDS 1.26.66.1: from 200 to
+/// 190 points, cause 10), a possible interruption of the respawn comes before the explosion (portal lit again),
+/// then the crystal disappears in a power-6 explosion that takes the nearby crystals on the next tick.
+/// `false` for an unknown or indestructible crystal.
 #[allow(clippy::too_many_arguments)]
 pub fn destroy_end_crystal(
     runtime_id: u64,
@@ -177,14 +197,8 @@ pub fn destroy_end_crystal(
             crate::event::entity::DamageCause::BlockExplosion,
         );
     }
-    let uid = crystal.runtime_id as i64;
-    let remove = mc_rs_proto::packets::player::RemoveEntity {
-        entity_unique_id: uid,
-    }
-    .encode();
-    broadcast_entity_remove_culled(connections, raknet, uid, &remove);
-    // shortcut: l'explosion ne blesse pas les mobs (dragon compris), à brancher avec les dégâts d'explosion des
-    // mobs de l'agent `mobs`
+    // shortcut: the explosion does not hurt mobs (dragon included), to wire with the mobs' explosion damage
+    // from the `mobs` agent
     apply_mob_explosion(
         connections,
         raknet,
@@ -196,6 +210,35 @@ pub fn destroy_end_crystal(
         crystal.runtime_id,
         crystal.position,
     );
+    // `dragon/cristal-frappe` on BDS 1.26.70.3: the exploding crystal gets IGNITED and a fuse of 0, then
+    // disappears.
+    let uid = crystal.runtime_id as i64;
+    let mut metadata = crystal.metadata();
+    metadata.retain(|(key, _, _)| *key == 0);
+    for (_, _, value) in &mut metadata {
+        if let mc_rs_proto::packets::player::MetadataValue::Long(flags) = value {
+            *flags |= mc_rs_proto::packets::player::entity_flags::IGNITED;
+        }
+    }
+    metadata.push((55, 2, mc_rs_proto::packets::player::MetadataValue::Int(0)));
+    let ignited = mc_rs_proto::packets::player::SetActorData {
+        runtime_entity_id: crystal.runtime_id,
+        metadata,
+        tick: 0,
+    }
+    .encode();
+    broadcast_entity_packet_culled(
+        connections,
+        raknet,
+        uid,
+        packet_id::SET_ACTOR_DATA,
+        &ignited,
+    );
+    let remove = mc_rs_proto::packets::player::RemoveEntity {
+        entity_unique_id: uid,
+    }
+    .encode();
+    broadcast_entity_remove_culled(connections, raknet, uid, &remove);
     dragon_fight.on_crystal_explosion(
         crystal.position,
         crate::dragon_fight_manager::CRYSTAL_EXPLOSION_POWER,

@@ -414,8 +414,8 @@ pub fn knockback_motion(
     Some(motion)
 }
 
-/// `PlayerDeathEvent::deriveMessage` : clé de traduction et paramètres. Les clés `starve` et
-/// `freeze` (causes que PMMP laisse au message générique ou ne connaît pas) sont celles de vanilla.
+/// `PlayerDeathEvent::deriveMessage`: translation key and parameters. The `starve` and
+/// `freeze` keys (causes PMMP leaves to the generic message or does not know) are vanilla's.
 pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<String>) {
     let generic = || ("death.attack.generic".to_string(), vec![name.to_string()]);
     let Some(source) = cause else {
@@ -424,8 +424,8 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
     let one = |key: &str| (key.to_string(), vec![name.to_string()]);
     let two = |key: &str, other: String| (key.to_string(), vec![name.to_string(), other]);
     match source.cause {
-        // shortcut: coup écrasant annoncé comme un coup ordinaire, message de BDS jamais relevé ; à mesurer
-        // avec deux joueurs
+        // shortcut: smash attack announced as an ordinary hit, BDS message never measured; to measure
+        // with two players
         DamageCause::EntityAttack | DamageCause::MaceSmash => match &source.attacker {
             Some(a) if matches!(a.kind, AttackerKind::Player { .. }) => {
                 two("death.attack.player", a.display_name())
@@ -467,6 +467,11 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
         DamageCause::BlockExplosion | DamageCause::EntityExplosion => match &source.attacker {
             Some(a) if a.kind == AttackerKind::Firework => one("death.attack.fireworks"),
             Some(a) if a.is_living() => two("death.attack.explosion.player", a.display_name()),
+            // Exploding block without attacker (end crystal, bed, anchor): key measured on BDS 1.26.70.3 for the
+            // crystal (`dragon/cristal-frappe`).
+            None if source.cause == DamageCause::BlockExplosion => {
+                one("death.attack.explosion.by.bed")
+            }
             _ => one("death.attack.explosion"),
         },
         DamageCause::Magic => one("death.attack.magic"),
@@ -480,7 +485,7 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
         DamageCause::Starvation => one("death.attack.starve"),
         DamageCause::Freezing => one("death.attack.freeze"),
         DamageCause::Wither => one("death.attack.wither"),
-        // Clé de la langue de BDS 1.26.66.1 (`en_US.lang`).
+        // Key from the BDS 1.26.66.1 language file (`en_US.lang`).
         DamageCause::Lightning => one("death.attack.lightningBolt"),
         DamageCause::Custom => generic(),
     }

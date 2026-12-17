@@ -222,6 +222,17 @@ fn shot_sounds(
     )
 }
 
+/// Ender dragon shot sounds, measured on BDS 1.26.70.3 (`dragon/vol`): `disappeared` 0.5 blocks above the position
+/// `origin` the dragon had at the start of the tick, the other two 2 blocks above it.
+pub fn dragon_shot_sounds(origin: [f32; 3]) -> Vec<Vec<u8>> {
+    shot_sounds_at(
+        crate::projectile::DRAGON_FIREBALL,
+        [origin[0], origin[1] + 0.5, origin[2]],
+        "minecraft:ender_dragon",
+        [origin[0], origin[1] + 2.0, origin[2]],
+    )
+}
+
 /// [`shot_sounds`], les deux derniers sons en `at`.
 fn shot_sounds_at(
     projectile_type: &'static str,

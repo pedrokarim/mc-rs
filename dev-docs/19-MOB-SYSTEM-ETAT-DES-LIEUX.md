@@ -52,6 +52,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible, cible prise après un délai tiré (`attack_interval` de 5 s) | `mob_entities.rs`, `ai/` |
 | Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) ; vie des trois difficultés, marche sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus des têtes latérales, blocs cassés après un coup (suite `wither-restes`, 18-MOB-AI) ; coups des morts-vivants et effet Wither sans dégâts (`wither/insensible`) | `mob_wither.rs`, `ai/wither.rs` |
 | Blaze, ghast et phantom | salves de trois petites boules du blaze et boule du ghast après leur charge (CHARGED, `warn`), sons du tir, feu au sol, explosion de la boule du ghast ; montée du blaze vers sa cible ; errance du ghast et cible perdue à 28 blocs ; piqué du phantom, coup, cercle au-dessus du joueur et piqué suivant 44,4 s plus tard (suite `volants-restes`, 18-MOB-AI) | `ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs` |
+| Dragon de l'Ender | vol à deux déplacements par tick (0,86 bloc par tick en croisière), nœuds et chemins de Java, anneau extérieur seulement avec des cristaux, pose sur le portail, balayage, charge, mitraillage par boules de feu avec leurs sons, cible en métadonnée 6, battements d'ailes et grognements, blocs cassés avec la particule 2009 ; arène gardée chargée ; cristal qui saute : IGNITED et mèche à 0, dégâts de bloc qui explose (suite `dragon`, 18-MOB-AI) ; sans le nuage de souffle | `ai/dragon.rs`, `dragon_fight_manager.rs` |
 | Lama | colère de 80 ticks quand le joueur le frappe (ANGRY), `warn` et CHARGED, un crachat `llama_spit` d'un point sans recul (`monstres/lama`) | `ai/llama.rs`, `mob_entities.rs` |
 | Cavalier zombie | machine de BDS (approche, charge, repli au sud de la cible, attente), une utilisation de la lance de 238 ticks, recul pendant ses 147 premiers ticks ; coups en série d'un cheval lent, repli d'un cheval rapide, zombie à pied (suites `cavalier` et `monstres/cavalier`, 18-MOB-AI) | `ai/kinetic.rs` |
 | Coup porté par le joueur | tout l'inventaire renvoyé au tick suivant, usure de l'arme comprise, comme BDS (format de l'inventaire initial) | `main.rs` |
@@ -689,7 +690,7 @@ squelette, caravane du lama de marchand.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le
   squelette, coups au corps à corps des autres espèces, comportements
-  des volants, creaking, dragon, gardien.
+  des volants, creaking, gardien ; nuage de souffle du dragon.
 - Combat : butin (`loot_table.rs`), armure naturelle du wither et du dragon, chance de lâcher
   l'équipement pour les espèces sans `slot_drop_chance`, dégâts de chute.
 - Interactions des joueurs (montures et leur inventaire, commerce, élevage, tonte, laisse, golems) : relevées sur BDS dans le
@@ -708,7 +709,7 @@ squelette, caravane du lama de marchand.
   seulement le joueur),
   `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,
   `mount_pathing`.
-- Hitbox en plusieurs parties (dragon, wither), portes dans la recherche
+- Hitbox en plusieurs parties pour les coups reçus (dragon, wither), portes dans la recherche
   de route.
 - Œufs d'apparition sur une cage à monstres ou un générateur d'épreuve (BDS règle le générateur, mc-rs fait
   apparaître le mob).

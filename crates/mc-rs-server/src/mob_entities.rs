@@ -1552,6 +1552,7 @@ impl MobKind {
             Self::Allay
                 | Self::Bat
                 | Self::Bee
+                | Self::EnderDragon
                 | Self::Ghast
                 | Self::Parrot
                 | Self::Phantom
@@ -2051,6 +2052,13 @@ impl MobEntity {
             mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
             mob.base.set_entity_flag(entity_flags::HAS_COLLISION, false);
             mob.base.set_entity_flag(entity_flags::BREATHING, false);
+        } else if kind == MobKind::EnderDragon {
+            // BDS 1.26.70.3 AddActor (`dragon/vol`): FIRE_IMMUNE only, no gravity, collision, BREATHING or NO_AI.
+            use mc_rs_proto::packets::player::entity_flags;
+            mob.base.set_entity_flag(entity_flags::NO_AI, false);
+            mob.base.set_entity_flag(entity_flags::HAS_GRAVITY, false);
+            mob.base.set_entity_flag(entity_flags::HAS_COLLISION, false);
+            mob.base.set_entity_flag(entity_flags::BREATHING, false);
         } else if kind.is_flying() {
             // Pas de gravité côté client (le mob plane).
             use mc_rs_proto::packets::player::entity_flags;
@@ -2116,6 +2124,16 @@ impl MobEntity {
     }
 
     pub fn spawn_sound_packet(&self) -> Vec<u8> {
+        if self.kind == MobKind::EnderDragon {
+            // `dragon/vol` on BDS 1.26.70.3: 5.69 blocks in front of the dragon, 1 block above its feet.
+            let yaw = self.base.yaw.to_radians();
+            let p = self.base.position;
+            let position = [p[0] + 5.69 * yaw.sin(), p[1] + 1.0, p[2] - 5.69 * yaw.cos()];
+            return self.sound_packet_at(
+                mc_rs_proto::packets::world::LevelSoundEvent::SPAWN,
+                position,
+            );
+        }
         if self.kind == MobKind::Wither {
             let mut position = self.base.position;
             position[1] += crate::mob_wither::summon_sound_height();
@@ -2478,6 +2496,8 @@ pub struct MobEntityManager {
     pub entity_drops: bool,
     /// Règle `mobGriefing` : le mouton mange l'herbe, le creeper casse les blocs.
     pub mob_griefing: bool,
+    /// End spike crystals still standing, counted by the dragon fight (`ai::dragon`).
+    pub end_crystals: u32,
     pub(crate) effect_reactions: Vec<crate::effect_reactions::Reaction>,
     /// Composant IA par mob (runtime id) — stocké en parallèle pour garder
     /// `MobEntity` `Clone` (les behaviors sont des trait objects non-clonables).
@@ -2575,14 +2595,14 @@ fn target_key(base: &crate::entity::EntityBase) -> i64 {
         .unwrap_or(0)
 }
 
-/// Cible que le client voit en clé 6, `None` pour un mob qui ne l'envoie pas. Relevé sur BDS 1.26.66.1 : les
-/// hostiles (zombie, creeper, squelette, slime, pillard, sorcière, évocateur, vex…) l'envoient à la prise de
-/// cible ; un animal frappé ne l'envoie pas ; le golem de fer l'envoie pour l'araignée qu'il attaque. Un mob
-/// neutre de mc-rs n'attaque que son agresseur, envoyé ici. Le capteur du joueur le plus proche sert aussi aux
-/// animaux (regard), d'où le tri par profil.
+/// Target the client sees in key 6, `None` for a mob that does not send it. Measured on BDS 1.26.66.1: hostile
+/// mobs (zombie, creeper, skeleton, slime, pillager, witch, evoker, vex…) send it when they pick a target; a
+/// hit animal does not; the iron golem sends it for the spider it attacks. A neutral mob
+/// of mc-rs only attacks its attacker, sent here. The nearest-player sensor also serves
+/// animals (looking), hence the split by profile.
 fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Option<u64>> {
-    // L'abeille envoie sa cible elle-même, dans le SetActorData de la piqûre (`ai::bee`). Les poissons ne montrent
-    // pas le joueur proche comme cible (BDS 1.26.70.3, suite `objets`, `seau-*` : ni clé 6 ni `mob.warning`).
+    // The bee sends its target itself, in the SetActorData of the sting (`ai::bee`). Fish do not show
+    // the nearby player as a target (BDS 1.26.70.3, suite `objets`, `seau-*`: neither key 6 nor `mob.warning`).
     if matches!(
         kind,
         MobKind::Bat
@@ -2596,8 +2616,9 @@ fn shown_target(kind: MobKind, memory: &crate::ai::memory::Memory) -> Option<Opt
         return None;
     }
     match kind.ai_profile() {
-        AiProfile::Passive | AiProfile::Inert | AiProfile::Dragon => None,
-        AiProfile::Neutral => Some(memory.aggro_target),
+        AiProfile::Passive | AiProfile::Inert => None,
+        // The dragon shows the player it strafes or is about to charge (`ai::dragon`).
+        AiProfile::Neutral | AiProfile::Dragon => Some(memory.aggro_target),
         _ => Some(memory.target()),
     }
 }
@@ -2648,6 +2669,7 @@ impl MobEntityManager {
             mob_loot: true,
             entity_drops: true,
             mob_griefing: true,
+            end_crystals: 0,
             effect_reactions: Vec::new(),
             ai: HashMap::new(),
             corpses: Vec::new(),
@@ -2837,6 +2859,25 @@ impl MobEntityManager {
                                 ai.memory.set_aggro(target, ANGER_TICKS);
                             }
                         }
+                    }
+                }
+                FlightRequest::DragonBreak { blocks, at } => {
+                    // `dragon/vol`: the portal torches broken by the perched dragon, without drops, with one particle
+                    // (`LevelEvent` 2009, data 65) at a random point of the body part touching them.
+                    let event = mc_rs_proto::packets::world::LevelEvent {
+                        event_id: crate::ai::dragon::DESTROY_EVENT,
+                        position: at,
+                        event_data: crate::ai::dragon::DESTROY_EVENT_DATA,
+                    };
+                    packets.push((
+                        cache.dimension(),
+                        mc_rs_proto::packets::packet_id::LEVEL_EVENT,
+                        event.encode(),
+                    ));
+                    for [x, y, z] in blocks {
+                        let air = BLOCKS.air;
+                        cache.set_block(x, y, z, air);
+                        block_changes.push(([x, y, z], air));
                     }
                 }
                 FlightRequest::GrowCrop { block } => {
@@ -3282,7 +3323,7 @@ impl MobEntityManager {
         )
     }
 
-    /// [`Self::apply_attack`] d'une arme qui porte Brèche (`armor_breach`, voir `mace::breach`).
+    /// [`Self::apply_attack`] for a weapon with Breach (`armor_breach`, see `mace::breach`).
     pub fn apply_attack_with_breach(
         &mut self,
         entity_runtime_id: u64,
@@ -3296,12 +3337,22 @@ impl MobEntityManager {
             .and_then(|id| self.entities.get(&id))
             .map(|e| e.kind);
         let entity = self.entities.get_mut(&entity_runtime_id)?;
-        // Wither en charge ou frappé par un mort-vivant : le coup ne porte pas (BDS, `/damage` répond
-        // « commands.damage.failed »).
+        // Wither charging or hit by an undead mob: the hit does not land (BDS, `/damage` answers
+        // "commands.damage.failed").
         if crate::mob_wither::ignores_damage(entity, cause, attacker_kind) {
             entity.last_hit_cancelled = true;
             return None;
         }
+        // Dragon hit in melee: Java's part rule (`attackEntityFromPart`, away from the head damage / 4 +
+        // min(damage, 1)). BDS 1.26.66.1: 3 points lost for an 8-point diamond sword hit
+        // (dev-docs/28-DIMENSIONS-SUIVIS.md, Combat du dragon).
+        // shortcut: the hit always counts as away from the head, and only in melee; revisit with a harness that hits
+        // the head or shoots an arrow at the dragon.
+        let damage = if entity.kind == MobKind::EnderDragon && cause == DamageCause::EntityAttack {
+            damage / 4.0 + damage.min(1.0)
+        } else {
+            damage
+        };
         let damage = if cause.reduced_by_armor() {
             let (points, toughness) = entity.equipment.armor_defense();
             crate::armor::armor_reduction_with_breach(
@@ -3313,14 +3364,14 @@ impl MobEntityManager {
         } else {
             damage
         };
-        // Résistance : BDS 1.26.70.3 (`wither-restes/vol`), la vache sous Résistance 255 survit aux crânes.
+        // Resistance: BDS 1.26.70.3 (`wither-restes/vol`), the cow under Resistance 255 survives the skulls.
         let damage = damage
             * (1.0
                 - crate::player::damage::resistance_share(
                     entity.effects.level(crate::effects::EffectKind::Resistance),
                     cause,
                 ));
-        // `/kill` (`CAUSE_SUICIDE` de PMMP) passe outre le délai d'invulnérabilité.
+        // `/kill` (PMMP `CAUSE_SUICIDE`) ignores the invulnerability delay.
         let damage = if cause == DamageCause::Suicide {
             Some(damage)
         } else {
@@ -3368,7 +3419,7 @@ impl MobEntityManager {
         {
             attribute.current = new_health;
         }
-        // Wither qui passe sous la moitié de sa vie (`mob_wither`).
+        // Wither dropping below half of its health (`mob_wither`).
         if new_health > 0.0 {
             if let Some(packet) = crate::mob_wither::on_hurt(entity, new_health) {
                 self.wither_packets.push((
@@ -3379,15 +3430,15 @@ impl MobEntityManager {
             }
         }
 
-        // Enderman blessé (mais vivant) → téléportation au prochain tick.
+        // Enderman hurt (but alive): teleport on the next tick.
         if new_health > 0.0 && entity.kind.teleports() {
             entity.teleport_pending = true;
         }
 
-        // Riposte (`hurt_by_target`) : un mob survivant se met en colère contre
-        // son agresseur et le traque même sans ligne de vue, jusqu'à ce que la
-        // colère retombe. Rend les neutres (loup, golem…) et les hostiles frappés
-        // en douce réactifs. `self.entities` et `self.ai` sont des champs disjoints.
+        // Retaliation (`hurt_by_target`): a surviving mob gets angry at
+        // its attacker and tracks it even without line of sight, until the
+        // anger wears off. Makes neutral mobs (wolf, golem…) and hostile mobs hit
+        // from behind react. `self.entities` and `self.ai` are disjoint fields.
         if new_health > 0.0 {
             if let Some(ai) = self.ai.get_mut(&entity_runtime_id) {
                 if let Some(attacker) = attacker_runtime_id {
@@ -3398,7 +3449,7 @@ impl MobEntityManager {
                     };
                     ai.memory.set_aggro(attacker, ticks);
                 }
-                // Fuite des passifs (`ai::executor::PanicExecutor`), quelle que soit la cause du coup.
+                // Passive mobs flee (`ai::executor::PanicExecutor`), whatever the cause of the hit.
                 ai.memory.panic = Some(crate::ai::executor::PANIC_DELAY_TICKS);
             }
         }
@@ -3413,13 +3464,13 @@ impl MobEntityManager {
         let mut horse_dismount = None;
         let mut wither_dying = None;
         let (remove_packet, death_position, drops) = if new_health <= 0.0 && vehicle {
-            // Un véhicule détruit disparaît sans animation de mort (BDS 1.26.66.1, `killveh.json`).
+            // A destroyed vehicle disappears without a death animation (BDS 1.26.66.1, `killveh.json`).
             self.ai.remove(&runtime_entity_id);
             let mut entity = self.entities.remove(&runtime_entity_id)?;
-            // `/kill` lâche l'objet du wagonnet même avec `doEntityDrops` à faux (BDS 1.26.66.1, banc de
-            // parité, `survie-regles/kill-wagonnet`).
-            // shortcut: coffre d'un véhicule tué par /kill avec doEntityDrops à faux non mesuré (vidé ici comme
-            // avec la règle à vrai), à relever sur BDS quand un harnais le couvrira.
+            // `/kill` drops the minecart item even with `doEntityDrops` false (BDS 1.26.66.1, parity
+            // bench, `survie-regles/kill-wagonnet`).
+            // shortcut: chest of a vehicle killed by /kill with doEntityDrops false not measured (emptied here as with the
+            // rule true), to measure on BDS when a harness covers it.
             let drops = if self.entity_drops || cause == crate::event::entity::DamageCause::Suicide
             {
                 crate::entity_interact::objects::death_drops(&mut entity, cause)
@@ -3436,8 +3487,8 @@ impl MobEntityManager {
             let mut entity = self.entities.remove(&runtime_entity_id)?;
             use crate::entity_interact::mob_riding;
             rider_dismount = mob_riding::rider_death_link(self, &entity).or_else(|| {
-                // Perroquet tué sur une épaule : BDS 1.26.70.3 envoie, après le RemoveActor du corps, le retrait du
-                // lien, immédiat et demandé par le passager (harnais `volants/perroquet-epaule`).
+                // Parrot killed on a shoulder: BDS 1.26.70.3 sends, after the body's RemoveActor, the removal of the
+                // link, immediate and asked by the passenger (harness `volants/perroquet-epaule`).
                 entity
                     .state
                     .shoulder_owner
@@ -3451,15 +3502,15 @@ impl MobEntityManager {
                     })
             });
             horse_dismount = mob_riding::horse_death_link(self, &entity);
-            // Division du slime au retrait du corps (`split_slime`).
+            // Slime split when the body is removed (`split_slime`).
             if entity.kind.has_sizes() && entity.slime_size > 1 {
                 slime_split = Some((entity.kind, entity.base.position, entity.slime_size / 2));
             }
-            // Butin de la taille pour un slime (seul le petit slime lâche des boules de slime).
+            // Size-based loot for a slime (only the small slime drops slimeballs).
             let size_loot = entity.size_definition().map(|s| s.loot.as_deref());
-            // Loot tables vanilla via bedrock-samples (data-driven). Si la
-            // table existe → utilisée ; sinon fallback sur default_loot()
-            // hardcodé pour rester rétro-compatible.
+            // Vanilla loot tables from bedrock-samples (data-driven). If the
+            // table exists it is used; otherwise fall back to the hardcoded
+            // default_loot() for backward compatibility.
             let loot_table = match size_loot {
                 Some(table) => table,
                 // vanilla_1.26.50/__brarchive/entities.brarchive, zombie.json, zombie_rider.
@@ -3492,7 +3543,7 @@ impl MobEntityManager {
                 drops.extend(carried);
             }
             equipment_left = Some(entity.equipment.clone());
-            // Le wither lâche son butin à la fin de son animation de mort (`mob_wither::Dying`).
+            // The wither drops its loot at the end of its death animation (`mob_wither::Dying`).
             if entity.kind == MobKind::Wither {
                 wither_dying = Some(Box::new(crate::mob_wither::Dying::new(
                     &entity,
@@ -3510,8 +3561,8 @@ impl MobEntityManager {
 
         let died = remove_packet.is_some();
         if let Some(remove) = remove_packet {
-            // XP du wither : `experience_reward` sans condition (`wither.json`), orbes même après `/kill` (BDS,
-            // harnais `wither/mort`).
+            // Wither XP: unconditional `experience_reward` (`wither.json`), orbs even after `/kill` (BDS,
+            // harness `wither/mort`).
             let xp = wither_dying.as_ref().map(|dying| {
                 let (xp, _) = crate::mob_xp::mob_xp_drop(MobKind::Wither.actor_type());
                 (dying.xp_position(), xp)
@@ -3552,10 +3603,10 @@ impl MobEntityManager {
             None
         };
 
-        // Relevé sur BDS 1.26.66.1 (suite survie-combat) : un coup qui laisse le mob en vie donne un
-        // ActorEvent HURT dont la donnée est la cause (`ActorDamageCause` : 2 coup, 7 brûlure), puis
-        // ses PV ; à la mort, ActorEvent DEATH, l'équipement qui reste après ce qui est lâché, puis PV
-        // à 0.
+        // Measured on BDS 1.26.66.1 (suite survie-combat): a hit that leaves the mob alive gives a
+        // HURT ActorEvent whose data is the cause (`ActorDamageCause`: 2 attack, 7 fire tick), then
+        // its health; on death, a DEATH ActorEvent, the equipment left after what is dropped, then health
+        // at 0.
         let (hurt_packet, death_packets) = if died && vehicle {
             (None, Vec::new())
         } else if died {
@@ -3633,6 +3684,7 @@ impl MobEntityManager {
             despawned.extend(ids.into_iter().filter_map(|id| self.remove(id)));
         }
         self.births.append(&mut self.pending_births);
+        let (end_crystals, mob_griefing) = (self.end_crystals, self.mob_griefing);
         let mut attack_requests = Vec::new();
         let mut sounds = Vec::new();
         let mut to_despawn = Vec::new();
@@ -3952,6 +4004,10 @@ impl MobEntityManager {
                 } else {
                     players
                 };
+                if entity.kind == MobKind::EnderDragon {
+                    ai.memory.end_crystals = (entity.base.dimension == 2).then_some(end_crystals);
+                    ai.memory.mob_griefing = mob_griefing;
+                }
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
@@ -3989,6 +4045,24 @@ impl MobEntityManager {
                         }
                         FlightRequest::Perish => {
                             damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
+                        }
+                        FlightRequest::DragonShot {
+                            origin,
+                            from,
+                            velocity,
+                        } => {
+                            attack_requests.push(AiEffect::ShootFireball {
+                                shooter_runtime_id: entity_id,
+                                from,
+                                velocity,
+                                damage: 0.0,
+                                actor_type: crate::projectile::DRAGON_FIREBALL,
+                                homing_target: None,
+                                target: None,
+                            });
+                            for sound in crate::mob_projectiles::dragon_shot_sounds(origin) {
+                                sounds.push((entity.base.dimension, sound));
+                            }
                         }
                         FlightRequest::Sound(sound) => {
                             let (_, height) = entity.kind.size();

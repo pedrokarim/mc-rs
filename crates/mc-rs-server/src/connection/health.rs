@@ -130,19 +130,24 @@ impl Connection {
         }
     }
 
-    /// Coup d'une entité de bloc : TNT amorcée (PMMP `Explosion::explodeB`, dégâts puis mouvement
-    /// ajouté selon l'impact) ou bloc qui tombe (`FallingBlock::onHitGround`).
+    /// Hit from a block entity: primed TNT (PMMP `Explosion::explodeB`, damage then motion
+    /// added according to the impact) or falling block (`FallingBlock::onHitGround`).
     pub fn take_block_entity_hit(&mut self, hit: &crate::block::entities::Hit) {
-        use crate::block::entities::Damage;
         if !self.is_in_game() || self.current_dimension != hit.dimension {
             return;
         }
         let feet = self.feet_position();
-        let Some(damage) = hit.damage.amount_at(hit.source_position, feet) else {
-            return;
-        };
+        if let Some(damage) = hit.damage.amount_at(hit.source_position, feet) {
+            self.apply_block_entity_hit(hit, damage);
+        }
+    }
+
+    /// [`Self::take_block_entity_hit`] with the damage `damage` already computed.
+    pub fn apply_block_entity_hit(&mut self, hit: &crate::block::entities::Hit, damage: f32) {
+        use crate::block::entities::Damage;
+        let feet = self.feet_position();
         let mut source = match hit.damage {
-            // PMMP `Explosion::explodeB` : un bloc qui explose ne donne pas d'attaquant.
+            // PMMP `Explosion::explodeB`: an exploding block gives no attacker.
             Damage::Explosion { by_block: true, .. } => {
                 DamageSource::new(DamageCause::BlockExplosion, damage)
             }
@@ -171,12 +176,12 @@ impl Connection {
                 feet[2] - center[2],
             ];
             let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-            // shortcut: exposition prise à 1 comme pour les dégâts (`Damage::amount_at`), à reprendre quand
-            // l'explosion calculera l'exposition (PMMP `Explosion::getExposure`)
+            // shortcut: exposure taken as 1 as for the damage (`Damage::amount_at`), revisit when
+            // the explosion computes the exposure (PMMP `Explosion::getExposure`)
             let impact = 1.0 - len / size;
             if len > 0.0 && impact > 0.0 {
                 let k = impact / len;
-                // `setMotion(getMotion() + …)` : s'ajoute au recul du coup.
+                // `setMotion(getMotion() + …)`: added to the knockback of the hit.
                 self.add_motion([d[0] * k, d[1] * k, d[2] * k]);
             }
         }

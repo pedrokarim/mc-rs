@@ -66,6 +66,21 @@ impl Explosion {
         }
     }
 
+    /// Explosion damage to an entity whose feet are at `feet`, BDS formula (Java's `Explosion::explode`, without
+    /// rounding): `(i² + i) / 2 × 7 × 2r + 1`, `i` being the impact at the feet's distance over twice the radius.
+    /// Measured in `dragon/cristal-frappe` on BDS 1.26.70.3: crystal 3 blocks away, 56.125 points.
+    // shortcut: exposure taken as 1 and formula wired to the end crystal only; TNT and creeper keep PMMP's until a BDS
+    // capture gives their damage.
+    pub fn bds_entity_damage(&self, feet: [f32; 3]) -> Option<f32> {
+        let size = self.radius * 2.0;
+        let distance = ((feet[0] - self.center[0]).powi(2)
+            + (feet[1] - self.center[1]).powi(2)
+            + (feet[2] - self.center[2]).powi(2))
+        .sqrt();
+        let impact = 1.0 - distance / size;
+        (impact > 0.0).then(|| (impact * impact + impact) / 2.0 * 7.0 * size + 1.0)
+    }
+
     /// Test si une entité à `position` est dans la zone d'explosion.
     /// Retourne `Some(damage)` avec le damage calculé selon la distance.
     pub fn entity_damage(&self, position: [f32; 3]) -> Option<f32> {
@@ -246,6 +261,15 @@ const STEP_LEN: f32 = 0.3;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn crystal_damage_matches_bds() {
+        // `dragon/cristal-frappe`: player 3 blocks from the crystal, 56.125 points before Resistance.
+        let blast = Explosion::new(ExplosionSource::EndCrystal, [0.5, 150.0, 3.5]);
+        let damage = blast.bds_entity_damage([0.5, 150.0, 0.5]).unwrap();
+        assert!((damage - 56.125).abs() < 1e-4, "{damage}");
+        assert_eq!(blast.bds_entity_damage([0.5, 150.0, 20.0]), None);
+    }
 
     #[test]
     fn explosion_drops_merge_in_stacks_of_sixteen() {

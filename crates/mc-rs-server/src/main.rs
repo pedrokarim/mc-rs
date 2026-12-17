@@ -1294,6 +1294,7 @@ async fn main() {
                             dragon.flatten(),
                             &mut end,
                             world_seed,
+                            server_state.game_rules.bool("doMobSpawning"),
                         );
                         if dragon.is_some_and(|p| p.is_none()) {
                             effects.extend(dragon_fight.on_dragon_died(&mut end));
@@ -1570,6 +1571,12 @@ async fn main() {
                 mob_entities.mob_loot = server_state.game_rules.bool("doMobLoot");
                 mob_entities.entity_drops = server_state.game_rules.bool("doEntityDrops");
                 mob_entities.mob_griefing = server_state.game_rules.bool("mobGriefing");
+                // Spike crystals still standing: the dragon takes its outer ring and its odds from them.
+                mob_entities.end_crystals = dragon_fight
+                    .crystals()
+                    .iter()
+                    .filter(|c| c.spike.is_some() && c.dimension == 2)
+                    .count() as u32;
                 // Interactions avec les entités : cœurs, laisses, montures, villageois.
                 crate::entity_interact::tick(&mut crate::entity_interact::Ctx {
                     connections: &mut connections,
@@ -3118,8 +3125,8 @@ fn apply_wither_block_breaks(
     }
 }
 
-/// Explosion `explosion` venue de l'entité `attacker_runtime_id` (retirée du monde si c'est un mob) : particule,
-/// son, blocs cassés si `break_blocks`, dégâts aux joueurs.
+/// Explosion `explosion` from the entity `attacker_runtime_id` (removed from the world if it is a mob): particle,
+/// sound, blocks broken if `break_blocks`, damage to players.
 #[allow(clippy::too_many_arguments)]
 fn apply_explosion(
     connections: &mut HashMap<SocketAddr, Connection>,
@@ -3137,8 +3144,8 @@ fn apply_explosion(
 
     let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
 
-    // 1) Calcul des blocs détruits + mise à air (sous lock, sans I/O réseau).
-    // Règle mobGriefing : l'explosion d'un creeper ou d'un wither ne casse aucun bloc.
+    // 1) Compute the destroyed blocks and set them to air (under the lock, no network I/O).
+    // mobGriefing rule: a creeper or wither explosion breaks no block.
     let griefing = explosion.break_blocks
         && (mob_entities.mob_griefing
             || !matches!(
@@ -3147,8 +3154,8 @@ fn apply_explosion(
                     | crate::explosion::ExplosionSource::Wither
                     | crate::explosion::ExplosionSource::Ghast
             ));
-    // Objets lâchés : une fois sur `rayon` par bloc cassé (BDS 1.26.70.3, creeper : 9 objets pour 24 blocs ;
-    // harnais `survie-regles/creeper-decroissance`).
+    // Dropped items: one in `radius` per broken block (BDS 1.26.70.3, creeper: 9 items for 24 blocks;
+    // harness `survie-regles/creeper-decroissance`).
     let mut drops = Vec::new();
     let destroyed: Vec<[i32; 3]> = if let (true, Ok(mut cache)) = (griefing, chunk_cache.lock()) {
         let mut result = explosion.compute_result(|x, y, z| {
@@ -3164,8 +3171,8 @@ fn apply_explosion(
             true,
             &mut drops,
         );
-        // Boule de feu du ghast (`causes_fire`) : feu sur un tiers des places touchées, là où l'air repose sur un
-        // bloc (BDS 1.26.70.3, `volants-restes/ghast-tirs` : feu au ras du sol autour de l'explosion).
+        // Ghast fireball (`causes_fire`): fire on a third of the cells hit, where air rests on a
+        // block (BDS 1.26.70.3, `volants-restes/ghast-tirs`: fire at ground level around the explosion).
         let mut w = crate::block::world::BlockWorld::new(&mut cache);
         for &pos in &result.fire_positions {
             crate::block::families::fire::set_fire(&mut w, pos);
@@ -3175,9 +3182,9 @@ fn apply_explosion(
         Vec::new()
     };
 
-    // Effets audiovisuels : particule + son d'explosion (IDs BedrockProtocol). Donnée de la particule : la
-    // puissance, relevée sur BDS 1.26.66.1 pour le creeper (3, mobs_movement.json), le cristal de l'End (6) et le
-    // sommet d'un pilier refait par la réapparition du dragon (5).
+    // Audiovisual effects: particle and explosion sound (BedrockProtocol IDs). Particle data: the
+    // power, measured on BDS 1.26.66.1 for the creeper (3, mobs_movement.json), the end crystal (6) and the
+    // top of a spike rebuilt by the dragon respawn (5).
     let particle_data = explosion.radius as i32;
     let particle = LevelEvent {
         event_id: LevelEvent::PARTICLE_EXPLODE,
@@ -3192,10 +3199,10 @@ fn apply_explosion(
         packet_id::LEVEL_EVENT,
         &particle,
     );
-    // Particules des blocs détruits (`LevelEventGeneric` 2026), que BDS 1.26.66.1 joint à chaque explosion après
-    // la particule : centre, rayon, puis chaque bloc détruit.
-    // shortcut: blocs dans l'ordre du calcul de mc-rs, pas dans celui de BDS (tirages différents), à reprendre avec
-    // le port exact des rayons de l'explosion
+    // Particles of the destroyed blocks (`LevelEventGeneric` 2026), which BDS 1.26.66.1 adds to every explosion
+    // after the particle: centre, radius, then each destroyed block.
+    // shortcut: blocks in mc-rs's computation order, not BDS's (different rolls), revisit with the exact port of
+    // the explosion rays
     let blocks = mc_rs_proto::packets::world::LevelEventGeneric::block_explosion(
         center,
         explosion.radius,
@@ -3218,7 +3225,7 @@ fn apply_explosion(
         &boom,
     );
 
-    // 2) Broadcast UpdateBlock pour chaque bloc détruit, puis les objets lâchés.
+    // 2) Broadcast UpdateBlock for each destroyed block, then the dropped items.
     broadcast_destroyed_blocks(
         connections,
         raknet,
@@ -3228,7 +3235,30 @@ fn apply_explosion(
         drops,
     );
 
-    // 3) Dégâts radiaux aux joueurs de la dimension (knockback depuis le centre de l'explosion).
+    // 3) Radial damage to the players of the dimension (knockback from the explosion centre). The end crystal hurts
+    // like an exploding block: cause 10 without attacker, `death.attack.explosion.by.bed` (`dragon/cristal-frappe` on
+    // BDS 1.26.70.3).
+    if source == crate::explosion::ExplosionSource::EndCrystal {
+        let hit = crate::block::entities::Hit {
+            dimension,
+            source_id: attacker_runtime_id,
+            source_position: center,
+            damage: crate::block::entities::Damage::Explosion {
+                center,
+                size: explosion.radius * 2.0,
+                by_block: true,
+            },
+        };
+        for conn in connections.values_mut() {
+            if !conn.is_in_game() || conn.current_dimension != dimension {
+                continue;
+            }
+            if let Some(damage) = explosion.bds_entity_damage(conn.feet_position()) {
+                conn.apply_block_entity_hit(&hit, damage);
+            }
+        }
+        return;
+    }
     let targets: Vec<(u64, f32)> = connections
         .values()
         .filter(|c| c.is_in_game() && c.current_dimension == dimension)
@@ -3255,8 +3285,8 @@ fn apply_explosion(
         );
     }
 
-    // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity. Le wither qui explose reste, comme le
-    // ghast dont la boule de feu explose loin de lui.
+    // 4) The creeper dies in its explosion: removal and RemoveEntity broadcast. An exploding wither stays, like the
+    // ghast whose fireball explodes far from it.
     let stays = source == crate::explosion::ExplosionSource::Ghast
         || mob_entities
             .get(attacker_runtime_id)
@@ -3468,14 +3498,14 @@ fn broadcast_entity_remove_culled(
     }
 }
 
-/// Chunks à garder en mémoire, par dimension : ceux qu'un joueur a autour de lui (distance de vue + 2, la marge
-/// au-delà de laquelle `Connection::order_chunks` les oublie), les 3 × 3 chunks du point d'apparition de
-/// l'Overworld (PMMP `World::isSpawnChunk`), ceux où se trouve une entité qui ne part pas avec son chunk (`others` :
-/// projectiles autres que les flèches, TNT amorcée, blocs qui tombent), et les voisins de ceux-là comme de chaque
-/// mob resté dans les chunks gardés (sa physique et son IA lisent les blocs autour de lui). Les autres entités
-/// partent avec leur chunk, écrites sur le disque comme chez BDS (`entity_storage::unload_chunks`).
-// Un mob dont les 3 × 3 chunks voisins ne sont pas tous en mémoire ne fait rien (`MobEntityManager::tick`) : celui
-// du dernier anneau gardé ne charge plus de chunk sur la boucle.
+/// Chunks to keep in memory, per dimension: those a player has around them (view distance + 2, the margin
+/// beyond which `Connection::order_chunks` forgets them), the 3 × 3 chunks of the Overworld spawn point
+/// (PMMP `World::isSpawnChunk`), those holding an entity that does not leave with its chunk (`others`:
+/// projectiles other than arrows, primed TNT, falling blocks), and the neighbours of those as of each
+/// mob left in the kept chunks (its physics and AI read the blocks around it). Other entities
+/// leave with their chunk, written to disk as in BDS (`entity_storage::unload_chunks`).
+// A mob whose 3 × 3 neighbouring chunks are not all in memory does nothing (`MobEntityManager::tick`): one
+// on the last kept ring no longer loads a chunk on the loop.
 fn chunks_in_use(
     connections: &HashMap<SocketAddr, Connection>,
     mobs: &MobEntityManager,
@@ -3510,6 +3540,15 @@ fn chunks_in_use(
     }
     let spawn = world_spawn.unwrap_or([0.0; 3]);
     keep(&mut in_use, 0, chunk_of(spawn), 1);
+    // Dragon arena, kept while a player is in the End (`dragon_fight_manager::ARENA_RADIUS`).
+    if connections.values().any(|c| c.current_dimension == 2) {
+        keep(
+            &mut in_use,
+            2,
+            (0, 0),
+            crate::dragon_fight_manager::ARENA_RADIUS,
+        );
+    }
     for mob in mobs.all().filter(|m| !m.saved_with_world()) {
         keep(
             &mut in_use,
@@ -3524,11 +3563,11 @@ fn chunks_in_use(
     {
         keep(&mut in_use, item.dimension, chunk_of(item.position), 1);
     }
-    // Projectiles (flèches plantées comprises), TNT amorcée et blocs qui tombent de `block::entities`.
+    // Projectiles (stuck arrows included), primed TNT and falling blocks from `block::entities`.
     for (dimension, position) in others {
         keep(&mut in_use, dimension, chunk_of(position), 1);
     }
-    // TNT amorcée et blocs qui tombent n'ont pas de dimension : gardés dans les trois.
+    // Primed TNT and falling blocks have no dimension: kept in all three.
     let unplaced = passive
         .tnt
         .values()
@@ -3539,7 +3578,7 @@ fn chunks_in_use(
             keep(&mut in_use, dimension, chunk_of(position), 1);
         }
     }
-    // Voisins des mobs des chunks gardés jusqu'ici, sans propagation d'un mob à l'autre.
+    // Neighbours of the mobs in the chunks kept so far, without spreading from one mob to the next.
     let kept: Vec<(i32, (i32, i32))> = mobs
         .all()
         .filter(|m| m.saved_with_world())

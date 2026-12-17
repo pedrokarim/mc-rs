@@ -83,11 +83,12 @@ avant la lecture (`MCRS_DUMP_TICKS=700`, test ignoré `chunk_cache::tests::dump_
 Vérifié par un bot contre mc-rs : arrivée, dix cristaux, dragon, mort du dragon (portail de sortie rallumé,
 œuf, portail de l'End en (-29, 75, 91), 62 blocs changés), générique, retour. Formes et positions des blocs
 comparées à la base de BDS après le même combat ; état sauvegardé dans `dragon_fight.json`. Soin du dragon
-par les cristaux : test unitaire seulement. Explosion d'un cristal frappé : écrite, ni testée ni jouée par
-le bot.
+par les cristaux : test unitaire seulement. Explosion d'un cristal frappé : mesurée contre BDS 1.26.70.3 par
+`dragon/cristal-frappe` et `dragon/cristal-resistance` (dégâts de bloc qui explose, IGNITED et mèche à 0 avant le
+retrait du cristal), voir 18-MOB-AI, « Dragon de l'Ender ».
 
-- [ ] Phases de vol du dragon : son IA appartient à l'agent `mobs`. La comparaison porte sur l'état du
-  combat, pas sur la trajectoire.
+- [x] Phases de vol du dragon : vol, nœuds, pose, charge et tirs mesurés contre BDS 1.26.70.3 par la suite `dragon`
+  (`ai/dragon.rs`, 18-MOB-AI, « Dragon de l'Ender ») ; reste le nuage de souffle (`area_effect_cloud`).
 - [x] Dégâts des cristaux au dragon : le cristal qui le soigne (le plus proche à moins de 32 blocs sur chaque
   axe) lui retire 10 points quand il est détruit, les autres rien. Relevé sur BDS 1.26.66.1 par un bot qui
   blesse le dragon puis détruit les cristaux : de 200 à 190 points pour le plus proche (9,6 blocs), aucun dégât pour
@@ -96,10 +97,10 @@ le bot.
   rien chez mc-rs) et la recherche du cristal, à chaque tick chez mc-rs, une fois sur dix au hasard chez
   Java. Un cristal posé par le combat d'un monde neuf ne se casse pas chez BDS tant que le monde n'a pas
   été rechargé : non reproduit.
-  Le même scénario contre mc-rs ne prouve pas la règle : le dragon de mc-rs tourne vers y = 139 au-dessus
-  de (0, 0) et n'approche aucun cristal. Il y perd aussi 8 points par coup d'épée en diamant, contre 3 chez
-  BDS (8 / 4 + 1, coup sur une aile, règle des parties du dragon de Java), écart à reprendre avec l'agent
-  `mobs`.
+  Le même scénario contre mc-rs ne prouvait pas la règle : le dragon de mc-rs tournait vers y = 139 au-dessus
+  de (0, 0) sans approcher aucun cristal, et perdait 8 points par coup d'épée en diamant contre 3 chez BDS
+  (8 / 4 + 1, coup sur une aile, règle des parties du dragon de Java). Depuis le 17 décembre, il suit les chemins
+  de BDS (suite `dragon`) et perd 3 points pour ce coup, compté hors de la tête ; le scénario n'a pas été rejoué.
 - [x] Réapparition du dragon (quatre cristaux posés sur le portail), relevée sur BDS 1.26.66.1 par un bot qui
   tue le dragon et pose un cristal sur chaque bord du portail de sortie, puis rejouée contre mc-rs par le même
   scénario. Pose d'un cristal (`EndCrystalItem` de Java) : sur obsidienne ou bedrock, bloc au-dessus vide, aucune

@@ -114,6 +114,14 @@ pub enum FlightRequest {
     Dismount { player: u64 },
     /// Son du mob à mi-hauteur de sa boîte (`swoop` du phantom qui pique).
     Sound(&'static str),
+    /// Dragon fireball leaving `from` at `velocity`; `origin`: the dragon's feet at the start of the tick.
+    DragonShot {
+        origin: [f32; 3],
+        from: [f32; 3],
+        velocity: [f32; 3],
+    },
+    /// Blocks broken by the dragon (no drops), particles at `at`.
+    DragonBreak { blocks: Vec<[i32; 3]>, at: [f32; 3] },
 }
 
 enum Task {

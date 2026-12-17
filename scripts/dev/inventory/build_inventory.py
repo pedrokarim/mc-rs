@@ -408,7 +408,7 @@ NEVER_CREATED = {
 }
 
 
-# Entités sans type dans mc-rs parce que leur mécanique manque, ou en partie seulement : (état, détail).
+# Entities whose mechanic is missing, in whole or in part: (status, detail).
 MISSING_MECHANIC = {
     "minecraft:ominous_item_spawner": ("absent", "objet d'une cage d'épreuve sinistre : cages d'épreuve non portées"),
     "minecraft:area_effect_cloud": (
@@ -417,7 +417,8 @@ MISSING_MECHANIC = {
     ),
     "minecraft:dragon_fireball": (
         "partiel",
-        "boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS",
+        "boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage "
+        "de souffle à l'impact (shortcut dans projectile/mod.rs)",
     ),
 }
 
@@ -474,10 +475,11 @@ def entities(dump, sources, harnesses):
             status, detail = "fait", "entité non vivante que /summon crée"
         elif ident in projectiles:
             status, detail = "fait", "projectile lancé par le joueur (projectile/mod.rs)"
-        elif created:
-            status, detail = "fait", "entité créée par sa source (objet du joueur, tir d'un mob)"
+        # A missing mechanic keeps the entity partial even when a harness creates it.
         elif ident in MISSING_MECHANIC:
             status, detail = MISSING_MECHANIC[ident]
+        elif created:
+            status, detail = "fait", "entité créée par sa source (objet du joueur, tir d'un mob)"
         elif f'"{ident}"' in server_text:
             status, detail = "partiel", "citée dans le code, sans type d'entité propre"
         else:

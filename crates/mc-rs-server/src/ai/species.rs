@@ -5,9 +5,9 @@ use super::behavior::{AlwaysEvaluator, Behavior, ClosureEvaluator, FnEvaluator};
 use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
     AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor,
-    DragonExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor,
-    GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
-    RangedSpec, RoutineExecutor, TemptExecutor,
+    FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, GuardianLaserExecutor,
+    IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor, RangedSpec, RoutineExecutor,
+    TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
 use super::{BehaviorGroup, Controller, Sensor};
@@ -625,15 +625,10 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
             )
         }
         AiProfile::Dragon => {
-            // Phases cercle ↔ strafe (l'executor pilote tout) + vol.
-            let combat = Behavior::new(
-                Box::new(AlwaysEvaluator),
-                Box::new(DragonExecutor::new(speed)),
-                PRIO_COMBAT,
-                1,
-            );
-            let controllers: Vec<Box<dyn Controller>> = vec![Box::new(FlyController::new())];
-            BehaviorGroup::new(vec![], vec![combat], sensors, controllers, false)
+            // Flight, phases and attacks of the ender dragon, run by its controller (`ai/dragon.rs`).
+            let controllers: Vec<Box<dyn Controller>> =
+                vec![Box::new(super::dragon::DragonFlight::new())];
+            BehaviorGroup::new(vec![], vec![], Vec::new(), controllers, false)
         }
         AiProfile::Inert => {
             // Objet (bateau, wagonnet, porte-armure) : ni comportement, ni

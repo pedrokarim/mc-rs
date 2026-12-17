@@ -99,6 +99,10 @@ pub struct Memory {
     /// Demandes des volants qui se déplacent seuls (abeille, perroquet, vex) au gestionnaire des mobs, vidées après
     /// chaque tick (`ai::bee`).
     pub flight: Vec<super::bee::FlightRequest>,
+    /// Ender dragon: spike crystals still standing; `None` outside the End (no fight).
+    pub end_crystals: Option<u32>,
+    /// `mobGriefing` rule (the dragon breaks the blocks it flies through).
+    pub mob_griefing: bool,
 }
 
 /// Marche de l'emploi du temps : case visée (`None` une fois arrivé, le mob reste sur place) et vitesse.

@@ -1626,6 +1626,9 @@ impl LevelSoundEvent {
     pub const WARN: &'static str = "warn";
     /// Phantom qui pique sur sa cible (relevé sur BDS 1.26.70.3).
     pub const SWOOP: &'static str = "swoop";
+    /// Ender dragon wing flap and growl (measured on BDS 1.26.70.3, suite `dragon`).
+    pub const FLAP: &'static str = "flap";
+    pub const MAD: &'static str = "mad";
     pub const SHOOT: &'static str = "shoot";
     /// Feu éteint (gophertunnel `SoundEventExtinguishFire`).
     pub const EXTINGUISH_FIRE: &'static str = "extinguish.fire";

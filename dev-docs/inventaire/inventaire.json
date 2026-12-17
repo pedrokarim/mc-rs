@@ -11,8 +11,8 @@
    "absent": 2
   },
   "Commandes": {
-   "vérifié": 30,
-   "fait": 46,
+   "vérifié": 32,
+   "fait": 44,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 57,
-   "fait": 71,
+   "vérifié": 59,
+   "fait": 69,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 1
@@ -1941,7 +1941,7 @@
    "domain": "Commandes",
    "id": "locate",
    "status": "vérifié",
-   "detail": "2 forme(s)",
+   "detail": "4 forme(s)",
    "evidence": "banc : biomes/locate-bamboo_jungle"
   },
   {
@@ -2213,16 +2213,16 @@
   {
    "domain": "Commandes",
    "id": "testfor",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : dragon/cristaux"
   },
   {
    "domain": "Commandes",
    "id": "testforblock",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : dragon/cristaux"
   },
   {
    "domain": "Commandes",
@@ -2788,7 +2788,7 @@
    "domain": "Entités",
    "id": "minecraft:dragon_fireball",
    "status": "partiel",
-   "detail": "boule de feu du dragon, tirée comme les charges des mobs ; jamais relevée sur BDS",
+   "detail": "boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage de souffle à l'impact (shortcut dans projectile/mod.rs)",
    "evidence": ""
   },
   {
@@ -2815,16 +2815,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:ender_crystal",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : dragon/cristal-resistance"
   },
   {
    "domain": "Entités",
    "id": "minecraft:ender_dragon",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Dragon »",
-   "evidence": ""
+   "evidence": "banc : dragon/vol"
   },
   {
    "domain": "Entités",
@@ -35947,8 +35947,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Combat du dragon de l'Ender",
    "status": "partiel",
-   "detail": "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée",
-   "evidence": "dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; crates/mc-rs-server/src/dragon_fight_manager.rs"
+   "detail": "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé (suite dragon) ; reste le nuage de souffle de la boule de feu et des flammes (area_effect_cloud)",
+   "evidence": "banc : dragon/vol, dragon/cristaux, dragon/cristal-resistance, dragon/cristal-frappe ; dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; dev-docs/18-MOB-AI.md (Dragon de l'Ender)"
   },
   {
    "domain": "Mécaniques : Mobs",

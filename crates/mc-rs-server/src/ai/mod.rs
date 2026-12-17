@@ -22,6 +22,7 @@ pub mod behavior;
 pub mod blaze;
 pub mod charged_shot;
 pub mod controller;
+pub(crate) mod dragon;
 pub mod executor;
 mod float_wander;
 pub mod ghast;

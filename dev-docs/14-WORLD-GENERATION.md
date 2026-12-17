@@ -369,7 +369,8 @@ tiré à la première ouverture ; détruit avant, il lâche ce butin (trois wag
 
 Le manoir pose `nextInt(3) + 1` allays au point d'un bloc de données « Group of Allays » (0x50c6500), et seulement
 pendant la génération du chunk qui contient ce bloc : tirés par chaque chunk que touche la pièce, ils étaient 19
-contre 12. L'évocateur a son type de mob (`minecraft:evocation_illager`, l'identifiant de BDS), sans ses sorts.
+contre 12. L'évocateur a son type de mob (`minecraft:evocation_illager`, l'identifiant de BDS) et ses sorts (crocs,
+vex, mouton rendu rouge : `mob_spells.rs`, décrits dans [19-MOB-SYSTEM-ETAT-DES-LIEUX.md](19-MOB-SYSTEM-ETAT-DES-LIEUX.md)).
 L'événement d'apparition règle ce que la définition vanilla en dit : robe des chats des villages (toutes sauf la
 noire, réservée au chat de la cabane), idiot du village une fois sur dix chez les adultes, type de biome du
 villageois (`mark_variant`) d'après les tags du biome, dans l'ordre des filtres de `villager_v2.json`.

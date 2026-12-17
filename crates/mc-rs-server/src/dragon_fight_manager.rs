@@ -39,6 +39,8 @@ use crate::world::end_spikes;
 
 /// Apparition du dragon (`createNewDragon` de Java 1.12) ; BDS le montre en vol vers les piliers.
 pub const DRAGON_SPAWN: [f32; 3] = [0.0, 128.0, 0.0];
+/// Radius, in chunks around (0, 0), of the arena kept loaded while a player is in the End.
+pub const ARENA_RADIUS: i32 = 8;
 /// Portée du soin par un cristal (boîte de 32 blocs autour du dragon, Java 1.12).
 const HEAL_RANGE: f32 = 32.0;
 /// Le dragon reprend 1 point de vie tous les 10 ticks de jeu près d'un cristal (BDS 1.26.66.1 : 2 points par
@@ -304,14 +306,15 @@ impl DragonFightManager {
         self.crystals.iter().any(|c| c.runtime_id == id)
     }
 
-    /// Tick de jeu. `end_has_players` : un joueur est dans l'End ; `dragon_position` : position du dragon
-    /// s'il est en vie ; `end` : le monde de l'End.
+    /// Game tick. `end_has_players`: a player is in the End; `dragon_position`: the dragon's position if it is
+    /// alive; `end`: the End world; `mob_spawning`: the `doMobSpawning` rule.
     pub fn tick(
         &mut self,
         end_has_players: bool,
         dragon_position: Option<[f32; 3]>,
         end: &mut ChunkCache,
         seed: u64,
+        mob_spawning: bool,
     ) -> Vec<DragonFightEffect> {
         let mut effects = std::mem::take(&mut self.pending);
         self.ticks += 1;
@@ -332,6 +335,19 @@ impl DragonFightManager {
                 .into_iter()
                 .map(|runtime_id| DragonFightEffect::DestroyCrystal { runtime_id }),
         );
+        // Arena kept loaded while a player is in the End: in `dragon/vol`, the BDS 1.26.70.3 dragon flies nearly 80
+        // blocks from the player, beyond the simulation distance, without stopping. Java's radius
+        // (`DragonFightManager::isArenaLoaded`, chunks -8 to 8).
+        // shortcut: Java's radius, BDS's is not measured; revisit if a BDS dragon flies more than 128 blocks from
+        // the centre.
+        if end_has_players {
+            for cx in -ARENA_RADIUS..=ARENA_RADIUS {
+                for cz in -ARENA_RADIUS..=ARENA_RADIUS {
+                    let priority = (cx * cx + cz * cz) as u32;
+                    end.request_chunk(cx, cz, priority);
+                }
+            }
+        }
         if !self.started && end_has_players {
             self.started = true;
             if self.data.exit_portal_location.is_none() {
@@ -341,13 +357,19 @@ impl DragonFightManager {
                 effects.push(DragonFightEffect::Blocks(end_podium::place(end, &blocks)));
             }
             for (spike, s) in end_spikes::end_spikes(seed).into_iter().enumerate() {
+                // Measured on BDS 1.26.70.3 (`dragon/cristaux`): arriving in the End of a new world with
+                // `doMobSpawning` false leaves the spikes without crystals, and none appear once the rule is set
+                // back. These crystals therefore count as destroyed.
+                if !mob_spawning && !self.data.destroyed_crystals.contains(&spike) {
+                    self.data.destroyed_crystals.push(spike);
+                }
                 if !self.data.destroyed_crystals.contains(&spike) {
                     effects.push(DragonFightEffect::SpawnCrystal(spike_crystal(
                         spike, &s, false,
                     )));
                 }
             }
-            // Le dragon vivant n'est pas sauvegardé : un combat en cours reprend avec un nouveau dragon.
+            // A living dragon is not saved: a fight in progress resumes with a new dragon.
             if !self.data.dragon_killed {
                 self.data.dragon_spawned = true;
                 effects.push(DragonFightEffect::SpawnDragon {
@@ -949,10 +971,28 @@ mod tests {
         ChunkCache::with_shared_storage(None, SEED, "flat", 2)
     }
 
+    #[test]
+    fn no_spike_crystal_without_mob_spawning() {
+        let mut m = DragonFightManager::load(None, SEED, Arc::new(Mutex::new(end_cache())));
+        let mut end = end_cache();
+        let effects = m.tick(true, None, &mut end, SEED, false);
+        assert!(!effects
+            .iter()
+            .any(|e| matches!(e, DragonFightEffect::SpawnCrystal { .. })));
+        assert!(effects.contains(&DragonFightEffect::SpawnDragon {
+            position: DRAGON_SPAWN
+        }));
+        assert_eq!(m.data().destroyed_crystals.len(), 10);
+        let later = m.tick(true, None, &mut end, SEED, true);
+        assert!(!later
+            .iter()
+            .any(|e| matches!(e, DragonFightEffect::SpawnCrystal { .. })));
+    }
+
     fn started() -> (DragonFightManager, ChunkCache) {
         let mut m = DragonFightManager::load(None, SEED, Arc::new(Mutex::new(end_cache())));
         let mut end = end_cache();
-        let effects = m.tick(true, None, &mut end, SEED);
+        let effects = m.tick(true, None, &mut end, SEED, true);
         let crystals = effects
             .iter()
             .filter(|e| matches!(e, DragonFightEffect::SpawnCrystal { .. }))
@@ -984,12 +1024,12 @@ mod tests {
         let (mut m, mut end) = started();
         let near = m.crystals()[0].position;
         let heals = (0..10)
-            .flat_map(|_| m.tick(true, Some(near), &mut end, SEED))
+            .flat_map(|_| m.tick(true, Some(near), &mut end, SEED, true))
             .filter(|e| matches!(e, DragonFightEffect::HealDragon { .. }))
             .count();
         assert_eq!(heals, 1);
         let far = (0..10)
-            .flat_map(|_| m.tick(true, Some([0.0, 300.0, 0.0]), &mut end, SEED))
+            .flat_map(|_| m.tick(true, Some([0.0, 300.0, 0.0]), &mut end, SEED, true))
             .filter(|e| matches!(e, DragonFightEffect::HealDragon { .. }))
             .count();
         assert_eq!(far, 0);
@@ -1004,13 +1044,13 @@ mod tests {
             target.position[1],
             target.position[2],
         ];
-        m.tick(true, Some(beside), &mut end, SEED);
+        m.tick(true, Some(beside), &mut end, SEED, true);
         assert!(m.is_healing_crystal(target.runtime_id));
         let other = m.crystals()[5].runtime_id;
         assert!(!m.is_healing_crystal(other));
         m.on_crystal_destroyed(target.runtime_id);
         assert!(!m.is_healing_crystal(target.runtime_id));
-        m.tick(true, Some([0.0, 300.0, 0.0]), &mut end, SEED);
+        m.tick(true, Some([0.0, 300.0, 0.0]), &mut end, SEED, true);
         assert!(!m.is_healing_crystal(other));
     }
 
@@ -1039,10 +1079,10 @@ mod tests {
     #[test]
     fn respawn_needs_the_four_crystals() {
         let (mut m, mut end, _) = killed_with_crystals(3);
-        m.tick(true, None, &mut end, SEED);
+        m.tick(true, None, &mut end, SEED, true);
         assert!(!m.is_respawning());
         let (mut m, mut end, location) = killed_with_crystals(4);
-        m.tick(true, None, &mut end, SEED);
+        m.tick(true, None, &mut end, SEED, true);
         assert!(m.is_respawning());
         // Portail éteint, œuf gardé (BDS).
         let [x, y, z] = location;
@@ -1063,7 +1103,7 @@ mod tests {
         let mut rebuilt = Vec::new();
         let mut dragon = None;
         for t in 0..700 {
-            for effect in m.tick(true, None, &mut end, SEED) {
+            for effect in m.tick(true, None, &mut end, SEED, true) {
                 match effect {
                     DragonFightEffect::Packet { .. } => growls += 1,
                     DragonFightEffect::Explode { power, .. } if power == SPIKE_EXPLOSION_POWER => {
@@ -1093,7 +1133,7 @@ mod tests {
     fn destroying_a_respawn_crystal_aborts() {
         let (mut m, mut end, location) = killed_with_crystals(4);
         for _ in 0..200 {
-            for effect in m.tick(true, None, &mut end, SEED) {
+            for effect in m.tick(true, None, &mut end, SEED, true) {
                 if let DragonFightEffect::SpawnCrystal(c) = effect {
                     m.on_crystal_spawned(5000, c);
                 }
@@ -1122,7 +1162,7 @@ mod tests {
         m.on_crystal_explosion(first.position, CRYSTAL_EXPLOSION_POWER, first.dimension);
         let mut end = end_cache();
         let chained: Vec<u64> = m
-            .tick(true, None, &mut end, SEED)
+            .tick(true, None, &mut end, SEED, true)
             .into_iter()
             .filter_map(|e| match e {
                 DragonFightEffect::DestroyCrystal { runtime_id } => Some(runtime_id),

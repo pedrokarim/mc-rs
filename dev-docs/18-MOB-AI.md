@@ -723,7 +723,7 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `FlyRoamExecutor`, `FlyShootExecutor`, `FlyAttackExecutor` | `float_wander`, tirs du wither, vex | Flying… | non |
 | `ChargedShotExecutor`, `FloatFlight`, vol du phantom | tirs du blaze et du ghast, `float_wander` du ghast et de la chauve-souris, `circle_around_anchor` et `swoop_attack` | FlyingShooter, FlyingMelee | oui, voir « Blaze, ghast et phantom » |
 | `CreakingExecutor` | creaking | Creaking | non |
-| `DragonExecutor` | ender dragon | Dragon | non |
+| `DragonFlight` (contrôleur, `ai/dragon.rs`) | vol, phases et tirs du dragon | Dragon | oui, voir « Dragon de l'Ender » |
 | `GuardianLaserExecutor` | `guardian_attack` | GuardianLaser | non |
 
 Composants vanilla courants sans équivalent : `nearest_attackable_target` hors joueurs, `avoid_mob_type`,
@@ -1011,6 +1011,60 @@ Restent :
 - l'intervalle entre deux piqués, tenu fixe à 44,4 s sur un seul relevé ;
 - la vitesse verticale du blaze resté en l'air quand il perd sa cible ;
 - la protection contre le feu des mobs (`fire_immune`) face à une petite boule de feu.
+
+## Dragon de l'Ender (`ai/dragon.rs`)
+
+Relevé sur BDS 1.26.70.3 par la suite `dragon` (`scripts/dev/bds_capture/harnesses/90-dragon.json`), monde neuf en
+normal, `doMobSpawning` à faux : le joueur arrive dans l'End par commande et suit le combat pendant 90 s, puis un cristal
+est frappé dans l'Overworld. Rapport : [`inventaire/banc-dragon.md`](inventaire/banc-dragon.md). Le code de BDS Linux
+1.26.66.1 (`EnderDragon::aiStep`, buts `dragon*`) reprend le dragon de Java 1.12 : vingt-quatre nœuds sur trois cercles
+(rayons 60, 40 et 20) et leur table de voisins, chemins A\* entre nœuds, poussée de 0,06, virage borné à 50°, phases
+d'attente, de mitraillage, d'approche, de pose, de balayage, de flammes, d'envol et de charge. mc-rs suit ce code, avec
+les écarts que BDS montre :
+
+- le dragon avance deux fois par tick. La physique commune le déplace de la vitesse du tick précédent puis la freine de
+  0,91 à l'horizontale ; `aiStep` le déplace ensuite de la vitesse qu'il vient de calculer. Relevé : 0,06, 0,17 puis
+  0,25 bloc aux premiers ticks, 0,86 bloc par tick en croisière ; le modèle donne 0,06, 0,169, 0,263 et 0,8635 ;
+- l'anneau extérieur des nœuds n'est pris que s'il reste au moins un cristal sur les piliers. Avec `doMobSpawning` à
+  faux, BDS ne pose aucun cristal sur les piliers d'un monde neuf, et aucun n'apparaît quand la règle revient
+  (`dragon/cristaux`) : mc-rs les compte comme détruits ;
+- le mitraillage et la charge ne partent que si le dragon voit le joueur. Posé, il le cherche à 20 blocs sans borne de
+  hauteur et tourne vers lui avec un facteur 1 ; BDS n'a pas la phase `SittingAttacking` de Java ;
+- BDS garde l'arène chargée : son dragon vole à près de 80 blocs du joueur sans s'arrêter. mc-rs garde les chunks de -8
+  à 8 autour de (0, 0) tant qu'un joueur est dans l'End ; les nœuds ne sont figés qu'une fois leur chunk lu.
+
+Ce que le client reçoit : AddActor avec le seul drapeau FIRE_IMMUNE (ni gravité, ni collision, ni NO_AI), son `spawn`
+5,69 blocs devant le dragon et 1 bloc au-dessus de ses pieds, drapeaux SITTING (posé) et MOVING, cible en clé 6 de 13
+à 34 ticks avant un tir et remise à 0 au tir, `mob.warning` un tick après la prise de cible. Battement d'ailes (`flap`)
+quand la phase de l'animation repasse au-dessus de -0,3, grognement (`mad`) toutes les 200 à 400 ticks hors des phases
+posées et au départ d'une charge. La boule de feu (`dragon_fireball.json` : puissance 1,3, incertitude 10) part 2,5
+blocs au-dessus des pieds du dragon, un bloc devant lui vers le joueur ; sons `disappeared` 0,5 bloc au-dessus du
+dragon, `undefined` et `shoot` 2 blocs au-dessus, `reappeared` un ou deux ticks après. Elle ne blesse pas au contact
+et disparaît au premier bloc. Les blocs que traversent la tête, le cou et le corps cassent sans objet, avec la
+particule `LevelEvent` 2009 (donnée 65), sauf si `mobGriefing` est faux. Sur 90 s, BDS s'est posé quatre fois, a tiré
+quatre boules et chargé une fois ; ces nombres varient d'un relevé à l'autre et le harnais les compare avec une
+tolérance. Sur 30 000 ticks simulés, mc-rs se pose 73 fois pour 52 mitraillages, la proportion de Java.
+
+Un coup d'épée sur le dragon compte hors de la tête : dégâts / 4 + min(dégâts, 1), soit 3 points pour 8 (relevé de BDS
+1.26.66.1, document 28).
+
+Cristal frappé (`dragon/cristal-frappe`, cristal à 3 blocs du joueur) : BDS blesse le joueur comme un bloc qui
+explose, cause 10 sans attaquant, message de mort `death.attack.explosion.by.bed`. Les dégâts suivent la formule de
+Java sans arrondi, `(i² + i) / 2 × 7 × 2r + 1`, soit 56,125 points à 3 blocs. Sous Résistance IV, le joueur garde
+8,775 points sur 20 chez BDS comme chez mc-rs (`dragon/cristal-resistance`). Avant son retrait, le cristal reçoit un
+SetActorData avec le drapeau IGNITED et une mèche (clé 55) à 0.
+
+Restent :
+
+- le nuage de souffle de la boule de feu et des flammes du dragon posé (`area_effect_cloud`), chantier suivant ;
+- la position des sons `mad`, `mob.warning` et `flap`, envoyés aux pieds du dragon, à 4 ou 4,5 blocs devant et 1,2
+  au-dessus chez BDS pour les deux premiers ;
+- le tangage, gardé à 0 (BDS l'abaisse par moments jusqu'à -50°), la poussée des ailes et la tête comme point de
+  départ de la ligne de vue, dont la position chez BDS n'est pas relevée ;
+- la partie du corps touchée par un coup (tête, ou flèche) ;
+- les dégâts de l'explosion d'un cristal aux mobs, dragon compris ;
+- deux écarts communs à toutes les explosions : BDS envoie les blocs cassés dans un UpdateSubChunkBlocks et mc-rs
+  dans des UpdateBlock, et la particule `LevelEventGeneric` 2026 de BDS ne liste qu'une partie des blocs.
 
 ## Fuite, nourriture et reproduction
 
