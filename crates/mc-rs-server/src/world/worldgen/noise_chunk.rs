@@ -987,6 +987,8 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     if let Some(deep_dark) = *DEEP_DARK {
         super::deep_dark::place(&mut grid, seed, chunk_x, chunk_z, deep_dark, &biomes_of);
     }
+    // 6c) Snow and ice of the cold biomes, which BDS lays after the structures.
+    super::decoration::freeze_top_layer(&mut grid, &biome_idx, &BIOMES.names);
     let mut block_entities: Vec<_> = structures
         .into_iter()
         .filter(|b| !carved.contains(&b.position))

@@ -61,7 +61,10 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
    spéléothèmes, grottes luxuriantes, puits du désert.
 8. Structures (`structures/generate.rs`), qui rendent aussi leurs block entities (coffres, générateurs de monstres),
    puis donjons (`dungeons.rs`), rejoués sur les 2 × 2 chunks sources qui débordent chez lui, puis plaques de sculk
-   du deep dark (`deep_dark.rs`), rejouées sur les 3 × 3 chunks autour.
+   du deep dark (`deep_dark.rs`), rejouées sur les 3 × 3 chunks autour. Viennent enfin la neige et la glace des
+   biomes froids (`decoration::freeze_top_layer`), que BDS pose après les structures : le bloc le plus haut de chaque
+   colonne gèle s'il est de l'eau, sinon reçoit une couche de neige s'il offre un appui plein par le dessus (toits,
+   feuilles, citrouilles ; rien sur les chemins, dalles, barrières, escaliers ni cultures).
 9. Seconde couche d'eau des blocs posés dans une source, sérialisation des sous-chunks et des biomes 3D.
 
 La lumière est calculée ensuite dans le thread de génération (`world/light.rs`), hors de ce module.
@@ -320,7 +323,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
-| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS) ; restent l'herbe, les arbres, le foin et les melons des features du décor, la neige et un terrain plus haut d'un bloc sous le village enneigé | features du décor, neige posée avant les structures (`decorate_snow`), relief du désert |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS). Neige posée après les structures : 94,46 % des blocs identiques sur toute la boîte du village enneigé, terrain compris (93,76 % avant), glace manquante de 933 cases à 22 ; restent l'herbe, les arbres, le foin et les melons des features du décor et un terrain plus haut d'un bloc sous le village enneigé | features du décor, relief du désert |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques ; cité du chunk 105, -41 avec son sculk : 94,06 % des blocs des boîtes des pièces identiques, 20 coffres sur 20 avec la table et la graine de butin de BDS | faces et étalement des veines, tirés au hasard par BDS ; ordre des plaques des chunks voisins |
@@ -847,7 +850,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : features du décor, neige que BDS pose après les structures, relief sous le village du désert.
+- Villages : features du décor, relief sous le village du désert.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques et deep dark : ordre des plaques des chunks voisins, veines qui débordent du chunk ; les faces et
   l'étalement des veines restent tirés au hasard par BDS.

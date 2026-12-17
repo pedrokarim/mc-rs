@@ -355,35 +355,32 @@ fn decorate_glow_lichen(grid: &mut [u32], pal: &Pal, rng: &mut Random) {
     }
 }
 
-/// `freeze_top_layer` : neige au sol des biomes froids + glace sur l'eau.
-fn decorate_snow(
-    grid: &mut [u32],
-    pal: &Pal,
-    biome_idx: &[[u16; 16]; 16],
-    biome_names: &[String],
-    surfaces: &[[i32; 16]; 16],
-) {
-    let biome_at = |lx: usize, lz: usize| -> &str { &biome_names[biome_idx[lx][lz] as usize] };
-    for lx in 0..16i32 {
-        for lz in 0..16i32 {
-            if !is_cold(biome_at(lx as usize, lz as usize)) {
+/// Snow and ice of the cold biomes, laid by BDS after the structures (snowy village of the `structures` suite: snow
+/// on roofs, leaves and pumpkins, none on paths, slabs, fences, stairs or crops). The highest non-air block of each
+/// column turns to ice when it is water; otherwise a snow layer goes on top when that block gives full support from
+/// above, as a snow layer placed by a player needs (`SnowLayer::place`).
+pub fn freeze_top_layer(grid: &mut [u32], biome_idx: &[[u16; 16]; 16], biome_names: &[String]) {
+    let snow_layer = BLOCKS.snow_layer;
+    let ice = BLOCKS.get("minecraft:ice");
+    for lx in 0..16usize {
+        for lz in 0..16usize {
+            if !is_cold(&biome_names[biome_idx[lx][lz] as usize]) {
                 continue;
             }
-            let ground = surfaces[lx as usize][lz as usize];
-            if ground > SEA_LEVEL {
-                // Neige sur le sol exposé.
-                if at(grid, lx, ground + 1, lz) == pal.air {
-                    if let Some(i) = idx_ok(lx, ground + 1, lz) {
-                        grid[i] = pal.snow_layer;
-                    }
-                }
-            } else if at(grid, lx, SEA_LEVEL, lz) == pal.water
-                && at(grid, lx, SEA_LEVEL + 1, lz) == pal.air
+            let Some(top) = (MIN_Y..MAX_Y)
+                .rev()
+                .find(|&y| grid[grid_index(lx, y, lz)] != BLOCKS.air)
+            else {
+                continue;
+            };
+            let i = grid_index(lx, top, lz);
+            if grid[i] == BLOCKS.water {
+                grid[i] = ice;
+            } else if top + 1 < MAX_Y
+                && crate::block::physics::support(grid[i], crate::block::facing::Facing::Up)
+                    .is_full()
             {
-                // Surface d'eau gelée.
-                if let Some(i) = idx_ok(lx, SEA_LEVEL, lz) {
-                    grid[i] = pal.ice;
-                }
+                grid[grid_index(lx, top + 1, lz)] = snow_layer;
             }
         }
     }
@@ -706,9 +703,6 @@ pub fn decorate(
 
     // ── Structures : puits du désert (les donjons sont posés après les structures, `dungeons`) ──
     decorate_desert_well(grid, &pal, biome_idx, biome_names, surfaces, &mut rng);
-
-    // ── Neige/glace (biomes froids), en dernier (top layer) ──
-    decorate_snow(grid, &pal, biome_idx, biome_names, surfaces);
 }
 
 /// Pose la végétation au sol en **touffes** (clumps), sémantique vanilla
@@ -1075,6 +1069,7 @@ mod tests {
             &surf,
             &[[[0u16; 4]; 4]; 1],
         );
+        freeze_top_layer(&mut grid, &idx, &names);
         let pal = Pal::new();
         assert!(
             grid.contains(&pal.snow_layer),
