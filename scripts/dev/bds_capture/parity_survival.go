@@ -51,6 +51,8 @@ type survEntity struct {
 	pos mgl32.Vec3
 	// Identifiant unique (RemoveActor le donne seul) : chez BDS, il diffère de l'identifiant d'exécution.
 	unique int64
+	// Player name (AddPlayer), used by the demo mode to find the real client.
+	name string
 }
 
 // trackEntities suit les entités et les corrections de mouvement ; appelé au début de handle.
@@ -71,7 +73,7 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position, unique: p.EntityUniqueID}
 	case *packet.AddPlayer:
 		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: "minecraft:player", pos: p.Position.Sub(mgl32.Vec3{0, 1.62, 0}),
-			unique: p.AbilityData.EntityUniqueID}
+			unique: p.AbilityData.EntityUniqueID, name: p.Username}
 	case *packet.MoveActorAbsolute:
 		if e := b.surv.entities[p.EntityRuntimeID]; e != nil {
 			e.pos = p.Position

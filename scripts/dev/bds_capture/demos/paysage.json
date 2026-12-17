@@ -1,0 +1,49 @@
+{
+  "name": "paysage",
+  "description": "Survol du terrain de la graine du banc autour du point d'apparition de BDS : plaine, collines du nord, cuvette et étang du sud-ouest. Environ 60 s, sans action du bot (invisible), pour comparer la génération des deux serveurs.",
+  "anchor": [0, 68, 0],
+  "setup": [
+    {"console": "gamerule spawnradius 0"},
+    {"console": "gamerule sendcommandfeedback false"},
+    {"console": "gamerule domobspawning false"},
+    {"console": "gamerule dodaylightcycle false"},
+    {"console": "gamerule doweathercycle false"},
+    {"console": "time set 1000"},
+    {"console": "weather clear"},
+    {"wait_chunks": 6},
+    {"command": "/effect {bot} invisibility 99999 0 true"},
+    {"command": "/effect {bot} resistance 99999 255 true"}
+  ],
+  "viewer": [
+    {"command": "/gamemode spectator {viewer}"},
+    {"command": "/tp {viewer} {ox}.5 {oy+30} {oz}.5"},
+    {"command": "/hud {viewer} hide"},
+    {"camera": {"pos": [0, 60, 120], "facing": [0, 10, 0]}},
+    {"wait": "3s"}
+  ],
+  "steps": [
+    {"note": "Plan 1 : du sud vers l'est"},
+    {"camera": {"ease": 10, "curve": "linear", "pos": [100, 50, 60], "facing": [0, 10, -20]}},
+    {"wait": "10s"},
+    {"note": "Plan 2 : l'est vers le nord"},
+    {"camera": {"ease": 10, "curve": "linear", "pos": [80, 45, -80], "facing": [-30, 15, -40]}},
+    {"wait": "10s"},
+    {"note": "Plan 3 : les collines du nord"},
+    {"camera": {"ease": 10, "pos": [-40, 50, -110], "facing": [-48, 30, -44]}},
+    {"wait": "10s"},
+    {"note": "Plan 4 : la cuvette et l'étang du sud-ouest"},
+    {"camera": {"ease": 10, "pos": [-90, 30, 20], "facing": [-56, -10, 30]}},
+    {"wait": "10s"},
+    {"note": "Plan 5 : vue du dessus, vers le sud"},
+    {"camera": {"ease": 10, "pos": [-20, 90, 10], "rot": [75, 0]}},
+    {"wait": "10s"},
+    {"note": "Plan final et fondu"},
+    {"camera": {"ease": 8, "pos": [0, 20, 40], "facing": [0, 0, 0]}},
+    {"wait": "7s"},
+    {"camera": {"fade": [1, 1.5, 1], "color": [0, 0, 0]}},
+    {"wait": "1200ms"},
+    {"camera": {"clear": true}},
+    {"command": "/hud {viewer} reset"},
+    {"wait": "2s"}
+  ]
+}

@@ -117,6 +117,8 @@ type botSession struct {
 	// actorData : dernière NBT reçue par BlockActorData pour chaque position (sous mu), base du texte de
 	// panneau que renvoie le bot (étape sign_text).
 	actorData map[protocol.BlockPos]map[string]any
+	// walk: walk in progress (demo mode, demo.go), moved a tick at a time by sendInput.
+	walk *walkState
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -536,6 +538,7 @@ func (b *botSession) tickLoop() {
 func (b *botSession) sendInput() bool {
 	b.mu.Lock()
 	b.fallTick()
+	moving, delta := b.walkTick()
 	flags := protocol.NewInputFlags(packet.InputFlagCount)
 	pk := &packet.PlayerAuthInput{
 		Pitch: b.pitch, Yaw: b.yaw, HeadYaw: b.yaw, InteractPitch: b.pitch, InteractYaw: b.yaw, Position: b.pos,
@@ -546,6 +549,12 @@ func (b *botSession) sendInput() bool {
 	pk.CameraOrientation = mgl32.Vec3{
 		float32(-math.Sin(yaw) * math.Cos(pitch)), float32(-math.Sin(pitch)), float32(math.Cos(yaw) * math.Cos(pitch)),
 	}
+	if moving {
+		// Forward key held, as the client sends it: BDS moves the player from these inputs.
+		pk.MoveVector, pk.RawMoveVector, pk.AnalogueMoveVector = mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}
+		flags.Set(packet.InputFlagUp)
+	}
+	pk.Delta = delta
 	if b.teleportAck {
 		flags.Set(packet.InputFlagHandledTeleport)
 		b.teleportAck = false

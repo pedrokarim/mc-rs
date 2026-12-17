@@ -156,3 +156,85 @@ second passage reste sans réponse de BDS.
   et attributs de l'AddActor de chaque type (décodage `decode -typed -metatypes`). BDS ignore les clics d'un client qui n'a
   pas signalé la fin de son écran de chargement (`ServerBoundLoadingScreen`, début puis fin) : l'outil l'envoie
   juste après l'apparition.
+
+## Mode démo
+
+`bds-capture demo` (`demo.go`) joue un script de `demos/` sur BDS ou sur mc-rs pour filmer le jeu avec le vrai
+client : le bot construit la scène et joue la prise à l'allure d'un joueur, et des commandes `/camera` déplacent la
+caméra du client qui filme (le spectateur). Le même script sur les deux serveurs donne deux prises de la même scène.
+
+```text
+bds-capture demo -target bds -script demos/survie.json -bds <copie>/bedrock_server.exe -bds-port 19150
+bds-capture demo -target mcrs -script demos/survie.json -mcrs <chemin>/mc-rs-server.exe -mcrs-port 19145
+bds-capture demo -target mcrs -script demos/paysage.json -alone
+```
+
+Déroulement :
+1. le serveur démarre sur un monde `demo` neuf (dossier effacé à chaque lancement), graine 4817747595384169343
+   (monde par défaut chez BDS, générateur `noise` chez mc-rs), authentification Xbox exigée, distance de vue de
+   12 chunks (`-view-distance`). mc-rs tourne dans `run/demo/` ;
+2. le bot (compte du jeton du banc) rejoint le serveur, est téléporté sur l'ancre et joue `setup` ;
+3. le terminal affiche « en attente du spectateur » avec l'adresse à rejoindre. Dès que le spectateur est en jeu
+   près du bot, le bot joue `viewer` : mode spectateur, téléportation près de la scène, interface cachée, caméra
+   du premier plan ;
+4. compte à rebours dans le chat (`-countdown`, 5 s par défaut), puis la prise (`steps`). Le terminal affiche
+   chaque note du script (« Plan 2 : descente vers le plateau ») ;
+5. après `-hold`, le serveur s'arrête. Le terminal donne les commandes refusées pendant la prise et le nombre de
+   paquets visibles reçus (caméra, blocs, objets ramassés, coffre…), à comparer d'un serveur à l'autre ; les paquets
+   sont gardés dans `run/demo/takes/<script>/`.
+
+### Filmer une prise
+
+- Le spectateur se connecte avec un autre compte Microsoft que celui du bot : un compte connecté deux fois au même
+  serveur en est déconnecté à la seconde arrivée.
+- Dans le client : distance d'affichage de 12 chunks au moins, sinon les plans larges montrent le bord du monde.
+- Adresse : « Jouer », onglet « Serveurs », « Ajouter un serveur », adresse 127.0.0.1 si le client tourne sur la
+  même machine (sinon l'adresse de la machine du serveur sur le réseau local), port `-bds-port` pour BDS ou
+  `-mcrs-port` pour mc-rs. Le client 1.26.70 rejoint les deux serveurs en NetherNet, sur ce port.
+- Lancer l'enregistrement (barre de jeu Xbox, Win + Alt + R) au premier chiffre du compte à rebours, l'arrêter
+  après le fondu au noir. Le compte à rebours reste quelques secondes dans le chat : couper le début au montage.
+- Refaire une prise : relancer la même commande. Le monde repart de zéro et la scène est la même à chaque prise.
+- Prise de comparaison : le même script avec l'autre `-target`. Les deux serveurs peuvent tourner l'un après
+  l'autre sur leurs ports habituels.
+- `-alone` joue la prise sans spectateur, pour vérifier un script : les commandes de caméra visent alors le bot et
+  les étapes `viewer` sont sautées.
+
+### Écrire un script
+
+Un script a un `name`, une `description`, un `world` (champs des suites du banc : `seed`, `gamemode`…, graine du
+banc par défaut), une `anchor` (bloc absolu au-dessus duquel le bot est posé ; sans elle, le bloc d'apparition du
+bot) et trois listes d'étapes : `setup`, `viewer`, `steps`. Les commandes de console en tête de `setup` passent avant
+la connexion du bot (règles de jeu).
+
+Toutes les coordonnées des étapes sont relatives à l'ancre. Dans les commandes, `{bot}` et `{viewer}` sont les
+noms du bot et du spectateur, `{ox}`, `{oy}` et `{oz}` les coordonnées de l'ancre, avec un décalage entier
+possible (`{ox+8}`, `{oy-1}`).
+
+Étapes :
+- les étapes des harnais du banc (`command`, `console`, `wait`, `wait_chunks`, `break`, `place`, `use`, `hotbar`,
+  `attack`, `interact`, `look`, `close`…). Les commandes partent sans attendre de réponse : seules les pauses
+  règlent l'allure de la prise ;
+- `{"walk": [x, z]}` : marche jusqu'au point, à l'allure de la marche du jeu, la tête tournée vers le chemin. Le bot
+  envoie les entrées d'un joueur qui tient la touche « avancer », avec l'accélération et le frottement du sol du
+  jeu, et lâche la touche pour s'arrêter sur le point. Les chemins restent plats : le bot ne saute pas ;
+- `{"look_at": [x, y, z]}` : tourne la tête vers un point en 0,4 s ;
+- `{"camera": {…}}` : une commande `/camera` pour le spectateur. `pos`, `rot` (tangage, lacet) et `facing` (point
+  ou sélecteur, `"{bot}"`) posent la caméra libre ; `ease` (secondes) et `curve` (`in_out_sine` par défaut) la
+  font glisser ; `target` et `attach` suivent une entité ; `fade` (entrée, maintien, sortie) et `color` font un
+  fondu ; `clear` rend la caméra du joueur. Les positions sont écrites avec une décimale : la caméra va au point
+  exact, sans le centrage des coordonnées entières ;
+- `{"say": "texte"}` : ligne de chat de la console ;
+- `{"survey": 96}` : écrit dans le terminal la hauteur du sol tous les 8 blocs autour de l'ancre (`~` devant l'eau),
+  pour placer les plans au-dessus du relief ;
+- `note` : texte écrit dans le terminal quand l'étape commence, seul ou avec une autre étape.
+
+Scripts livrés :
+- `survie.json` (65 s) : vue des collines du nord, descente vers un plateau bâti à l'ancre, minerais cassés et
+  ramassés, combat contre un husk, coffre ouvert, levier qui allume une lampe par un fil de redstone, plan large
+  et fondu ;
+- `paysage.json` (60 s) : survol du terrain de la graine autour de l'ancre (plaine, collines du nord, cuvette et
+  étang du sud-ouest, vue du dessus), bot invisible, pour comparer la génération des deux serveurs.
+
+Les deux scripts ont été joués avec `-alone` sur les deux serveurs le 17 décembre 2026 : mêmes commandes acceptées,
+mêmes paquets de caméra. Écarts visibles relevés : mc-rs ramasse un objet à 1,7 bloc du bot et en laisse un autre au
+sol, BDS ramasse les trois quand le bot passe dessus ; mc-rs n'envoie pas le son `attack` du husk qui frappe.
