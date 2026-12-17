@@ -1,6 +1,7 @@
 //! Commandes de présentation : `/camera`, `/camerashake`, `/fog`, `/hud`, `/playanimation`,
 //! `/controlscheme`, `/aimassist`, `/dialogue`, `/music`, `/playsound`, `/stopsound`, `/particle`,
-//! `/sendshowstoreoffer`. Réponses et paquets relevés sur BDS 1.26.66.1.
+//! `/sendshowstoreoffer`. Réponses et paquets relevés sur BDS 1.26.66.1 ; `/camera`, `/camerashake` et `/hud` sur
+//! BDS 1.26.70.3 (suite `camera` du banc).
 
 use std::net::SocketAddr;
 
@@ -12,7 +13,7 @@ use mc_rs_proto::packets::presentation::{
 };
 use mc_rs_proto::packets::world::{GenericValue, LevelEventGeneric};
 
-use super::{addr_of, fmt2, name_of, names_of, players, position, targets, Env};
+use super::{addr_of, centered_position, fmt2, name_of, names_of, players, position, targets, Env};
 use crate::commands::context::CommandCx;
 use crate::commands::names;
 
@@ -64,18 +65,11 @@ fn to_f32(v: [f64; 3]) -> [f32; 3] {
 
 // --- /camera ---
 
-/// Viser une entité et jouer une courbe demandent la caméra libre ; sinon BDS répond
-/// `commands.generic.wrongTargetCamera`.
-fn free_camera_or_error(env: &mut Env<'_>, cx: &mut CommandCx, found: &[SelectorEntity]) -> bool {
-    let state = env.rt.command_state();
-    let free = found.iter().all(|p| {
-        state.active_cameras.get(&name_of(p)).map(String::as_str) == Some("minecraft:free")
-    });
-    if !free {
-        cx.out
-            .error("commands.generic.wrongTargetCamera", Vec::new());
-    }
-    free
+/// Point a camera looks at when it faces an entity: the middle of its box (BDS 1.26.70.3: feet + 0.9 for a player,
+/// + 0.9875 for an armor stand).
+fn entity_center(entity: &SelectorEntity) -> [f32; 3] {
+    let p = entity.position;
+    [p[0], p[1] + entity.size[1] / 2.0, p[2]]
 }
 
 /// `/camera <joueurs> set|clear|fade|attach_to_entity|detach_from_entity|target_entity|remove_target|
@@ -134,9 +128,7 @@ pub fn camera(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 ]
                 .map(|n| parsed.float(n).unwrap_or(0.0))
             });
-            if !free_camera_or_error(env, cx, &found) {
-                return;
-            }
+            // BDS 1.26.70.3 targets the entity whatever the player's camera.
             instruction.target = Some((offset, entity.unique_id));
         }
     } else if parsed.has("detach_from_entity") {
@@ -156,12 +148,9 @@ pub fn camera(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             clear: parsed.has("fov_clear"),
         });
     } else if parsed.has("play_spline") {
-        if !free_camera_or_error(env, cx, &found) {
-            return;
-        }
-        // shortcut: mc-rs ne charge pas les courbes de caméra des packs et la réponse de BDS à une courbe inconnue, caméra libre posée, n'est pas relevée, à faire avec le chargement des courbes (`camera/splines`).
-        cx.out.error("commands.camera.invalid", Vec::new());
-        return;
+        // BDS 1.26.70.3 sends the name, the client loads the spline from the packs, whatever the camera and even
+        // for a name no pack defines.
+        instruction.spline = Some(parsed.text("name").unwrap_or_default().to_string());
     } else {
         cx.out.error("commands.camera.invalid", Vec::new());
         return;
@@ -201,8 +190,8 @@ fn camera_set(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) -> 
     };
     let preset_full = wire::vanilla_camera_presets()[preset as usize].name.clone();
     if parsed.has("ease") {
-        // Seule la caméra libre (immobile) accepte une interpolation.
-        if preset_full != "minecraft:free" {
+        // BDS 1.26.70.3 refuses an easing for the first person camera only.
+        if preset_full == "minecraft:first_person" {
             cx.out.error("commands.camera.invalid.easing", Vec::new());
             return None;
         }
@@ -213,7 +202,7 @@ fn camera_set(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) -> 
         set.ease = Some((kind, parsed.float("easeTime").unwrap_or(0.0)));
     }
     if parsed.has("pos") {
-        set.position = Some(to_f32(position(cx, parsed, "position")?));
+        set.position = Some(to_f32(centered_position(cx, parsed, "position")?));
     }
     if parsed.has("rot") {
         let pitch = angle(parsed, "xRot", cx.origin.rotation[1]).unwrap_or(0.0);
@@ -231,10 +220,9 @@ fn camera_set(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) -> 
                 cx.out.error("commands.generic.noTargetMatch", Vec::new());
                 return None;
             };
-            // shortcut: point visé = pieds de l'entité, la hauteur retenue par BDS n'est pas relevée, à vérifier avec une capture de `/camera … facing @e`.
-            set.facing = Some(entity.position);
+            set.facing = Some(entity_center(entity));
         } else {
-            set.facing = Some(to_f32(position(cx, parsed, "lookAtPosition")?));
+            set.facing = Some(to_f32(centered_position(cx, parsed, "lookAtPosition")?));
         }
     }
     let offsets = parsed.has("view_offset") || parsed.has("entity_offset");

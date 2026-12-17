@@ -4,15 +4,15 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 96,
-   "fait": 85,
+   "vérifié": 99,
+   "fait": 82,
    "partiel": 0,
    "à évaluer": 40,
    "absent": 2
   },
   "Commandes": {
-   "vérifié": 32,
-   "fait": 44,
+   "vérifié": 35,
+   "fait": 41,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 60,
-   "fait": 69,
+   "vérifié": 61,
+   "fait": 68,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 0
@@ -1184,9 +1184,9 @@
   {
    "domain": "Paquets",
    "id": "CameraShake (159)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (CAMERA_SHAKE)",
-   "evidence": ""
+   "evidence": "banc : camera/secousses"
   },
   {
    "domain": "Paquets",
@@ -1436,9 +1436,9 @@
   {
    "domain": "Paquets",
    "id": "CameraInstruction (300)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (CAMERA_INSTRUCTION)",
-   "evidence": ""
+   "evidence": "banc : camera/libre-position"
   },
   {
    "domain": "Paquets",
@@ -1485,9 +1485,9 @@
   {
    "domain": "Paquets",
    "id": "SetHudPacket (308)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_HUD)",
-   "evidence": ""
+   "evidence": "banc : camera/interface"
   },
   {
    "domain": "Paquets",
@@ -1737,16 +1737,16 @@
   {
    "domain": "Commandes",
    "id": "camera",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "41 forme(s)",
-   "evidence": ""
+   "evidence": "banc : camera/libre-position"
   },
   {
    "domain": "Commandes",
    "id": "camerashake",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "2 forme(s)",
-   "evidence": ""
+   "evidence": "banc : camera/libre-position"
   },
   {
    "domain": "Commandes",
@@ -1905,9 +1905,9 @@
   {
    "domain": "Commandes",
    "id": "hud",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : camera/libre-position"
   },
   {
    "domain": "Commandes",
@@ -2605,9 +2605,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:armor_stand",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : camera/libre-regard-entite"
   },
   {
    "domain": "Entités",

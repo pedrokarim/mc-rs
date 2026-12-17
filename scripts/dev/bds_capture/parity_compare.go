@@ -161,6 +161,19 @@ func (n *normalizer) tree(key string, v any) any {
 				out[k] = displayedItem(e)
 				continue
 			}
+			// Camera attached to an entity (CameraInstruction): the entity's unique ID, inside an optional.
+			if m, ok := e.(map[string]any); ok && k == "AttachToEntity" {
+				attached := make(map[string]any, len(m))
+				for mk, mv := range m {
+					if mk == "val" {
+						attached[mk] = n.value("ActorUniqueID", mv)
+					} else {
+						attached[mk] = n.tree(mk, mv)
+					}
+				}
+				out[k] = attached
+				continue
+			}
 			// Sons de bloc (pose, casse, coup, clic) : ExtraData porte l'état du bloc, en index de palette chez mc-rs et
 			// en empreinte chez BDS.
 			if k == "ExtraData" && blockSound(x["SoundType"]) && e != int64(-1) {

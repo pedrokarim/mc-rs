@@ -1180,6 +1180,28 @@ a fait un deuxième 160 ticks après le premier dans une capture, 2 080 ticks ap
 vent tombent en objets au sol (aucune capture) ; le générateur d'objet n'est pas envoyé à un joueur qui arrive
 pendant sa vie ; le retour au mode normal à la fin de la recharge n'est pas mesuré.
 
+### Caméra et interface
+
+Suite `camera` (`94-camera.json`), jouée contre BDS 1.26.70.3 : les commandes `/camera`, `/camerashake` et `/hud`, en
+12 harnais, 12 réussis le 17 décembre 2026. Le mode démo de `bds-capture` s'en sert pour filmer le vrai client. Code :
+`crates/mc-rs-server/src/commands/vanilla/presentation.rs`, paquet `CameraInstruction` dans
+`crates/mc-rs-proto/src/packets/presentation.rs`.
+
+Relevés de BDS repris par mc-rs :
+- une coordonnée absolue entière de x ou de z, dans `pos` comme dans `facing`, vise le centre du bloc (`3` donne
+  3,5), la règle de `/tp` et de `/summon` ;
+- `facing <entité>` vise le milieu de sa boîte : pieds + 0,9 pour un joueur, + 0,9875 pour un support d'armure ;
+- une transition (`ease`) n'est refusée (`commands.camera.invalid.easing`) que pour `minecraft:first_person` ;
+  la troisième personne, l'orbite et la caméra fixe l'acceptent ;
+- `default` pose aussi `IgnoreStartingValuesComponent` dans l'instruction ;
+- `attach_to_entity`, `target_entity` et `play_spline` sont acceptés quelle que soit la caméra du joueur.
+  `play_spline` envoie seulement le nom de la courbe avec `LoadFromJson`, que le client cherche dans ses packs,
+  même quand aucun pack ne la définit.
+
+`/camerashake` (ajout, intensité, durée, type, arrêt pour un joueur ou pour tous) et `/hud` (élément par élément,
+`all`) donnaient déjà les paquets de BDS. Le banc remplace l'identifiant d'entité de `AttachToEntity` par
+`$entity`, comme les autres identifiants d'entité.
+
 ### Redémarrage du serveur
 
 Suite `redemarrage` (`72-redemarrage.json`, 7 harnais, relevés du 15 décembre 2026 sur BDS 1.26.70.3) : règles de

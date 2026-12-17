@@ -373,6 +373,14 @@ pub fn position(cx: &CommandCx, parsed: &ParsedCommand, name: &str) -> Option<[f
         .map(|c| c.resolve(cx.origin.anchor_position(), cx.origin.rotation))
 }
 
+/// Like [`position`], an absolute integer x or z aiming at the middle of the block (`12` → `12.5`), the rule of
+/// floating point positions in commands (`/tp`, `/summon`, `/camera`).
+pub fn centered_position(cx: &CommandCx, parsed: &ParsedCommand, name: &str) -> Option<[f64; 3]> {
+    parsed
+        .coords(name)
+        .map(|c| c.resolve_centered(cx.origin.anchor_position(), cx.origin.rotation))
+}
+
 /// Bloc visé par un argument (coordonnées entières).
 pub fn block_position(cx: &CommandCx, parsed: &ParsedCommand, name: &str) -> Option<[i32; 3]> {
     parsed

@@ -191,6 +191,8 @@ pub struct CameraInstruction {
     pub target: Option<(Option<[f32; 3]>, i64)>,
     pub remove_target: Option<bool>,
     pub field_of_view: Option<CameraFov>,
+    /// Spline named by its identifier, loaded by the client from the packs' JSON (`play_spline`).
+    pub spline: Option<String>,
     pub attach_to_entity: Option<i64>,
     pub detach_from_entity: Option<bool>,
 }
@@ -210,7 +212,8 @@ impl CameraInstruction {
             optional(w, &set.view_offset, vec2);
             optional(w, &set.entity_offset, vec3);
             optional(w, &set.default, |w, v| w.write_bool(*v));
-            w.write_bool(false); // removeIgnoreStartingValuesComponent
+            // BDS 1.26.70.3 sets it with `default`.
+            w.write_bool(set.default == Some(true));
         });
         optional(&mut w, &self.clear, |w, v| w.write_bool(*v));
         optional(&mut w, &self.fade, |w, fade| {
@@ -232,7 +235,18 @@ impl CameraInstruction {
             w.write_string(&fov.ease_type);
             w.write_bool(fov.clear);
         });
-        w.write_bool(false); // spline
+        // SplineInstruction as BDS 1.26.70.3 sends it for `play_spline` (read by gophertunnel cd60f72a): total time,
+        // type, curve, progress key frames and rotation options left empty, then the identifier and `loadFromJson`,
+        // none of them behind a presence flag.
+        optional(&mut w, &self.spline, |w, name| {
+            w.write_f32_le(0.0);
+            w.write_u8(0);
+            w.write_var_u32(0);
+            w.write_var_u32(0);
+            w.write_var_u32(0);
+            w.write_string(name);
+            w.write_bool(true);
+        });
         optional(&mut w, &self.attach_to_entity, |w, id| w.write_i64_le(*id));
         optional(&mut w, &self.detach_from_entity, |w, v| w.write_bool(*v));
         w.into_bytes()

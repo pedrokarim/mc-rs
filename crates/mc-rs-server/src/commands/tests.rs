@@ -996,16 +996,17 @@ fn scriptevent_checks_the_namespace() {
 #[test]
 fn camera_and_shake_send_their_packets() {
     let (system, mut rt) = setup();
-    // BDS, sans caméra libre posée : `commands.generic.wrongTargetCamera`.
+    // BDS 1.26.70.3 sends the spline name whatever the camera (`camera/erreurs` case of the bench).
     let out = rt.run_by(&system, "Steve", "camera @s play_spline nope");
-    assert_eq!(first(&out).message, "commands.generic.wrongTargetCamera");
+    assert_eq!(first(&out).message, "commands.camera.success");
+    assert_eq!(rt.sent(packet_id::CAMERA_INSTRUCTION).len(), 1);
     let out = rt.run_by(
         &system,
         "Steve",
         "camera @s set minecraft:free pos ~ ~5 ~ rot 10 20",
     );
     assert_eq!(first(&out).message, "commands.camera.success", "{out:?}");
-    assert_eq!(rt.sent(packet_id::CAMERA_INSTRUCTION).len(), 1);
+    assert_eq!(rt.sent(packet_id::CAMERA_INSTRUCTION).len(), 2);
     let out = rt.run_by(&system, "Steve", "camera @s fade time 20 0 0");
     assert_eq!(first(&out).message, "commands.camera.invalid.time");
     let out = rt.run_by(&system, "Steve", "camerashake add @s 0.5 2 rotational");

@@ -1,0 +1,509 @@
+{
+  "suite": "camera",
+  "description": "Commandes de caméra et d'interface (BDS 1.26.70.3) : /camera (préréglages, caméra libre, transitions, décalages, fondu, attache, cible, champ de vision, refus), /camerashake et /hud. Le mode démo de bds-capture pilote la caméra du vrai client avec elles. Le joueur est en survie sur un sol de pierre, un support d'armure en (0, 200, 5) quand une commande vise une entité.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "time set 6000"},
+    {"command": "/fill -8 199 -8 8 199 8 stone"},
+    {"command": "/fill -8 200 -8 8 210 8 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/gamemode survival"},
+    {"command": "/effect @s resistance 99999 255 true"}
+  ],
+  "harnesses": [
+    {
+      "name": "libre-position",
+      "domain": "commandes",
+      "description": "Caméra libre posée par position et rotation, puis par position seule et rotation seule.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:free pos 0 205 0 rot 20 45"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free pos 3 206 -4"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free rot -30 180"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "libre-transition",
+      "domain": "commandes",
+      "description": "Caméra libre avec transition (durée et courbe), vers une position qui regarde un point, puis vers la rotation par défaut du préréglage.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:free ease 2 in_out_sine pos 3 206 -4 facing 0 200 5"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free ease 1.5 linear rot 10 90"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free ease 0.5 out_bounce default"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free ease 3 spring pos 0 210 0"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "libre-regard-entite",
+      "domain": "commandes",
+      "description": "Caméra libre tournée vers une entité (support d'armure en 0, 200, 5).",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon armor_stand 0 200 5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:free pos 4 203 0 facing @e[type=armor_stand]"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free ease 1 in_quad pos -4 203 0 facing @e[type=armor_stand]"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "prereglages",
+      "domain": "commandes",
+      "description": "Les six préréglages de caméra de BDS, puis le retour à la caméra du joueur.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:first_person"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person_front"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:follow_orbit"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:fixed_boom"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free"},
+        {"wait": "300ms"},
+        {"command": "/camera @s clear"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "decalages",
+      "domain": "commandes",
+      "description": "Décalages de vue et d'entité sur la caméra à la troisième personne et l'orbite, avec rotation et transition.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:follow_orbit view_offset 1 2"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:follow_orbit entity_offset 0 1 0.5"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:follow_orbit rot 20 30 view_offset 1 0 entity_offset 0 2 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:follow_orbit ease 1 linear view_offset 2 1"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person view_offset 1 2"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "fondu",
+      "domain": "commandes",
+      "description": "Fondu au noir : sans argument, avec ses durées, avec sa couleur, avec les deux.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s fade"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fade time 0.5 1 0.5"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fade color 255 0 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fade time 1 2 1 color 20 40 200"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "attache-cible",
+      "domain": "commandes",
+      "description": "Caméra libre attachée à une entité puis détachée, entité visée avec et sans décalage, cible retirée.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon armor_stand 0 200 5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:free pos 0 205 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s attach_to_entity @e[type=armor_stand]"},
+        {"wait": "300ms"},
+        {"command": "/camera @s detach_from_entity"},
+        {"wait": "300ms"},
+        {"command": "/camera @s target_entity @e[type=armor_stand]"},
+        {"wait": "300ms"},
+        {"command": "/camera @s target_entity @e[type=armor_stand] target_center_offset 0 1.5 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s remove_target"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "champ-de-vision",
+      "domain": "commandes",
+      "description": "Champ de vision réglé, avec et sans transition, puis rendu.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s fov_set 50"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fov_set 90 1 in_quad"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fov_clear"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fov_clear 2 linear"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "erreurs",
+      "domain": "commandes",
+      "description": "Refus de BDS : angle hors bornes, fondu trop long, attache et cible sans caméra libre, courbe inconnue, aucun joueur visé.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/summon armor_stand 0 200 5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:free rot 100 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s fade time 11 0 0"},
+        {"wait": "300ms"},
+        {"command": "/camera @s attach_to_entity @e[type=armor_stand]"},
+        {"wait": "300ms"},
+        {"command": "/camera @s target_entity @e[type=armor_stand]"},
+        {"wait": "300ms"},
+        {"command": "/camera @s play_spline minecraft:inconnue"},
+        {"wait": "300ms"},
+        {"command": "/camera @a[name=personne] set minecraft:free"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "transition-prereglages",
+      "domain": "commandes",
+      "description": "Transition et rotation par défaut demandées pour chaque préréglage, caméra libre tournée vers le joueur, courbe jouée sous caméra libre.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camera @s set minecraft:first_person ease 1 linear"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person ease 1 linear"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person_front ease 1 in_quad"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:fixed_boom ease 1 linear"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free default"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:third_person default"},
+        {"wait": "300ms"},
+        {"command": "/camera @s set minecraft:free pos 4 203 4 facing @s"},
+        {"wait": "300ms"},
+        {"command": "/camera @s play_spline minecraft:inconnue"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "caméra", "packets": ["CameraInstruction"]}
+      ]
+    },
+    {
+      "name": "secousses",
+      "domain": "commandes",
+      "description": "Secousse ajoutée par défaut, avec intensité, durée et type, puis arrêtée pour le joueur et pour tous.",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/camerashake add @s"},
+        {"wait": "300ms"},
+        {"command": "/camerashake add @s 0.5 2 rotational"},
+        {"wait": "300ms"},
+        {"command": "/camerashake add @s 2 1 positional"},
+        {"wait": "300ms"},
+        {"command": "/camerashake stop @s"},
+        {"wait": "300ms"},
+        {"command": "/camerashake stop"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "secousses", "packets": ["CameraShake"]}
+      ]
+    },
+    {
+      "name": "interface",
+      "domain": "commandes",
+      "description": "Interface cachée en entier puis rendue, élément par élément, et le cas « all ».",
+      "prepare": [
+        {
+          "command": "/camera @s clear"
+        },
+        {
+          "command": "/camerashake stop @s"
+        },
+        {
+          "command": "/hud @s reset"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {"command": "/hud @s hide"},
+        {"wait": "300ms"},
+        {"command": "/hud @s reset"},
+        {"wait": "300ms"},
+        {"command": "/hud @s hide hotbar"},
+        {"wait": "300ms"},
+        {"command": "/hud @s hide crosshair"},
+        {"wait": "300ms"},
+        {"command": "/hud @s reset hotbar"},
+        {"wait": "300ms"},
+        {"command": "/hud @s hide all"},
+        {"wait": "300ms"},
+        {"command": "/hud @s reset all"},
+        {"wait": "300ms"},
+        {"command": "/hud @s hide item_text"},
+        {"wait": "300ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]},
+        {"label": "interface", "packets": ["SetHud"]}
+      ]
+    }
+  ]
+}

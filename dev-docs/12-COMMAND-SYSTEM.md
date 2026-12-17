@@ -241,10 +241,9 @@ crates/mc-rs-server/src/commands` les liste.
   ancien nom est lu comme un état du bloc actuel.
 - `/structure` n'enregistre pas les entités, ne tourne pas les états des blocs (direction, axe) et ne
   pose pas la seconde couche (eau des blocs immergés).
-- `/camera … play_spline` répond `camera.invalid` (les courbes des packs ne sont pas chargées) quand
-  la caméra du joueur est libre, `wrongTargetCamera` sinon, comme BDS ;
-  `/camera … facing <entité>` vise ses pieds ; `/dialogue` ne connaît pas les scènes des packs. Le
-  serveur n'envoie pas `CameraAimAssistPresets` au spawn.
+- `/dialogue` ne connaît pas les scènes des packs. Le serveur n'envoie pas `CameraAimAssistPresets` au spawn.
+  `/camera`, `/camerashake` et `/hud` sont mesurées contre BDS 1.26.70.3 par la suite `camera`
+  ([`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Caméra et interface »).
 - `/playsound` reprend la portée d'écoute de Java (16 blocs, multipliée par le volume au-delà de 1).
 - `/locate structure` ne trouve que les structures placées sur la grille de BDS.
 - Commandes de niveau 4 (`/setmaxplayers`, `/save query`, `/permission list`) : BDS les refuse au
