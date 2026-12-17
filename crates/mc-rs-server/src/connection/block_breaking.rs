@@ -738,6 +738,7 @@ impl Connection {
                 pos,
                 target,
                 tool.silk_touch,
+                self.game_rules.bool("doTileDrops"),
             );
             crate::block::redstone::sculk::vibrate(
                 &mut world,

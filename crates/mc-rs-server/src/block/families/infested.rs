@@ -4,11 +4,19 @@
 use crate::block::state;
 use crate::block::world::{BlockWorld, EntityRequest};
 
-// shortcut: seule la casse par un joueur est relevée ; explosion, règle doTileDrops et Toucher de soie à mesurer
-// avant d'étendre (vanilla `InfestedBlock::spawnAfterBreak`). BDS annonce le poisson 0,2 bloc à côté du coin sur un
-// axe, non reproduit : à reprendre si une suite compare son AddActor.
-pub fn on_player_break(w: &mut BlockWorld, pos: [i32; 3], id: u32, silk_touch: bool) {
-    if !silk_touch && state::short_name(id).starts_with("infested_") {
+// shortcut: only a break by a player and the doTileDrops rule are measured; explosions and Silk Touch to measure
+// before extending (vanilla `InfestedBlock::spawnAfterBreak`). BDS announces the silverfish 0.2 block off the corner
+// on one axis, not reproduced; come back when a suite compares its AddActor.
+/// With `doTileDrops` false, BDS 1.26.70.3 releases no silverfish (suite `casse-vitesses`, infested blocks broken by
+/// hand, with a sword and with shears).
+pub fn on_player_break(
+    w: &mut BlockWorld,
+    pos: [i32; 3],
+    id: u32,
+    silk_touch: bool,
+    tile_drops: bool,
+) {
+    if tile_drops && !silk_touch && state::short_name(id).starts_with("infested_") {
         w.spawn(EntityRequest::Silverfish { position: pos });
     }
 }

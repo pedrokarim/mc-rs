@@ -1627,6 +1627,7 @@ changent. Côté serveur, au 13 décembre 2026 :
 | `doImmediateRespawn` | `reapparition-immediate` | rien ne change côté serveur : mêmes `Respawn` |
 | `spawnRadius` | `rayon-zero`, `rayon-deux`, `reapparition-immediate` | point de réapparition autour du point du monde |
 | `doTileDrops` | `sans-drops-de-blocs` | terre cassée à la main, rien ne tombe |
+| `doTileDrops` | `sans-drops-infeste` | pierre infestée cassée à la main, aucun poisson d'argent ne sort (mc-rs en faisait sortir un, qui tuait le bot de `casse-vitesses`) |
 | `doMobLoot` | `sans-butin` | vache tuée, ni objet ni orbe |
 | `doEntityDrops` | `kill-wagonnet` | BDS lâche quand même le wagonnet tué par `/kill` |
 | `tntExplodes` | `tnt-inerte` | la TNT alimentée reste un bloc |
