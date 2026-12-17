@@ -1986,11 +1986,15 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             conn.attack(&mut source);
             return !source.cancelled;
         }
-        if let Some(mob) = self.mob_entities.get(entity_id) {
+        let damager_kind = damager
+            .and_then(|id| self.mob_entities.get(id))
+            .map(|m| m.kind);
+        if let Some(mob) = self.mob_entities.get_mut(entity_id) {
             use crate::event::entity::DamageCause;
             let cause = super::vanilla::damage_cause(cause);
-            // Wither en charge : « commands.damage.failed » chez BDS 1.26.70.3 (`wither/charge-invulnerable`).
-            if crate::mob_wither::ignores_damage(mob, cause) {
+            // Wither en charge, ou frappé par un mort-vivant : « commands.damage.failed » chez BDS 1.26.70.3
+            // (`wither/charge-invulnerable`, `wither/insensible`).
+            if crate::mob_wither::ignores_damage(mob, cause, damager_kind) {
                 return false;
             }
             // Wagonnet à TNT touché par le feu : la mèche s'allume, il n'est pas détruit (BDS 1.26.66.1).

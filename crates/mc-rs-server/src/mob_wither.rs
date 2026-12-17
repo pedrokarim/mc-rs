@@ -392,12 +392,33 @@ pub fn half_skeletons(mob: &MobEntity, center: [f32; 3]) -> Option<(usize, [f32;
     half.then_some((HALF_SKELETONS, [feet[0], feet[1] - 1.0, feet[2]]))
 }
 
-/// Coup reçu : renvoie vrai s'il faut l'ignorer (charge en cours, hors `/kill`).
+/// Coup reçu : renvoie vrai s'il faut l'ignorer. BDS 1.26.70.3 (`wither/insensible`) :
+///
+/// - pendant la charge, tout coup hors `/kill` ;
+/// - l'effet Wither, que `/effect` pose sur le wither sans qu'il perde un point ;
+/// - le coup d'un mort-vivant (`damage_sensor` de wither.json, `deals_damage: no` pour la famille `undead`),
+///   dont le wither lui-même quand il passe dans son propre crâne : `/damage` répond
+///   « commands.damage.failed », mais les blocs autour du wither cassent quand même 20 ticks plus tard.
 // shortcut: seul `/damage` est relevé pendant la charge (`charge-invulnerable`, « commands.damage.failed ») ; projectiles et explosions suivent la même règle sans relevé, à reprendre si un harnais les couvre.
-pub fn ignores_damage(mob: &MobEntity, cause: crate::event::entity::DamageCause) -> bool {
-    mob.kind == MobKind::Wither
-        && mob.wither.charging()
-        && cause != crate::event::entity::DamageCause::Suicide
+pub fn ignores_damage(
+    mob: &mut MobEntity,
+    cause: crate::event::entity::DamageCause,
+    attacker: Option<MobKind>,
+) -> bool {
+    use crate::event::entity::DamageCause;
+    if mob.kind != MobKind::Wither || cause == DamageCause::Suicide {
+        return false;
+    }
+    if mob.wither.charging() || cause == DamageCause::Wither {
+        return true;
+    }
+    if !attacker.is_some_and(MobKind::is_undead) {
+        return false;
+    }
+    if mob.wither.break_delay.is_none() {
+        mob.wither.break_delay = Some(BREAK_DELAY);
+    }
+    true
 }
 
 /// Après un coup qui laisse le wither en vie : blocs cassés 20 ticks plus tard (un coup pendant ce délai ne le

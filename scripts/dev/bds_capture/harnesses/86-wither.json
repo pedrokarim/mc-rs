@@ -968,7 +968,7 @@
     {
       "name": "attaque",
       "domain": "mobs",
-      "description": "Wither invoqué ; sa charge passée, six vaches apparaissent à 8 blocs : crânes tirés (noirs, bleus), cadence, sons, pendant 15 s ; BDS tire 6 à 8 crânes noirs et 1 ou 2 bleus, comparés à deux et à un près.",
+      "description": "Wither invoqué ; sa charge passée, six vaches apparaissent à 8 blocs : crânes tirés (noirs, bleus), cadence, sons, pendant 15 s ; BDS tire 6 à 8 crânes noirs et 1 ou 2 bleus, comparés à deux et à un près. Sons comptés par sorte : la fin de la mort du wither (`death`, `death.mid.volume`) manque à certains relevés de BDS, elle est comparée dans `mort`.",
       "prepare": [
         {
           "command": "/kill @e[type=!player]"
@@ -1058,7 +1058,143 @@
           "tolerance": 1
         },
         {
-          "label": "sons du wither",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "count",
+          "label": "sons du wither : tirs (shoot)",
+          "where": {
+            "EntityType": "minecraft:wither",
+            "SoundType": "shoot"
+          },
+          "tolerance": 2
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "count",
+          "label": "sons du wither : avertissements (mob.warning)",
+          "where": {
+            "EntityType": "minecraft:wither",
+            "SoundType": "mob.warning"
+          },
+          "tolerance": 2
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "count",
+          "label": "sons du wither : blocs cassés (break.block)",
+          "where": {
+            "EntityType": "minecraft:wither",
+            "SoundType": "break.block"
+          }
+        }
+      ]
+    },
+    {
+      "name": "insensible",
+      "domain": "mobs",
+      "description": "Wither invoqué, sa charge passée : effet Wither par /effect (BDS le pose), coup de 6 points par /damage avec un zombie pour auteur (`damage_sensor` de wither.json : aucun dégât d'un mort-vivant, BDS répond « commands.damage.failed »), puis coup de 6 points sans auteur pour témoin, qui fait casser les blocs une fois. Réponses des commandes, effets posés sur le wither, blocs cassés par le wither.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/fill -12 196 -12 12 199 12 stone"
+        },
+        {
+          "command": "/fill -12 200 -12 12 215 12 air"
+        },
+        {
+          "command": "/fill -3 196 -36 3 199 -30 stone"
+        },
+        {
+          "command": "/fill -3 200 -36 3 204 -30 air"
+        },
+        {
+          "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon wither 0.5 200 0.5"
+        },
+        {
+          "wait": "12s"
+        },
+        {
+          "command": "/summon zombie 0.5 200 -8.5"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "command": "/effect @e[type=wither] wither 10 1"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/damage @e[type=wither] 6 entity_attack entity @e[type=zombie,c=1]"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/damage @e[type=wither] 6"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/kill @e[type=zombie]"
+        },
+        {
+          "command": "/kill @e[type=wither]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "settle": "1s",
+      "compare": [
+        {
+          "label": "réponses des commandes",
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "OutputMessages",
+            "SuccessCount"
+          ]
+        },
+        {
+          "label": "effets du wither",
+          "packets": [
+            "MobEffect"
+          ],
+          "actor_type": "minecraft:wither",
+          "fields": [
+            "EventType",
+            "EffectType",
+            "Amplifier"
+          ],
+          "order": "set"
+        },
+        {
+          "label": "blocs cassés par le wither (son break.block)",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -1066,9 +1202,10 @@
             "SoundType"
           ],
           "where": {
-            "EntityType": "minecraft:wither"
+            "EntityType": "minecraft:wither",
+            "SoundType": "break.block"
           },
-          "order": "set"
+          "order": "count"
         }
       ]
     }

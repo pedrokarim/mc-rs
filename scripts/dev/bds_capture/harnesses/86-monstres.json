@@ -398,7 +398,7 @@
     {
       "name": "cavalier",
       "domain": "combat",
-      "description": "Cheval zombie et son cavalier (`spawn_adult_with_rider`) invoqués à 8 blocs : charges à la lance pendant 12 s (soins toutes les 3 s), coups reçus : BDS frappe 4 à 6 fois, le nombre est comparé à un coup près.",
+      "description": "Cheval zombie et son cavalier (`spawn_adult_with_rider`) invoqués à 8 blocs : charges à la lance pendant 12 s (soins toutes les 3 s). Le nombre de coups dépend de la vitesse du cheval, tirée au hasard (zombie_horse.json) : trois relevés de BDS en donnent 4, 6 et 8, il est comparé à quatre coups près ; les totaux sur quatre chevaux se comparent dans `cavalier/serie`.",
       "steps": [
         {
           "command": "/kill @e[type=!player]"
@@ -457,7 +457,7 @@
             "EventType"
           ],
           "order": "count",
-          "tolerance": 1
+          "tolerance": 4
         }
       ]
     },

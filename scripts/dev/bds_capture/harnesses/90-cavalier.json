@@ -1,0 +1,535 @@
+{
+ "suite": "cavalier",
+ "description": "Charges à la lance du cavalier du cheval zombie (`spawn_adult_with_rider`) mesurées contre BDS. Plateforme de pierre de 49 blocs, de nuit, butin coupé ; joueur en survie, plastron de fer, sous Régénération V et Résistance III. Le recul des coups déplace le joueur : BDS le simule et corrige le bot, mc-rs le laisse au bot.",
+ "world": {
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -24 199 -24 24 199 24 stone"
+  },
+  {
+   "command": "/fill -24 200 -24 24 210 0 air"
+  },
+  {
+   "command": "/fill -24 200 1 24 210 24 air"
+  },
+  {
+   "command": "/tp @s 0.5 200 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/time set 18000"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/give @s iron_sword"
+  },
+  {
+   "command": "/give @s iron_chestplate"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "serie",
+   "domain": "combat",
+   "description": "Huit cavaliers invoqués l'un après l'autre à 8 blocs du joueur, deux fois à l'ouest, au nord, à l'est puis au sud, 12 s chacun : coups reçus et lances levées, en total. La vitesse de chaque cheval est tirée entre 0,205 et 0,275 (zombie_horse.json) et décide de la suite des coups : un cheval lent enchaîne les coups sur un joueur que chaque coup projette de 2 à 3 blocs, un cheval rapide le rattrape à moins de la mi-portée de la lance et se replie. Sur huit chevaux, trois relevés de BDS ont donné 39, 41 et 51 coups, mc-rs 46 à 51 : les totaux se comparent à 10 coups près. Coups avec recul hors comparaison : ils tombent dans les 147 premiers ticks de chaque utilisation, donc surtout dans les séries des chevaux lents (huit chevaux de BDS en ont donné 40 sur 51 coups) ; `a-pied-*` les compare sur un zombie à vitesse fixe. Côté du repli hors comparaison : il dépend de la course du joueur projeté.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse -7.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 0.5 200 -7.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 8.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 0.5 200 8.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse -7.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 0.5 200 -7.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 8.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 0.5 200 8.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2
+     },
+     "fields": [
+      "EventType"
+     ],
+     "order": "count",
+     "tolerance": 10
+    },
+    {
+     "label": "lance levée (USING_ITEM)",
+     "packets": [
+      "SetActorData"
+     ],
+     "where": {
+      "EntityRuntimeID": "$entity",
+      "EntityMetadata.0": 844459294588944
+     },
+     "fields": [
+      "EntityMetadata.0"
+     ],
+     "order": "count"
+    }
+   ]
+  },
+  {
+   "name": "long",
+   "domain": "combat",
+   "description": "Cavalier invoqué à 8 blocs à l'ouest, pendant 25 s : la lance reste levée 238 ticks d'une charge à l'autre, est baissée pendant l'attente (1 s, `cooldown_time` par défaut, plus le retour), puis levée de nouveau ; deux utilisations dans la fenêtre. Nombre de coups hors comparaison (vitesse du cheval tirée au hasard, voir `serie`).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse -7.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "25s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "compare": [
+    {
+     "label": "lance levée (USING_ITEM)",
+     "packets": [
+      "SetActorData"
+     ],
+     "where": {
+      "EntityRuntimeID": "$entity",
+      "EntityMetadata.0": 844459294588944
+     },
+     "fields": [
+      "EntityMetadata.0"
+     ],
+     "order": "count"
+    },
+    {
+     "label": "lance baissée",
+     "packets": [
+      "SetActorData"
+     ],
+     "where": {
+      "EntityRuntimeID": "$entity",
+      "EntityMetadata.0": 844459294588928
+     },
+     "fields": [
+      "EntityMetadata.0"
+     ],
+     "order": "count",
+     "tolerance": 1
+    }
+   ]
+  },
+  {
+   "name": "a-pied-ouest",
+   "domain": "combat",
+   "description": "Cavalier invoqué à 8 blocs l'ouest du joueur, son cheval tué aussitôt : le zombie continue à pied avec sa lance (groupe `minecraft:not_on_zombie_horse`, vitesse fixe 0,23), 11 s, soit la première utilisation de la lance : coups reçus et coups avec recul. Le zombie colle au joueur et frappe toutes les 17 ou 18 ticks, avec recul pendant les 147 premiers ticks de l'utilisation. Après la fin de l'utilisation, le zombie de BDS reste bloqué contre le joueur et recharge une soixantaine de ticks plus tard ; celui de mc-rs le contourne : hors comparaison.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse -7.5 200 0.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "200ms"
+    },
+    {
+     "command": "/kill @e[type=zombie_horse]"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2
+     },
+     "fields": [
+      "EventType"
+     ],
+     "order": "count",
+     "tolerance": 1
+    },
+    {
+     "label": "coups avec recul",
+     "packets": [
+      "SetActorMotion"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "EntityRuntimeID"
+     ],
+     "order": "count",
+     "tolerance": 1
+    }
+   ]
+  },
+  {
+   "name": "a-pied-nord",
+   "domain": "combat",
+   "description": "Cavalier invoqué à 8 blocs au nord du joueur, son cheval tué aussitôt : le zombie continue à pied avec sa lance (groupe `minecraft:not_on_zombie_horse`, vitesse fixe 0,23), 11 s, soit la première utilisation de la lance : coups reçus et coups avec recul. Le zombie colle au joueur et frappe toutes les 17 ou 18 ticks, avec recul pendant les 147 premiers ticks de l'utilisation. Après la fin de l'utilisation, le zombie de BDS reste bloqué contre le joueur et recharge une soixantaine de ticks plus tard ; celui de mc-rs le contourne : hors comparaison.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon zombie_horse 0.5 200 -7.5 0 0 minecraft:spawn_adult_with_rider"
+    },
+    {
+     "wait": "200ms"
+    },
+    {
+     "command": "/kill @e[type=zombie_horse]"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2
+     },
+     "fields": [
+      "EventType"
+     ],
+     "order": "count",
+     "tolerance": 1
+    },
+    {
+     "label": "coups avec recul",
+     "packets": [
+      "SetActorMotion"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "EntityRuntimeID"
+     ],
+     "order": "count",
+     "tolerance": 1
+    }
+   ]
+  }
+ ]
+}

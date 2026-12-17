@@ -7,7 +7,7 @@ Rapport des suites `wither`, `monstres`, `fleches-joueurs`, `effets` et `armes`,
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**49 harnais, 48 réussis, 1 échoués.**
+**50 harnais, 49 réussis, 1 échoués.**
 
 ### Suite `armes`
 
@@ -92,6 +92,7 @@ Wither mesuré contre BDS : construction par le joueur (sable des âmes et crân
 | `mi-vie` | mobs | réussi |  |
 | `mort` | mobs | réussi |  |
 | `attaque` | mobs | réussi |  |
+| `insensible` | mobs | réussi |  |
 
 ### Détail des écarts
 

@@ -749,7 +749,6 @@ Le zombie suit le siège à 0,6 bloc au-dessus des pieds du cheval et regarde le
 |---|---:|---:|
 | Début d’utilisation de la lance | 12 blocs | 10 blocs |
 | Distance de repositionnement en plus du milieu de la portée | 8 à 9 blocs | 6 à 7 blocs |
-| Distance de repositionnement après un coup, en plus du milieu de la portée | 6 à 7 blocs | 6 à 7 blocs |
 | Distance de retrait après expiration de la charge, en plus du milieu de la portée | 11 à 13 blocs | 9 à 11 blocs |
 
 La lance de fer du pack `vanilla_1.26.0` s’arme en 12 ticks. Le comportement divise
@@ -786,14 +785,33 @@ sur mc-rs ouvre une fenêtre de 11 ticks côté cible. La vitesse relative chang
 quand le bot est repoussé. BDS déplace le bot côté serveur dans ce scénario,
 et les entrées immobiles du bot de mc-rs gardent ses pieds au point de départ.
 Le nombre de coups et la trajectoire après le premier contact diffèrent.
-L’angle exact du repositionnement reste à mesurer.
 
-Relevé du 16 décembre 2026 (BDS 1.26.70.3, harnais `monstres/cavalier`, 12 s, joueur soigné toutes les 3 s) :
-BDS frappe aux ticks 49, 105, 180 et 243 dans un relevé, 4 à 6 fois d’un relevé à l’autre, sans relâcher la
-lance entre deux coups ; les deux derniers coups d’une même utilisation ne font plus reculer le joueur. Après un
-coup qui porte, le cheval de mc-rs se repositionne à 6 à 7 blocs au-delà du milieu de la portée et revient
-charger : 3 à 5 coups en 12 s. Avec 8 à 9 blocs, il restait bloqué au bord de la plateforme du harnais et ne
-frappait que 2 ou 3 fois.
+Machine de BDS, lue dans le binaire Linux 1.26.66.1 (`UseKineticWeaponGoal`, `tick` en 0x56a09b0) et reprise
+dans `ai/kinetic.rs`. Le comportement passe par quatre états : approche, charge, repli et attente. En approche,
+sous la distance de début d’utilisation, il passe en charge et lève la lance si elle ne l’est pas déjà : une
+utilisation court d’une charge à l’autre et dure 238 ticks (12 d’armement, 225 de dégâts), et seuls les coups de
+ses 147 premiers ticks font reculer. En charge, quand la distance horizontale à la cible tombe sous le milieu de
+la portée (1,625 bloc), il se replie vers un point tiré à 8 ou 9 blocs de la cible en selle. Le calcul de BDS
+passe un angle en radians à une fonction qui attend des degrés : le point tombe toujours au sud (+z) de la
+cible, à moins d’un bloc de son axe, d’où que vienne le cheval. Le repli prend fin au point, ou quand un
+compteur de la navigation atteint 21 ; mc-rs lit ce compteur comme le temps passé sans avancer d’un bloc. Le
+cheval revient alors en approche si la cible est au-delà du milieu de la portée, sinon il part vers un point
+au hasard. À la fin de l’utilisation vient l’attente : un point de retrait tiré de la même façon à 11 à 13
+blocs, 20 ticks au moins (`cooldown_time` par défaut), puis une nouvelle approche. Les coups ne dépendent pas de
+l’état : la lance frappe à chaque tick d’utilisation où la vitesse relative et la visée le permettent.
+
+Suite `cavalier` (BDS 1.26.70.3, [rapport](inventaire/banc-cavalier.md)) : huit cavaliers invoqués à tour de rôle
+des quatre côtés du joueur, sur une plateforme de 49 blocs. La vitesse du cheval, tirée au hasard, décide de la
+suite des coups. Un cheval lent frappe en série, toutes les 11 à 16 ticks, un joueur que chaque coup projette de
+2 à 3 blocs ; un cheval rapide le rattrape à moins de 1,625 bloc et se replie au sud après un ou deux coups.
+Trois relevés de BDS donnent 39, 41 et 51 coups pour les huit chevaux, mc-rs 46 à 51. `cavalier/long` suit une
+utilisation entière : BDS lève la lance au tick 9, la baisse au tick 247 et la relève au tick 269, mc-rs aux
+ticks 5, 241 et 262. Dans `a-pied-ouest` et `a-pied-nord`, le cheval est tué à l’invocation et le zombie à pied
+frappe toutes les 17 ou 18 ticks avec recul sur les deux serveurs. Dans l’arène fermée de `monstres/cavalier`,
+BDS frappe 4 à 8 fois en 12 s selon le cheval, nombre comparé à quatre coups près.
+
+Reste un écart : bloqué contre le joueur à la fin d’une utilisation, le zombie à pied de BDS ne bouge pas et
+recharge une soixantaine de ticks plus tard, celui de mc-rs part vers un point au hasard et contourne le joueur.
 
 ## Araignée
 
@@ -936,6 +954,10 @@ dans l'arène de la suite `wither`, joueur en créatif à 35 blocs.
   (0,5 ; 200 ; 0,5) dans un cube de pierre, il casse les 4 × 4 × 6 blocs de x = −1 à 2, de y = 199 à 204 et de
   z = −1 à 2. Chaque bloc lâche son objet, sans regroupement (93 pierres, 93 objets), un seul son `break.block` à
   1,5 bloc au-dessus de ses pieds ; rien si `mobGriefing` est faux.
+- Le coup d'un mort-vivant ne porte pas (`damage_sensor` de wither.json, `deals_damage: no` pour la famille
+  `undead`) : BDS répond « commands.damage.failed » à un `/damage` dont l'auteur est un zombie, et casse quand même
+  les blocs 20 ticks plus tard. Le wither qui passe dans son propre crâne n'est donc pas blessé. L'effet Wither se
+  pose sur lui par `/effect` sans lui retirer de point (suite `wither`, harnais `insensible`).
 - Reste : des ruées horizontales d'environ 0,85 bloc par tick pendant une seconde, à la fin de la charge puis à
   peu près toutes les 6 s, dans une direction qui n'est pas celle de la cible.
 

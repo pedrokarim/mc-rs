@@ -3292,9 +3292,13 @@ impl MobEntityManager {
         player_looting: Option<u32>,
         armor_breach: f32,
     ) -> Option<DamageResult> {
+        let attacker_kind = attacker_runtime_id
+            .and_then(|id| self.entities.get(&id))
+            .map(|e| e.kind);
         let entity = self.entities.get_mut(&entity_runtime_id)?;
-        // Wither en charge : le coup ne porte pas (BDS, `/damage` répond « commands.damage.failed »).
-        if crate::mob_wither::ignores_damage(entity, cause) {
+        // Wither en charge ou frappé par un mort-vivant : le coup ne porte pas (BDS, `/damage` répond
+        // « commands.damage.failed »).
+        if crate::mob_wither::ignores_damage(entity, cause, attacker_kind) {
             entity.last_hit_cancelled = true;
             return None;
         }

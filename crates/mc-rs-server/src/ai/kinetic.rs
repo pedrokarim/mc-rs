@@ -23,9 +23,88 @@ const MIN_DAMAGE_SPEED: f64 = 4.6 * 0.2;
 const MIN_KNOCKBACK_SPEED: f64 = 5.1 * 0.2;
 // cx-mounted-zombie-bds-01 : 16 ticks entre USING_ITEM et le premier pas sur les deux charges à 10 blocs.
 const MOUNTED_WINDUP: u32 = 16;
-// Valeur par défaut du composant use_kinetic_weapon dans la documentation Mojang.
+// Valeurs par défaut du schéma Mojang de `minecraft:behavior.use_kinetic_weapon` (1.26.40) que zombie.json ne
+// fixe pas : `cooldown_time` 1 s, `melee_fov` 90°.
 const COOLDOWN: u32 = 20;
-const RETREAT_STUCK_TICKS: u32 = 20;
+const MELEE_FOV_DEGREES: f64 = 90.0;
+// UseKineticWeaponGoal::tick de BDS (binaire Linux 1.26.66.1, 0x56a09b0) : un repli ou une attente prend fin
+// quand la route est finie, ou quand un compteur de la navigation atteint 21. Les replis relevés sur la grande
+// plateforme (`cavalier/serie`, `cavalier/long`) vont tous jusqu'au point, de 29 à 43 ticks ; ceux de l'arène de
+// `monstres/cavalier`, dont le point tombe derrière le mur, s'arrêtent avant lui. Le compteur est lu ici comme le
+// temps passé sans avancer.
+// shortcut: sens du compteur de 21 déduit des relevés, pas du code de la navigation ; à reprendre si un repli
+// relevé s'arrête en terrain libre avant son point.
+const STUCK_TICKS: u32 = 21;
+// Avance horizontale qui remet le compteur à zéro : un mob en route la couvre en 3 à 5 ticks, un mob bloqué
+// contre le joueur ne la couvre pas.
+const MIN_PROGRESS: f64 = 1.0;
+
+/// Distances du comportement selon que le zombie est monté ou à pied (zombie.json).
+struct Ranges {
+    approach: f64,
+    reposition: [f64; 2],
+    cooldown: [f64; 2],
+    speed: f32,
+}
+
+fn ranges(mounted: bool) -> Ranges {
+    if mounted {
+        Ranges {
+            approach: 12.0,
+            reposition: [8.0, 9.0],
+            cooldown: [11.0, 13.0],
+            speed: 1.4,
+        }
+    } else {
+        Ranges {
+            approach: 10.0,
+            reposition: [6.0, 7.0],
+            cooldown: [9.0, 11.0],
+            speed: 1.0,
+        }
+    }
+}
+
+/// Point de repli de BDS (`UseKineticWeaponGoal`, 0x56a1120) : l'angle de la cible vu du mob, en radians,
+/// décalé au hasard de la moitié de `melee_fov`, passe tel quel à la conversion d'une rotation en degrés en
+/// direction. Le point tombe donc toujours au sud de la cible (+z), à 3,9° près, quel que soit le côté d'où
+/// vient le mob : relevé de `monstres/cavalier`, où le cheval repart vers +z après chaque passage.
+pub(crate) fn retreat_point(
+    mob: [f64; 3],
+    target: [f64; 3],
+    range: [f64; 2],
+    rng: &mut impl Rng,
+) -> [f64; 3] {
+    let delta: [f64; 3] = std::array::from_fn(|i| target[i] - mob[i]);
+    let length = delta[0].hypot(delta[1]).hypot(delta[2]);
+    let angle = if length < 1.0e-4 {
+        0.0
+    } else {
+        (delta[2] / length).atan2(delta[0] / length)
+    };
+    let half = MELEE_FOV_DEGREES.to_radians() * 0.5;
+    let angle = angle + (2.0 * half * rng.gen::<f64>() - half);
+    let distance = range[0] + (range[1] - range[0]) * rng.gen::<f64>();
+    let yaw = angle.to_radians();
+    [
+        (target[0] - yaw.sin() * distance).floor() + 0.5,
+        target[1].floor(),
+        (target[2] + yaw.cos() * distance).floor() + 0.5,
+    ]
+}
+
+/// Point pris au hasard autour du mob quand la cible reste à portée au bout du repli (`RandomPos`, appelé par
+/// 0x56a16e0 avec une portée horizontale de la distance minimale plus le milieu de la portée de l'arme).
+// shortcut: le point n'est pas contrôlé (BDS fait dix essais de `RandomPos` sur des blocs où le mob tient) ; à
+// reprendre si un relevé montre un repli contre un mur.
+fn random_point(mob: [f64; 3], range: [f64; 2], rng: &mut impl Rng) -> [f64; 3] {
+    let reach = (range[0] + REACH_MIDPOINT).floor();
+    [
+        (mob[0] + rng.gen_range(-reach..=reach)).floor() + 0.5,
+        mob[1].floor(),
+        (mob[2] + rng.gen_range(-reach..=reach)).floor() + 0.5,
+    ]
+}
 
 /// Le comportement commande les contrôleurs de l'acteur qui marche, cheval ou zombie.
 #[derive(Debug, Clone, Copy)]
@@ -64,14 +143,26 @@ impl Hit {
     }
 }
 
+/// États de `UseKineticWeaponGoal` chez BDS (champ 0x210).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    #[default]
+    Approach,
+    Charge,
+    Reposition,
+    Cooldown,
+}
+
 #[derive(Default)]
 pub(super) struct KineticExecutor {
     wielder: Option<u64>,
+    phase: Phase,
     use_ticks: u32,
     windup: u32,
     cooldown: u32,
-    retreat: Option<[f64; 3]>,
-    retreat_stuck_ticks: u32,
+    goal: Option<[f64; 3]>,
+    stuck_ticks: u32,
+    walk_from: Option<[f64; 3]>,
     last_target: Option<(u64, [f32; 3])>,
     last_walker_position: Option<[f32; 3]>,
 }
@@ -81,48 +172,46 @@ impl KineticExecutor {
         memory.kinetic_wielder.is_some() && memory.target().is_some()
     }
 
-    fn start_retreat(
-        &mut self,
-        ctx: &mut ExecCtx,
-        target: [f32; 3],
-        offset: [f64; 2],
-        mounted: bool,
-        after_hit: bool,
-    ) {
-        let away = offset[1].atan2(offset[0]);
-        // shortcut: l'angle choisi par BDS pour se repositionner reste à isoler avec un relevé
-        // sans obstacle. Une diagonale écarte le cheval de la boîte du joueur après la charge.
-        let angle = if mounted {
-            away + if rand::random() {
-                std::f64::consts::FRAC_PI_4
-            } else {
-                -std::f64::consts::FRAC_PI_4
-            }
-        } else {
-            away
-        };
-        let range = match (mounted, self.cooldown > 0) {
-            // Après un coup, le cheval de BDS 1.26.70.3 frappe 4 à 6 fois en 12 s, à 47 à 75 ticks d'écart (`monstres/cavalier`).
-            (true, false) if after_hit => 6.0..=7.0,
-            (true, false) => 8.0..=9.0,
-            (true, true) => 11.0..=13.0,
-            (false, false) => 6.0..=7.0,
-            (false, true) => 9.0..=11.0,
-        };
-        let distance = REACH_MIDPOINT + rand::thread_rng().gen_range(range);
-        self.retreat = Some([
-            f64::from(target[0]) + distance * angle.cos(),
-            f64::from(target[1]),
-            f64::from(target[2]) + distance * angle.sin(),
-        ]);
-        self.retreat_stuck_ticks = 0;
-        ctx.memory.clear_move_direction();
+    fn head_to(&mut self, memory: &mut Memory, goal: [f64; 3]) {
+        self.goal = Some(goal);
+        self.stuck_ticks = 0;
+        self.walk_from = None;
+        memory.clear_move_direction();
+        memory.chase(goal);
     }
 
-    fn stop_retreat(&mut self, memory: &mut Memory) {
-        self.retreat = None;
-        memory.clear_move_direction();
-        memory.route_update_required = true;
+    /// Repli ou attente en cours : vrai tant que le mob n'est pas arrivé et avance encore.
+    fn walking(&mut self, base: &EntityBase) -> bool {
+        let Some(goal) = self.goal else {
+            return false;
+        };
+        // Avance mesurée depuis un point de référence, pas d'un tick à l'autre : un mob qui pousse contre le
+        // joueur garde une vitesse voulue et tremble d'un dixième de bloc sans avancer (`cavalier/a-pied-nord` :
+        // le zombie de BDS reste collé au joueur, puis recharge une soixantaine de ticks après son dernier coup).
+        let position = base.position.map(f64::from);
+        let from = *self.walk_from.get_or_insert(position);
+        if (position[0] - from[0]).hypot(position[2] - from[2]) >= MIN_PROGRESS {
+            self.walk_from = Some(position);
+            self.stuck_ticks = 0;
+        } else {
+            self.stuck_ticks += 1;
+        }
+        let arrived = (position[0] - goal[0]).hypot(position[2] - goal[2]) < 1.0;
+        !arrived && self.stuck_ticks < STUCK_TICKS
+    }
+
+    /// Fin de l'utilisation (`max_duration` des dégâts écoulée) : attente au loin, lance baissée.
+    fn start_cooldown(&mut self, ctx: &mut ExecCtx, wielder: Wielder, target: [f64; 3]) {
+        self.phase = Phase::Cooldown;
+        self.use_ticks = 0;
+        self.cooldown = COOLDOWN;
+        let point = retreat_point(
+            wielder.position.map(f64::from),
+            target,
+            ranges(wielder.mounted).cooldown,
+            &mut rand::thread_rng(),
+        );
+        self.head_to(ctx.memory, point);
     }
 
     /// Vrai si le coup a porté.
@@ -204,15 +293,14 @@ impl Executor for KineticExecutor {
             return false;
         };
         let target = player.position;
-        let offset = [
-            f64::from(ctx.base.position[0] - target[0]),
-            f64::from(ctx.base.position[2] - target[2]),
-        ];
-        let distance = offset[0].hypot(offset[1]);
+        let feet = target.map(f64::from);
+        let owner = wielder.position.map(f64::from);
+        let horizontal = (owner[0] - feet[0]).hypot(owner[2] - feet[2]);
+        let ranges = ranges(wielder.mounted);
         if self.wielder != Some(wielder.runtime_id) {
             *self = Self {
                 wielder: Some(wielder.runtime_id),
-                windup: if wielder.mounted && distance >= REACH_MIDPOINT {
+                windup: if wielder.mounted && horizontal >= REACH_MIDPOINT {
                     MOUNTED_WINDUP
                 } else {
                     0
@@ -221,69 +309,81 @@ impl Executor for KineticExecutor {
             };
         }
 
-        if self.last_target.is_some_and(|(id, pos)| {
-            id != player.runtime_id
-                || distance_squared(pos.map(f64::from), target.map(f64::from)) > 1.0
-        }) {
-            self.stop_retreat(ctx.memory);
-        }
-        let aim = [
-            f64::from(target[0]),
-            f64::from(target[1]) + 1.62,
-            f64::from(target[2]),
-        ];
+        let aim = [feet[0], feet[1] + 1.62, feet[2]];
         ctx.memory.kinetic_look = wielder.mounted.then_some(aim);
         ctx.memory.look_target = (!wielder.mounted).then_some(aim);
-        ctx.memory.movement_speed = wielder.speed * if wielder.mounted { 1.4 } else { 1.0 };
+        // `speed_multiplier` en charge, `reposition_speed_multiplier` (0x184) au repli comme à l'attente : 1,4
+        // tous deux pour le cavalier, la valeur par défaut (1) à pied.
+        ctx.memory.movement_speed = wielder.speed * ranges.speed;
 
-        self.cooldown = self.cooldown.saturating_sub(1);
-        let approach = if wielder.mounted { 12.0 } else { 10.0 };
-        if self.use_ticks == 0
-            && self.cooldown == 0
-            && self.retreat.is_none()
-            && distance <= approach
-        {
-            self.use_ticks = 1;
-        } else if self.use_ticks > 0 {
+        if self.use_ticks > 0 {
             self.use_ticks += 1;
         }
-        if self.use_ticks == DELAY + DAMAGE_DURATION {
-            self.use_ticks = 0;
-            self.cooldown = COOLDOWN;
-            self.start_retreat(ctx, target, offset, wielder.mounted, false);
-        }
-        ctx.memory.kinetic_using = self.use_ticks > 0;
-        // Après un coup, le cavalier se replace avant de recharger, la lance toujours en main : BDS 1.26.70.3
-        // (`monstres/cavalier`) frappe aux ticks 49, 105, 180 et 243, les deux derniers coups sans recul (fenêtre de
-        // recul de la même utilisation passée), chaque ActorEvent 80 suivi d'un coup reçu.
-        if self.hit(ctx, wielder, player.runtime_id, target) && self.retreat.is_none() {
-            self.start_retreat(ctx, target, offset, wielder.mounted, true);
+        // Les coups ne dépendent pas de l'état du comportement : la lance frappe à chaque tick d'utilisation où
+        // la vitesse et la ligne de visée le permettent, au passage comme au repli (`monstres/cavalier` : trois
+        // coups au même passage, à 11 et 16 ticks d'écart, l'invulnérabilité du joueur entre deux).
+        self.hit(ctx, wielder, player.runtime_id, target);
+        if self.use_ticks >= DELAY + DAMAGE_DURATION && self.phase != Phase::Cooldown {
+            self.start_cooldown(ctx, wielder, feet);
         }
 
-        if self.retreat.is_none() && self.use_ticks > 0 && distance < REACH_MIDPOINT {
-            self.start_retreat(ctx, target, offset, wielder.mounted, false);
-        }
-        if let Some(goal) = self.retreat {
-            let position = ctx.base.position.map(f64::from);
-            if ctx.base.velocity[0].hypot(ctx.base.velocity[2]) < 0.001 {
-                self.retreat_stuck_ticks += 1;
-            } else {
-                self.retreat_stuck_ticks = 0;
+        match self.phase {
+            Phase::Approach => {
+                // Une utilisation en cours continue d'une charge à l'autre (0x56a0e1d : BDS ne relance l'objet que
+                // si USING_ITEM est baissé) ; `cavalier/long` la garde 238 ticks d'un bout à l'autre.
+                if horizontal < ranges.approach {
+                    self.phase = Phase::Charge;
+                    if self.use_ticks == 0 {
+                        self.use_ticks = 1;
+                    }
+                }
             }
-            if distance_squared(position, goal) < 1.0
-                || self.retreat_stuck_ticks >= RETREAT_STUCK_TICKS
-            {
-                self.stop_retreat(ctx.memory);
-            } else {
-                ctx.memory.chase(goal);
-                return true;
+            Phase::Charge => {
+                if horizontal < REACH_MIDPOINT {
+                    self.phase = Phase::Reposition;
+                    let point =
+                        retreat_point(owner, feet, ranges.reposition, &mut rand::thread_rng());
+                    self.head_to(ctx.memory, point);
+                }
+            }
+            Phase::Reposition => {
+                if !self.walking(ctx.base) {
+                    if distance_squared(owner, feet) >= REACH_MIDPOINT * REACH_MIDPOINT {
+                        self.phase = Phase::Approach;
+                        self.goal = None;
+                        ctx.memory.route_update_required = true;
+                    } else {
+                        // shortcut: bloqué contre le joueur, le zombie à pied de BDS ne part pas vers un point au
+                        // hasard (`cavalier/a-pied-nord` après 11 s) et celui de mc-rs le contourne ; à reprendre
+                        // en lisant les essais de RandomPos (0x56a16e0) et la fin de route de la navigation.
+                        let point = random_point(owner, ranges.reposition, &mut rand::thread_rng());
+                        self.head_to(ctx.memory, point);
+                    }
+                }
+            }
+            Phase::Cooldown => {
+                self.cooldown = self.cooldown.saturating_sub(1);
+                if !self.walking(ctx.base) {
+                    if self.cooldown == 0 {
+                        self.phase = Phase::Approach;
+                        self.goal = None;
+                        ctx.memory.route_update_required = true;
+                    } else {
+                        let point = random_point(owner, ranges.cooldown, &mut rand::thread_rng());
+                        self.head_to(ctx.memory, point);
+                    }
+                }
             }
         }
-        if self.cooldown > 0 || self.windup > 0 {
-            self.windup = self.windup.saturating_sub(1);
-            ctx.memory.move_target = None;
-        } else {
-            ctx.memory.chase(target.map(f64::from));
+        ctx.memory.kinetic_using = self.use_ticks > 0;
+
+        match (self.phase, self.goal) {
+            (Phase::Reposition | Phase::Cooldown, Some(goal)) => ctx.memory.chase(goal),
+            _ if self.windup > 0 => {
+                self.windup -= 1;
+                ctx.memory.move_target = None;
+            }
+            _ => ctx.memory.chase(feet),
         }
         true
     }
@@ -296,5 +396,31 @@ impl Executor for KineticExecutor {
         memory.move_target = None;
         memory.route.clear();
         memory.clear_move_direction();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::rngs::StdRng;
+    use rand::SeedableRng;
+
+    #[test]
+    fn retreat_point_falls_south_of_the_target_from_every_side() {
+        let mut rng = StdRng::seed_from_u64(7);
+        let target = [0.5, 200.0, 0.5];
+        for mob in [
+            [-7.5, 200.0, 0.5],
+            [8.5, 200.0, 0.5],
+            [0.5, 200.0, -7.5],
+            [0.5, 200.0, 8.5],
+        ] {
+            for _ in 0..50 {
+                let point = retreat_point(mob, target, [8.0, 9.0], &mut rng);
+                let (dx, dz) = (point[0] - target[0], point[2] - target[2]);
+                assert!((7.0..=9.5).contains(&dz), "{mob:?} -> {point:?}");
+                assert!(dx.abs() <= 1.0, "{mob:?} -> {point:?}");
+            }
+        }
     }
 }
