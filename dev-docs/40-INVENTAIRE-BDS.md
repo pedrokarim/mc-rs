@@ -19,9 +19,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 80 | 92 | 0 | 49 | 2 | 77 % |
-| Commandes | 82 | 24 | 52 | 0 | 0 | 6 | 93 % |
-| Règles de jeu | 40 | 1 | 34 | 0 | 0 | 5 | 88 % |
+| Paquets | 223 | 96 | 85 | 0 | 40 | 2 | 81 % |
+| Commandes | 82 | 29 | 47 | 0 | 0 | 6 | 93 % |
+| Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 55 | 73 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 317 | 188 | 20 | 0 | 0 | 96 % |
@@ -61,8 +61,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Règles de jeu
 
 - `commandBlockOutput` (absent) : envoyée au client, sans effet sur le serveur
-- `recipesUnlock` (absent) : envoyée au client, sans effet sur le serveur
-- `doLimitedCrafting` (absent) : envoyée au client, sans effet sur le serveur
 - `maxCommandChainLength` (absent) : envoyée au client, sans effet sur le serveur
 - `commandBlocksEnabled` (absent) : envoyée au client, sans effet sur le serveur
 

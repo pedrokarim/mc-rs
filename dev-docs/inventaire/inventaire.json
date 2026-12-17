@@ -4,25 +4,25 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 80,
-   "fait": 92,
+   "vérifié": 96,
+   "fait": 85,
    "partiel": 0,
-   "à évaluer": 49,
+   "à évaluer": 40,
    "absent": 2
   },
   "Commandes": {
-   "vérifié": 24,
-   "fait": 52,
+   "vérifié": 29,
+   "fait": 47,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
   },
   "Règles de jeu": {
    "vérifié": 1,
-   "fait": 34,
+   "fait": 36,
    "partiel": 0,
    "à évaluer": 0,
-   "absent": 5
+   "absent": 3
   },
   "Entités": {
    "vérifié": 55,
@@ -561,9 +561,9 @@
   {
    "domain": "Paquets",
    "id": "SimpleEvent (64)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/evenement-simple"
   },
   {
    "domain": "Paquets",
@@ -652,9 +652,9 @@
   {
    "domain": "Paquets",
    "id": "CommandBlockUpdate (78)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/bloc-de-commande"
   },
   {
    "domain": "Paquets",
@@ -708,16 +708,16 @@
   {
    "domain": "Paquets",
    "id": "PlaySound (86)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (PLAY_SOUND)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/musique"
   },
   {
    "domain": "Paquets",
    "id": "StopSound (87)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (STOP_SOUND)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/musique"
   },
   {
    "domain": "Paquets",
@@ -771,9 +771,9 @@
   {
    "domain": "Paquets",
    "id": "AutomationClientConnect (95)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/wsserver"
   },
   {
    "domain": "Paquets",
@@ -855,16 +855,16 @@
   {
    "domain": "Paquets",
    "id": "SetDisplayObjective (107)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (SET_DISPLAY_OBJECTIVE)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/tableau-des-scores"
   },
   {
    "domain": "Paquets",
    "id": "SetScore (108)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_SCORE)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/tableau-des-scores"
   },
   {
    "domain": "Paquets",
@@ -890,9 +890,9 @@
   {
    "domain": "Paquets",
    "id": "SetScoreboardIdentity (112)",
-   "status": "à évaluer",
-   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur",
+   "evidence": "banc : paquets-a-evaluer/tableau-des-scores"
   },
   {
    "domain": "Paquets",
@@ -1037,9 +1037,9 @@
   {
    "domain": "Paquets",
    "id": "MultiplayerSettingsPacket (139)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/reglages-multijoueur"
   },
   {
    "domain": "Paquets",
@@ -1163,9 +1163,9 @@
   {
    "domain": "Paquets",
    "id": "PacketViolationWarning (156)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/alerte-de-paquet"
   },
   {
    "domain": "Paquets",
@@ -1233,9 +1233,9 @@
   {
    "domain": "Paquets",
    "id": "NpcDialoguePacket (169)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (NPC_DIALOGUE)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/dialogue"
   },
   {
    "domain": "Paquets",
@@ -1296,9 +1296,9 @@
   {
    "domain": "Paquets",
    "id": "TickingAreasLoadStatus (179)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/zone-de-tick"
   },
   {
    "domain": "Paquets",
@@ -1429,9 +1429,9 @@
   {
    "domain": "Paquets",
    "id": "UnlockedRecipes (199)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (UNLOCKED_RECIPES)",
-   "evidence": ""
+   "evidence": "banc : survie-outils/buche-main-nue"
   },
   {
    "domain": "Paquets",
@@ -1534,9 +1534,9 @@
   {
    "domain": "Paquets",
    "id": "CameraAimAssist (316)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (CAMERA_AIM_ASSIST)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/visee-du-client"
   },
   {
    "domain": "Paquets",
@@ -1569,9 +1569,9 @@
   {
    "domain": "Paquets",
    "id": "ClientCameraAimAssist (321)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/visee-du-client"
   },
   {
    "domain": "Paquets",
@@ -1583,9 +1583,9 @@
   {
    "domain": "Paquets",
    "id": "UpdateClientOptions (323)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : paquets-a-evaluer/options-du-client"
   },
   {
    "domain": "Paquets",
@@ -1807,9 +1807,9 @@
   {
    "domain": "Commandes",
    "id": "dialogue",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "2 forme(s)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/dialogue"
   },
   {
    "domain": "Commandes",
@@ -1968,9 +1968,9 @@
   {
    "domain": "Commandes",
    "id": "music",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "4 forme(s)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/musique"
   },
   {
    "domain": "Commandes",
@@ -2087,9 +2087,9 @@
   {
    "domain": "Commandes",
    "id": "scoreboard",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "11 forme(s)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/tableau-des-scores"
   },
   {
    "domain": "Commandes",
@@ -2234,9 +2234,9 @@
   {
    "domain": "Commandes",
    "id": "tickingarea",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "8 forme(s)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/zone-de-tick"
   },
   {
    "domain": "Commandes",
@@ -2283,9 +2283,9 @@
   {
    "domain": "Commandes",
    "id": "wsserver",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : paquets-a-evaluer/wsserver"
   },
   {
    "domain": "Commandes",
@@ -2325,15 +2325,15 @@
   {
    "domain": "Règles de jeu",
    "id": "recipesUnlock",
-   "status": "absent",
-   "detail": "envoyée au client, sans effet sur le serveur",
+   "status": "fait",
+   "detail": "appliquée",
    "evidence": ""
   },
   {
    "domain": "Règles de jeu",
    "id": "doLimitedCrafting",
-   "status": "absent",
-   "detail": "envoyée au client, sans effet sur le serveur",
+   "status": "fait",
+   "detail": "appliquée",
    "evidence": ""
   },
   {
