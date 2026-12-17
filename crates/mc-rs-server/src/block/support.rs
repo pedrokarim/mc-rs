@@ -256,6 +256,12 @@ pub fn command_state(id: u32) -> u32 {
     }
 }
 
+/// Bloc dont BDS 1.26.70.3 envoie l'état deux fois dans le même UpdateSubChunkBlocks après un `/setblock` : la
+/// mousse pâle suspendue, recalculée à la pose (`blocs-masse/plantes-1`).
+pub fn command_sent_twice(short: &str) -> bool {
+    short == "pale_hanging_moss"
+}
+
 /// Moitié haute que `/setblock` pose avec la moitié basse d'une porte ou d'une plante double (BDS 1.26.70.3,
 /// `appui/porte`, `hautes-herbes`, `tournesol` : les deux moitiés arrivent ensemble).
 pub fn command_upper_half(pos: [i32; 3], id: u32) -> Option<([i32; 3], u32)> {

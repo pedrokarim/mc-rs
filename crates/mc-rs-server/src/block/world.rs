@@ -498,6 +498,12 @@ impl<'a> BlockWorld<'a> {
         self.packet(packet_id::LEVEL_SOUND_EVENT, payload);
     }
 
+    /// Son « monde » envoyé avec les changements du tick de jeu suivant (casse du frai de grenouille).
+    pub fn world_sound_next_tick(&mut self, sound: &'static str, position: [f32; 3]) {
+        let payload = LevelSoundEvent::world_sound(sound, position).encode();
+        self.packet_next_tick(packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
     /// Son « monde » qui porte l'état du bloc (`extra_data`), au coin du bloc : relevé sur BDS 1.26.66.1 pour
     /// l'ampoule de cuivre.
     pub fn world_block_sound(&mut self, sound: &'static str, pos: [i32; 3], id: u32) {

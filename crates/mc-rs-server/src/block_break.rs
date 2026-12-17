@@ -424,6 +424,11 @@ impl BreakProfile {
     }
 }
 
+/// Blocs inconnus de PMMP qui ne rendent rien à la main chez BDS 1.26.70.3 (`blocs-masse/plantes-1`), sans relevé de
+/// drops : eux-mêmes aux cisailles, comme vanilla.
+// shortcut: drop aux cisailles repris de vanilla, à relever sur BDS au prochain relevé des drops (bds-capture drops).
+const SHEARS_ONLY: &[&str] = &["pale_hanging_moss"];
+
 /// XP des blocs que PMMP ne connaît pas, relevée sur BDS 1.26.70.3 (`blocs-masse/sculk` : trois orbes de 3, 1 et 1
 /// points par bloc cassé à la houe, comme vanilla `ConstantInt.of(5)`).
 const BDS_FIXED_XP: &[(&str, u32)] = &[
@@ -587,6 +592,14 @@ pub fn drop_stacks(runtime_id: u32, tool: &HeldTool, rng: &mut impl Rng) -> Vec<
         return pick_outcome(outcomes, rng)
             .map(|o| o.items.iter().filter_map(drop_stack).collect())
             .unwrap_or_default();
+    }
+    if SHEARS_ONLY.contains(&crate::block::state::short_name(runtime_id)) {
+        if tool.tool_type != tool_type::SHEARS {
+            return Vec::new();
+        }
+        return crate::inventory::block_drop(runtime_id)
+            .into_iter()
+            .collect();
     }
     if let Some(items) = loot_table(runtime_id) {
         if !profile.is_tool_compatible(tool) {

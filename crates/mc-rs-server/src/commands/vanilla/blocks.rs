@@ -107,6 +107,7 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let block = crate::block::support::command_trip_wire(block, below);
     let block = crate::block::families::scaffolding::command_state(block, below);
     let block = crate::block::families::attached::command_torch_state(block, below);
+    let block = crate::block::families::small_plants::hanging_moss_tip(block, below);
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
     // `destroy` réussit toujours, même sur un bloc identique ou de l'air (relevé sur BDS).

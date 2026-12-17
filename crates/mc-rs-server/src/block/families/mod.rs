@@ -13,6 +13,7 @@ pub mod ores;
 pub mod oriented;
 pub mod plants;
 pub mod scaffolding;
+pub mod small_plants;
 pub mod snow;
 pub mod switches;
 pub mod tools;
@@ -69,6 +70,10 @@ static BAMBOO_SAPLING: plants::BambooSapling = plants::BambooSapling;
 static KELP: plants::Kelp = plants::Kelp;
 static CAVE_VINES: plants::CaveVines = plants::CaveVines;
 static VINE: plants::Vine = plants::Vine;
+static FROG_SPAWN: small_plants::FrogSpawn = small_plants::FrogSpawn;
+static PALE_HANGING_MOSS: small_plants::PaleHangingMoss = small_plants::PaleHangingMoss;
+static SHELF_MUSHROOM: small_plants::ShelfMushroom = small_plants::ShelfMushroom;
+static TURTLE_EGG: small_plants::TurtleEgg = small_plants::TurtleEgg;
 static GRASS: ground::Grass = ground::Grass;
 static MYCELIUM: ground::Mycelium = ground::Mycelium;
 static DIRT: ground::Dirt = ground::Dirt;
@@ -153,6 +158,10 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "kelp" => return Some(&KELP),
         "cave_vines" => return Some(&CAVE_VINES),
         "vine" => return Some(&VINE),
+        "frog_spawn" => return Some(&FROG_SPAWN),
+        "pale_hanging_moss" => return Some(&PALE_HANGING_MOSS),
+        "shelf_mushroom" => return Some(&SHELF_MUSHROOM),
+        "turtle_egg" => return Some(&TURTLE_EGG),
         "grass_block" => return Some(&GRASS),
         "fire" => return Some(&FIRE),
         "soul_fire" => return Some(&SOUL_FIRE),

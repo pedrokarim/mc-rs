@@ -2600,6 +2600,21 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 }
                 writes.entries = entries;
             }
+            if !batch {
+                writes.entries = writes
+                    .entries
+                    .iter()
+                    .flat_map(|&entry| {
+                        let short = crate::block::state::short_name(entry.1);
+                        let count = if crate::block::support::command_sent_twice(short) {
+                            2
+                        } else {
+                            1
+                        };
+                        std::iter::repeat_n(entry, count)
+                    })
+                    .collect();
+            }
             // Autres blocs à tuile : la tuile neuve relevée sur BDS, avec l'UpdateBlock (`command_tiles`).
             let mut command_tiles = Vec::new();
             for &(pos, _) in changes {
