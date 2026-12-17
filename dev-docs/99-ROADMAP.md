@@ -6,7 +6,7 @@ Le projet a deux étapes. La première, en cours : un serveur qui se comporte c
 par le banc de parité ([`38-PARITE-BDS.md`](38-PARITE-BDS.md)) et par la comparaison des mondes
 ([`14-WORLD-GENERATION.md`](14-WORLD-GENERATION.md)). La seconde : une plateforme de plugins qui ajoutent du contenu
 reçu par le joueur à la connexion. La version publique de cette liste est la page Feuille de route du site
-(`scripts/docs-site/content/roadmap.html`).
+(`scripts/docs-site/content/en/roadmap.html`, en français dans `content/fr/roadmap.html`).
 
 Les phases plus bas datent de la réécriture depuis PocketMine-MP et restent comme historique ; leurs cases cochées
 ne disent rien de la parité avec BDS.

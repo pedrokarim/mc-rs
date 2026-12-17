@@ -75,8 +75,9 @@ crates/
 - `dev-docs/` : documentation interne (spécifications, audits, suivis), index dans
   [`dev-docs/README.md`](dev-docs/README.md) ; `dev-docs/archive/` pour les documents périmés.
 - `docs/` : **site public** GitHub Pages (publié depuis `main:/docs`), **produit** par
-  `node scripts/docs-site/build.mjs` à partir de `scripts/docs-site/content/` : modifier les sources, jamais les
-  pages de `docs/pages/`, puis relancer la construction.
+  `node scripts/docs-site/build.mjs` à partir de `scripts/docs-site/content/en/` (anglais, aux adresses de `docs/`) et
+  `content/fr/` (français, sous `docs/fr/`), textes des modules dans `scripts/docs-site/i18n/` : modifier les sources,
+  jamais les pages de `docs/`, puis relancer la construction.
 - `scripts/` : scripts Python d'import de données et outils de dev (`scripts/dev/`), voir leur README.
 - `benchmarks/` : mesures de performance, index dans [`benchmarks/README.md`](benchmarks/README.md)
   (`micro/`, crate `benchmark` du workspace ; `servers/`, comparaison mc-rs, PMMP et BDS en Python ;
