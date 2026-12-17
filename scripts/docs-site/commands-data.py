@@ -36,6 +36,7 @@ EXTRA = {
     "defaultgamemode": ("Affiche ou change le mode de jeu des nouveaux joueurs.", "Serveur"),
     "dimension": ("Envoie un joueur dans l'Overworld, le Nether ou l'End.", "Téléportation"),
     "dumpmemory": ("Affiche l'état de la mémoire du serveur.", "Serveur"),
+    "genbench": ("Mesure la génération des chunks pendant que le joueur explore, et liste les rapports.", "Serveur"),
     "gc": ("Explique la gestion de la mémoire en Rust (commande héritée de PocketMine-MP).", "Serveur"),
     "menu": ("Ouvre le menu principal ou un panneau de l'interface.", "Affichage"),
     "mf": ("Ouvre, liste ou recharge les menus Menu Forge.", "Affichage"),

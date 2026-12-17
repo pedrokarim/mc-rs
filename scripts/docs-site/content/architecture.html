@@ -4,7 +4,7 @@ description: Comment le code de MC-RS est découpé en crates Rust, comment tour
 -->
 <h1>Architecture</h1>
 
-<p class="lead">MC-RS est un workspace Cargo de neuf crates, environ 173 000 lignes de Rust. Le serveur tient dans
+<p class="lead">MC-RS est un workspace Cargo de {{n.crates.count}} crates, environ {{n.crates.lines}} lignes de Rust. Le serveur tient dans
 <code>mc-rs-server</code> ; les autres crates portent le réseau, le format des données et les outils, chacun
 testable seul.</p>
 
@@ -16,15 +16,16 @@ testable seul.</p>
 <table class="table">
 <thead><tr><th>Crate</th><th>Rôle</th><th class="num">Lignes</th></tr></thead>
 <tbody>
-<tr><td><code>mc-rs-server</code></td><td>L'exécutable : boucle du serveur, connexions, monde, génération, entités, inventaires, commandes, plugins.</td><td class="num">148 800</td></tr>
-<tr><td><code>mc-rs-proto</code></td><td>Lecture et écriture des paquets Bedrock, lots compressés, version du protocole.</td><td class="num">7 700</td></tr>
-<tr><td><code>mc-rs-webui</code></td><td>Le <a href="web-panel.html">panneau web</a> : serveur HTTP, comptes, base de données, graphiques.</td><td class="num">4 100</td></tr>
-<tr><td><code>mc-rs-command</code></td><td>Moteur de commandes générique : catalogue, analyse des lignes, sélecteurs (<code>@a</code>, <code>@p</code>…), permissions.</td><td class="num">4 000</td></tr>
-<tr><td><code>mc-rs-raknet</code></td><td>Le transport RakNet sur UDP : sessions, fiabilité, accusés de réception, paquets découpés.</td><td class="num">3 200</td></tr>
-<tr><td><code>mc-rs-sim</code></td><td>Simulateur de joueurs, pour mesurer la charge et tester la robustesse du serveur.</td><td class="num">2 500</td></tr>
-<tr><td><code>mc-rs-nethernet</code></td><td>Le transport NetherNet : prise de contact HTTP et canaux WebRTC.</td><td class="num">1 500</td></tr>
-<tr><td><code>mc-rs-nbt</code></td><td>Le format NBT, en version disque et en version réseau.</td><td class="num">1 000</td></tr>
-<tr><td><code>mc-rs-crypto</code></td><td>Chiffrement du jeu (AES-256), échange de clés et jetons de login (ECDSA P-384, JWT).</td><td class="num">700</td></tr>
+<tr><td><code>mc-rs-server</code></td><td>L'exécutable : boucle du serveur, connexions, monde, génération, entités, inventaires, commandes, plugins.</td><td class="num">{{n.crate.mc-rs-server}}</td></tr>
+<tr><td><code>mc-rs-proto</code></td><td>Lecture et écriture des paquets Bedrock, lots compressés, version du protocole.</td><td class="num">{{n.crate.mc-rs-proto}}</td></tr>
+<tr><td><code>mc-rs-webui</code></td><td>Le <a href="web-panel.html">panneau web</a> : serveur HTTP, comptes, base de données, graphiques.</td><td class="num">{{n.crate.mc-rs-webui}}</td></tr>
+<tr><td><code>mc-rs-command</code></td><td>Moteur de commandes générique : catalogue, analyse des lignes, sélecteurs (<code>@a</code>, <code>@p</code>…), permissions.</td><td class="num">{{n.crate.mc-rs-command}}</td></tr>
+<tr><td><code>mc-rs-raknet</code></td><td>Le transport RakNet sur UDP : sessions, fiabilité, accusés de réception, paquets découpés.</td><td class="num">{{n.crate.mc-rs-raknet}}</td></tr>
+<tr><td><code>mc-rs-console</code></td><td>La console du terminal : saisie avec complétion des commandes, barre d'état.</td><td class="num">{{n.crate.mc-rs-console}}</td></tr>
+<tr><td><code>mc-rs-sim</code></td><td>Simulateur de joueurs, pour mesurer la charge et tester la robustesse du serveur.</td><td class="num">{{n.crate.mc-rs-sim}}</td></tr>
+<tr><td><code>mc-rs-nethernet</code></td><td>Le transport NetherNet : prise de contact HTTP et canaux WebRTC.</td><td class="num">{{n.crate.mc-rs-nethernet}}</td></tr>
+<tr><td><code>mc-rs-nbt</code></td><td>Le format NBT, en version disque et en version réseau.</td><td class="num">{{n.crate.mc-rs-nbt}}</td></tr>
+<tr><td><code>mc-rs-crypto</code></td><td>Chiffrement du jeu (AES-256), échange de clés et jetons de login (ECDSA P-384, JWT).</td><td class="num">{{n.crate.mc-rs-crypto}}</td></tr>
 </tbody>
 </table>
 </div>
@@ -72,5 +73,5 @@ elle fait un tick de jeu : mobs, blocs qui poussent, redstone, liquides, temps.<
 cargo clippy --all-targets -- -D warnings
 cargo test</pre>
 
-<p>Environ 870 tests dans <code>mc-rs-server</code> seul. Les comportements de jeu se vérifient en plus contre BDS
+<p>Environ 1 250 tests dans <code>mc-rs-server</code> seul, 1 630 dans tout le workspace. Les comportements de jeu se vérifient en plus contre BDS
 par le <a href="parity.html">banc de parité</a>.</p>

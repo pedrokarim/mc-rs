@@ -378,6 +378,17 @@
   "handled": true
  },
  {
+  "name": "genbench",
+  "aliases": [],
+  "description": "Mesure la génération des chunks pendant que le joueur explore, et liste les rapports.",
+  "usage": "Usage: /genbench start [seconds] [fly_speed] | stop | status | list",
+  "forms": 1,
+  "group": "Serveur",
+  "op": true,
+  "origin": "mc-rs",
+  "handled": true
+ },
+ {
   "name": "give",
   "aliases": [],
   "description": "Donne un objet à un joueur.",
@@ -448,7 +459,7 @@
   "aliases": [],
   "description": "Affiche les coordonnées de la structure ou du biome le plus proche pour un type donné.",
   "usage": "/locate <subcommand> <biome>",
-  "forms": 2,
+  "forms": 4,
   "group": "Monde",
   "op": true,
   "origin": "vanilla",
@@ -646,8 +657,8 @@
  {
   "name": "reload",
   "aliases": [],
-  "description": "Recharge tous les fichiers de fonction et de script de tous les packs de comportements, ou recharge éventuellement le monde, et toutes les ressources et packs de comportements.",
-  "usage": "/reload [all]",
+  "description": "Recharge tous les fichiers de fonction et de script de tous les packs de comportement.",
+  "usage": "/reload",
   "forms": 1,
   "group": "Serveur",
   "op": true,

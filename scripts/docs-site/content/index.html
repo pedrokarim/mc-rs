@@ -23,12 +23,12 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
 
 <section class="home-section">
   <h2>Ce qu'il fait aujourd'hui</h2>
-  <p class="section-intro">Chaque affirmation de cette documentation vient d'une mesure contre BDS 1.26.66.1, ou le
+  <p class="section-intro">Chaque affirmation de cette documentation vient d'une mesure contre BDS 1.26.70.3, ou le
   dit quand elle n'en vient pas.</p>
   <div class="features">
     <article class="panel">
       <h3><!-- icon: map -->Le monde de BDS</h3>
-      <p>Même graine, même terrain : biomes identiques sur 99,4 % des colonnes, Nether à 99,6 % et plus, île de
+      <p>Même graine, même terrain : biomes identiques sur 99,4 % des colonnes, Nether à 99,7 % et plus, île de
       l'End à 100 %. Villages, forts, monuments et chambres d'épreuves aux places de BDS.</p>
       <a href="pages/world.html">Monde et génération</a>
     </article>
@@ -40,7 +40,8 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
     </article>
     <article class="panel">
       <h3><!-- icon: command -->Les commandes du jeu</h3>
-      <p>Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, et des réponses aux textes du jeu.</p>
+      <p>Les {{commands.vanilla}} commandes de BDS avec leur complétion, dont {{commands.handled}} exécutées, et des
+      réponses aux textes du jeu.</p>
       <a href="pages/commands.html">Commandes</a>
     </article>
     <article class="panel">
@@ -64,8 +65,8 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
 
 <section class="home-section">
   <h2>Où en est MC-RS</h2>
-  <p class="section-intro">Mesuré contre BDS 1.26.66.1 : {{n.bench.ok}} harnais du banc de parité sur {{n.bench.total}}
-  donnent les mêmes paquets.</p>
+  <p class="section-intro">Mesuré contre BDS 1.26.70.3 : {{n.bench.ok}} harnais du banc de parité sur {{n.bench.total}}
+  donnent les mêmes paquets, dans les {{n.bench.suites}} suites dont le dépôt garde le rapport complet.</p>
   <!-- progress-strip -->
   <p class="home-section__more"><a href="pages/overview.html#avancement">Voir tous les domaines</a></p>
 </section>
@@ -77,7 +78,8 @@ description: MC-RS est un serveur Minecraft Bedrock écrit en Rust, mesuré cont
       <p class="label">En cours</p>
       <h3>Se comporter comme BDS</h3>
       <p>Chaque comportement est rejoué contre le serveur de Mojang jusqu'à donner les mêmes paquets. Restent
-      les villages, les mobs volants, l'écoulement des liquides et l'essai avec le jeu 1.26.70.</p>
+      le déplacement du joueur simulé par le serveur, l'envoi des chunks par sous-chunks, l'eau posée par la génération
+      qui ne coule pas, et une partie complète avec le jeu 1.26.70.</p>
     </div>
     <div class="panel hero__copy">
       <p class="label">Ensuite</p>

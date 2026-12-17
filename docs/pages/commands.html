@@ -64,8 +64,8 @@
   <article class="panel prose">
 <h1>Commandes</h1>
 
-<p class="lead">MC-RS annonce au client les 82 commandes de BDS 1.26.66.1, avec les mêmes
-paramètres et la même complétion, et en exécute 76. Il ajoute 18 commandes de
+<p class="lead">MC-RS annonce au client les 82 commandes de BDS 1.26.70.3, avec les mêmes
+paramètres et la même complétion, et en exécute 76. Il ajoute 19 commandes de
 serveur, la plupart héritées de PocketMine-MP.</p>
 
 <h2 id="lancer">Où taper une commande</h2>
@@ -107,7 +107,7 @@ tapé dans la console.</p>
     </select>
   </div>
 </div>
-<p class="cmds__count" aria-live="polite" data-cmd-count>100 commandes</p>
+<p class="cmds__count" aria-live="polite" data-cmd-count>101 commandes</p>
 <ul class="cmds__list">
 <li class="cmd" data-group="Joueurs" data-origin="mc-rs" data-handled="true" data-search="ability donne ou retire une capacité à un joueur (vol, muet, constructeur…). joueurs">
   <div class="cmd__head"><code class="cmd__name">/ability</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
@@ -279,6 +279,11 @@ tapé dans la console.</p>
   <p class="cmd__desc">Explique la gestion de la mémoire en Rust (commande héritée de PocketMine-MP).</p>
   <div class="cmd__usage"><code>/gc</code></div>
 </li>
+<li class="cmd" data-group="Serveur" data-origin="mc-rs" data-handled="true" data-search="genbench mesure la génération des chunks pendant que le joueur explore, et liste les rapports. serveur">
+  <div class="cmd__head"><code class="cmd__name">/genbench</code><span class="cmd__flag cmd__flag--own">MC-RS</span></div>
+  <p class="cmd__desc">Mesure la génération des chunks pendant que le joueur explore, et liste les rapports.</p>
+  <div class="cmd__usage"><code>Usage: /genbench start [seconds] [fly_speed] | stop | status | list</code></div>
+</li>
 <li class="cmd" data-group="Joueurs" data-origin="vanilla" data-handled="true" data-search="give donne un objet à un joueur. joueurs">
   <div class="cmd__head"><code class="cmd__name">/give</code></div>
   <p class="cmd__desc">Donne un objet à un joueur.</p>
@@ -312,7 +317,7 @@ tapé dans la console.</p>
 <li class="cmd" data-group="Monde" data-origin="vanilla" data-handled="true" data-search="locate affiche les coordonnées de la structure ou du biome le plus proche pour un type donné. monde">
   <div class="cmd__head"><code class="cmd__name">/locate</code></div>
   <p class="cmd__desc">Affiche les coordonnées de la structure ou du biome le plus proche pour un type donné.</p>
-  <div class="cmd__usage"><code>/locate &lt;subcommand&gt; &lt;biome&gt;</code><span class="cmd__forms">2 formes</span></div>
+  <div class="cmd__usage"><code>/locate &lt;subcommand&gt; &lt;biome&gt;</code><span class="cmd__forms">4 formes</span></div>
 </li>
 <li class="cmd" data-group="Entités" data-origin="vanilla" data-handled="true" data-search="loot laisse tomber la table de butin donnée dans l’inventaire spécifié ou dans le monde. entités">
   <div class="cmd__head"><code class="cmd__name">/loot</code></div>
@@ -399,10 +404,10 @@ tapé dans la console.</p>
   <p class="cmd__desc">Débloque une recette dans le livre de recettes d'un joueur.</p>
   <div class="cmd__usage"><code>/recipe &lt;give&gt; &lt;player&gt; &lt;recipe&gt;</code><span class="cmd__forms">2 formes</span></div>
 </li>
-<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="reload recharge tous les fichiers de fonction et de script de tous les packs de comportements, ou recharge éventuellement le monde, et toutes les ressources et packs de comportements. serveur">
+<li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="reload recharge tous les fichiers de fonction et de script de tous les packs de comportement. serveur">
   <div class="cmd__head"><code class="cmd__name">/reload</code></div>
-  <p class="cmd__desc">Recharge tous les fichiers de fonction et de script de tous les packs de comportements, ou recharge éventuellement le monde, et toutes les ressources et packs de comportements.</p>
-  <div class="cmd__usage"><code>/reload [all]</code></div>
+  <p class="cmd__desc">Recharge tous les fichiers de fonction et de script de tous les packs de comportement.</p>
+  <div class="cmd__usage"><code>/reload</code></div>
 </li>
 <li class="cmd" data-group="Serveur" data-origin="vanilla" data-handled="true" data-search="reloadconfig recharge les fichiers de configuration liés aux variables, aux secrets, aux autorisations, etc. serveur">
   <div class="cmd__head"><code class="cmd__name">/reloadconfig</code></div>

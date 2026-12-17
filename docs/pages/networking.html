@@ -189,6 +189,11 @@ WebRTC. MC-RS sert NetherNet et l'ancien transport RakNet en même temps, sur le
 <figcaption>Les étapes de la connexion, dans l'ordre où MC-RS les joue. Avec NetherNet, le serveur envoie le ServerToClientHandshake mais ne chiffre pas le jeu : le transport est déjà sous DTLS, comme chez BDS.</figcaption>
 </figure>
 
+<p>Ce que le serveur envoie entre le login et l'apparition suit BDS 1.26.70.3 : ordre des paquets, registre des
+objets, états de blocs de l'inventaire créatif et des recettes, recettes débloquées, métadonnées du joueur. Le banc
+compare cette séquence paquet par paquet (13 / 13 harnais identiques), puis les réponses du serveur aux
+demandes du jeu (10 / 10).</p>
+
 <h2 id="cle">La clé d'opérateur</h2>
 
 <p>Au premier démarrage, MC-RS crée une clé dans <code>run/nethernet_identity_key.pem</code> et écrit son empreinte
