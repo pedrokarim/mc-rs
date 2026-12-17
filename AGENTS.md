@@ -197,7 +197,7 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   mesuré par la suite `appui` (133 harnais sur 141, les 8 autres sont des écarts connus). Échafaudage (stabilité,
   pose, chute en bloc qui tombe, casse en chaîne) et blocs qui tombent (`UpdateBlockSynced`, trajectoire de BDS)
   mesurés par la suite `echafaudage` (21 harnais sur 21). Les 599 blocs sans comportement codé, posés par
-  `/setblock` et par le joueur puis cassés, mesurés par la suite `blocs-masse` (47 harnais sur 63, 532 blocs
+  `/setblock` et par le joueur puis cassés, mesurés par la suite `blocs-masse` (61 harnais sur 64, 588 blocs
   conformes) : [`dev-docs/36-CASSAGE-DE-BLOCS.md`](dev-docs/36-CASSAGE-DE-BLOCS.md)
 - Panneaux (toutes essences, debout, au mur, suspendus) et étagères mesurés contre BDS 1.26.70.3 par les suites
   `panneaux` (42 harnais sur 42) et `etageres` (25 sur 25) : pose, éditeur et texte, cire, teinture et encres,

@@ -32,9 +32,9 @@
    "absent": 1
   },
   "Blocs": {
-   "vérifié": 454,
-   "fait": 972,
-   "partiel": 67,
+   "vérifié": 578,
+   "fait": 904,
+   "partiel": 11,
    "à évaluer": 0,
    "absent": 0
   },
@@ -53,9 +53,9 @@
    "absent": 0
   },
   "Tables de butin": {
-   "vérifié": 232,
-   "fait": 96,
-   "partiel": 10,
+   "vérifié": 244,
+   "fait": 89,
+   "partiel": 5,
    "à évaluer": 0,
    "absent": 0
   },
@@ -3627,8 +3627,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:air",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -3648,7 +3648,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:amethyst_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
@@ -3928,14 +3928,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:bee_nest",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:beehive",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
@@ -4117,8 +4117,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:black_concrete_double_slab",
-   "status": "partiel",
-   "detail": "comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [2].Tick : BDS = 12, mc-rs = 3",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -4187,7 +4187,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:black_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -4278,8 +4278,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:blue_concrete_double_slab",
-   "status": "partiel",
-   "detail": "comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [0].Tick : BDS = 52, mc-rs = 45",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -4362,8 +4362,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:blue_wool_double_slab",
-   "status": "partiel",
-   "detail": "comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [9].Tick : BDS = 76, mc-rs = 61",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -4390,8 +4390,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:bookshelf",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [4].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bookshelf\"",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -4509,8 +4509,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:brown_concrete_double_slab",
-   "status": "partiel",
-   "detail": "comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -4551,7 +4551,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:brown_mushroom_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
@@ -4593,8 +4593,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:brown_wool_double_slab",
-   "status": "partiel",
-   "detail": "comportement codé ; drops repris de PMMP ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -4649,14 +4649,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:budding_amethyst",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:bush",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -4691,7 +4691,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:calcite_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -4726,8 +4726,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:calibrated_sculk_sensor",
-   "status": "partiel",
-   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 28 élément(s) chez BDS, 23 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
@@ -4782,8 +4782,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:cauldron",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -4985,7 +4985,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:chiseled_deepslate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -5160,21 +5160,21 @@
   {
    "domain": "Blocs",
    "id": "minecraft:clay",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:closed_eyeblossom",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:coal_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
@@ -5195,7 +5195,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:cobbled_deepslate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -5300,7 +5300,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:composter",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
@@ -5314,8 +5314,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:conduit",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -5412,14 +5412,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:cracked_deepslate_bricks",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:cracked_deepslate_tiles",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -5706,7 +5706,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:cyan_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -5776,7 +5776,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:cyan_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -6168,7 +6168,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:deepslate_bricks",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -6259,7 +6259,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:deepslate_tiles",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -6280,8 +6280,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:diamond_block",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [1].Tick : BDS = 60, mc-rs = 42",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
   {
@@ -6371,21 +6371,21 @@
   {
    "domain": "Blocs",
    "id": "minecraft:dried_ghast",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [7].Block : BDS = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"west\\\",rehydration_level=0]\", mc-rs = \"minecraft:dried_ghast[minecraft:cardinal_direction=\\\"south\\\",rehydration_level=0]\"",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:dried_kelp_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:dripstone_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
@@ -7239,7 +7239,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:emerald_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
@@ -7274,8 +7274,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:end_portal",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -7505,7 +7505,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:fletching_table",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
@@ -7547,8 +7547,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:frog_spawn",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 17 élément(s) chez BDS, 23 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
   {
@@ -7603,28 +7603,28 @@
   {
    "domain": "Blocs",
    "id": "minecraft:glowstone",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:gold_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:gold_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:golden_dandelion",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -7722,7 +7722,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:gray_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -7792,7 +7792,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:gray_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -7841,7 +7841,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:green_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -8198,7 +8198,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:heavy_core",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
@@ -8212,15 +8212,15 @@
   {
    "domain": "Blocs",
    "id": "minecraft:honey_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:honeycomb_block",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [0].Tick : BDS = 38, mc-rs = 25",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
   {
@@ -8282,22 +8282,22 @@
   {
    "domain": "Blocs",
    "id": "minecraft:infested_chiseled_stone_bricks",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:infested_cobblestone",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:infested_cracked_stone_bricks",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
@@ -8310,22 +8310,22 @@
   {
    "domain": "Blocs",
    "id": "minecraft:infested_mossy_stone_bricks",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:infested_stone",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:infested_stone_bricks",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/infestes"
   },
   {
@@ -8338,7 +8338,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:iron_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
@@ -8359,7 +8359,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:iron_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -8380,8 +8380,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:jukebox",
-   "status": "partiel",
-   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 22 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -8541,14 +8541,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lapis_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:lapis_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -8569,8 +8569,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lava",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -8597,112 +8597,112 @@
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_0",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_1",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_10",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_11",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_12",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_13",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_14",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_15",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_2",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_3",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_4",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_5",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_6",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_7",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_8",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 88 élément(s) chez BDS, 90 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:light_block_9",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/blocs-de-lumiere-2"
   },
@@ -9094,7 +9094,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lit_deepslate_redstone_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -9122,7 +9122,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lit_redstone_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -9136,8 +9136,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lodestone",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
@@ -9353,7 +9353,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:mangrove_roots",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -9423,7 +9423,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:melon_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-1"
   },
@@ -9437,14 +9437,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:mob_spawner",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:moss_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -9528,7 +9528,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:mud",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -9577,7 +9577,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:mushroom_stem",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -9633,7 +9633,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:nether_gold_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -9661,7 +9661,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:netherite_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
@@ -9801,7 +9801,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:open_eyeblossom",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -10102,21 +10102,21 @@
   {
    "domain": "Blocs",
    "id": "minecraft:packed_mud",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:pale_hanging_moss",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS pour 1/2 états ; écart avec BDS : changements : (liste) : 16 élément(s) chez BDS, 21 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS pour 1/2 états ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:pale_moss_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -10459,7 +10459,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:podzol",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -10697,7 +10697,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:polished_deepslate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
@@ -10984,8 +10984,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:portal",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -11089,8 +11089,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:pumpkin",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [7].Block : BDS = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"west\\\"]\", mc-rs = \"minecraft:pumpkin[minecraft:cardinal_direction=\\\"south\\\"]\"",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
@@ -11278,7 +11278,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:quartz_ore",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
@@ -11320,14 +11320,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:raw_gold_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:raw_iron_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/metaux"
   },
@@ -11404,7 +11404,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:red_mushroom_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -11495,7 +11495,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:red_shrub",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -11579,8 +11579,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:redstone_ore",
-   "status": "partiel",
-   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : [5].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:lit_redstone_ore\"",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/minerais-2"
   },
   {
@@ -11607,8 +11607,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:reinforced_deepslate",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : événements : (liste) : 1008 élément(s) chez BDS, 1010 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/ardoises"
   },
   {
@@ -11621,7 +11621,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:resin_block",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -11733,28 +11733,28 @@
   {
    "domain": "Blocs",
    "id": "minecraft:sculk",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 4 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:sculk_catalyst",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : orbes d'XP : (liste) : 6 élément(s) chez BDS, 0 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:sculk_sensor",
-   "status": "partiel",
-   "detail": "comportement codé ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 23 élément(s) chez BDS, 21 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sculk"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:sculk_shrieker",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/sculk"
   },
@@ -11768,7 +11768,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:sea_lantern",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -11789,14 +11789,14 @@
   {
    "domain": "Blocs",
    "id": "minecraft:shelf_mushroom",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 15 élément(s) chez BDS, 21 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:short_dry_grass",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/plantes-1"
   },
@@ -11831,7 +11831,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:slime",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -11978,7 +11978,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:sniffer_egg",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
@@ -12076,7 +12076,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:sponge",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
@@ -12314,7 +12314,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:straw_bed",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS pour 8/16 états ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-1"
   },
@@ -12594,15 +12594,15 @@
   {
    "domain": "Blocs",
    "id": "minecraft:suspicious_gravel",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:suspicious_sand",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
@@ -12685,9 +12685,9 @@
   {
    "domain": "Blocs",
    "id": "minecraft:trial_spawner",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : tuiles : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
-   "evidence": "banc : blocs-masse/divers-2"
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "evidence": "banc : blocs-masse/epreuves"
   },
   {
    "domain": "Blocs",
@@ -12804,8 +12804,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:turtle_egg",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : sons : (liste) : 3 élément(s) chez BDS, 1 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/divers-2"
   },
   {
@@ -12839,8 +12839,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:unknown",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -12868,8 +12868,8 @@
    "domain": "Blocs",
    "id": "minecraft:vault",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 69 élément(s) chez BDS, 13 chez mc-rs",
-   "evidence": "banc : blocs-masse/divers-2"
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 70 élément(s) chez BDS, 13 chez mc-rs",
+   "evidence": "banc : blocs-masse/epreuves"
   },
   {
    "domain": "Blocs",
@@ -13042,8 +13042,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:water",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
+   "status": "fait",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
   {
@@ -13448,15 +13448,15 @@
   {
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_copper_grate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_copper_lantern",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [1].Tick : BDS = 55, mc-rs = 41",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
@@ -13469,7 +13469,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_cut_copper",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
@@ -13497,21 +13497,21 @@
   {
    "domain": "Blocs",
    "id": "minecraft:waxed_weathered_lightning_rod",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_chiseled_copper",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_copper",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
@@ -13553,21 +13553,21 @@
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_copper_golem_statue",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_copper_grate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_copper_lantern",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
@@ -13581,8 +13581,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_cut_copper",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [8].Tick : BDS = 67, mc-rs = 73",
+   "status": "vérifié",
+   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
   {
@@ -13609,7 +13609,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:weathered_lightning_rod",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/cuivre-5"
   },
@@ -31249,8 +31249,8 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/black_concrete_double_slab",
-   "status": "partiel",
-   "detail": "table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [2].Tick : BDS = 12, mc-rs = 3",
+   "status": "vérifié",
+   "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -31270,7 +31270,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/black_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31291,8 +31291,8 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/blue_concrete_double_slab",
-   "status": "partiel",
-   "detail": "table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [0].Tick : BDS = 52, mc-rs = 45",
+   "status": "vérifié",
+   "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -31312,8 +31312,8 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/blue_wool_double_slab",
-   "status": "partiel",
-   "detail": "table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [9].Tick : BDS = 76, mc-rs = 61",
+   "status": "vérifié",
+   "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -31333,8 +31333,8 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/brown_concrete_double_slab",
-   "status": "partiel",
-   "detail": "table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 45",
+   "status": "vérifié",
+   "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -31354,8 +31354,8 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/brown_wool_double_slab",
-   "status": "partiel",
-   "detail": "table du pack vanilla ; casse relevée par le banc ; écart avec BDS : changements : [3].Tick : BDS = 52, mc-rs = 44",
+   "status": "vérifié",
+   "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
   {
@@ -31375,7 +31375,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/calcite_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31424,7 +31424,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/cyan_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31445,7 +31445,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/cyan_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31466,7 +31466,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/gray_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31487,7 +31487,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/gray_wool_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },
@@ -31508,7 +31508,7 @@
   {
    "domain": "Tables de butin",
    "id": "blocks/green_concrete_double_slab",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "table du pack vanilla ; casse relevée par le banc ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/doubles-dalles-1"
   },

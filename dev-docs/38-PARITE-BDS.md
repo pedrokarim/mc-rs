@@ -621,7 +621,7 @@ le souffle de la boule de feu du ghast l'emportait hors de portée du shulker et
 
 ### Blocs simples en masse
 
-Suites `blocs-masse` (`74-blocs-masse.json`, 599 blocs en 63 harnais), `blocs-tuiles`, `blocs-vus` et
+Suites `blocs-masse` (`74-blocs-masse.json`, 599 blocs en 64 harnais), `blocs-tuiles`, `blocs-vus` et
 `blocs-restes`, écrites par `scripts/dev/block_mass_suite.py` (sauf `blocs-restes`, écrite à la main). Chaque bloc
 que l'inventaire classait « à évaluer », et chaque double dalle dont la table de butin n'était pas relevée, est posé
 par `/setblock`, posé par le joueur quand il a un objet, puis cassé en survie avec l'outil adapté. Par bloc, le banc
@@ -635,13 +635,20 @@ Il y note aussi la réussite du harnais : ces suites se lancent seules et n'ent
 « parity » plus bas. L'inventaire en tire le statut du bloc : « vérifié » si son harnais passe, « fait » si ses
 comparaisons sont conformes dans un harnais en échec, « partiel » avec son premier écart sinon.
 
-Deux comparaisons tiennent compte de ce que BDS fait varier d'un lancement à l'autre :
+Cinq comparaisons tiennent compte de ce que BDS fait varier d'un lancement à l'autre :
 
 - le moment des objets lâchés : BDS envoie parfois les objets dans le même lot que la particule de destruction (26
   sur 746 le 15 décembre). Dans une capture où les trois quarts au moins arrivent au tick suivant, ceux-là
   comptent au tick suivant (`mostlyNextTick`, `parity_drops.go`) ;
 - les blocs du pont d'échafaudage posé par `/fill` (`blocs-restes/fill-echafaudage`) : BDS les renvoie dans un ordre
-  qui change, ils se comparent sans ordre (`"order": "any"`).
+  qui change, ils se comparent sans ordre (`"order": "any"`) ;
+- les objets des blocs de champignon : à la main, BDS ne lâche rien trois fois sur quatre, et la présence d'un objet
+  dans une case ne se compare pas ; mc-rs tire avec les fréquences du relevé de BDS ;
+- les sons des blocs infestés : ceux du bloc et l'apparition du poisson d'argent se comparent, pas son cri de prise
+  de cible (`mob.warning`), que BDS ne pousse pas pour chaque poisson ;
+- les événements d'un bloc que le joueur ne casse pas en survie (lumière, barrière, blocs de commande) : le joueur
+  le frappe jusqu'au `/fill` qui le retire, et le nombre de ticks de frappe dépend du tick où tombe la commande,
+  d'un côté comme de l'autre. Ils se comparent par valeurs distinctes, et leur nombre à 2 près.
 
 Résultats du 16 décembre 2026 sur BDS 1.26.70.3. La passe complète des quatre suites (`masse9`) a tourné pendant
 qu'un jeu occupait la machine : BDS prenait du retard, et 13 harnais n'échouaient que sur le tick des changements,
@@ -668,6 +675,14 @@ second essai, un son de coup en moins chez le joueur qui regarde au premier). Le
 n'ont aucun bloc tombé : ses verdicts restent ceux de `masse9` et `relance10`. `commandes` (23 sur 26, les 3 écarts
 connus), `blocs`, `casse-conteneurs`, `casse-tuiles`, `etageres`, `survie-blocs`, `survie-liquides` et
 `survie-redstone` (tous réussis) gardent aussi leur verdict d'avant le correctif.
+
+Résultats du 17 décembre 2026, après le chantier des blocs partiels (§ 1 sexies de
+[`36-CASSAGE-DE-BLOCS.md`](36-CASSAGE-DE-BLOCS.md)) : `blocs-masse`, rejouée en entier en passes courtes aux
+verdicts fusionnés, passe 61 harnais sur 64 et 588 blocs sur 599 ont toutes leurs comparaisons conformes. Restent
+`commandes`, `epreuves` (coffre-fort) et `techniques` (liquides). Les quatre décalages de tick du 16 décembre étaient
+des variations de BDS : rejoués avec un relevé neuf, ces harnais passent. `minerais-2` et `ardoises` ont chacun
+échoué une fois sur la phase du tick de BDS et réussi au relevé suivant. Non-régression du même jour : `appui` 134
+sur 141 (écarts nommés), `casse-tuiles`, `casse-conteneurs`, `capteurs` et `juke-box` en entier.
 
 ### Alambic
 

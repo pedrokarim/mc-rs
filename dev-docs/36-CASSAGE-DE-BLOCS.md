@@ -239,12 +239,18 @@ Les blocs sans comportement codé (562 « à évaluer » dans l'inventaire du 
 des tables de butin sont mesurés contre BDS 1.26.70.3 par des suites générées par `scripts/dev/block_mass_suite.py`
 (`build` écrit les suites, `report <dossier>` écrit `dev-docs/inventaire/blocs-masse.json`, que lit l'inventaire).
 
-**`blocs-masse`** (`74-blocs-masse.json`, 599 blocs, 63 harnais). Chaque bloc est posé par `/setblock` sur une case
+**`blocs-masse`** (`74-blocs-masse.json`, 599 blocs, 64 harnais). Chaque bloc est posé par `/setblock` sur une case
 de l'anneau autour du joueur, posé par le joueur sur la case voisine quand il a un objet, puis les deux sont cassés
 en survie avec le meilleur outil (Efficacité V). Comparés par bloc : changements (tolérance de 5 ticks, la réponse
 de BDS à une commande variant de 2 à 4 ticks), sons, événements, objets lâchés (nombre, objet, moment, point de
-départ) et tuile. Les blocs aux drops aléatoires ne comparent que les noms des objets. Les deux cases sont vidées par
-`/fill … air` à la fin de chaque bloc, pour qu'un bloc que le joueur ne casse pas ne reste pas sur l'anneau.
+départ) et tuile. Les blocs aux drops aléatoires ne comparent que les noms des objets ; ceux qui, à la main, ne
+lâchent tantôt rien, tantôt un objet (blocs de champignon, rien trois fois sur quatre) ne comparent pas leurs objets,
+dont la présence dans une case est tirée au hasard. Les blocs infestés comparent les sons du bloc et l'apparition du
+poisson d'argent, sans son cri de prise de cible (`mob.warning`), qui relève de son IA. Les deux cases sont vidées par
+`/fill … air` à la fin de chaque bloc, pour qu'un bloc que le joueur ne casse pas ne reste pas sur l'anneau. Un tel
+bloc (lumière, barrière, blocs de commande) compare ses événements par valeurs distinctes, et leur nombre à 2 près :
+le joueur le frappe jusqu'au `/fill`, et le nombre de ticks de frappe dépend du tick où tombe la commande, chez BDS
+comme chez mc-rs.
 
 **`blocs-vus`** (`74-blocs-vus.json`) : un second bot, en RakNet, regarde le premier casser huit blocs (§ 1 ter,
 « Paquets du cassage »).
@@ -301,41 +307,79 @@ dizaine d'objets en tombait un sur deux. Dans une capture où les trois quarts a
 suivant, ceux arrivés avec la particule sont comptés au tick suivant (`mostlyNextTick` dans `parity_drops.go`) ; un
 serveur qui lâcherait tout avec la particule reste signalé.
 
+Corrigés par le chantier des blocs partiels (17 décembre 2026) :
+
+- commande et entrée du joueur reçues dans le même lot : gophertunnel envoie souvent le PlayerAuthInput du bot avec
+  la commande qui suit (`/fill` après une casse). BDS exécute la commande à la lecture du paquet et traite l'entrée
+  dans son tick ; mc-rs traite désormais les commandes du lot avant les entrées qui les précèdent, puis le reste du
+  lot au tour suivant (`connection::commands_before_inputs`). La fissure de plus sur les blocs incassables
+  (`blocs-de-lumiere-*`, ardoise renforcée, générateur d'épreuve) a disparu ;
+- citrouille et ghast séché posés par le joueur tournés à l'opposé de son regard, capteur de sculk calibré tourné
+  dans le sens du regard (l'ancienne note parlait à tort de la diagonale) ;
+- tuile envoyée à la pose par le joueur, avec le bloc puis au tick suivant, pour les blocs relevés : chaudron,
+  conduit, juke-box, magnétite, générateur de monstres, générateur d'épreuve, sable et gravier suspects, têtes,
+  statues de golem de cuivre (`command_tiles::sends_tile_when_placed`) ;
+- XP fixe de 5 pour le catalyseur, les deux capteurs et le hurleur de sculk (`block_break::xp_for`), en plusieurs
+  orbes ;
+- frai de grenouille (source d'eau exigée dessous), mousse pâle suspendue (face pleine ou mousse exigée dessus) et
+  champignon d'étagère (face latérale seulement) refusés sur le dessus de la terre ; `/setblock` pose la mousse avec
+  `tip` 1 et envoie son état deux fois ; cassée à la main, elle ne rend rien (`families::small_plants`) ;
+- son de casse du frai et de l'œuf de tortue au coin du bloc, au tick suivant ;
+- poisson d'argent libéré au tick suivant par un bloc infesté cassé sans Toucher de soie, au coin du bloc
+  (`families::infested`, `effect_reactions::silverfish_from_block`).
+
+Le générateur d'épreuve et le coffre-fort ont leur propre harnais (`epreuves`) : chez BDS, la casse inachevée du
+générateur raccourcissait celle de l'œuf de tortue qui la suivait (5 ticks au lieu de 10). Le son `land` relevé une
+fois sur le bloc de miel n'est revenu dans aucun des deux relevés suivants.
+
+Réglages de la suite trouvés en la rejouant à la suite (17 décembre 2026) :
+
+- un harnais d'un seul bloc prend les cases du milieu de l'anneau : il finissait sur une casse en (-2, -3), où le
+  harnais suivant pose son premier bloc, et BDS cassait aussitôt ce bloc posé (bibliothèque de `divers-1`, premier
+  bloc infesté) ;
+- le second capteur calibré est cassé une seconde plus tard : sans attente, la casse tombait au tick où finit sa
+  recharge, et les deux serveurs la plaçaient d'un côté ou de l'autre de cette limite selon la passe ;
+- le poisson d'argent est tué dès la fin de chaque casse : chez mc-rs, il mord le joueur moins de deux secondes
+  après sa sortie, BDS non (IA du poisson d'argent, à reprendre avec les mobs), et le joueur blessé mourait d'une
+  chute dans le harnais `techniques` ;
+- un bloc incassable compare ses événements par valeurs distinctes et leur nombre à 2 près, un tick de frappe :
+  trois passes sur les blocs de lumière ont donné deux événements de plus chez mc-rs, puis deux de plus chez BDS,
+  et la barrière en avait deux de plus chez mc-rs dans la passe complète ;
+- chaque réponse de commande en écart va au bloc que pose la commande de même rang : le `noChange` de la colonne de
+  bulles n'est plus compté aux autres blocs de `techniques`.
+
+Deux échecs isolés dépendent de la phase du tick de BDS et réussissent avec un nouveau relevé : la première casse
+d'`ardoises` (BDS traite début et fin de la casse dans le même tick) et le minerai de redstone de `minerais-2`
+(nommé dans le générateur, ci-dessous).
+
 Écarts nommés dans le générateur (champ `known` des harnais) :
 
-- `blocs-de-lumiere-*`, `ardoises` (ardoise renforcée), barrière et bedrock dans `commandes`, générateur d'épreuve
-  dans `divers-2` : bloc incassable ; mc-rs exécute les commandes après les paquets du même lot, le PlayerAuthInput
-  arrivé avec le `/fill` qui vide la case avance encore la casse, d'où une fissure de plus par bloc ;
 - `commandes` : BDS refuse la pose d'`allow` et de `deny` par un joueur en survie et ne les casse pas, mc-rs les pose
   et les casse ; pose, orientation et tuiles des blocs de commande, de structure et du jigsaw ne sont pas relevées ;
-- `plantes-1` : BDS refuse la pose par le joueur, sur le dessus de la terre, du frai de grenouille (hors de l'eau),
-  du champignon d'étagère et de la mousse pâle suspendue ;
-- `divers-1`, `vegetaux-2` : bloc à tuile posé par le joueur (chaudron, juke-box, conduit, magnétite, générateur de
-  monstres, sable et gravier suspects), BDS renvoie sa tuile avec le bloc au tick suivant, mc-rs le bloc seul ; bloc
-  orienté (citrouille, ghast desséché) posé sur la case que le bot regarde sur la diagonale exacte, tourné vers
-  l'ouest par BDS, vers le sud par mc-rs. Dans la passe complète seulement, BDS casse aussi la bibliothèque posée
-  par le joueur dans le lot de la pose ;
-- `vegetaux-1` : BDS joue le son `land` d'un objet qui retombe sur le bloc de miel ; les blocs de champignon lâchent
-  0 à 2 champignons tirés au hasard ;
-- `divers-2` : coffre-fort (états animés envoyés par BDS), sons de la casse de l'œuf de tortue ;
-- `sculk` : XP du sculk et du catalyseur (plusieurs orbes chez BDS), orientation et phases des capteurs ;
-- `infestes` : le poisson d'argent ne sort pas du bloc cassé chez mc-rs ;
-- `techniques` : liquides posés par `/setblock` (source immobile pour `flowing_*`), colonne de bulles sans eau
-  changée en air, réponse `noChange` ;
+- `epreuves` : BDS active le coffre-fort à l'approche du joueur (`vault_state`, objet montré, sons et particules),
+  mc-rs non ;
+- `minerais-2` : quand BDS traite le début et la fin de la casse du minerai de redstone dans le même tick, il envoie
+  l'état allumé au tick suivant, dans le même UpdateSubChunkBlocks que l'air ; sinon il l'envoie seul avant la
+  casse, comme mc-rs ;
+- `techniques` : mc-rs n'écoule pas les liquides ; BDS pose la source immobile pour `flowing_*` puis l'écoule, change
+  la colonne de bulles sans eau en air et répond `noChange` quand le bloc est déjà là (`shortcut:` dans `/setblock`) ;
 - `blocs-vus/cassage-vu` : BDS traite le paquet du joueur au début de son tick et envoie le changement du monde au
   tick d'après (47 ms après la particule) ; mc-rs traite le paquet à sa réception et l'envoie au tick de jeu
   suivant, 0 à 50 ms plus tard selon la phase. Les objets vus par l'autre joueur arrivent alors parfois moins de
   5 ms après la particule. Chez le joueur qui casse, ces objets se comptent au tick suivant (voir plus haut) ;
-- `minerais-2` : le minerai de redstone que le joueur casse s'allume chez les deux serveurs, mais mc-rs envoie l'état
-  allumé dès le début de la casse, BDS seulement au moment de la casse, dans le même UpdateSubChunkBlocks que l'air ;
 - `tuiles-epreuve` : le coffre de l'épreuve ne s'active pas chez mc-rs à l'approche du joueur.
 
-Résultats du 16 décembre 2026 : `blocs-masse` passe 47 harnais sur 63, et 532 blocs sur 599 ont toutes leurs
-comparaisons conformes ; `blocs-tuiles`, `blocs-vus` et `blocs-restes` passent. Quatre harnais n'échouent que sur un
-décalage de tick de quelques blocs, non nommé (détail et passe de chaque verdict :
-[`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Blocs simples en masse »). Dans l'inventaire, les 562 blocs « à évaluer »
-deviennent 429 « vérifié », 71 « fait » et 62 « partiel » ; les 37 doubles dalles des tables de butin, 25
-« vérifié », 7 « fait » et 5 « partiel ».
+Restent à relever : le frai posé sur l'eau, le champignon d'étagère contre la face d'un tronc, les œufs de tortue
+multiples, le poisson d'argent d'un bloc infesté détruit par une explosion ou cassé au Toucher de soie (`shortcut:`
+dans `families::small_plants` et `families::infested`).
+
+Résultats du 17 décembre 2026 (passe complète en passes courtes, verdicts fusionnés) : `blocs-masse` passe 61
+harnais sur 64, et 588 blocs sur 599 ont toutes leurs comparaisons conformes (16 décembre : 47 harnais sur 63, 532
+blocs). Les trois échecs sont `commandes`, `epreuves` (coffre-fort) et `techniques` (liquides). Dans l'inventaire,
+le domaine Blocs passe de 67 lignes « partiel » à 12, et de 454 « vérifié » à 578 ; les doubles dalles des tables
+de butin, de 10 « partiel » à 5 (les cinq qui restent sont des cartes au trésor). Non-régression du même jour : `appui`
+134 harnais sur 141 (les 7 échecs sont des écarts nommés), `casse-tuiles`, `casse-conteneurs`, `capteurs` et
+`juke-box` en entier.
 
 ## 2. Données : `data/block_break.json`
 
