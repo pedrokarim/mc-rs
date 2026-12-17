@@ -41,6 +41,8 @@ son suivi.
 - [`40-INVENTAIRE-BDS.md`](40-INVENTAIRE-BDS.md) : tout ce que BDS contient (paquets, commandes, blocs, objets,
   entités, recettes, butin, biomes, effets, mécaniques) et l'état de chaque élément dans mc-rs ; produit par
   `scripts/dev/inventory/build_inventory.py`
+- [`inventaire/`](inventaire/) : données de cet inventaire (`inventaire.json`, `objets.toml`, `mecaniques.toml`,
+  relevés de BDS) et rapports du banc suite par suite (`banc-*.md`), que le site lit pour ses chiffres
 
 ## Cœur du serveur
 

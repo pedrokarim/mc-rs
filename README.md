@@ -17,24 +17,29 @@
   <img src="docs/img/map-compare.png" alt="La même graine dans BDS, à gauche, et dans MC-RS, à droite, vue du dessus" width="720">
 </p>
 
-MC-RS reprend la logique de PocketMine-MP et la vérifie contre BDS 1.26.66.1, le serveur dédié de Mojang : un
-bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Le but suivant est une plateforme de
-plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur installe quoi que ce soit.
+MC-RS reprend la logique de PocketMine-MP et la vérifie contre BDS 1.26.70.3, le serveur dédié de Mojang : un
+bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Au 17 décembre 2026, 922 harnais du
+banc sur 944 donnent les mêmes paquets, dans les 48 suites dont le dépôt garde un rapport complet. Le but suivant
+est une plateforme de plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur installe quoi
+que ce soit.
 
 ## État du serveur
 
-- Connexion du jeu 1.26.6x par NetherNet (WebRTC), et des clients plus anciens par RakNet, sur le même port.
-- Génération du monde comme BDS : biomes identiques sur 99,4 % des colonnes, aquifères à 99,6 %, Nether à 98,6 %
+- Connexion par NetherNet (WebRTC), le transport du jeu depuis 1.26.60, et par RakNet pour les clients plus anciens,
+  sur le même port. Séquence de connexion et inventaire tenu par le serveur comme chez BDS.
+- Génération du monde comme BDS : biomes identiques sur 99,4 % des colonnes, aquifères à 99,6 %, Nether à 99,7 %
   et plus, île centrale de l'End à 100 %. Villages, forts, mines, temples, monuments aux places de BDS.
-- Partie de survie des premières bûches au Nether : 98 vérifications sur 107 identiques à BDS.
-- Cassage de blocs, objets lâchés relevés sur BDS pour 23 348 états, recettes de BDS, postes de travail, redstone,
-  cultures, combat des mobs les plus courants.
-- Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, plus 18 commandes propres à MC-RS.
+- Partie de survie des premières bûches au Nether : 149 vérifications sur 149 identiques à BDS.
+- Cassage de blocs, objets lâchés relevés sur BDS pour 23 511 états sur 25 047, recettes de BDS, postes de
+  travail, redstone, cultures, usage des objets, tables de butin et échanges des villageois.
+- Mobs mesurés contre BDS : combat, wither, blaze, ghast, phantom, villages, patrouilles et raids.
+- Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, plus 19 commandes propres à MC-RS.
 - Plugins Lua 5.4, packs de ressources servis par le serveur, menus Menu Forge.
 - Panneau d'administration web, RCON, Query.
 
-Ce qui manque encore (réglages lus mais pas appliqués, collision entre entités, villageois, bastions) :
-[feuille de route](https://pedrokarim.github.io/mc-rs/pages/roadmap.html).
+Ce qui manque encore (déplacement du joueur simulé par le serveur, chargement par sous-chunks, eau de la génération
+qui ne coule pas, blocs de commande) : [feuille de route](https://pedrokarim.github.io/mc-rs/pages/roadmap.html).
+Méthode de comparaison et résultats suite par suite : [Parité avec BDS](https://pedrokarim.github.io/mc-rs/pages/parity.html).
 
 L'avancement domaine par domaine, compté sur tout ce que contient BDS (blocs, objets, entités, paquets,
 commandes…) : [inventaire](dev-docs/40-INVENTAIRE-BDS.md), et ses barres sur la
@@ -94,7 +99,7 @@ visite crée le compte administrateur. Détails : [Panneau web](https://pedroka
 
 | Dossier | Contenu |
 |---|---|
-| `crates/` | Le code : `mc-rs-server` (l'exécutable), réseau (`mc-rs-raknet`, `mc-rs-nethernet`, `mc-rs-crypto`), format (`mc-rs-proto`, `mc-rs-nbt`), `mc-rs-command`, `mc-rs-webui`, `mc-rs-sim` |
+| `crates/` | Le code : `mc-rs-server` (l'exécutable), réseau (`mc-rs-raknet`, `mc-rs-nethernet`, `mc-rs-crypto`), format (`mc-rs-proto`, `mc-rs-nbt`), `mc-rs-command`, `mc-rs-console`, `mc-rs-webui`, `mc-rs-sim` |
 | `plugins/`, `resource_packs/`, `menu_forge/` | Plugins, packs et menus livrés en exemple |
 | `scripts/` | Import des données du jeu, outils de comparaison avec BDS, construction du site |
 | `docs/` | Le site de documentation, publié sur GitHub Pages |
