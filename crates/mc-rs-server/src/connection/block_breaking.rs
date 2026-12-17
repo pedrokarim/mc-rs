@@ -733,6 +733,12 @@ impl Connection {
                 finite_resources,
                 tool.silk_touch,
             );
+            crate::block::families::infested::on_player_break(
+                &mut world,
+                pos,
+                target,
+                tool.silk_touch,
+            );
             crate::block::redstone::sculk::vibrate(
                 &mut world,
                 pos,

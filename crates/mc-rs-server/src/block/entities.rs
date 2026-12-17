@@ -457,6 +457,7 @@ impl BlockEntities {
             | EntityRequest::Projectile { .. }
             | EntityRequest::BeaconEffects { .. }
             | EntityRequest::NoteHeard { .. }
+            | EntityRequest::Silverfish { .. }
             | EntityRequest::Explosion(_) => Vec::new(),
         };
         Broadcast { dimension, packets }

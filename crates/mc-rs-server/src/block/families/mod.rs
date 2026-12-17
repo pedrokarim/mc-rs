@@ -7,6 +7,7 @@ pub mod crops;
 pub mod fire;
 pub mod gravity;
 pub mod ground;
+pub mod infested;
 pub mod note;
 pub mod openable;
 pub mod ores;

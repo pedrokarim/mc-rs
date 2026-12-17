@@ -1,5 +1,6 @@
 //! Effets déclenchés par une blessure ou une mort. Les réactions sont jouées
-//! après le traitement du dégât, dans la dimension où il a eu lieu.
+//! après le traitement du dégât, dans la dimension où il a eu lieu. Le poisson
+//! d'argent d'un bloc infesté cassé passe aussi par ici (`silverfish_from_block`).
 
 pub(crate) mod wind;
 
@@ -136,6 +137,15 @@ fn spawn_oozing_slimes(world: &mut World<'_>, dimension: i32, position: [f32; 3]
 
 fn oozing_positions(position: [f32; 3]) -> [[f32; 3]; 2] {
     [position.map(|axis| axis.floor() + 0.5); 2]
+}
+
+/// Poisson d'argent sorti du bloc infesté `block` cassé (`block::families::infested`) : posé au coin du bloc, sans
+/// élan, annoncé avec son son `spawn` comme chez BDS 1.26.70.3 (`blocs-masse/infestes`).
+pub fn silverfish_from_block(world: &mut World<'_>, dimension: i32, block: [i32; 3]) {
+    let mut fish = MobEntity::spawn(MobKind::Silverfish, block.map(|v| v as f32));
+    fish.base.dimension = dimension;
+    announce_spawn(world, &fish);
+    world.mob_entities.insert(fish);
 }
 
 fn announce_spawn(world: &mut World<'_>, mob: &MobEntity) {

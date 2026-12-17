@@ -113,6 +113,8 @@ pub enum EntityRequest {
     },
     /// Note jouée par un bloc musical : les allays proches l'entendent (`entity_interact::allay::hear_note`).
     NoteHeard { position: [i32; 3] },
+    /// Poisson d'argent qui sort d'un bloc infesté cassé (`families::infested`), au coin du bloc.
+    Silverfish { position: [i32; 3] },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.

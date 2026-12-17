@@ -1044,6 +1044,16 @@ async fn main() {
                 for (dimension, position) in effects.notes {
                     crate::entity_interact::allay::hear_note(&mut mob_entities, dimension, position);
                 }
+                for (dimension, position) in effects.silverfish {
+                    let mut world = crate::player::world::World {
+                        connections: &mut connections,
+                        raknet: &mut raknet,
+                        item_entities: &mut item_entities,
+                        passive_entities: &mut passive_entities,
+                        mob_entities: &mut mob_entities,
+                    };
+                    crate::effect_reactions::silverfish_from_block(&mut world, dimension, position);
+                }
                 // Magnétites des boussoles liées disparues : `Destroy` à tous les joueurs (`position_tracking.rs`).
                 if world_gametick_fired {
                     let destroyed = worlds
@@ -2419,6 +2429,8 @@ fn broadcast_xp_orb(
 struct BlockEffects {
     explosions: Vec<(i32, [f32; 3], f32)>,
     notes: Vec<(i32, [i32; 3])>,
+    /// Poissons d'argent sortis des blocs infestés cassés (dimension, bloc).
+    silverfish: Vec<(i32, [i32; 3])>,
     orbs: Vec<(i32, [f32; 3], u32)>,
 }
 
@@ -2435,6 +2447,7 @@ fn send_block_effects(
 ) -> BlockEffects {
     let mut explosions = Vec::new();
     let mut notes = Vec::new();
+    let mut silverfish = Vec::new();
     let mut orbs = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
@@ -2513,6 +2526,9 @@ fn send_block_effects(
                     ));
                 }
                 EntityRequest::NoteHeard { position } => notes.push((out.dimension, position)),
+                EntityRequest::Silverfish { position } => {
+                    silverfish.push((out.dimension, position))
+                }
                 EntityRequest::BeaconEffects {
                     position,
                     radius,
@@ -2568,6 +2584,7 @@ fn send_block_effects(
     BlockEffects {
         explosions,
         notes,
+        silverfish,
         orbs,
     }
 }
