@@ -33,7 +33,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
-| Mécaniques : Joueur | 20 | 18 | 0 | 2 | 0 | 0 | 90 % |
+| Mécaniques : Joueur | 20 | 19 | 0 | 1 | 0 | 0 | 95 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
@@ -94,7 +94,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Joueur
 
-- `Cassage de blocs (temps, outil, usure)` (partiel) : porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement
 - `Succès (achievements)` (partiel) : débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed
 
 ### Mécaniques : Postes de travail

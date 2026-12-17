@@ -232,9 +232,9 @@ evidence = "banc : connexion/capacites, commandes/gamemode-spectator"
 [[mechanic]]
 group = "Joueur"
 name = "Cassage de blocs (temps, outil, usure)"
-status = "partiel"
-detail = "porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement"
-evidence = "dev-docs/36-CASSAGE-DE-BLOCS.md"
+status = "vérifié"
+detail = "porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; pose et casse à la main, à la pioche et en créatif, blocs renvoyés autour de la casse comme BDS (suite blocs, 5 sur 5)"
+evidence = "banc : blocs/casse-terre-main-nue, blocs/casse-pierre-pioche, blocs/casse-creatif, casse-duree, casse-vitesses ; doc 36"
 
 [[mechanic]]
 group = "Joueur"

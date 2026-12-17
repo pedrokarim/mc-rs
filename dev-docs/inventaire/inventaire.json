@@ -102,9 +102,9 @@
    "absent": 0
   },
   "Mécaniques : Joueur": {
-   "vérifié": 18,
+   "vérifié": 19,
    "fait": 0,
-   "partiel": 2,
+   "partiel": 1,
    "à évaluer": 0,
    "absent": 0
   },
@@ -269,7 +269,7 @@
    "id": "AddItemActor (15)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (ADD_ITEM_ACTOR)",
-   "evidence": "banc : blocs/casse-pierre-pioche"
+   "evidence": "banc : blocs/casse-terre-main-nue"
   },
   {
    "domain": "Paquets",
@@ -955,7 +955,7 @@
    "id": "LevelSoundEvent (123)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (LEVEL_SOUND_EVENT)",
-   "evidence": "banc : postes/coffre-ouvre"
+   "evidence": "banc : blocs/casse-terre-main-nue"
   },
   {
    "domain": "Paquets",
@@ -35596,9 +35596,9 @@
   {
    "domain": "Mécaniques : Joueur",
    "id": "Cassage de blocs (temps, outil, usure)",
-   "status": "partiel",
-   "detail": "porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; casse-terre-main-nue échoué au dernier lancement",
-   "evidence": "dev-docs/36-CASSAGE-DE-BLOCS.md"
+   "status": "vérifié",
+   "detail": "porté de PMMP, croisé avec BDS ; vitesse et durée minimale mesurées sur BDS 1.26.70.3 (casse-vitesses, casse-duree) ; pose et casse à la main, à la pioche et en créatif, blocs renvoyés autour de la casse comme BDS (suite blocs, 5 sur 5)",
+   "evidence": "banc : blocs/casse-terre-main-nue, blocs/casse-pierre-pioche, blocs/casse-creatif, casse-duree, casse-vitesses ; doc 36"
   },
   {
    "domain": "Mécaniques : Joueur",
