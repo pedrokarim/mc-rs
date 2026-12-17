@@ -1,0 +1,1572 @@
+{
+  "suite": "sacs",
+  "description": "Sacs (BDS 1.26.70.3) : objets rangés dans un sac et sortis par des demandes de pile sur son conteneur dynamique (63, numéro bundle_id du sac), poids des piles, sac vidé en l'utilisant, sac jeté.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "ranger",
+      "domain": "objets",
+      "description": "En survie, sac en case 0 de la barre et 10 blocs de terre en case 1 : la terre passe dans la case 0 du sac, écran d'inventaire ouvert.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s bundle"
+        },
+        {
+          "command": "/give @s dirt 10"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 10,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "ranger-autre-case",
+      "domain": "objets",
+      "description": "Suite du précédent : 5 blocs de pierre (case 1 de la barre) vont dans la case 1 du sac.",
+      "prepare": [
+        {
+          "command": "/give @s stone 5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 5,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                1
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "refus-case-occupee",
+      "domain": "objets",
+      "description": "Suite du précédent : 2 pommes posées sur la case 0 du sac, qui tient la terre : refus (55).",
+      "prepare": [
+        {
+          "command": "/give @s apple 2"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 2,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "sortir",
+      "domain": "objets",
+      "description": "Suite du précédent : les 10 blocs de terre de la case 0 du sac reviennent en case 3 de la barre ; la pierre reste en case 1 du sac.",
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "take",
+              "count": 10,
+              "src": [
+                63,
+                0
+              ],
+              "src_bundle": [
+                28,
+                0
+              ],
+              "dst": [
+                28,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "trop-lourd",
+      "domain": "objets",
+      "description": "Suite du précédent : le sac tient 5 blocs de pierre (poids 5 sur 64) ; 15 perles de l'Ender (poids 4 chacune, 60) le feraient passer à 65 : refus.",
+      "prepare": [
+        {
+          "command": "/give @s ender_pearl 15"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 15,
+              "src": [
+                28,
+                2
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "juste-assez",
+      "domain": "objets",
+      "description": "Suite du précédent : 14 des 15 perles (poids 56, total 61) entrent en case 0 du sac.",
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 14,
+              "src": [
+                28,
+                2
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "plein",
+      "domain": "objets",
+      "description": "Suite du précédent : une pomme (poids 1, total 62) entre en case 2 du sac, puis la dernière perle (poids 4, total 66) est refusée.",
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                2
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                28,
+                2
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "vider",
+      "domain": "objets",
+      "description": "Suite du précédent, écran fermé : le joueur tient le sac et clique dans le vide ; la pile de la plus haute case occupée (la pomme, case 2) est jetée.",
+      "prepare": [
+        {
+          "close": true
+        },
+        {
+          "hotbar": 0
+        }
+      ],
+      "steps": [
+        {
+          "use_air": true
+        },
+        {
+          "wait": "1500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "ignore": [
+            "Position",
+            "Velocity",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "vider-encore",
+      "domain": "objets",
+      "description": "Suite du précédent : deux clics de plus dans le vide jettent la pierre (case 1) puis les perles (case 0).",
+      "steps": [
+        {
+          "use_air": true
+        },
+        {
+          "wait": "1500ms"
+        },
+        {
+          "use_air": true
+        },
+        {
+          "wait": "1500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "ignore": [
+            "Position",
+            "Velocity",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "vider-vide",
+      "domain": "objets",
+      "description": "Suite du précédent : clic dans le vide avec le sac vide.",
+      "steps": [
+        {
+          "use_air": true
+        },
+        {
+          "wait": "1500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "ignore": [
+            "Position",
+            "Velocity",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "reconnexion",
+      "domain": "objets",
+      "description": "Sac tenant 7 blocs de terre (case 0) et 3 pommes (case 1) : inventaire et contenu du sac renvoyés à la reconnexion du joueur.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s bundle"
+        },
+        {
+          "command": "/give @s dirt 7"
+        },
+        {
+          "command": "/give @s apple 3"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 7,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 3,
+              "src": [
+                28,
+                2
+              ],
+              "dst": [
+                63,
+                1
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "close": true
+        }
+      ],
+      "steps": [
+        {
+          "reconnect": "2s"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "InventoryContent"
+          ],
+          "ignore": [
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "jeter",
+      "domain": "objets",
+      "description": "Suite du précédent : le sac plein est jeté (action Drop depuis la case 0 de la barre) ; l'objet au sol porte son contenu.",
+      "prepare": [
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "drop",
+              "count": 1,
+              "src": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "ignore": [
+            "Position",
+            "Velocity",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "ramasser",
+      "domain": "objets",
+      "description": "Suite du précédent : le joueur va sur le sac jeté et le ramasse ; le contenu revient avec un nouveau numéro de sac.",
+      "steps": [
+        {
+          "command": "/tp @s 0.5 200 2.5"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "TakeItemActor"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "apres-ramassage",
+      "domain": "objets",
+      "description": "Suite du précédent : les 3 pommes de la case 1 du sac ramassé reviennent en case 5 de la barre.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "take",
+              "count": 3,
+              "src": [
+                63,
+                1
+              ],
+              "src_bundle": [
+                28,
+                0
+              ],
+              "dst": [
+                28,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "sac-dans-un-sac",
+      "domain": "objets",
+      "description": "Sac vide en case 1 (poids 4) rangé dans le sac de la case 0, puis un sac rouge tenant 20 blocs de terre (poids 4 + 20) rangé à côté.",
+      "prepare": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s bundle 2"
+        },
+        {
+          "command": "/give @s red_bundle"
+        },
+        {
+          "command": "/give @s dirt 20"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 20,
+              "src": [
+                28,
+                3
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                28,
+                2
+              ],
+              "dst": [
+                63,
+                1
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "teintes",
+      "domain": "objets",
+      "description": "Un sac de chaque teinte (cases 0 à 15) reçoit un bloc de terre de la case 16 : black_bundle, blue_bundle, brown_bundle, cyan_bundle, gray_bundle, green_bundle, light_blue_bundle, light_gray_bundle, lime_bundle, magenta_bundle, orange_bundle, pink_bundle, purple_bundle, red_bundle, white_bundle, yellow_bundle.",
+      "prepare": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s black_bundle"
+        },
+        {
+          "command": "/give @s blue_bundle"
+        },
+        {
+          "command": "/give @s brown_bundle"
+        },
+        {
+          "command": "/give @s cyan_bundle"
+        },
+        {
+          "command": "/give @s gray_bundle"
+        },
+        {
+          "command": "/give @s green_bundle"
+        },
+        {
+          "command": "/give @s light_blue_bundle"
+        },
+        {
+          "command": "/give @s light_gray_bundle"
+        },
+        {
+          "command": "/give @s lime_bundle"
+        },
+        {
+          "command": "/give @s magenta_bundle"
+        },
+        {
+          "command": "/give @s orange_bundle"
+        },
+        {
+          "command": "/give @s pink_bundle"
+        },
+        {
+          "command": "/give @s purple_bundle"
+        },
+        {
+          "command": "/give @s red_bundle"
+        },
+        {
+          "command": "/give @s white_bundle"
+        },
+        {
+          "command": "/give @s yellow_bundle"
+        },
+        {
+          "command": "/give @s dirt 20"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                6
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                11
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                13
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                14
+              ]
+            }
+          ]
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 1,
+              "src": [
+                29,
+                16
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                29,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "close": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "ItemStackResponse"
+          ],
+          "ignore": [
+            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
+          ]
+        },
+        {
+          "packets": [
+            "InventorySlot",
+            "InventoryContent"
+          ],
+          "order": "any",
+          "ignore": [
+            "NewItem.StackNetworkID",
+            "Content.StackNetworkID"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "bruler",
+      "domain": "objets",
+      "description": "Sac tenant 7 blocs de terre jeté dans le feu (blocs de feu de z = 2 à 4) : l'objet brûle ; son contenu tombe-t-il ?",
+      "prepare": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/give @s bundle"
+        },
+        {
+          "command": "/give @s dirt 7"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "open_inventory": true
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "place",
+              "count": 7,
+              "src": [
+                28,
+                1
+              ],
+              "dst": [
+                63,
+                0
+              ],
+              "dst_bundle": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "command": "/fill -2 200 2 2 200 5 fire"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "stack": [
+            {
+              "type": "drop",
+              "count": 1,
+              "src": [
+                28,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "close": true
+        },
+        {
+          "wait": "5s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "ignore": [
+            "Position",
+            "Velocity",
+            "EntityMetadata"
+          ]
+        },
+        {
+          "packets": [
+            "RemoveActor"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "known": "Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas."
+    }
+  ]
+}

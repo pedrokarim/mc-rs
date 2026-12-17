@@ -196,6 +196,11 @@ func (c bdsCache) save(s *suite, ref *targetRun, out string) {
 		b.mu.Lock()
 		self.FormerRuntime = append([]uint64(nil), b.surv.formerRuntime...)
 		self.FormerUnique = append([]int64(nil), b.surv.formerUnique...)
+		// After a reconnection the player has new numbers, kept by the bot: the normalizer still holds those of the
+		// first connection, already among the former ones.
+		if len(b.surv.formerRuntime) > 0 {
+			self.Runtime, self.Unique = b.selfRuntime, b.selfUnique
+		}
 		b.mu.Unlock()
 	}
 	names := make([]string, len(s.Harnesses))

@@ -2172,6 +2172,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 let mut stack = item.clone();
                 stack.count = add as u16;
                 crate::bundle::assign_id(&mut stack);
+                // BDS 1.26.70.3 sends each given bundle's (empty) content after the inventory (suite `sacs`).
+                if let Some(id) = crate::bundle::id_of(&stack) {
+                    connection.inventory_manager.request_bundle_content(id);
+                }
                 let stack_id = connection.inventory.next_stack_id();
                 connection.inventory.slots[i] =
                     mc_rs_proto::packets::player::ItemStackWrapper::new(stack, stack_id);

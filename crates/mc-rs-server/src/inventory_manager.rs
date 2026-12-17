@@ -113,6 +113,8 @@ pub mod ui_id {
     pub const CREATED_OUTPUT: u8 = 60;
     pub const SMITHING_TABLE_TEMPLATE: u8 = 61;
     pub const CRAFTER: u8 = 62;
+    /// `DynamicContainer`: a bundle, with its `bundle_id` as dynamic number.
+    pub const DYNAMIC_CONTAINER: u8 = 63;
 }
 
 // ── Types internes ───────────────────────────────────────────────────────────
@@ -131,6 +133,9 @@ pub enum InvKey {
     Station,
     /// Entrées de l'écran de commerce (UI 4 et 5, conteneurs 47 et 48).
     TradeInput,
+    /// Slots of a live bundle (container 63 with its `bundle_id`), lent to `PlayerInventory::bundles` for a stack
+    /// request.
+    Bundle(i32),
 }
 
 /// Équivalent de `ItemStackInfo` PMMP — lie un slot à un stackId unique et au
@@ -207,6 +212,8 @@ pub struct InventoryManager {
     window_content_resend: bool,
     /// Cases de la fenêtre ouverte changées par une demande, renvoyées au prochain tick de jeu comme BDS.
     window_slot_resends: Vec<(InvKey, usize)>,
+    /// Live bundles whose whole content goes out at the next flush, after the inventory (bundle picked up).
+    bundle_contents_requested: Vec<i32>,
 }
 
 /// Ouverture en attente de l'accusé de fermeture de la fenêtre précédente.
@@ -249,6 +256,7 @@ impl InventoryManager {
             crafter_disabled: 0,
             window_content_resend: false,
             window_slot_resends: Vec::new(),
+            bundle_contents_requested: Vec::new(),
         };
         // PMMP `__construct` :
         //   add(INVENTORY, main); add(OFFHAND, offhand); add(ARMOR, armor);
@@ -522,11 +530,15 @@ impl InventoryManager {
             .is_some_and(|station| station != crate::station::Station::Workbench)
     }
 
+    /// Window of an inventory. The player's inventory is also reachable through the window of its open screen: the
+    /// lowest number wins, 0, the window of BDS 1.26.70.3's `InventoryContent`. The `HashMap` order picked one of the
+    /// two at random, and `/give` with the inventory open sent it to window 2 (suite `sacs`).
     fn window_id_for(&self, key: InvKey) -> Option<u8> {
         self.network_id_to_key
             .iter()
-            .find(|(_, k)| **k == key)
+            .filter(|(_, k)| **k == key)
             .map(|(id, _)| *id)
+            .min()
     }
 
     /// `syncAll()` : tout l'inventaire renvoyé dans l'ordre de BDS 1.26.70.3 (à la connexion, après `/give`,
@@ -989,6 +1001,7 @@ impl InventoryManager {
             self.full_sync_requested = false;
             self.contents_sync_requested.clear();
             self.sync_all(inv, &mut out);
+            self.flush_bundle_contents(inv, &mut out);
             return out;
         }
         for key in std::mem::take(&mut self.contents_sync_requested) {
@@ -1052,6 +1065,38 @@ impl InventoryManager {
 
     pub fn request_sync_all(&mut self) {
         self.full_sync_requested = true;
+    }
+
+    /// The whole content of a live bundle, sent at the next flush after the inventory.
+    pub fn request_bundle_content(&mut self, id: i32) {
+        if !self.bundle_contents_requested.contains(&id) {
+            self.bundle_contents_requested.push(id);
+        }
+    }
+
+    /// Content of the bundles waiting for it (`request_bundle_content`), after the inventory.
+    pub fn flush_bundle_contents(&mut self, inv: &PlayerInventory, out: &mut PacketOut) {
+        for id in std::mem::take(&mut self.bundle_contents_requested) {
+            if let Some(holder) = bundle_holder(inv, id) {
+                out.push(self.bundle_content_packet(id, &holder));
+            }
+        }
+    }
+
+    /// Bundles of the inventory in their stored form (read from the save) become live, as BDS 1.26.70.3 does at
+    /// login after sending the inventory once as saved (harness `sacs/reconnexion`). Returns the new numbers.
+    pub fn make_bundles_live(&mut self, inv: &mut PlayerInventory) -> Vec<i32> {
+        let mut ids = Vec::new();
+        for wrapper in inv
+            .slots
+            .iter_mut()
+            .chain([&mut inv.offhand, &mut inv.cursor])
+        {
+            if crate::bundle::make_live(&mut wrapper.item) {
+                ids.extend(crate::bundle::id_of(&wrapper.item));
+            }
+        }
+        ids
     }
 
     /// Un inventaire renvoyé en entier au prochain flush, ses cases en attente comprises : ce que fait BDS quand
@@ -1314,7 +1359,8 @@ struct CreatedItem {
 
 /// État d'une demande en cours de traitement.
 struct Executor {
-    touched: Vec<(u8, u8)>,
+    /// Slots named by the request: container, dynamic number (a bundle's), slot.
+    touched: Vec<(u8, Option<u32>, u8)>,
     touched_logical: Vec<(InvKey, usize)>,
     created: Option<CreatedItem>,
     drops: Vec<ItemStack>,
@@ -1333,12 +1379,9 @@ struct Executor {
 
 impl Executor {
     fn record(&mut self, info: &SlotInfo, key: InvKey, core: usize) {
-        if !self
-            .touched
-            .iter()
-            .any(|(c, s)| *c == info.container_id && *s == info.slot_id)
-        {
-            self.touched.push((info.container_id, info.slot_id));
+        let named = (info.container_id, info.dynamic_id, info.slot_id);
+        if !self.touched.contains(&named) {
+            self.touched.push(named);
         }
         if !self.touched_logical.contains(&(key, core)) {
             self.touched_logical.push((key, core));
@@ -1443,6 +1486,7 @@ impl InventoryManager {
         ctx: &mut crate::station::CraftContext,
     ) -> ProcessOutcome {
         self.set_current_item_stack_request_id(Some(request.request_id));
+        self.lend_bundles(inv, request);
         let snapshot = inv.clone();
         let mut ex = Executor {
             touched: Vec::new(),
@@ -1507,6 +1551,7 @@ impl InventoryManager {
                 .encode(),
             ));
             self.set_current_item_stack_request_id(None);
+            inv.bundles.clear();
             return outcome;
         }
         outcome.drops = std::mem::take(&mut ex.drops);
@@ -1519,6 +1564,7 @@ impl InventoryManager {
         // `execute()` (`addTransactionPredictedSlotChanges`), la case changée
         // n'entre donc pas dans `pendingSyncs` ; BDS 1.26.66.1 n'en envoie pas
         // non plus (suite inventaire du banc).
+        let mut bundle_slots: PacketOut = Vec::new();
         for (key, core) in &ex.touched_logical {
             let item = inv
                 .slot_ref(*key, *core)
@@ -1548,6 +1594,15 @@ impl InventoryManager {
             // BDS 1.26.66.1 renvoie pourtant la pièce d'armure posée par la demande, en un seul InventorySlot
             // (fenêtre 120), sans la case vidée qui précède chez PMMP (`survie-combat/armure`).
             // shortcut: seule la pose d'une pièce est mesurée, relever le retrait d'une pièce s'il diffère
+            // A bundle slot changed by the request: BDS 1.26.70.3 sends it back right after the response, in window
+            // 125 with the bundle as storage item (suite `sacs`).
+            if let InvKey::Bundle(id) = *key {
+                if let (Some(holder), Some(slot)) =
+                    (bundle_holder(inv, id), inv.slot_ref(*key, *core))
+                {
+                    bundle_slots.push(bundle_slot_packet(id, *core, &holder, slot));
+                }
+            }
             if *key == InvKey::Armor && !item_air {
                 if let (Some(window_id), Some(slot)) =
                     (self.window_id_for(*key), inv.slot_ref(*key, *core))
@@ -1564,8 +1619,117 @@ impl InventoryManager {
         outcome
             .packets
             .push((packet_id::ITEM_STACK_RESPONSE, response.encode()));
+        outcome.packets.extend(bundle_slots);
         self.set_current_item_stack_request_id(None);
+        for (id, slots) in std::mem::take(&mut inv.bundles) {
+            crate::bundle::set_contents(id, slots.into_iter().map(|w| w.item).collect());
+        }
         outcome
+    }
+
+    /// Lends to `inv.bundles` the slots of the bundles the request names (container 63), if the player holds them.
+    fn lend_bundles(&mut self, inv: &mut PlayerInventory, request: &ItemStackRequest) {
+        inv.bundles.clear();
+        for action in &request.actions {
+            let infos: Vec<&SlotInfo> = match action {
+                StackRequestAction::Take {
+                    source,
+                    destination,
+                    ..
+                }
+                | StackRequestAction::Place {
+                    source,
+                    destination,
+                    ..
+                }
+                | StackRequestAction::Swap {
+                    source,
+                    destination,
+                } => vec![source, destination],
+                StackRequestAction::Drop { source, .. }
+                | StackRequestAction::Destroy { source, .. } => vec![source],
+                _ => Vec::new(),
+            };
+            for info in infos {
+                let Some(id) = info
+                    .dynamic_id
+                    .filter(|_| info.container_id == ui_id::DYNAMIC_CONTAINER)
+                    .and_then(|id| i32::try_from(id).ok())
+                else {
+                    continue;
+                };
+                if inv.bundles.contains_key(&id) || bundle_holder(inv, id).is_none() {
+                    continue;
+                }
+                let slots = crate::bundle::contents(id)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(slot, item)| ItemStackWrapper {
+                        stack_id: self.stack_id_of(InvKey::Bundle(id), slot),
+                        item,
+                    })
+                    .collect();
+                inv.bundles.insert(id, slots);
+            }
+        }
+    }
+
+    /// Whole content of a live bundle held by the player (window 125, container 63 with its number, the bundle as
+    /// storage item), as BDS 1.26.70.3 sends it after the inventory at login and after the bundle is picked up
+    /// (suite `sacs`).
+    pub fn bundle_content_packet(&mut self, id: i32, holder: &ItemStack) -> (u32, Vec<u8>) {
+        let wrappers: Vec<ItemStackWrapper> = crate::bundle::contents(id)
+            .into_iter()
+            .enumerate()
+            .map(|(slot, item)| {
+                let info = self.track_item_stack(InvKey::Bundle(id), slot, &item, None);
+                ItemStackWrapper {
+                    stack_id: info.stack_id,
+                    item,
+                }
+            })
+            .collect();
+        (
+            packet_id::INVENTORY_CONTENT,
+            InventoryContent::encode_storage(
+                crate::bundle::BUNDLE_WINDOW,
+                &wrappers,
+                &bundle_container(id),
+                &ItemStackWrapper {
+                    stack_id: 0,
+                    item: holder.clone(),
+                },
+            ),
+        )
+    }
+
+    /// One slot of a live bundle sent again after the server changed it (click in the air).
+    pub fn bundle_slot_sync(&mut self, id: i32, slot: usize, holder: &ItemStack) -> (u32, Vec<u8>) {
+        let item = crate::bundle::contents(id)
+            .get(slot)
+            .cloned()
+            .unwrap_or(ItemStack::AIR);
+        self.bundle_slot_sync_as(id, slot, holder, item)
+    }
+
+    /// One slot of a live bundle sent as holding `item` (the bundle thrown: its slots sent back empty).
+    pub fn bundle_slot_sync_as(
+        &mut self,
+        id: i32,
+        slot: usize,
+        holder: &ItemStack,
+        item: ItemStack,
+    ) -> (u32, Vec<u8>) {
+        let info = self.track_item_stack(InvKey::Bundle(id), slot, &item, None);
+        bundle_slot_packet(
+            id,
+            slot,
+            holder,
+            &ItemStackWrapper {
+                stack_id: info.stack_id,
+                item,
+            },
+        )
     }
 
     fn process_action(
@@ -1643,6 +1807,7 @@ impl InventoryManager {
                     container_id: ui_id::HOTBAR,
                     slot_id: *hotbar_slot as u8,
                     stack_id: 0,
+                    dynamic_id: None,
                 };
                 if let Some((key, core_slot)) = self.resolve_slot_info(&info) {
                     if let Some(item) = inv.slot_ref(key, core_slot).map(|w| w.item.clone()) {
@@ -1687,6 +1852,7 @@ impl InventoryManager {
                                 [slot],
                             slot_id: ui_slot::TRADE2_INGREDIENT_START as u8 + slot as u8,
                             stack_id: inv.trade_input[slot].stack_id,
+                            dynamic_id: None,
                         };
                         self.remove_from_slot(inv, &source, count, ex)?;
                     }
@@ -1825,6 +1991,7 @@ impl InventoryManager {
                 container_id: station_container_id(station, slot),
                 slot_id: net,
                 stack_id: 0,
+                dynamic_id: None,
             };
             ex.record(&info, InvKey::Station, slot);
         }
@@ -1841,6 +2008,11 @@ impl InventoryManager {
     }
 
     fn resolve_slot_info(&self, info: &SlotInfo) -> Option<(InvKey, usize)> {
+        if info.container_id == ui_id::DYNAMIC_CONTAINER {
+            let id = i32::try_from(info.dynamic_id?).ok()?;
+            let core = usize::from(info.slot_id);
+            return (core < crate::bundle::SLOTS).then_some((InvKey::Bundle(id), core));
+        }
         let (window_id, net_slot) = translate_container_ui(
             info.container_id,
             self.last_inventory_network_id,
@@ -1870,6 +2042,7 @@ impl InventoryManager {
             InvKey::Offhand | InvKey::Cursor => 1,
             InvKey::Armor | InvKey::Craft2x2 => 4,
             InvKey::TradeInput => 2,
+            InvKey::Bundle(_) => crate::bundle::SLOTS,
             InvKey::Window | InvKey::Station => self
                 .window
                 .as_ref()
@@ -1978,6 +2151,27 @@ impl InventoryManager {
             return Err("Cannot add less than 1 items to a stack".into());
         }
         self.check_window_accepts(key, core, &item)?;
+        let result = self.place_in_slot(inv, key, core, item, count);
+        // BDS 1.26.70.3 refuses with `CannotPlaceItem` (55) another item on an occupied bundle slot and a stack
+        // that takes the bundle's content past 64 (suite `sacs`).
+        if result.is_err() && matches!(key, InvKey::Bundle(_)) {
+            ex.failure_status = ItemStackResponse::RESULT_CANNOT_PLACE_ITEM;
+        }
+        result
+    }
+
+    /// Puts `count` items of `item` in a slot: empty, or holding the same item within its stack size.
+    fn place_in_slot(
+        &self,
+        inv: &mut PlayerInventory,
+        key: InvKey,
+        core: usize,
+        item: ItemStack,
+        count: u16,
+    ) -> Result<(), String> {
+        if let InvKey::Bundle(id) = key {
+            check_bundle_accepts(inv, id, &item, count)?;
+        }
         let slot = inv.slot_mut(key, core).ok_or("no such slot")?;
         let existing = if slot.item.is_air() {
             0
@@ -2038,19 +2232,27 @@ impl InventoryManager {
         &self,
         inv: &PlayerInventory,
         request_id: i32,
-        touched: &[(u8, u8)],
+        touched: &[(u8, Option<u32>, u8)],
     ) -> ItemStackResponse {
         let mut by_container: Vec<ItemStackResponseContainer> = Vec::new();
-        for (interface_id, slot_id) in touched {
+        for (interface_id, dynamic_id, slot_id) in touched {
             if *interface_id == ui_id::CREATED_OUTPUT {
                 continue;
             }
-            let Some((window_id, net_slot)) =
+            let located = if *interface_id == ui_id::DYNAMIC_CONTAINER {
+                self.resolve_slot_info(&SlotInfo {
+                    container_id: *interface_id,
+                    dynamic_id: *dynamic_id,
+                    slot_id: *slot_id,
+                    stack_id: 0,
+                })
+            } else {
                 translate_container_ui(*interface_id, self.last_inventory_network_id, *slot_id)
-            else {
-                continue;
+                    .and_then(|(window_id, net_slot)| {
+                        self.locate_window_and_slot(window_id, net_slot)
+                    })
             };
-            let Some((key, core_slot)) = self.locate_window_and_slot(window_id, net_slot) else {
+            let Some((key, core_slot)) = located else {
                 continue;
             };
             let Some(wrapper) = inv.slot_ref(key, core_slot) else {
@@ -2072,12 +2274,13 @@ impl InventoryManager {
             };
             if let Some(c) = by_container
                 .iter_mut()
-                .find(|c| c.container_id == *interface_id)
+                .find(|c| c.container_id == *interface_id && c.dynamic_id == *dynamic_id)
             {
                 c.slots.push(resp_slot);
             } else {
                 by_container.push(ItemStackResponseContainer {
                     container_id: *interface_id,
+                    dynamic_id: *dynamic_id,
                     slots: vec![resp_slot],
                 });
             }
@@ -2138,6 +2341,70 @@ impl InventoryManager {
             *s = item_a;
         }
     }
+}
+
+/// `FullContainerName` of a bundle's content.
+fn bundle_container(id: i32) -> FullContainerName {
+    FullContainerName {
+        container_id: ui_id::DYNAMIC_CONTAINER,
+        dynamic_id: Some(id as u32),
+    }
+}
+
+/// `InventorySlot` of one bundle slot (window 125, the bundle as storage item with stack id 0, as BDS 1.26.70.3).
+fn bundle_slot_packet(
+    id: i32,
+    slot: usize,
+    holder: &ItemStack,
+    item: &ItemStackWrapper,
+) -> (u32, Vec<u8>) {
+    (
+        packet_id::INVENTORY_SLOT,
+        InventorySlot::encode_storage(
+            crate::bundle::BUNDLE_WINDOW,
+            slot as u32,
+            &bundle_container(id),
+            &ItemStackWrapper {
+                stack_id: 0,
+                item: holder.clone(),
+            },
+            item,
+        ),
+    )
+}
+
+/// The live bundle numbered `id` that the player holds (inventory, cursor, off hand, open window).
+pub fn bundle_holder(inv: &PlayerInventory, id: i32) -> Option<ItemStack> {
+    inv.slots
+        .iter()
+        .chain([&inv.cursor, &inv.offhand])
+        .chain(inv.window.iter())
+        .map(|w| &w.item)
+        .find(|item| crate::bundle::id_of(item) == Some(id))
+        .cloned()
+}
+
+/// Can `count` items of `item` go into the bundle `id` lent to `inv`? Not a banned item, not the bundle itself,
+/// and the content stays within 64 (BDS 1.26.70.3: 5 + 60 refused, 5 + 56 accepted, suite `sacs`).
+fn check_bundle_accepts(
+    inv: &PlayerInventory,
+    id: i32,
+    item: &ItemStack,
+    count: u16,
+) -> Result<(), String> {
+    if !crate::bundle::accepts(item) || crate::bundle::id_of(item) == Some(id) {
+        return Err("a bundle cannot hold this item".into());
+    }
+    let held: Vec<ItemStack> = inv
+        .bundles
+        .get(&id)
+        .map(|slots| slots.iter().map(|w| w.item.clone()).collect())
+        .unwrap_or_default();
+    let added = crate::bundle::unit_weight(item) * u32::from(count);
+    if crate::bundle::content_weight(&held) + added > crate::bundle::WEIGHT_LIMIT {
+        return Err("the bundle would weigh more than 64".into());
+    }
+    Ok(())
 }
 
 /// Identifiant de conteneur (`ContainerUIIds`) d'une case de poste, pour la réponse.
@@ -2269,11 +2536,13 @@ mod tests {
                     container_id: ui_id::HOTBAR,
                     slot_id: 1,
                     stack_id,
+                    dynamic_id: None,
                 },
                 destination: SlotInfo {
                     container_id: ui_id::INVENTORY,
                     slot_id: 9,
                     stack_id: 0,
+                    dynamic_id: None,
                 },
             }],
             filter_strings: Vec::new(),
@@ -2325,6 +2594,7 @@ mod tests {
             container_id: ui_id::HOTBAR,
             slot_id: slot,
             stack_id,
+            dynamic_id: None,
         }
     }
 
@@ -2333,6 +2603,7 @@ mod tests {
             container_id: ui_id::INVENTORY,
             slot_id: slot,
             stack_id: 0,
+            dynamic_id: None,
         }
     }
 
@@ -2423,11 +2694,13 @@ mod tests {
                     container_id: ui_id::ARMOR,
                     slot_id: 0,
                     stack_id: manager.stack_id_of(InvKey::Armor, 0),
+                    dynamic_id: None,
                 },
                 destination: SlotInfo {
                     container_id: ui_id::HOTBAR,
                     slot_id: 2,
                     stack_id: 0,
+                    dynamic_id: None,
                 },
             }],
             filter_strings: Vec::new(),
@@ -2465,11 +2738,13 @@ mod tests {
                     container_id: ui_id::HOTBAR,
                     slot_id: 1,
                     stack_id,
+                    dynamic_id: None,
                 },
                 destination: SlotInfo {
                     container_id: ui_id::ARMOR,
                     slot_id: 1,
                     stack_id: 0,
+                    dynamic_id: None,
                 },
             }],
             filter_strings: Vec::new(),

@@ -1787,6 +1787,8 @@ pub struct ItemStackResponseSlot {
 
 pub struct ItemStackResponseContainer {
     pub container_id: u8,
+    /// Dynamic container number: the `bundle_id` of a bundle (container 63).
+    pub dynamic_id: Option<u32>,
     pub slots: Vec<ItemStackResponseSlot>,
 }
 
@@ -1809,6 +1811,8 @@ impl ItemStackResponse {
     pub const RESULT_CANNOT_DESTROY_ITEM: u8 = 60;
     /// `ItemStackNetResult::CannotRemoveItem`, schéma Mojang `ItemStackNetResult.json`.
     pub const RESULT_CANNOT_REMOVE_ITEM: u8 = 65;
+    /// `ItemStackNetResult::CannotPlaceItem`.
+    pub const RESULT_CANNOT_PLACE_ITEM: u8 = 55;
 
     /// Layout 2193 (schémas `ItemStackResponseInfo.json`,
     /// `ItemStackResponseSlotInfo.json` ; gophertunnel `item_stack.go`,
@@ -1835,7 +1839,10 @@ impl ItemStackResponse {
             for container in &entry.containers {
                 // FullContainerName
                 w.write_u8(container.container_id);
-                w.write_bool(false); // no dynamic ID
+                w.write_bool(container.dynamic_id.is_some());
+                if let Some(dynamic_id) = container.dynamic_id {
+                    w.write_u32_le(dynamic_id);
+                }
                 w.write_var_u32(container.slots.len() as u32);
                 for slot in &container.slots {
                     w.write_u8(slot.slot);

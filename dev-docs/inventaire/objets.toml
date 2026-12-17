@@ -6,7 +6,8 @@
 # donne à chaque objet son état d'après les harnais de cette suite.
 #
 # Chaque catégorie : `id`, `name`, `gesture` (geste joué par le banc), `source` (d'où vient le classement), `items`
-# (identifiants sans `minecraft:`). Les catégories prises dans les composants de l'ItemRegistry de BDS 1.26.70.3
+# (identifiants sans `minecraft:`), et `suite` pour une catégorie mesurée par sa propre suite (les sacs, suite `sacs`,
+# `97-sacs.json`) : chaque harnais de cette suite qui donne l'objet compte pour son usage. Les catégories prises dans les composants de l'ItemRegistry de BDS 1.26.70.3
 # (`crates/mc-rs-server/data/vanilla_items.nbt`) sont vérifiées par le générateur : un objet qui a le composant
 # doit être dans la catégorie. BDS ne décrit par composants que 81 objets ; les autres sont classés à la main.
 #
@@ -73,6 +74,7 @@ items = ["beetroot_seeds", "melon_seeds", "pitcher_pod", "pumpkin_seeds", "torch
 id = "sac"
 name = "Sac"
 gesture = "pile"
+suite = "sacs"
 source = "composants minecraft:bundle_interaction et minecraft:storage_item"
 items = ["black_bundle", "blue_bundle", "brown_bundle", "bundle", "cyan_bundle", "gray_bundle", "green_bundle",
   "light_blue_bundle", "light_gray_bundle", "lime_bundle", "magenta_bundle", "orange_bundle", "pink_bundle",

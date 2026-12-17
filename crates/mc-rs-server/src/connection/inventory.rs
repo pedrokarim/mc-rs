@@ -31,15 +31,30 @@ impl Connection {
         );
 
         // Items à drop physiquement → spawn item entities.
+        let mut emptied_bundles = Vec::new();
         for dropped in outcome.drops {
             info!(
                 "[{}] Drop via ItemStackRequest: {} x item_id={}",
                 self.addr, dropped.count, dropped.id
             );
+            // A thrown bundle takes its content along: BDS 1.26.70.3 sends each of its occupied slots back empty
+            // (harness `sacs/jeter`).
+            if let Some(id) = crate::bundle::id_of(&dropped) {
+                for (slot, item) in crate::bundle::contents(id).iter().enumerate() {
+                    if !item.is_air() {
+                        emptied_bundles.push(self.inventory_manager.bundle_slot_sync_as(
+                            id,
+                            slot,
+                            &dropped,
+                            ItemStack::AIR,
+                        ));
+                    }
+                }
+            }
             self.throw_item(dropped);
         }
 
-        for (pkt_id, payload) in outcome.packets {
+        for (pkt_id, payload) in outcome.packets.into_iter().chain(emptied_bundles) {
             responses.push(self.encode_compressed_packet(pkt_id, &payload));
         }
         self.after_item_stack_request(
@@ -74,10 +89,25 @@ impl Connection {
         FullContainerName::new(self.inventory_manager.last_inventory_network_id)
     }
 
-    /// Tout l'inventaire renvoyé au client (`InventoryManager::sync_all`, ordre et forme de BDS 1.26.70.3).
+    /// Tout l'inventaire renvoyé au client (`InventoryManager::sync_all`, ordre et forme de BDS 1.26.70.3). Bundles
+    /// read from the save go out once as saved, then the inventory again with the bundles live and the content of
+    /// each bundle, as BDS does at login (harness `sacs/reconnexion`).
     pub(super) fn push_inventory_sync(&mut self, responses: &mut Vec<Vec<u8>>) {
         let mut out: Vec<(u32, Vec<u8>)> = Vec::new();
         self.inventory_manager.sync_all(&self.inventory, &mut out);
+        let bundles = self
+            .inventory_manager
+            .make_bundles_live(&mut self.inventory);
+        if !bundles.is_empty() {
+            self.inventory_manager.sync_all(&self.inventory, &mut out);
+            for id in bundles {
+                if let Some(holder) = crate::inventory_manager::bundle_holder(&self.inventory, id) {
+                    out.push(self.inventory_manager.bundle_content_packet(id, &holder));
+                }
+            }
+        }
+        self.inventory_manager
+            .flush_bundle_contents(&self.inventory, &mut out);
         for (pkt_id, payload) in out {
             // DEBUG spawn dump
             let preview: String = payload
@@ -527,6 +557,27 @@ impl Connection {
     /// Vide les pending sync slots du manager. À appeler à chaque fin de tick
     /// pour propager au client toute mutation server-side (pickup, block place,
     /// command /give, etc.). PMMP `flushPendingUpdates`.
+    /// An item on the ground picked up by the player: a bundle gets a new number and its content back, and the whole
+    /// inventory then the bundle's content go out, as BDS 1.26.70.3 (harness `sacs/ramasser`). `false` if the
+    /// inventory has no room for all of it.
+    pub fn pick_up_item(&mut self, mut item: ItemStack) -> bool {
+        let bundle = crate::bundle::make_live(&mut item)
+            .then(|| crate::bundle::id_of(&item))
+            .flatten();
+        let added = self
+            .inventory_manager
+            .add_item_to_main(&mut self.inventory, item);
+        match bundle {
+            Some(id) if added => {
+                self.inventory_manager.request_sync_all();
+                self.inventory_manager.request_bundle_content(id);
+            }
+            Some(id) => crate::bundle::forget(id),
+            None => {}
+        }
+        added
+    }
+
     pub fn tick_inventory_flush(&mut self) -> Vec<Vec<u8>> {
         let out = self
             .inventory_manager

@@ -80,9 +80,11 @@ pub struct ItemInteractionData {
 }
 
 /// Slot info from ItemStackRequest actions.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct SlotInfo {
     pub container_id: u8,
+    /// Dynamic container number (`FullContainerName`): a bundle's `bundle_id` for container 63.
+    pub dynamic_id: Option<u32>,
     pub slot_id: u8,
     pub stack_id: i32,
 }
@@ -598,13 +600,16 @@ fn decode_item_interaction(
 /// CloudburstProtocol `BedrockCodecHelper_v2168`).
 fn read_slot_info(reader: &mut ProtoReader) -> Result<SlotInfo, ProtoReadError> {
     let container_id = reader.read_u8()?;
-    if reader.read_bool()? {
-        let _dynamic_id = reader.read_u32_le()?;
-    }
+    let dynamic_id = if reader.read_bool()? {
+        Some(reader.read_u32_le()?)
+    } else {
+        None
+    };
     let slot_id = reader.read_u8()?;
     let stack_id = reader.read_i32_le()?;
     Ok(SlotInfo {
         container_id,
+        dynamic_id,
         slot_id,
         stack_id,
     })
@@ -3139,6 +3144,25 @@ impl InventoryContent {
         ItemStackWrapper::air().encode_descriptor(&mut w);
         w.into_bytes()
     }
+
+    /// Content of a dynamic container (a bundle: window 125, container 63 with the `bundle_id`), with the item
+    /// that holds it as the storage item, as BDS 1.26.70.3 sends it (suite `sacs`).
+    pub fn encode_storage(
+        window_id: u32,
+        items: &[ItemStackWrapper],
+        full_container_name: &FullContainerName,
+        storage: &ItemStackWrapper,
+    ) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(256);
+        w.write_var_u32(window_id);
+        w.write_var_u32(items.len() as u32);
+        for item in items {
+            item.encode_descriptor(&mut w);
+        }
+        full_container_name.encode(&mut w);
+        storage.encode_descriptor(&mut w);
+        w.into_bytes()
+    }
 }
 
 // ── InventorySlot (S→C, 0x32) ──
@@ -3162,6 +3186,26 @@ impl InventorySlot {
         w.write_bool(false);
         // storage : non utilisé (slots non-bundle) → Optional(false).
         w.write_bool(false);
+        item.encode_descriptor(&mut w);
+        w.into_bytes()
+    }
+
+    /// One slot of a dynamic container (a bundle: window 125, container 63 with the `bundle_id`), with the item
+    /// that holds it as the storage item, as BDS 1.26.70.3 sends it (suite `sacs`).
+    pub fn encode_storage(
+        window_id: u32,
+        slot: u32,
+        container: &FullContainerName,
+        storage: &ItemStackWrapper,
+        item: &ItemStackWrapper,
+    ) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(64);
+        w.write_var_u32(window_id);
+        w.write_var_u32(slot);
+        w.write_bool(true);
+        container.encode(&mut w);
+        w.write_bool(true);
+        storage.encode_descriptor(&mut w);
         item.encode_descriptor(&mut w);
         w.into_bytes()
     }

@@ -205,7 +205,8 @@ capture du vrai client qui montre sa réponse à ce paquet.
 
 Actions d'une demande de pile (mêmes noms que dans les scénarios de `bds-capture scenario`) : `place` et `take`
 (`src` et `dst` en `[conteneur, case]`, `count`, `stack` à -1 pour l'objet créé par la même demande, `dst_stack` à 0
-quand la destination a été vidée plus tôt dans la demande), `consume`, `drop` (objet jeté au sol) et `destroy` (`src`, `count`), `craft_recipe`
+quand la destination a été vidée plus tôt dans la demande ; `src_bundle` ou `dst_bundle`, `[conteneur, case]` d'un sac
+tenu, placent la source ou la destination dans ce sac, conteneur 63 avec son `bundle_id`), `consume`, `drop` (objet jeté au sol) et `destroy` (`src`, `count`), `craft_recipe`
 (`recipe`, ou `recipe_name` : nom d'une recette de `CraftingData` ou UUID d'une recette multiple ; `trade` : rang de
 l'option du dernier `PlayerEnchantOptions`), `craft_optional` (`text` : nom saisi à l'enclume), `craft_grindstone`
 (`cost`), `craft_loom` (`text` : motif), `beacon_payment` (`primary`, `secondary`), `craft_results`. Les conteneurs
@@ -576,9 +577,36 @@ bedrock-samples :
   boule de glace et charge de vent lancées, fusée et étoile de feu d'artifice avec leur NBT ;
 - sacs : `bundle_id` posé par `/give`, `ContainerRegistryCleanup` toutes les 300 ticks pour les sacs disparus.
 
+Sacs (suite `sacs`, `97-sacs.json`, 17 harnais, 16 réussis le 17 décembre 2026, rapport
+[`inventaire/banc-sacs.md`](inventaire/banc-sacs.md)), relevés sur BDS 1.26.70.3 seul, aucun serveur de référence
+n'ayant de sacs (PMMP, dragonfly et Allay) :
+
+- le contenu d'un sac tenu est le conteneur dynamique 63 (fenêtre 125), numéroté par le `bundle_id` du sac, seule
+  clé de son NBT ; 64 cases, sans tassement : une case vidée reste vide ;
+- poids d'une pile : son nombre fois 64 divisé par sa taille maximale (terre 1, perle de l'Ender 4, épée 64), un sac
+  dans un sac pèse 4 plus son contenu ; la limite est 64. Un autre objet sur une case occupée ou un poids dépassé
+  sont refusés avec le statut 55 (`CannotPlaceItem`) ; seules les boîtes de shulker sont interdites ;
+- après une demande acceptée, la réponse cite le conteneur 63 avec son numéro, puis un `InventorySlot` fenêtre 125
+  renvoie chaque case changée avec le sac comme objet de stockage ; `/give` d'un sac envoie aussi son contenu, vide ;
+- sac utilisé dans le vide : la pile de la plus haute case occupée part comme un objet jeté, avec le son
+  `bundle.drop_contents` à mi-hauteur du joueur, et la case est renvoyée vide ; un sac vide renvoie tout l'inventaire ;
+- sac jeté : l'objet au sol prend la forme rangée (`storage_item_component_content` avec les 64 cases, cases vides
+  comprises, et `bundle_weight` à 4 quel que soit le contenu), sans `bundle_id`, et chaque case occupée est renvoyée
+  vide ; ramassé, il reçoit un nouveau numéro, puis l'inventaire entier et son contenu sont renvoyés ;
+- reconnexion : l'inventaire part une première fois sous la forme rangée (`bundle_weight` réel cette fois), puis une
+  seconde avec les sacs renumérotés, suivie du contenu de chaque sac.
+
+mc-rs fait de même (`bundle.rs`, conteneur 63 dans `inventory_manager.rs`) : le contenu des sacs tenus est gardé
+par numéro pendant que le serveur tourne, et sous la forme rangée dans la sauvegarde du joueur et dans les tuiles
+(coffres). La suite a montré deux autres écarts, corrigés : l'inventaire du joueur partait au hasard dans la fenêtre
+0 ou dans celle de son écran ouvert, il part toujours dans la fenêtre 0 comme chez BDS ; l'objet au sol avait un
+identifiant de pile (`AddItemActor`), que BDS n'envoie jamais. Le banc gardait dans le relevé de BDS les numéros du
+joueur d'avant une reconnexion, si bien qu'au rejeu le joueur reconnecté n'était plus reconnu (`parity_cache.go`).
+
 Écarts restants (objets « partiel » dans l'inventaire) :
 
-- usage des 17 sacs : leur contenu n'est pas fait, et la suite n'a pas de harnais d'usage pour eux ;
+- sac jeté dans le feu ou la lave : BDS le brûle et son contenu tombe au sol ; mc-rs ne brûle aucun objet au sol,
+  le sac reste entier (`sacs/bruler`, écart connu) ;
 - pinceau : BDS joue `brush`, puis passe le sable suspect à `brushed_progress` 1 avec une tuile `BrushableBlock` ;
   rien chez mc-rs ;
 - clés des épreuves : BDS ouvre le coffre-fort (`unlocking`, puis `ejecting`) ou refuse la clé sinistre
@@ -1426,8 +1454,8 @@ BDS en envoie aussi en jeu, sans règle relevée : une position pendant `survie
 de l'arrivée.
 
 `ContainerRegistryCleanup` part toutes les 300 ticks environ avec les conteneurs de sacs disparus (conteneur 63,
-identifiants dynamiques 0, 1, 2… dans l'ordre de création) ; rien quand la liste est vide. mc-rs-proto l'encode,
-le serveur ne l'envoie pas encore : il viendra avec le registre des sacs. `ClientCacheStatus` arrive du client une
+identifiants dynamiques 0, 1, 2… dans l'ordre de création) ; rien quand la liste est vide. mc-rs l'envoie de même
+(`bundle.rs`). `ClientCacheStatus` arrive du client une
 fois à la connexion ; mc-rs le lit et envoie toujours les chunks entiers, sans cache de blobs.
 
 `UnlockedRecipes` (livre de recettes, `recipe_unlocks.rs`). À l'entrée en jeu, juste avant le `SetActorData` des

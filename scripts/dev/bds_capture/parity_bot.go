@@ -86,6 +86,12 @@ type botSession struct {
 	creative  map[string]uint32 // nom d'objet → première entrée de CreativeContent qui le donne
 	// stackResponses : contenu des réponses de pile, par identifiant de demande.
 	stackResponses map[int32]protocol.ItemStackResponse
+	// bundleStacks: stack network ID of each slot inside a bundle, by (bundle_id, slot), from the server's
+	// InventoryContent, InventorySlot and ItemStackResponse for container 63.
+	bundleStacks map[[2]uint32]int32
+	// bundleInv: content of each bundle slot, by (bundle_id, slot), as the server sent it (InventoryContent and
+	// InventorySlot for container 63).
+	bundleInv map[[2]uint32]protocol.ItemInstance
 	// itemBlocks : bloc d'un objet d'après l'inventaire créatif, pour les objets créés par une recette.
 	itemBlocks map[int32]int32
 
@@ -131,7 +137,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 		inv: map[[2]uint32]protocol.ItemInstance{}, attrs: map[string]protocol.Attribute{},
 		responses: make(chan bool, 64), closed: make(chan struct{}), recipes: map[string]uint32{}, creative: map[string]uint32{},
 		stacks: map[[2]byte]int32{}, windowStacks: map[byte]int32{}, stackReplies: make(chan int32, 16),
-		stackResponses: map[int32]protocol.ItemStackResponse{}, itemBlocks: map[int32]int32{},
+		stackResponses: map[int32]protocol.ItemStackResponse{}, bundleStacks: map[[2]uint32]int32{}, bundleInv: map[[2]uint32]protocol.ItemInstance{}, itemBlocks: map[int32]int32{},
 		loggingIn: true, feed: newPacketFeed(),
 	}
 	dialer := minecraft.Dialer{
@@ -393,6 +399,19 @@ func (b *botSession) handle(pk packet.Packet) {
 		b.mu.Unlock()
 	case *packet.InventoryContent:
 		b.mu.Lock()
+		if dyn, ok := p.Container.DynamicContainerID.Value(); p.Container.ContainerID == protocol.ContainerDynamic && ok {
+			for k := range b.bundleInv {
+				if k[0] == dyn {
+					delete(b.bundleInv, k)
+				}
+			}
+			for i, it := range p.Content {
+				b.bundleStacks[[2]uint32{dyn, uint32(i)}] = it.StackNetworkID
+				b.bundleInv[[2]uint32{dyn, uint32(i)}] = it
+			}
+			b.mu.Unlock()
+			break
+		}
 		for i, it := range p.Content {
 			b.inv[[2]uint32{p.WindowID, uint32(i)}] = it
 			b.noteStack(p.WindowID, uint32(i), it.StackNetworkID)
@@ -400,6 +419,14 @@ func (b *botSession) handle(pk packet.Packet) {
 		b.mu.Unlock()
 	case *packet.InventorySlot:
 		b.mu.Lock()
+		if c, ok := p.Container.Value(); ok && c.ContainerID == protocol.ContainerDynamic {
+			if dyn, ok := c.DynamicContainerID.Value(); ok {
+				b.bundleStacks[[2]uint32{dyn, p.Slot}] = p.NewItem.StackNetworkID
+				b.bundleInv[[2]uint32{dyn, p.Slot}] = p.NewItem
+				b.mu.Unlock()
+				break
+			}
+		}
 		b.inv[[2]uint32{p.WindowID, p.Slot}] = p.NewItem
 		b.noteStack(p.WindowID, p.Slot, p.NewItem.StackNetworkID)
 		b.mu.Unlock()
@@ -434,6 +461,10 @@ func (b *botSession) handle(pk packet.Packet) {
 			b.stackResponses[r.RequestID] = r
 			for _, c := range r.ContainerInfo {
 				for _, sl := range c.SlotInfo {
+					if dyn, ok := c.Container.DynamicContainerID.Value(); ok {
+						b.bundleStacks[[2]uint32{dyn, uint32(sl.Slot)}] = sl.StackNetworkID
+						continue
+					}
 					b.stacks[[2]byte{c.Container.ContainerID, sl.Slot}] = sl.StackNetworkID
 				}
 			}
@@ -932,7 +963,14 @@ func (b *botSession) stackRequest(actions []stackAction) bool {
 			actions[i].Creative = b.creative[a.Result]
 		}
 	}
-	req := buildStackRequest(id, actions, stackOf, b.enchantOptions, recipeOf)
+	bundles := &bundleLookup{
+		id: func(container, slot byte) (uint32, bool) {
+			v, ok := b.inv[stackSlot(container, slot)].Stack.NBTData["bundle_id"].(int32)
+			return uint32(v), ok
+		},
+		stack: func(bundleID uint32, slot byte) int32 { return b.bundleStacks[[2]uint32{bundleID, uint32(slot)}] },
+	}
+	req := buildStackRequest(id, actions, stackOf, b.enchantOptions, recipeOf, bundles)
 	b.request = &req
 	// Comme le client, le bot applique ses gestes dès l'envoi ; les InventorySlot du serveur passent ensuite
 	// par-dessus, et un refus rend l'inventaire d'avant.

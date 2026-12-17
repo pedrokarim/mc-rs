@@ -1,6 +1,6 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-17, ne pas modifier à la
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-18, ne pas modifier à la
 main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.70.3, protocole au tag `v1.26.70`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
@@ -24,7 +24,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 68 | 62 | 1 | 0 | 0 | 99 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
-| Objets | 525 | 319 | 188 | 18 | 0 | 0 | 97 % |
+| Objets | 525 | 335 | 188 | 2 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 248 | 89 | 1 | 0 | 0 | 100 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
@@ -78,24 +78,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Objets
 
-- `minecraft:black_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:blue_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:brown_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:brush` (partiel) : outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushe)
-- `minecraft:bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:cyan_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:gray_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:green_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:light_blue_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:light_gray_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:lime_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:magenta_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:orange_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:pink_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:purple_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:red_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:white_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:yellow_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
+- `minecraft:bundle` (partiel) : sac, écart avec BDS (bruler : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 éc)
 
 ### Tables de butin
 

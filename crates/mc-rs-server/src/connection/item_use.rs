@@ -368,6 +368,7 @@ impl Connection {
             | ItemUse::FishingRod
             | ItemUse::EnderEye
             | ItemUse::EmptyMap
+            | ItemUse::Bundle
             | ItemUse::None => false,
         };
         self.set_using_item(releasable);
@@ -473,6 +474,7 @@ impl Connection {
             }
             ItemUse::EnderEye => self.throw_ender_eye(item),
             ItemUse::EmptyMap => self.use_empty_map(item, returned),
+            ItemUse::Bundle => self.empty_bundle_slot(item),
             ItemUse::Consume(_)
             | ItemUse::Spyglass
             | ItemUse::Bow
@@ -481,6 +483,34 @@ impl Connection {
             | ItemUse::Firework
             | ItemUse::None => UseResult::None,
         }
+    }
+
+    /// Bundle used in the air, as BDS 1.26.70.3 (suite `sacs`, harnesses `vider*`): the stack of its highest
+    /// occupied slot is thrown like a dropped item, with the sound `bundle.drop_contents` at the middle of the
+    /// player's height and the emptied slot sent again; an empty bundle sends the whole inventory again.
+    fn empty_bundle_slot(&mut self, item: &ItemStack) -> UseResult {
+        let Some(id) = crate::bundle::id_of(item) else {
+            return UseResult::None;
+        };
+        let Some(slot) = crate::bundle::last_occupied(id) else {
+            self.inventory_manager.request_sync_all();
+            return UseResult::None;
+        };
+        let mut slots = crate::bundle::contents(id);
+        let thrown = std::mem::replace(&mut slots[slot], ItemStack::AIR);
+        crate::bundle::set_contents(id, slots);
+        self.throw_item(thrown);
+        let feet = self.feet_position();
+        self.broadcast_sound_all(LevelSoundEvent::actor_sound(
+            "bundle.drop_contents",
+            [feet[0], feet[1] + 0.9, feet[2]],
+            "minecraft:player",
+            self.entity_unique_id,
+            false,
+        ));
+        let (id_out, payload) = self.inventory_manager.bundle_slot_sync(id, slot, item);
+        self.player.out.to_self.push((id_out, payload));
+        UseResult::Success
     }
 
     /// BDS `EnderEyeItem::use` dans le vide : sans fort trouvé (hors de l'Overworld), rien ne se passe ; sinon le
@@ -706,6 +736,7 @@ impl Connection {
             | ItemUse::FishingRod
             | ItemUse::EnderEye
             | ItemUse::EmptyMap
+            | ItemUse::Bundle
             | ItemUse::None => UseResult::None,
         }
     }

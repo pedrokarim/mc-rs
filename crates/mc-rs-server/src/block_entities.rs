@@ -592,6 +592,8 @@ impl BlockEntity {
 /// `Name` (string vanilla), `Count` (Byte), `Damage` (Short). `None` si l'id réseau
 /// n'a pas de nom connu.
 pub fn item_compound(item: &ItemStack, slot: u8) -> Option<NbtCompound> {
+    // A live bundle is written in its stored form, its content in its NBT (`bundle.rs`).
+    let item = &crate::bundle::to_stored(item, crate::bundle::StoredWeight::Real);
     let name = crate::item_registry::item_name_by_id(item.id)?;
     let mut c = NbtCompound::new();
     c.insert("Slot".into(), NbtTag::Byte(slot as i8));

@@ -755,6 +755,16 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 			}
 			if it := inv[k]; it.Stack.NetworkID != 0 {
 				out = append(out, fmt.Sprintf("fenêtre %d, slot %d : %s", k[0], k[1], b.itemText(it, pal)))
+				// Content of a bundle, as the server last sent it for its bundle_id.
+				if dyn, ok := it.Stack.NBTData["bundle_id"].(int32); ok {
+					b.mu.Lock()
+					for slot := uint32(0); slot < 64; slot++ {
+						if in := b.bundleInv[[2]uint32{uint32(dyn), slot}]; in.Stack.NetworkID != 0 {
+							out = append(out, fmt.Sprintf("fenêtre %d, slot %d, case %d du sac : %s", k[0], k[1], slot, b.itemText(in, pal)))
+						}
+					}
+					b.mu.Unlock()
+				}
 			}
 		}
 	case len(c.Attributes) > 0:

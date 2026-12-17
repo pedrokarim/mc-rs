@@ -184,7 +184,9 @@ pub struct SavedItemStackData {
 }
 
 impl From<&ItemStack> for SavedItemStackData {
+    /// A live bundle is saved in its stored form, its content in its NBT (`bundle.rs`).
     fn from(item: &ItemStack) -> Self {
+        let item = &crate::bundle::to_stored(item, crate::bundle::StoredWeight::Real);
         Self {
             id: item.id,
             count: item.count,

@@ -66,7 +66,7 @@ func TestBDSCacheRoundTrip(t *testing.T) {
 	if err := writeRecords(filepath.Join(out, "bds_s2c.bin"), []record{{ms: 10, id: 9, payload: []byte{0}}}); err != nil {
 		t.Fatal(err)
 	}
-	stub := &botSession{}
+	stub := &botSession{selfRuntime: 9, selfUnique: -9}
 	stub.surv.formerRuntime = []uint64{7}
 	ref := &targetRun{target: "bds", loginEnd: 5, windows: map[string][2]uint64{"a": {6, 9}},
 		live: map[string][]any{"a#1": {"fenêtre 0, slot 0 : minecraft:stone x1"}}, steps: map[string][]string{"b": {"x"}},
@@ -82,6 +82,10 @@ func TestBDSCacheRoundTrip(t *testing.T) {
 	if got.loginEnd != 5 || got.windows["a"] != [2]uint64{6, 9} || got.life["b"] != "bot mort sur BDS" ||
 		got.steps["b"][0] != "x" || got.live["a#1"][0] != "fenêtre 0, slot 0 : minecraft:stone x1" {
 		t.Fatalf("relevé relu différent : %+v", got)
+	}
+	// Reconnected: the player's current numbers are the bot's, not those of the first connection.
+	if got.norm.selfRuntime != 9 || got.norm.selfUnique != -9 {
+		t.Fatalf("joueur relu avec ses anciens numéros : %d, %d", got.norm.selfRuntime, got.norm.selfUnique)
 	}
 	if got.opName() != "Joueur" || !got.norm.bot.isFormerSelf(7, 0) || len(got.packets) != 1 {
 		t.Fatalf("identité ou paquets relus différents : %+v", got.norm)

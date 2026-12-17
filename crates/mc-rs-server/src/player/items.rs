@@ -300,6 +300,8 @@ pub enum ItemUse {
     EnderEye,
     /// Carte vide : devient une carte remplie centrée sur le joueur (`connection/maps.rs`).
     EmptyMap,
+    /// Bundle: throws out the stack of its highest occupied slot (`connection/item_use.rs`).
+    Bundle,
     /// Objet sans usage dans le vide (`Item::onClickAir` renvoie `NONE`).
     None,
 }
@@ -323,6 +325,7 @@ pub fn item_use(name: &str) -> ItemUse {
         "minecraft:fishing_rod" => ItemUse::FishingRod,
         "minecraft:ender_eye" => ItemUse::EnderEye,
         crate::map::EMPTY_MAP => ItemUse::EmptyMap,
+        _ if crate::bundle::is_bundle(name) => ItemUse::Bundle,
         _ => throwable(name).map_or(ItemUse::None, ItemUse::Throw),
     }
 }

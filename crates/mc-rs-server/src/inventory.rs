@@ -181,6 +181,9 @@ pub struct PlayerInventory {
     /// Cases d'armure ouvertes en écriture depuis la dernière fin de tick, dans l'ordre : BDS envoie un
     /// MobArmourEquipment par pièce changée, dans l'ordre des changements.
     armor_writes: Vec<usize>,
+    /// Slots of the bundles a stack request reaches (`InvKey::Bundle`), lent by the bundle registry for the request
+    /// and given back after it (`InventoryManager::process_item_stack_request`).
+    pub bundles: std::collections::BTreeMap<i32, Vec<ItemStackWrapper>>,
 }
 
 impl Default for PlayerInventory {
@@ -210,6 +213,7 @@ impl PlayerInventory {
             held_slot: 0,
             next_stack_id: 1,
             armor_writes: Vec::new(),
+            bundles: Default::default(),
         }
     }
 
@@ -249,6 +253,7 @@ impl PlayerInventory {
             held_slot: held_slot.min(8),
             next_stack_id: max_stack_id.max(0) + 1,
             armor_writes: Vec::new(),
+            bundles: Default::default(),
         }
     }
 
@@ -281,6 +286,7 @@ impl PlayerInventory {
             InvKey::Window => self.window.get_mut(core_slot),
             InvKey::Station => self.station.get_mut(core_slot),
             InvKey::TradeInput => self.trade_input.get_mut(core_slot),
+            InvKey::Bundle(id) => self.bundles.get_mut(&id)?.get_mut(core_slot),
         }
     }
 
@@ -304,6 +310,7 @@ impl PlayerInventory {
             InvKey::Window => self.window.get(core_slot),
             InvKey::Station => self.station.get(core_slot),
             InvKey::TradeInput => self.trade_input.get(core_slot),
+            InvKey::Bundle(id) => self.bundles.get(&id)?.get(core_slot),
         }
     }
 
@@ -318,6 +325,7 @@ impl PlayerInventory {
             InvKey::Window => self.window.len(),
             InvKey::Station => self.station.len(),
             InvKey::TradeInput => 2,
+            InvKey::Bundle(_) => crate::bundle::SLOTS,
         }
     }
 

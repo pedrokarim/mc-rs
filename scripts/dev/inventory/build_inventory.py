@@ -550,14 +550,18 @@ def given(h):
 def item_usage(harnesses):
     """État de chaque objet classé dans `objets.toml`, d'après la suite `objets` : harnais `pile-*` (pile reçue),
     `ramassage-*` (objet jeté puis ramassé), et harnais d'usage nommés d'après la catégorie de l'objet. Un objet
-    donné en appoint par un harnais d'une autre catégorie (flèches de l'arc, os du loup) n'y gagne rien."""
+    donné en appoint par un harnais d'une autre catégorie (flèches de l'arc, os du loup) n'y gagne rien. Une
+    catégorie qui a sa propre suite (`suite = "sacs"` dans `objets.toml`) y prend pour usage chaque harnais qui
+    donne l'objet."""
     categories = tomllib.load(open(ITEM_CLASSES, "rb"))["category"]
     suite = [h for h in harnesses if h["suite"] == "objets"]
     out = {}
     for cat in categories:
         for name in cat["items"]:
             piles = [h for h in suite if h["name"].startswith("pile-") and name in given(h)]
-            if cat["gesture"] == "ramassage":
+            if "suite" in cat:
+                uses = [h for h in harnesses if h["suite"] == cat["suite"] and name in given(h)]
+            elif cat["gesture"] == "ramassage":
                 uses = [h for h in suite if h["name"].startswith("ramassage-") and name in given(h)]
             else:
                 uses = [h for h in suite if h["name"].startswith(cat["id"] + "-") and name in given(h)]

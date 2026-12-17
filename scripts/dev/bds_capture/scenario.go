@@ -120,6 +120,11 @@ type stackAction struct {
 	// Primary, Secondary : effets payés à la balise (beacon_payment).
 	Primary   int32 `json:"primary"`
 	Secondary int32 `json:"secondary"`
+	// SrcBundle, DstBundle: [container, slot] of a bundle held by the player. The source (or destination) then
+	// lies inside that bundle: container 63 (DynamicContainer) with the bundle's bundle_id, slot taken from Src (or
+	// Dst).
+	SrcBundle []byte `json:"src_bundle"`
+	DstBundle []byte `json:"dst_bundle"`
 }
 
 // scenarioFeed : étape feed_until_tamed, essais au plus et pause entre deux clics (secondes).
@@ -758,7 +763,7 @@ func scenario(args []string) {
 				}
 				return st.window[slot]
 			}
-			req := buildStackRequest(st.requestID, step.Stack, stackOf, st.offers, nil)
+			req := buildStackRequest(st.requestID, step.Stack, stackOf, st.offers, nil, nil)
 			st.request = &req
 			st.mu.Unlock()
 			log.Printf("demande de pile %d : %d action(s)", req.RequestID, len(req.Actions))
@@ -889,10 +894,19 @@ func startServer(exe, dir, logPath string) (*bds, error) {
 	return b, err
 }
 
+// bundleLookup finds a bundle held by the player: id gives the bundle_id of the bundle at (container, slot), stack
+// the stack network ID of a slot inside a bundle.
+type bundleLookup struct {
+	id    func(container, slot byte) (uint32, bool)
+	stack func(bundleID uint32, slot byte) int32
+}
+
 // buildStackRequest compose une demande de pile (ItemStackRequest) à partir des actions d'un scénario ou d'un
 // harnais. stackOf donne l'identifiant de pile connu d'un emplacement (conteneur, case) ; offers les offres du
 // dernier UpdateTrade (craft_recipe avec trade).
-func buildStackRequest(id int32, actions []stackAction, stackOf func(container, slot byte) int32, offers []int32, recipeOf func(name string) uint32) protocol.ItemStackRequest {
+//
+// bundles resolves src_bundle and dst_bundle (nil: no bundle known).
+func buildStackRequest(id int32, actions []stackAction, stackOf func(container, slot byte) int32, offers []int32, recipeOf func(name string) uint32, bundles *bundleLookup) protocol.ItemStackRequest {
 	req := protocol.ItemStackRequest{RequestID: id}
 	recipeID := func(a stackAction) uint32 {
 		if a.RecipeName != "" && recipeOf != nil {
@@ -903,10 +917,23 @@ func buildStackRequest(id int32, actions []stackAction, stackOf func(container, 
 	slot := func(sl []byte) protocol.StackRequestSlotInfo {
 		return protocol.StackRequestSlotInfo{Container: protocol.FullContainerName{ContainerID: sl[0]}, Slot: sl[1], StackNetworkID: stackOf(sl[0], sl[1])}
 	}
+	// inBundle: a slot inside the bundle held at bundle ([container, slot]); slot unchanged without a bundle.
+	inBundle := func(info protocol.StackRequestSlotInfo, bundle []byte) protocol.StackRequestSlotInfo {
+		if len(bundle) != 2 || bundles == nil {
+			return info
+		}
+		bundleID, ok := bundles.id(bundle[0], bundle[1])
+		if !ok {
+			log.Printf("sac introuvable en %v", bundle)
+		}
+		info.Container = protocol.FullContainerName{ContainerID: protocol.ContainerDynamic, DynamicContainerID: protocol.Option(bundleID)}
+		info.StackNetworkID = bundles.stack(bundleID, info.Slot)
+		return info
+	}
 	for _, a := range actions {
 		switch a.Type {
 		case "place", "take":
-			src := slot(a.Src)
+			src := inBundle(slot(a.Src), a.SrcBundle)
 			if a.Stack != nil {
 				src.StackNetworkID = *a.Stack
 				// -1 : l'objet créé par cette même demande, désigné par l'identifiant de la demande.
@@ -914,7 +941,7 @@ func buildStackRequest(id int32, actions []stackAction, stackOf func(container, 
 					src.StackNetworkID = id
 				}
 			}
-			dst := slot(a.Dst)
+			dst := inBundle(slot(a.Dst), a.DstBundle)
 			if a.DstStack != nil {
 				dst.StackNetworkID = *a.DstStack
 			}

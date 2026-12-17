@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17",
+ "date": "2026-12-18",
  "samples": "1.26.70.3",
  "protocol": "v1.26.70",
  "domains": {
@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 319,
+   "vérifié": 335,
    "fait": 188,
-   "partiel": 18,
+   "partiel": 2,
    "à évaluer": 0,
    "absent": 0
   },
@@ -14141,9 +14141,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:black_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-02"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-02, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -14197,9 +14197,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:blue_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-03"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-03, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -14323,9 +14323,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:brown_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-04"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-04, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -14373,8 +14373,8 @@
    "domain": "Objets",
    "id": "minecraft:bundle",
    "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-05"
+   "detail": "sac, écart avec BDS (bruler : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 éc)",
+   "evidence": "banc : sacs/bruler"
   },
   {
    "domain": "Objets",
@@ -14792,9 +14792,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:cyan_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-09"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-09, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15429,9 +15429,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:gray_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-16"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15457,9 +15457,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:green_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-16"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-16, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15800,9 +15800,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:light_blue_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-19"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-19, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15828,9 +15828,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:light_gray_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-20"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15856,9 +15856,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:lime_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-20"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-20, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -15912,9 +15912,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:magenta_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-21"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-21, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -16395,9 +16395,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:orange_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-26"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -16528,9 +16528,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:pink_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-27"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-27, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -16696,9 +16696,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:purple_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-29"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-29, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -16808,9 +16808,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:red_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-30"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-30, banc : sacs/sac-dans-un-sac, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -17424,9 +17424,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:white_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-35"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-35, banc : sacs/teintes"
   },
   {
    "domain": "Objets",
@@ -17550,9 +17550,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:yellow_bundle",
-   "status": "partiel",
-   "detail": "sac : pile identique à BDS, usage non mesuré (pile)",
-   "evidence": "banc : objets/pile-37"
+   "status": "vérifié",
+   "detail": "sac : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-37, banc : sacs/teintes"
   },
   {
    "domain": "Objets",

@@ -171,7 +171,8 @@ impl ItemEntity {
         AddItemActor {
             entity_unique_id: self.entity_unique_id,
             entity_runtime_id: self.entity_runtime_id,
-            item: ItemStackWrapper::legacy(self.item.clone()),
+            // No stack network id, as BDS 1.26.70.3 (suite `sacs`).
+            item: ItemStackWrapper::new(self.item.clone(), 0),
             position: self.network_position(),
             velocity: self.velocity,
             metadata: entity::item_metadata(self.owner),
@@ -335,7 +336,7 @@ impl ItemEntityManager {
         let entity = ItemEntity {
             entity_unique_id,
             entity_runtime_id: entity_unique_id as u64,
-            item: spawn.item,
+            item: crate::bundle::into_ground_item(spawn.item),
             position: spawn.position,
             velocity: spawn.velocity,
             age_ticks: 0,

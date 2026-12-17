@@ -1440,9 +1440,7 @@ async fn main() {
                         // le listener (track + pending_sync) pour chaque slot
                         // modifié. Le sync wire est ensuite émis par
                         // `tick_inventory_flush()`.
-                        let added = conn
-                            .inventory_manager
-                            .add_item_to_main(&mut conn.inventory, entity.item.clone());
+                        let added = conn.pick_up_item(entity.item.clone());
                         if added {
                             let sync_pkts: Vec<Vec<u8>> = conn
                                 .tick_inventory_flush()
