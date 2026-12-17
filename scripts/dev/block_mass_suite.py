@@ -195,8 +195,7 @@ KNOWN_GAPS = {
     "commandes": (
         "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les "
         "casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation "
-        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière : 88 événements de fissure "
-        "chez mc-rs, 86 chez BDS, à relever."),
+        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."),
     "epreuves": (
         "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), "
         "mc-rs non. À reprendre avec les blocs des chambres d'épreuve."),
@@ -331,7 +330,7 @@ def block_steps(block, cells, profile, placeable, setblock_only, held):
     return steps
 
 
-def block_compares(block, cells, setblock_only, random):
+def block_compares(block, cells, setblock_only, random, unbreakable):
     box = region(cells, Y - 1, Y + 2)
     # Les ticks des changements comptent depuis le premier changement de la case ; l'attente des réponses aux
     # commandes du bot les décale de 2 à 4 ticks d'un serveur à l'autre au fil des étapes d'un même bloc. Le moment
@@ -344,6 +343,16 @@ def block_compares(block, cells, setblock_only, random):
         {"label": f"{block} : événements", "packets": ["LevelEvent"], "within": box,
          "fields": ["EventType", "EventData", "Position"]},
     ]
+    if unbreakable and not setblock_only:
+        # Le joueur frappe un bloc incassable en survie jusqu'au `/fill` qui le retire ; chaque tick de frappe donne
+        # une particule de coup et une vitesse de casse (3602). Le nombre de ticks dépend du tick où tombe le
+        # `/fill` : trois passes du 2026-12-17 sur les blocs de lumière ont donné deux événements de plus chez mc-rs,
+        # puis deux de plus chez BDS. Les événements se comparent donc par valeurs distinctes (types, données,
+        # positions) et leur nombre à un tick près.
+        events = out[3]
+        out[3:4] = [dict(events, label=f"{block} : événements (valeurs distinctes)", order="set"),
+                    {"label": f"{block} : nombre d'événements", "packets": ["LevelEvent"], "within": box,
+                     "order": "count", "tolerance": 2}]
     if block.startswith("infested_"):
         # Poisson d'argent sorti du bloc : son apparition se compare ; sa prise de cible (`mob.warning`, absente
         # pour certains poissons chez BDS) relève de l'IA du poisson d'argent, pas du bloc.
@@ -395,7 +404,7 @@ def build():
                 cells = RING[start + 2 * k:start + 2 * k + 2]
                 profile = data["profiles"][data["states"][first[block]]]
                 steps += block_steps(block, cells, profile, block in items, setblock_only, held)
-                compares += block_compares(block, cells, setblock_only, block in random)
+                compares += block_compares(block, cells, setblock_only, block in random, profile["hardness"] < 0)
             if setblock_only:
                 compares.append({"label": "réponses des commandes", "packets": ["CommandOutput"],
                                  "fields": ["OutputMessages", "SuccessCount"]})

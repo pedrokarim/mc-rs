@@ -54115,7 +54115,7 @@
           ]
         },
         {
-          "label": "light_block_0 : événements",
+          "label": "light_block_0 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54135,7 +54135,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_0 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_0 : objets lâchés",
@@ -54210,7 +54231,7 @@
           ]
         },
         {
-          "label": "light_block_1 : événements",
+          "label": "light_block_1 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54230,7 +54251,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_1 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_1 : objets lâchés",
@@ -54305,7 +54347,7 @@
           ]
         },
         {
-          "label": "light_block_10 : événements",
+          "label": "light_block_10 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54325,7 +54367,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_10 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_10 : objets lâchés",
@@ -54400,7 +54463,7 @@
           ]
         },
         {
-          "label": "light_block_11 : événements",
+          "label": "light_block_11 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54420,7 +54483,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_11 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -2
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_11 : objets lâchés",
@@ -54495,7 +54579,7 @@
           ]
         },
         {
-          "label": "light_block_12 : événements",
+          "label": "light_block_12 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54515,7 +54599,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_12 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              0
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_12 : objets lâchés",
@@ -54590,7 +54695,7 @@
           ]
         },
         {
-          "label": "light_block_13 : événements",
+          "label": "light_block_13 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54610,7 +54715,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_13 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              2
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_13 : objets lâchés",
@@ -54685,7 +54811,7 @@
           ]
         },
         {
-          "label": "light_block_14 : événements",
+          "label": "light_block_14 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54705,7 +54831,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_14 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              2,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_14 : objets lâchés",
@@ -54780,7 +54927,7 @@
           ]
         },
         {
-          "label": "light_block_15 : événements",
+          "label": "light_block_15 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54800,7 +54947,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_15 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              0,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_15 : objets lâchés",
@@ -54875,7 +55043,7 @@
           ]
         },
         {
-          "label": "light_block_2 : événements",
+          "label": "light_block_2 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54895,7 +55063,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_2 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              3
+            ],
+            "to": [
+              -1,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_2 : objets lâchés",
@@ -54970,7 +55159,7 @@
           ]
         },
         {
-          "label": "light_block_3 : événements",
+          "label": "light_block_3 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -54990,7 +55179,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_3 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              2
+            ],
+            "to": [
+              -3,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_3 : objets lâchés",
@@ -55065,7 +55275,7 @@
           ]
         },
         {
-          "label": "light_block_4 : événements",
+          "label": "light_block_4 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55085,7 +55295,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_4 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              0
+            ],
+            "to": [
+              -3,
+              202,
+              1
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_4 : objets lâchés",
@@ -55160,7 +55391,7 @@
           ]
         },
         {
-          "label": "light_block_5 : événements",
+          "label": "light_block_5 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55180,7 +55411,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_5 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -2
+            ],
+            "to": [
+              -3,
+              202,
+              -1
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_5 : objets lâchés",
@@ -55489,7 +55741,7 @@
           ]
         },
         {
-          "label": "light_block_6 : événements",
+          "label": "light_block_6 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55509,7 +55761,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_6 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_6 : objets lâchés",
@@ -55584,7 +55857,7 @@
           ]
         },
         {
-          "label": "light_block_7 : événements",
+          "label": "light_block_7 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55604,7 +55877,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_7 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_7 : objets lâchés",
@@ -55679,7 +55973,7 @@
           ]
         },
         {
-          "label": "light_block_8 : événements",
+          "label": "light_block_8 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55699,7 +55993,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_8 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_8 : objets lâchés",
@@ -55774,7 +56089,7 @@
           ]
         },
         {
-          "label": "light_block_9 : événements",
+          "label": "light_block_9 : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -55794,7 +56109,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "light_block_9 : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -2
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "light_block_9 : objets lâchés",
@@ -56516,7 +56852,7 @@
           ]
         },
         {
-          "label": "barrier : événements",
+          "label": "barrier : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -56536,7 +56872,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "barrier : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "barrier : objets lâchés",
@@ -56611,7 +56968,7 @@
           ]
         },
         {
-          "label": "bedrock : événements",
+          "label": "bedrock : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -56631,7 +56988,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "bedrock : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "bedrock : objets lâchés",
@@ -56706,7 +57084,7 @@
           ]
         },
         {
-          "label": "chain_command_block : événements",
+          "label": "chain_command_block : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -56726,7 +57104,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "chain_command_block : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -2
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "chain_command_block : objets lâchés",
@@ -56801,7 +57200,7 @@
           ]
         },
         {
-          "label": "command_block : événements",
+          "label": "command_block : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -56821,7 +57220,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "command_block : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              0
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "command_block : objets lâchés",
@@ -56991,7 +57411,7 @@
           ]
         },
         {
-          "label": "jigsaw : événements",
+          "label": "jigsaw : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -57011,7 +57431,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "jigsaw : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              2,
+              199,
+              3
+            ],
+            "to": [
+              3,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "jigsaw : objets lâchés",
@@ -57086,7 +57527,7 @@
           ]
         },
         {
-          "label": "repeating_command_block : événements",
+          "label": "repeating_command_block : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -57106,7 +57547,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "repeating_command_block : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              0,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "repeating_command_block : objets lâchés",
@@ -57181,7 +57643,7 @@
           ]
         },
         {
-          "label": "structure_block : événements",
+          "label": "structure_block : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -57201,7 +57663,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "structure_block : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -2,
+              199,
+              3
+            ],
+            "to": [
+              -1,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "structure_block : objets lâchés",
@@ -57314,7 +57797,7 @@
           }
         }
       ],
-      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière : 88 événements de fissure chez mc-rs, 86 chez BDS, à relever."
+      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."
     },
     {
       "name": "epreuves",
