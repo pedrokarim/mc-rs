@@ -14,8 +14,6 @@ game_rules_without_effect = [
   "commandBlockOutput",
   "commandBlocksEnabled",
   "maxCommandChainLength",
-  "recipesUnlock",
-  "doLimitedCrafting",
 ]
 
 # Effets que le client seul rend à l'écran : le serveur n'a qu'à les envoyer.

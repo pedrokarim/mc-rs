@@ -55,7 +55,9 @@ type harnessResult struct {
 	Suite, Name, Domain, Description, Known string
 	Pass                                    bool
 	Diffs                                   []string
-	Error                                   string
+	// Ajouts voulus de mc-rs (ordre `superset`) : listés dans le rapport, sans faire échouer le harnais.
+	Notes []string `json:",omitempty"`
+	Error string
 }
 
 func parity(args []string) {
@@ -149,6 +151,9 @@ func parity(args []string) {
 			status = "ÉCHEC"
 		}
 		log.Printf("%-7s %s/%s", status, res.Suite, res.Name)
+		if len(res.Notes) > 0 {
+			log.Printf("        %d ajout(s) de mc-rs", len(res.Notes))
+		}
 		for i, d := range res.Diffs {
 			if i == 5 {
 				log.Printf("        … %d écart(s) de plus", len(res.Diffs)-5)
@@ -295,6 +300,7 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 		}
 		for i, c := range h.Compare {
 			res.Diffs = append(res.Diffs, compareOne(c, h, i, ref, mine)...)
+			res.Notes = append(res.Notes, compareAdditions(c, h, ref, mine)...)
 		}
 		res.Pass = len(res.Diffs) == 0
 		results = append(results, res)
@@ -302,7 +308,30 @@ func runSuite(cfg parityConfig, s *suite) []harnessResult {
 	return results
 }
 
-// opName : nom du joueur vu par BDS, à rendre opérateur sur mc-rs (même compte Xbox).
+// compareAdditions : valeurs que mc-rs envoie en plus de BDS, pour une comparaison d'ordre `superset`.
+func compareAdditions(c compareSpec, h harness, ref, mine *targetRun) []string {
+	if c.Order != "superset" || c.live() {
+		return nil
+	}
+	window := func(t *targetRun) (uint64, uint64) {
+		if c.Window == "login" {
+			return 0, t.loginEnd
+		}
+		w := t.windows[h.Name]
+		return w[0], w[1]
+	}
+	rf, rt := window(ref)
+	mf, mt := window(mine)
+	a := packetObservation(c, ref.packets, rf, rt, ref.norm)
+	b := packetObservation(c, mine.packets, mf, mt, mine.norm)
+	lines := additions(a, b)
+	for i, l := range lines {
+		lines[i] = c.label() + " : " + l
+	}
+	return lines
+}
+
+// opName : nom du joueur vu par BDS, à rendre opérateur sur mc-rs (même compte Xbox).
 func (t *targetRun) opName() string {
 	if t.norm == nil {
 		return ""
@@ -378,6 +407,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 	}
 	if c.Order == "set" {
 		return prefix(diffSet(a, b))
+	}
+	if c.Order == "superset" {
+		return prefix(diffSuperset(a, b))
 	}
 	var diffs []string
 	diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())

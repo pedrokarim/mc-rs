@@ -137,6 +137,7 @@ pub mod query_protocol;
 mod raid;
 #[allow(dead_code)]
 pub mod rcon;
+pub mod recipe_unlocks;
 pub mod recipes_bds;
 #[allow(dead_code)]
 pub mod resource_pack;
@@ -2481,6 +2482,7 @@ fn send_block_effects(
                         velocity: motion,
                         dimension: out.dimension,
                         pickup_delay: crate::item_entities::DEFAULT_PICKUP_DELAY,
+                        owner: crate::item_entities::NO_OWNER,
                     };
                     spawn_and_broadcast_item_entity(
                         "dispenser",

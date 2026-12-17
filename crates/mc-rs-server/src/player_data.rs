@@ -94,6 +94,9 @@ pub struct PlayerSaveData {
     /// Options de chaque type de four (`SetPlayerFurnaceOptions`).
     #[serde(default)]
     pub furnace_options: Vec<SavedFurnaceOptions>,
+    /// Recettes débloquées en jeu (`recipe_unlocks.rs`), absentes des sauvegardes antérieures.
+    #[serde(default)]
+    pub unlocked_recipes: Vec<String>,
 }
 
 /// Options de l'inventaire choisies par le joueur, champs de `SetPlayerInventoryOptions`.
@@ -165,6 +168,7 @@ impl Default for PlayerSaveData {
             spawn_anchor: None,
             inventory_options: None,
             furnace_options: Vec::new(),
+            unlocked_recipes: Vec::new(),
         }
     }
 }
@@ -350,7 +354,14 @@ impl PlayerSaveData {
             spawn_anchor: None,
             inventory_options: None,
             furnace_options: Vec::new(),
+            unlocked_recipes: Vec::new(),
         }
+    }
+
+    /// Recettes débloquées en jeu.
+    pub fn with_unlocked_recipes(mut self, recipes: Vec<String>) -> Self {
+        self.unlocked_recipes = recipes;
+        self
     }
 
     /// Options d'affichage de l'inventaire et des fours.

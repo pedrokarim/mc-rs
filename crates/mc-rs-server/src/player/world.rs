@@ -119,6 +119,7 @@ impl World<'_> {
                 stack,
                 position,
                 direction,
+                owner,
             } => {
                 crate::spawn_and_broadcast_item_entity(
                     "player-drop",
@@ -126,7 +127,8 @@ impl World<'_> {
                     self.raknet,
                     self.item_entities,
                     PendingItemEntitySpawn::with_throw(stack, position, direction)
-                        .with_dimension(dimension),
+                        .with_dimension(dimension)
+                        .thrown_by(owner),
                 );
             }
             WorldRequest::DropXp { position, amount } => {

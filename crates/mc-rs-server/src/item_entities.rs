@@ -61,12 +61,24 @@ pub struct PendingItemEntitySpawn {
     pub dimension: i32,
     /// Ticks de jeu avant que l'objet puisse être ramassé.
     pub pickup_delay: u32,
+    /// Identifiant unique du joueur qui a jeté l'objet (métadonnée 5), `NO_OWNER` sinon.
+    pub owner: i64,
 }
+
+/// Objet sans lanceur : métadonnée 5 à -1 chez BDS 1.26.70.3.
+pub const NO_OWNER: i64 = -1;
 
 impl PendingItemEntitySpawn {
     /// Fixe la dimension de spawn (builder).
     pub fn with_dimension(mut self, dimension: i32) -> Self {
         self.dimension = dimension;
+        self
+    }
+
+    /// Objet jeté par le joueur `owner` (identifiant unique) : BDS 1.26.70.3 le met dans la métadonnée 5
+    /// (`objets-au-sol/jeter-objet`, `demandes-de-pile/lacher`).
+    pub fn thrown_by(mut self, owner: i64) -> Self {
+        self.owner = owner;
         self
     }
 
@@ -79,6 +91,7 @@ impl PendingItemEntitySpawn {
             velocity: [0.0, 0.0, 0.0],
             dimension: 0,
             pickup_delay: DEFAULT_PICKUP_DELAY,
+            owner: NO_OWNER,
         }
     }
 
@@ -94,6 +107,7 @@ impl PendingItemEntitySpawn {
             velocity: [vx, 0.2, vz],
             dimension: 0,
             pickup_delay: DEFAULT_PICKUP_DELAY,
+            owner: NO_OWNER,
         }
     }
 
@@ -123,6 +137,7 @@ impl PendingItemEntitySpawn {
             ],
             dimension: 0,
             pickup_delay: THROWN_PICKUP_DELAY,
+            owner: NO_OWNER,
         }
     }
 }
@@ -138,6 +153,8 @@ pub struct ItemEntity {
     pub pickup_delay_ticks: u32,
     /// Dimension de l'item (0/1/2) — filtre diffusion + tick.
     pub dimension: i32,
+    /// Joueur qui a jeté l'objet, ou `NO_OWNER`.
+    pub owner: i64,
 }
 
 impl ItemEntity {
@@ -157,7 +174,7 @@ impl ItemEntity {
             item: ItemStackWrapper::legacy(self.item.clone()),
             position: self.network_position(),
             velocity: self.velocity,
-            metadata: item_entity_metadata(),
+            metadata: entity::item_metadata(self.owner),
             is_from_fishing: false,
         }
         .encode()
@@ -180,7 +197,7 @@ impl ItemEntity {
             self.velocity[0],
             self.velocity[1],
             self.velocity[2],
-            metadata_debug_summary(&item_entity_metadata()),
+            metadata_debug_summary(&entity::item_metadata(self.owner)),
         )
     }
 
@@ -227,10 +244,6 @@ fn within_pickup_reach(eye: [f32; 3], item: [f32; 3]) -> bool {
         && (eye[2] - item[2]).abs() < horizontal
         && item[1] + ITEM_HEIGHT > feet_y - reach_y
         && item[1] < feet_y + PLAYER_HEIGHT + reach_y
-}
-
-fn item_entity_metadata() -> Vec<(u32, u32, MetadataValue)> {
-    entity::item_metadata()
 }
 
 pub fn item_stack_debug_summary(item: &ItemStack) -> String {
@@ -328,6 +341,7 @@ impl ItemEntityManager {
             age_ticks: 0,
             pickup_delay_ticks: spawn.pickup_delay,
             dimension: spawn.dimension,
+            owner: spawn.owner,
         };
         self.entities
             .insert(entity.entity_runtime_id, entity.clone());
@@ -356,6 +370,7 @@ impl ItemEntityManager {
             velocity: [0.0; 3],
             dimension: removed.dimension,
             pickup_delay: DEFAULT_PICKUP_DELAY,
+            owner: NO_OWNER,
         });
         Some((removed, rest))
     }

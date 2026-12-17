@@ -168,11 +168,12 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   cinq modes, réapparition, `op`, `deop`, `kick`, liste d'autorisation (joueur absent refusé au `Login`), réglages
   `allow_cheats` et `default_permission_level` de `server.toml`. Écarts restants (délai d'inactivité, événements de
   succès) : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Joueur et administration »
-- Séquence de connexion et paquets de départ mesurés contre BDS 1.26.70.3 (suite `connexion`, 11 harnais sur 13) :
+- Séquence de connexion et paquets de départ mesurés contre BDS 1.26.70.3 (suite `connexion`, 13 harnais sur 13) :
   ordre des paquets, registre d'objets de BDS, états de blocs du créatif et des recettes, déblocage des recettes,
   métadonnées du joueur, couleur et rang dans la liste. Réponses aux demandes du client (choix de bloc ou d'entité,
-  emote, vol, commande des réglages, permissions) mesurées par la suite `paquets-du-client` (10 sur 10). Reste
-  `UnlockedRecipes` : [`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Paquets et séquence de connexion »
+  emote, vol, commande des réglages, permissions) mesurées par la suite `paquets-du-client` (10 sur 10) ; recettes
+  débloquées par joueur et gardées dans sa sauvegarde ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md),
+  « Paquets restants »)
 - Inventaire tenu par le serveur, comme BDS 1.26.70.3 (`ServerAuthoritativeInventory`) : fenêtres envoyées sous la
   forme de BDS, identifiants de pile, refus des demandes invalides, renvois à l'ouverture d'un conteneur et au tick
   suivant, mesurés par la suite `demandes-de-pile` (10 harnais sur 10) et par `postes`, `cartes` et `inventaire`
@@ -253,9 +254,10 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   est identique à celui de BDS 1.26.52.3 (hors identifiant d'entité). À reconfirmer si réapparition.
 - **Règles de jeu** : envoyées au client (40, comme BDS 1.26.70.3). Celles que le serveur applique sont mesurées contre
   BDS par la suite `survie-regles` (dont `projectilesCanBreakBlocks`, `tntExplosionDropDecay`, `respawnBlocksExplode` et
-  `invisibleArmor`, qui n'agit que chez le client) ; restent sans effet `commandBlockOutput`, `commandBlocksEnabled`,
-  `maxCommandChainLength`, `recipesUnlock` et `doLimitedCrafting`. Comme chez BDS, les règles sont gardées avec le
-  monde (`level.dat.json`) ; les clés de `server.toml` ne fixent que celles d'un monde neuf (suite `redemarrage`)
+  `invisibleArmor`, qui n'agit que chez le client) ; `recipesUnlock` et `doLimitedCrafting` par `survie-outils` ;
+  restent sans effet `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength`. Comme chez BDS, les
+  règles sont gardées avec le monde (`level.dat.json`) ; les clés de `server.toml` ne fixent que celles d'un monde
+  neuf (suite `redemarrage`)
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Règles de jeu »).
 - Écarts restants avec BDS et méthode de comparaison : [`dev-docs/34-BDS-RETRO-INGENIERIE.md`](dev-docs/34-BDS-RETRO-INGENIERIE.md)
 

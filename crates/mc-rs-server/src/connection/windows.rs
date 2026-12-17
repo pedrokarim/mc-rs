@@ -225,8 +225,10 @@ impl Connection {
         let feet = self.feet_position();
         let position = [feet[0], feet[1] + THROW_HEIGHT, feet[2]];
         let dir = crate::player::world::direction_vector(self.yaw, self.pitch);
-        self.pending_item_spawns
-            .push(PendingItemEntitySpawn::with_throw(item, position, dir));
+        self.pending_item_spawns.push(
+            PendingItemEntitySpawn::with_throw(item, position, dir)
+                .thrown_by(self.entity_unique_id),
+        );
     }
 
     /// Ce qu'un poste sait du joueur et du bloc avant une demande d'objets.

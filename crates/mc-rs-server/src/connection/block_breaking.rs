@@ -218,7 +218,7 @@ impl Connection {
         }
     }
 
-    /// PMMP `Entity::isUnderwater` : yeux dans un bloc d'eau, sous la surface du liquide.
+    /// PMMP `Entity::isUnderwater` : yeux dans un bloc d'eau, sous la surface du liquide.
     pub(crate) fn is_underwater(&self) -> bool {
         let eye = self.position;
         let block_y = eye[1].floor();

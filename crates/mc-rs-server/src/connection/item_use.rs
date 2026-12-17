@@ -939,8 +939,9 @@ impl Connection {
     }
 
     /// Allay `isTouchingWater`, réduit à la colonne du joueur : de l'eau dans un bloc que
-    /// traverse sa boîte (pieds à pieds + 1,8).
-    fn touches_water(&self) -> bool {
+    /// traverse sa boîte (pieds à pieds + 1,8). Sert aussi au contexte « joueur dans l’eau » du livre de
+    /// recettes (bateaux).
+    pub(crate) fn touches_water(&self) -> bool {
         let feet = self.feet_position();
         let (x, z) = (feet[0].floor() as i32, feet[2].floor() as i32);
         let Ok(mut cache) = self.chunk_cache.lock() else {
@@ -1300,6 +1301,7 @@ impl Connection {
                 feet[2],
             ],
             direction: crate::player::world::direction_vector(self.yaw, self.pitch),
+            owner: self.entity_unique_id,
         });
     }
 

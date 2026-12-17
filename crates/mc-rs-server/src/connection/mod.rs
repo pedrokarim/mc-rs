@@ -338,6 +338,8 @@ pub struct Connection {
     pub(super) seen_credits: bool,
     /// Options d'affichage de l'inventaire et des fours, renvoyées à un joueur qui revient.
     pub(super) screen_options: screen_options::ScreenOptions,
+    /// Recettes débloquées du livre de recettes (`recipe_unlocks.rs`).
+    pub(super) recipe_unlocks: crate::recipe_unlocks::RecipeUnlocks,
     pub(super) credits_pending: bool,
 
     // Server config subset for this connection
@@ -468,6 +470,7 @@ impl Connection {
             pending_portal_arrival: None,
             seen_credits: false,
             screen_options: screen_options::ScreenOptions::default(),
+            recipe_unlocks: crate::recipe_unlocks::RecipeUnlocks::default(),
             credits_pending: false,
             config,
             resource_packs,

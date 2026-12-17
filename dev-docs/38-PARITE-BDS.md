@@ -248,7 +248,9 @@ connexion), `each` (chaque élément d'une liste du paquet devient une valeur, p
 BDS envoie les métadonnées d'une entité par morceaux), `bits` (chemin d'un entier vers les numéros de bits gardés,
 `{"EntityMetadata.0": [8, 30]}` : la valeur devient la liste de ces bits levés, sans les drapeaux qui ne relèvent
 pas du harnais) et `order` : `sequence` (défaut, même suite),
-`any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté),
+`any` (même ensemble, ordre libre), `set` (valeurs distinctes, l'écart liste ce qui n'est que d'un côté), `superset`
+(chaque valeur de BDS doit être chez mc-rs ; celles que mc-rs ajoute exprès, comme ses commandes propres, sont listées
+dans la section « Ajouts de mc-rs » du rapport sans faire échouer le harnais),
 `first`, `last`, `count` (nombre de paquets, comparé à `tolerance` près si elle est donnée : cadence tirée au
 hasard des deux côtés, comme les coups du cavalier zombie).
 
@@ -1202,10 +1204,10 @@ relayée aux autres joueurs, drapeau « côté serveur » seul, sans retour à
 `AnvilDamage` et `ServerSettingsRequest` n'ont aucune réponse chez BDS ni chez mc-rs.
 
 Écarts restants. La forme de l'inventaire, qui faisait échouer `startgame`, `inventaire-initial` et les trois
-harnais de choix, est celle de BDS depuis le chantier de l'inventaire (section suivante). mc-rs n'envoie pas
-`UnlockedRecipes`, faute de déblocage des recettes par joueur. Il renvoie les attributs des mobs qu'il montre au
-joueur (`UpdateAttributes` après chaque `AddActor`), que BDS n'envoie pas pour les mobs vus à l'arrivée. Il annonce
-18 commandes de plus que BDS (choix assumé). Hors de ce chantier, `refus-plein/ping-plein` échoue côté BDS : sa
+harnais de choix, est celle de BDS depuis le chantier de l'inventaire (section suivante). `UnlockedRecipes` et les
+attributs des mobs sont ceux de BDS depuis le chantier des paquets restants (« Paquets restants »), et la suite
+passe à 13 harnais sur 13. mc-rs annonce 19 commandes de plus que BDS, voulues : le rapport les liste comme ajouts.
+Hors de ce chantier, `refus-plein/ping-plein` échoue côté BDS : sa
 découverte LAN ne répond pas sur le port 7551 pendant que mc-rs annonce un joueur sur un.
 
 ### Inventaire tenu par le serveur
@@ -1236,8 +1238,8 @@ de 16 et en déplace 16. Il ne vérifie pas l'identifiant de la destination (l'e
 celui de la case), et mc-rs non plus. L'inventaire fermé, BDS refuse de poser ou de prendre (statut 49 ou 50) :
 les harnais l'ouvrent avant leurs demandes, comme le vrai client.
 
-Écarts restants. Le harnais `lacher` ne compare de l'objet lâché que sa pile : l'`AddItemActor` de BDS porte 65
-entrées de métadonnées, celui de mc-rs 11. L'entonnoir, le distributeur, le dropper et les inventaires des montures
+Écarts restants. Le harnais `lacher` ne compare de l'objet lâché que sa pile ; ses 65 métadonnées sont comparées
+par `objets-au-sol/drop-du-bloc-casse` (« Paquets restants »). L'entonnoir, le distributeur, le dropper et les inventaires des montures
 ne sont pas relevés, et mc-rs les traite comme le four. Pendant la cuisson, le four de BDS renvoie d'autres cases,
 que le banc ne compare pas une à une (`postes/four` passe).
 
@@ -1275,6 +1277,39 @@ de l'arrivée.
 identifiants dynamiques 0, 1, 2… dans l'ordre de création) ; rien quand la liste est vide. mc-rs-proto l'encode,
 le serveur ne l'envoie pas encore : il viendra avec le registre des sacs. `ClientCacheStatus` arrive du client une
 fois à la connexion ; mc-rs le lit et envoie toujours les chunks entiers, sans cache de blobs.
+
+`UnlockedRecipes` (livre de recettes, `recipe_unlocks.rs`). À l'entrée en jeu, juste avant le `SetActorData` des
+drapeaux du joueur, BDS envoie le type 1 avec les 20 recettes du contexte 1 (« toujours débloquée ») et toutes
+celles que le joueur a déjà débloquées, qu'il garde avec le joueur (79 recettes à la reconnexion de
+`survie-sauvegarde`). En jeu, le type 2 part au tick où un objet arrive dans l'inventaire. Il porte les recettes de
+contexte 0 dont l'objet est un ingrédient de déblocage (objet exact, toute meta, ou membre d'un tag), et celles qui
+produisent cet objet quand leur liste d'ingrédients de déblocage n'est pas vide : la bûche de chêne débloque
+`oak_planks` et `oak_wood`, une bannière noire `black_banner` seulement. Le contexte 2 (les onze bateaux) se
+débloque quand le joueur entre dans l'eau, le contexte 3 (le coffre) au dixième objet de l'inventaire ou quand le
+joueur obtient un coffre. Règle relevée sur `survie-outils`, `postes`, `survie-blocs`, `survie-liquides`,
+`survie-vie` et `appui` ; mc-rs garde les recettes débloquées dans la sauvegarde du joueur. Quatre harnais à la fin
+de `survie-outils` mesurent les deux règles du livre de recettes. `recipesUnlock` à faux ne change rien chez le
+serveur : boules d'argile données ou bloc de neige fabriqué débloquent les mêmes recettes (la règle sert au client).
+`doLimitedCrafting` à vrai arrête tout déblocage : ni le sable donné ni le grès fabriqué n'envoient
+`UnlockedRecipes`, et rien ne part quand la règle repasse à faux pour les objets reçus entre-temps. BDS accepte
+pourtant la fabrication du grès, dont la recette n'est pas débloquée. mc-rs suit donc les sortes d'objets tenues au
+tick précédent et ne débloque qu'à l'arrivée d'une sorte nouvelle, rien pendant la règle (14 harnais sur 14).
+
+Attributs des mobs (`connexion/paquets-de-connexion`). BDS fait suivre l'`AddActor` d'un `UpdateAttributes` pour
+un mob créé depuis le tick précédent : `/summon`, œuf, conversion, éclair, vex invoqué, mob relu du disque après un
+redémarrage (`graine-normale`, `graine-plate`). Il ne le fait ni pour un mob du spawner naturel ni pour un mob déjà
+là qu'un joueur découvre, à l'arrivée ou en se déplaçant (32 mobs vus à la connexion, aucun suivi de ses
+attributs) : l'`AddActor` porte déjà les attributs. mc-rs marque le mob créé (`fresh`) et efface la marque après
+sa première annonce ou quand le spawner naturel le prend.
+
+Métadonnées de l'`AddItemActor` (`objets-au-sol/drop-du-bloc-casse`). BDS en envoie 65, les mêmes sur les 373
+objets des relevés, sauf la clé 5 (le joueur qui a jeté l'objet, -1 sinon) et la gravité, retirée à un objet
+apparu dans l'eau. mc-rs en envoyait 11, dont deux que BDS n'a pas (6 et 84) ; il envoie maintenant les 65 de BDS.
+
+`connexion/commandes-disponibles` compare chaque commande de BDS à celle de mc-rs : nom, description, drapeaux,
+permission et surcharges, le type des paramètres sans son indice dans les énumérations. Les 18 commandes que mc-rs
+ajoute (administration héritée de PMMP, Menu Forge, plugins) restent annoncées au client ; le banc les liste comme
+ajouts (ordre `superset`).
 
 Écarts restants. BDS place les yeux à 201,62 et mc-rs à 201,61998 (un dernier bit de différence, arrondi f32 de sa
 position). Avec une seule boussole et une seule magnétite relevées, mc-rs garde pour une magnétite déjà suivie
@@ -1463,7 +1498,8 @@ reste à 1 et aucun phantom n'apparaît (`connection/sleep.rs`, `mob_spawner/pha
 Un harnais demanderait trois jours de jeu sans dormir (72 000 ticks, une heure), aucune commande ne réglant ce
 compteur. Seul le client se sert de `playerWaypoints`, `showTags`, `showBorderEffect` et `showRecipeMessages`.
 Restent sans effet dans mc-rs : `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength` (mc-rs
-n'exécute pas les blocs de commande), `recipesUnlock` et `doLimitedCrafting`.
+n'exécute pas les blocs de commande). `recipesUnlock` n'agit que chez le client, `doLimitedCrafting` arrête le
+déblocage des recettes comme chez BDS (« Paquets restants »).
 
 Les règles sont gardées avec le monde, comme chez BDS, qui les écrit dans le `level.dat` et les relit à chaque
 démarrage ; son `server.properties` n'a aucune clé pour elles. mc-rs les écrit dans

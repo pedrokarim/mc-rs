@@ -42,6 +42,8 @@ pub enum WorldRequest {
         stack: ItemStack,
         position: [f32; 3],
         direction: [f32; 3],
+        /// Identifiant unique du joueur qui jette l'objet.
+        owner: i64,
     },
     /// `World::dropExperience`.
     DropXp {

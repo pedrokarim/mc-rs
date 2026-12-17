@@ -162,6 +162,9 @@ impl Connection {
                             save.inventory_options,
                             &save.furnace_options,
                         );
+                        self.recipe_unlocks = crate::recipe_unlocks::RecipeUnlocks::from_saved(
+                            save.unlocked_recipes.clone(),
+                        );
                         if let Some(unique) = save.unique_id {
                             self.entity_unique_id = unique;
                         }

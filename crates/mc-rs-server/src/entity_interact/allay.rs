@@ -440,6 +440,7 @@ fn throw_to(ctx: &mut Ctx, id: u64, aim_at: [f32; 3]) {
         dimension: mob.base.dimension,
         // Relevé : le joueur à 2,5 blocs l'attrape 0,31 à 0,41 s après le lancer.
         pickup_delay: 0,
+        owner: crate::item_entities::NO_OWNER,
     };
     crate::spawn_and_broadcast_item_entity("allay", ctx.connections, ctx.raknet, ctx.items, spawn);
 }

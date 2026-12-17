@@ -52,6 +52,23 @@ func markdownReport(path string, suites []*suite, results []harnessResult) strin
 			failures = append(failures, r)
 		}
 	}
+	var noted []harnessResult
+	for _, r := range results {
+		if len(r.Notes) > 0 {
+			noted = append(noted, r)
+		}
+	}
+	if len(noted) > 0 {
+		b.WriteString("### Ajouts de mc-rs\n\n")
+		b.WriteString("Valeurs que mc-rs envoie en plus de BDS, voulues : elles ne font pas échouer le harnais.\n\n")
+		for _, r := range noted {
+			fmt.Fprintf(&b, "#### `%s/%s`\n\n```text\n", r.Suite, r.Name)
+			for _, n := range r.Notes {
+				b.WriteString(n + "\n")
+			}
+			b.WriteString("```\n\n")
+		}
+	}
 	if len(failures) > 0 {
 		b.WriteString("### Détail des écarts\n\n")
 		for _, r := range failures {

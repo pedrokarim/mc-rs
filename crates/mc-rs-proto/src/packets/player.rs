@@ -2465,6 +2465,17 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 mod tests {
     use super::*;
 
+    /// Octets de BDS 1.26.70.3 (suite `survie-outils`, `pioche-en-fer`) : une recette nouvellement débloquée.
+    #[test]
+    fn unlocked_recipes_round_trips_bds_bytes() {
+        let mut bds = vec![0x02, 0x00, 0x00, 0x00, 0x01, 0x1e];
+        bds.extend_from_slice(b"minecraft:furnace_iron_pickaxe");
+        let packet = UnlockedRecipes::decode(&mut ProtoReader::new(&bds)).unwrap();
+        assert_eq!(packet.unlock_type, unlocked_recipes_type::NEWLY_UNLOCKED);
+        assert_eq!(packet.recipes, ["minecraft:furnace_iron_pickaxe"]);
+        assert_eq!(packet.encode(), bds);
+    }
+
     /// Octets de BDS 1.26.70.3 (suite `objets`, `pile-03`) : les conteneurs des deux premiers sacs.
     #[test]
     fn container_registry_cleanup_round_trips_bds_bytes() {
@@ -2946,6 +2957,52 @@ impl ContainerRegistryCleanup {
             });
         }
         Ok(Self { removed })
+    }
+}
+
+/// `UnlockedRecipes` (S→C, 199) : recettes débloquées du livre de recettes. Schéma Mojang
+/// `UnlockedRecipesPacketPayload.json` (`Packet Type` uint32 « Enum-as-Value », puis la liste des noms),
+/// gophertunnel `unlocked_recipes.go`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnlockedRecipes {
+    pub unlock_type: u32,
+    pub recipes: Vec<String>,
+}
+
+/// Valeurs de `UnlockedRecipes::unlock_type`.
+pub mod unlocked_recipes_type {
+    pub const EMPTY: u32 = 0;
+    /// À la connexion : toutes les recettes déjà débloquées.
+    pub const INITIALLY_UNLOCKED: u32 = 1;
+    /// En jeu : les recettes que le joueur vient de débloquer.
+    pub const NEWLY_UNLOCKED: u32 = 2;
+    pub const REMOVE_UNLOCKED: u32 = 3;
+    pub const REMOVE_ALL_UNLOCKED: u32 = 4;
+}
+
+impl UnlockedRecipes {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w =
+            ProtoWriter::with_capacity(8 + self.recipes.iter().map(|r| r.len() + 2).sum::<usize>());
+        w.write_u32_le(self.unlock_type);
+        w.write_var_u32(self.recipes.len() as u32);
+        for recipe in &self.recipes {
+            w.write_string(recipe);
+        }
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let unlock_type = r.read_u32_le()?;
+        let count = r.read_var_u32()?;
+        let mut recipes = Vec::with_capacity(count.min(8192) as usize);
+        for _ in 0..count {
+            recipes.push(r.read_string()?);
+        }
+        Ok(Self {
+            unlock_type,
+            recipes,
+        })
     }
 }
 

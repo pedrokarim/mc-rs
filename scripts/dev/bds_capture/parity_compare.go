@@ -243,6 +243,13 @@ func dropPath(v any, parts []string) {
 
 // maskPath efface les bits `bits` de l'entier au bout du chemin.
 func maskPath(v any, parts []string, bits int64) {
+	// Liste traversée : le masque vaut pour chaque élément (`Overloads.Parameters.Type`).
+	if l, ok := v.([]any); ok {
+		for _, e := range l {
+			maskPath(e, parts, bits)
+		}
+		return
+	}
 	m, ok := v.(map[string]any)
 	if !ok || len(parts) == 0 {
 		return
@@ -530,7 +537,7 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 	switch c.Order {
 	case "any":
 		sort.SliceStable(items, func(i, j int) bool { return lessValue(items[i], items[j]) })
-	case "set":
+	case "set", "superset":
 		seen := map[string]bool{}
 		var uniq []any
 		for _, it := range items {
@@ -806,6 +813,37 @@ func diffSet(a, b []any) []string {
 
 // diffSequence compare deux suites de noms par plus longue sous-suite commune : chaque nom manquant ou en
 // trop est signalé avec le nom qui le précède dans la suite de BDS.
+// diffSuperset : valeurs de BDS absentes de mc-rs (écarts). Les valeurs propres à mc-rs, voulues (commandes
+// ajoutées par mc-rs), sont rendues à part par `additions`, comme notes du rapport.
+func diffSuperset(a, b []any) []string {
+	inB := map[string]bool{}
+	for _, v := range b {
+		inB[canonical(v)] = true
+	}
+	var out []string
+	for _, v := range a {
+		if !inB[canonical(v)] {
+			out = append(out, "seulement chez BDS : "+short(v))
+		}
+	}
+	return out
+}
+
+// additions : valeurs de mc-rs absentes de BDS, pour l'ordre `superset`.
+func additions(a, b []any) []string {
+	inA := map[string]bool{}
+	for _, v := range a {
+		inA[canonical(v)] = true
+	}
+	var out []string
+	for _, v := range b {
+		if !inA[canonical(v)] {
+			out = append(out, short(v))
+		}
+	}
+	return out
+}
+
 func diffSequence(a, b []any) []string {
 	n, m := len(a), len(b)
 	lcs := make([][]int, n+1)

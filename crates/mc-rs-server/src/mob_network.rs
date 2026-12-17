@@ -307,6 +307,10 @@ pub fn broadcast(
             nearest = nearest.min(d);
             viewers.push(*addr);
         }
+        // Annoncé une fois : les joueurs qui le découvriront ensuite ont ses attributs dans l'AddActor.
+        if !viewers.is_empty() {
+            mob.fresh = false;
+        }
         if viewers.is_empty() {
             continue;
         }

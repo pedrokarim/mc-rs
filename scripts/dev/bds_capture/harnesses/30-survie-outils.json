@@ -32,6 +32,7 @@
       ],
       "settle": "2s",
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"blocks": {"from": [0, 202, 0], "to": [0, 204, 0]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
         {"inventory": true}
@@ -64,6 +65,7 @@
         ]}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"inventory": true}
       ]
@@ -109,6 +111,7 @@
         {"close": true}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"inventory": true}
       ]
@@ -125,6 +128,7 @@
         {"use": [-1, 200, 0], "face": 1}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"blocks": {"from": [-1, 200, 0], "to": [-1, 200, 0]}},
         {"packets": ["ContainerOpen"], "fields": ["ContainerType", "ContainerPosition"]},
         {"inventory": true}
@@ -155,6 +159,7 @@
         {"close": true}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"inventory": true}
       ]
@@ -173,6 +178,7 @@
       ],
       "settle": "2s",
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"blocks": {"from": [0, 202, 0], "to": [0, 204, 0]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
         {"inventory": true}
@@ -205,6 +211,7 @@
         {"close": true}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"inventory": true}
       ]
@@ -225,6 +232,7 @@
       ],
       "settle": "2s",
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"blocks": {"from": [0, 202, 0], "to": [0, 205, 0]}},
         {"packets": ["AddItemActor"], "fields": ["Item.Stack.Count", "Item.Stack.NetworkID"]},
         {"inventory": true},
@@ -278,6 +286,7 @@
       ],
       "settle": "2s",
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"blocks": {"from": [1, 200, 0], "to": [1, 200, 0]}},
         {"inventory": true},
@@ -310,6 +319,132 @@
         {"close": true}
       ],
       "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "regle-sans-deblocage",
+      "domain": "artisanat",
+      "description": "Règle recipesUnlock à faux : quatre boules d'argile données, objet jamais obtenu dans la suite. Recettes débloquées (UnlockedRecipes) comparées.",
+      "steps": [
+        {"console": "gamerule recipesUnlock false"},
+        {"wait": "1s"},
+        {"command": "/clear @s"},
+        {"command": "/give @s clay_ball 4"},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
+        {"label": "UnlockedRecipes, type", "packets": ["UnlockedRecipes"], "fields": ["UnlockType"], "order": "set"},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "regle-fabrication-limitee",
+      "domain": "artisanat",
+      "description": "Règle doLimitedCrafting à vrai, recipesUnlock toujours à faux : bloc d'argile demandé à la grille 2×2 de l'inventaire, recette que le joueur n'a pas débloquée. Réponse à la demande et inventaire comparés ; les deux règles sont remises ensuite.",
+      "steps": [
+        {"console": "gamerule doLimitedCrafting true"},
+        {"wait": "1s"},
+        {"open_inventory": true},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 28]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 29]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 30]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 31]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:clay", "times": 1},
+          {"type": "craft_results", "result": "minecraft:clay", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 29]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "consume", "count": 1, "src": [13, 31]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]},
+        {"close": true},
+        {"console": "gamerule doLimitedCrafting false"},
+        {"console": "gamerule recipesUnlock true"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "regle-sans-deblocage-fabrication",
+      "domain": "artisanat",
+      "description": "Règle recipesUnlock seule à faux : quatre boules de neige données, bloc de neige fabriqué à la grille 2×2. Montre si la règle retient les recettes que débloque un objet fabriqué (couche et briques de neige).",
+      "steps": [
+        {"console": "gamerule recipesUnlock false"},
+        {"wait": "1s"},
+        {"command": "/clear @s"},
+        {"command": "/give @s snowball 4"},
+        {"wait": "2s"},
+        {"open_inventory": true},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 28]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 29]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 30]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 31]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:snow", "times": 1},
+          {"type": "craft_results", "result": "minecraft:snow", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 29]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "consume", "count": 1, "src": [13, 31]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]},
+        {"close": true},
+        {"wait": "1s"},
+        {"console": "gamerule recipesUnlock true"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
+        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "regle-fabrication-limitee-seule",
+      "domain": "artisanat",
+      "description": "Règle doLimitedCrafting seule à vrai : quatre blocs de sable donnés, grès fabriqué à la grille 2×2. Montre si la règle retient les recettes que débloque un objet fabriqué (escaliers, muret, grès lisse).",
+      "steps": [
+        {"console": "gamerule doLimitedCrafting true"},
+        {"wait": "1s"},
+        {"command": "/clear @s"},
+        {"command": "/give @s sand 4"},
+        {"wait": "2s"},
+        {"open_inventory": true},
+        {"stack": [
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 28]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 29]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 30]},
+          {"type": "place", "count": 1, "src": [28, 0], "dst": [13, 31]}
+        ]},
+        {"stack": [
+          {"type": "craft_recipe", "recipe_name": "minecraft:sandstone", "times": 1},
+          {"type": "craft_results", "result": "minecraft:sandstone", "count": 1, "times": 1},
+          {"type": "consume", "count": 1, "src": [13, 28]},
+          {"type": "consume", "count": 1, "src": [13, 29]},
+          {"type": "consume", "count": 1, "src": [13, 30]},
+          {"type": "consume", "count": 1, "src": [13, 31]},
+          {"type": "place", "count": 1, "src": [60, 50], "stack": -1, "dst": [28, 1]}
+        ]},
+        {"close": true},
+        {"wait": "1s"},
+        {"console": "gamerule doLimitedCrafting false"},
+        {"wait": "1s"}
+      ],
+      "compare": [
+        {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"inventory": true}
       ]

@@ -2004,6 +2004,7 @@ impl ProjectileManager {
                         velocity,
                         dimension,
                         pickup_delay: crate::item_entities::DEFAULT_PICKUP_DELAY,
+                        owner: crate::item_entities::NO_OWNER,
                     };
                     crate::spawn_and_broadcast_item_entity(
                         "fishing",
@@ -2454,6 +2455,7 @@ fn drop_item(world: &mut World, dimension: i32, position: [f32; 3], item: ItemSt
         ],
         dimension,
         pickup_delay: crate::item_entities::DEFAULT_PICKUP_DELAY,
+        owner: crate::item_entities::NO_OWNER,
     };
     crate::spawn_and_broadcast_item_entity(
         "projectile",

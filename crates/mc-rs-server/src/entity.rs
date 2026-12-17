@@ -327,23 +327,83 @@ pub fn living_metadata(
     ]
 }
 
-pub fn item_metadata() -> Vec<(u32, u32, MetadataValue)> {
-    // Matches PMMP Entity::syncNetworkData() for an ItemEntity:
-    // HAS_COLLISION + AFFECTED_BY_GRAVITY, bounding box 0.25x0.25, scale 1.0.
-    // The previous static workaround was a consequence of SetActorMotionPacket
-    // missing the trailing `tick` VarU64 — fixed separately in mc-rs-proto.
+/// Métadonnées d'un objet au sol, clé par clé comme l'AddItemActor de BDS 1.26.70.3 (65 clés, types et valeurs
+/// relevés dans ses octets, identiques sur les 373 objets des relevés du banc). `owner` (clé 5) : identifiant unique
+/// du joueur qui a jeté l'objet, `item_entities::NO_OWNER` sinon.
+// shortcut: gravité toujours posée ; BDS la retire à un objet apparu dans l'eau (4 relevés de la suite `appui`), à
+// reprendre avec la flottaison des objets
+pub fn item_metadata(owner: i64) -> Vec<(u32, u32, MetadataValue)> {
+    use MetadataValue::{Byte, Compound, Float, Int, Long, Short, String as Text, Vec3};
+    /// Réserve d'air, en ticks.
+    const MAX_AIR_TICKS: i16 = 300;
     let flags = entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY;
+    let empty = || Text(String::new());
     vec![
-        (0, 7, MetadataValue::Long(flags)),
-        (3, 0, MetadataValue::Byte(0)),
-        (4, 4, MetadataValue::String(String::new())),
-        (5, 7, MetadataValue::Long(-1)),
-        (6, 7, MetadataValue::Long(0)),
-        (37, 7, MetadataValue::Long(-1)),
-        (38, 3, MetadataValue::Float(1.0)),
-        (53, 3, MetadataValue::Float(0.25)),
-        (54, 3, MetadataValue::Float(0.25)),
-        (81, 0, MetadataValue::Byte(0)),
-        (84, 4, MetadataValue::String(String::new())),
+        (0, 7, Long(flags)),
+        (1, 2, Int(1)),
+        (2, 2, Int(0)),
+        (3, 0, Byte(0)), // couleur
+        (4, 4, empty()), // nom
+        (5, 7, Long(owner)),
+        (7, 1, Short(MAX_AIR_TICKS)),
+        (22, 0, Byte(0)),
+        (37, 7, Long(0)),
+        (38, 3, Float(1.0)), // échelle
+        (39, 0, Byte(0)),
+        (42, 1, Short(MAX_AIR_TICKS)),
+        (43, 2, Int(0)),
+        (44, 0, Byte(0)),
+        (45, 2, Int(0)),
+        (46, 2, Int(0)),
+        (53, 3, Float(0.25)), // largeur
+        (54, 3, Float(0.25)), // hauteur
+        (55, 2, Int(-1)),
+        (56, 8, Vec3([0.0; 3])),
+        (57, 0, Byte(0)),
+        (58, 3, Float(0.0)),
+        (59, 0, Byte(0)),
+        (60, 3, Float(0.0)),
+        (70, 0, Byte(0)),
+        (71, 4, empty()),
+        (72, 4, empty()),
+        (73, 0, Byte(1)),
+        (74, 0, Byte(0)),
+        (75, 2, Int(0)),
+        (76, 2, Int(0)),
+        (77, 2, Int(0)),
+        (78, 2, Int(-1)),
+        (81, 0, Byte(255)),
+        (82, 0, Byte(0)),
+        (92, 7, Long(0)),
+        (101, 2, Int(0)),
+        (102, 2, Int(0)),
+        (103, 2, Int(0)),
+        (104, 2, Int(0)),
+        (106, 2, Int(3)),
+        (107, 0, Byte(1)),
+        (108, 3, Float(8.0)),
+        (109, 3, Float(16.0)),
+        (110, 4, Text("ambient".to_string())),
+        (111, 3, Float(1.0)),
+        (114, 2, Int(0)),
+        (115, 2, Int(0)),
+        (116, 2, Int(0)),
+        (117, 2, Int(0)),
+        // Compound vide en NBT réseau : type 10, nom vide, fin.
+        (118, 5, Compound(vec![0x0a, 0x00, 0x00])),
+        (119, 0, Byte(0)),
+        (120, 3, Float(0.0)),
+        (124, 3, Float(1.0)),
+        (125, 2, Int(20)),
+        (126, 2, Int(620)),
+        (132, 4, empty()),
+        (134, 3, Float(0.0)),
+        (135, 3, Float(0.0)),
+        (136, 2, Int(-1)),
+        (137, 2, Int(-1)),
+        (138, 2, Int(-1)),
+        (139, 7, Long(0)),
+        (140, 3, Float(64.0)),
+        (142, 0, Byte(0)),
     ]
 }

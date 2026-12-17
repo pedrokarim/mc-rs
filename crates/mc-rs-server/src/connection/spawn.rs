@@ -475,7 +475,12 @@ impl Connection {
             self.display_name.as_deref().unwrap_or("Player")
         );
         self.state = ConnectionState::InGame;
-        // BDS 1.26.70.3 renvoie alors les seuls drapeaux du joueur, « respire » compris (connexion/login).
+        // BDS 1.26.70.3 envoie alors les recettes débloquées (`UnlockedRecipes` type 1), puis les seuls drapeaux du
+        // joueur, « respire » compris (connexion/login).
+        let unlocked = self
+            .recipe_unlocks
+            .initial_packet(crate::recipe_unlocks::index());
+        let mut out = vec![self.encode_compressed_packet(packet_id::UNLOCKED_RECIPES, &unlocked)];
         let flags = self
             .player_metadata()
             .into_iter()
@@ -486,6 +491,7 @@ impl Connection {
             metadata: flags,
             tick: 0,
         };
-        vec![self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode())]
+        out.push(self.encode_compressed_packet(packet_id::SET_ACTOR_DATA, &actor_data.encode()));
+        out
     }
 }

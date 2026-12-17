@@ -233,7 +233,8 @@ type compareSpec struct {
 	// aléatoires du monde (herbe qui s'étend, lianes) loin de l'action du harnais.
 	Within *region `json:"within"`
 	// sequence (défaut) : même suite ; any : même multiensemble ; first, last : un seul paquet ; count :
-	// nombre de paquets (à Tolerance près si elle est donnée) ; set : valeurs distinctes ; sum : somme des nombres des champs gardés (objets lâchés au
+	// nombre de paquets (à Tolerance près si elle est donnée) ; set : valeurs distinctes ; superset : valeurs
+	// distinctes, chacune de BDS présente chez mc-rs, celles de mc-rs en plus notées comme ajouts ; sum : somme des nombres des champs gardés (objets lâchés au
 	// hasard : `"fields": ["Item.Stack.Count"]`), à Tolerance près.
 	Order string `json:"order"`
 	// Chemin d'une liste du paquet dont chaque élément devient une valeur comparée (`Commands`), avec Fields

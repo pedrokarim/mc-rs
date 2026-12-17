@@ -5,7 +5,7 @@
     {
       "name": "paquets-de-connexion",
       "domain": "réseau",
-      "known": "Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf deux écarts. mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.",
+      "known": "",
       "description": "Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.",
       "compare": [
         {
@@ -19,7 +19,8 @@
             "ChunkRadiusUpdated", "SetHealth", "UnlockedRecipes", "UpdateAttributes", "PlayerList", "InventoryContent",
             "Respawn", "LevelEventGeneric", "SetPlayerGameType", "UpdatePlayerGameType", "SetLocalPlayerAsInitialised",
             "MobEquipment", "MobArmourEquipment"]
-        }
+        },
+        {"label": "UnlockedRecipes, recettes de départ", "window": "login", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"}
       ]
     },
     {
@@ -64,11 +65,11 @@
     {
       "name": "commandes-disponibles",
       "domain": "commandes",
-      "known": "Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf).",
-      "description": "Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.",
+      "known": "",
+      "description": "Commandes annoncées au client (AvailableCommands), pour un opérateur. Chaque commande de BDS doit être chez mc-rs sous la même forme : description, drapeaux, permission et surcharges, le type des paramètres sans son indice dans les énumérations (les listes d'énumérations diffèrent). Les commandes que mc-rs ajoute (administration héritée de PMMP, Menu Forge, plugins) sont listées dans le rapport comme ajouts, sans faire échouer le harnais.",
       "compare": [
         {"label": "AvailableCommands, nombre de paquets", "window": "login", "packets": ["AvailableCommands"], "order": "count"},
-        {"label": "AvailableCommands, commandes", "window": "login", "packets": ["AvailableCommands"], "each": "Commands", "fields": ["Name"], "order": "set"}
+        {"label": "AvailableCommands, commandes", "window": "login", "packets": ["AvailableCommands"], "each": "Commands", "fields": ["Name", "Description", "Flags", "PermissionLevel", "Overloads"], "mask": {"Overloads.Parameters.Type": 65535}, "order": "superset"}
       ]
     },
     {

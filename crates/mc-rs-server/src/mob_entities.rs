@@ -1857,6 +1857,11 @@ pub struct MobEntity {
     pub natural: Option<crate::mob_spawner::SpawnPlace>,
     /// Le phantom naturel est annoncé à sa position tirée avant son premier déplacement.
     defer_initial_tick: bool,
+    /// Créé depuis la dernière annonce aux joueurs, hors spawner naturel : BDS 1.26.70.3 fait suivre son
+    /// AddActor de ses attributs (`/summon`, œuf, conversion, éclair, mob relu après un redémarrage), jamais
+    /// pour un mob déjà là qu'un joueur découvre ni pour un mob du spawner naturel (`connexion`,
+    /// `graine-normale`, `refus-version`).
+    pub(crate) fresh: bool,
     /// Mob naturel rendu persistant sans nom ni propriétaire : `Persistent` à côté de `NaturalSpawn` dans
     /// une sauvegarde de BDS (relevé pour un zombie qui a ramassé un objet).
     pub persistence_required: bool,
@@ -1961,6 +1966,7 @@ impl MobEntity {
             last_hit_cancelled: false,
             natural: None,
             defer_initial_tick: false,
+            fresh: true,
             persistence_required: false,
             motion: crate::mob_physics::MotionState::default(),
             net: crate::mob_network::NetState::default(),
@@ -2145,9 +2151,12 @@ impl MobEntity {
         }
     }
 
-    /// Paquets qui suivent l'AddActor chez un joueur qui découvre le mob : attributs (BDS les renvoie
-    /// en UpdateAttributes juste après l'apparition), puis équipement.
+    /// Paquets qui suivent l'AddActor chez un joueur qui découvre le mob : attributs pour un mob qui vient
+    /// d'être créé (`fresh`), puis équipement.
     pub fn show_packets(&self) -> Vec<(u32, Vec<u8>)> {
+        if !self.fresh {
+            return self.equipment.show_packets(self.base.entity_runtime_id);
+        }
         use mc_rs_proto::packets::player::{PlayerAttribute, UpdateAttributes};
         let attributes = self
             .base
@@ -2926,6 +2935,7 @@ impl MobEntityManager {
     pub fn mark_natural(&mut self, entity_runtime_id: u64, place: crate::mob_spawner::SpawnPlace) {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.natural = Some(place);
+            e.fresh = false;
             e.defer_initial_tick = matches!(
                 e.kind,
                 MobKind::Phantom | MobKind::Bat | MobKind::ZombieHorse

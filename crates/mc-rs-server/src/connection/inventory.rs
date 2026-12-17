@@ -569,8 +569,26 @@ impl Connection {
             self.tick_gliding();
         }
 
-        // Fenêtre de bloc ouverte : cases et valeurs recopiées depuis le bloc.
+        // Fenêtre de bloc ouverte : cases et valeurs recopiées depuis le bloc.
         out.extend(self.tick_window());
+
+        // Livre de recettes : objets arrivés dans l'inventaire et joueur dans l'eau (`recipe_unlocks.rs`). BDS
+        // 1.26.70.3 envoie les recettes au tick où l'objet arrive (`survie-outils/buche-main-nue`).
+        if self.state == super::ConnectionState::InGame && self.is_alive() {
+            let index = crate::recipe_unlocks::index();
+            let in_water = self.recipe_unlocks.awaits_water(index) && self.touches_water();
+            let inventory = &self.inventory;
+            let stacks = inventory
+                .slots
+                .iter()
+                .chain(&inventory.armor)
+                .chain([&inventory.offhand, &inventory.cursor])
+                .map(|wrapper| &wrapper.item);
+            let limited = self.game_rules.bool("doLimitedCrafting");
+            if let Some(payload) = self.recipe_unlocks.update(index, stacks, in_water, limited) {
+                out.push(self.encode_compressed_packet(packet_id::UNLOCKED_RECIPES, &payload));
+            }
+        }
 
         // Drain désync → UpdateAttributesPacket si non-vide.
         let desync = self.attributes.drain_desync();

@@ -1167,6 +1167,7 @@ impl Connection {
             self.screen_options.saved_inventory(),
             self.screen_options.saved_furnaces(),
         )
+        .with_unlocked_recipes(self.recipe_unlocks.saved())
     }
 
     /// XP, nourriture, effets, feu et air, comme PMMP les sauvegarde (`Human::saveNBT`, `Living::saveNBT`).
