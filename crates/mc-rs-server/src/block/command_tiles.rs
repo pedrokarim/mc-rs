@@ -117,13 +117,34 @@ pub fn packets(pos: [i32; 3], id: u32) -> Option<CommandTile> {
     Some(out)
 }
 
-/// Tête, crâne ou statue de golem de cuivre posé par un joueur : BDS 1.26.70.3 envoie la tuile neuve avec le bloc,
-/// puis le renvoie avec elle au tick suivant, comme après un `/setblock` (`blocs-masse/tetes`, `cuivre-*`). Au sol, la
-/// tête porte la rotation du joueur en degrés, par pas de 22,5 de −180 à 157,5 (PMMP `MobHead::place`).
+/// Blocs dont BDS 1.26.70.3 envoie la tuile quand un joueur les pose, comme après un `/setblock` : têtes et statues
+/// (`blocs-masse/tetes`, `cuivre-*`), chaudron, conduit, juke-box, magnétite, générateurs (`divers-1`, `divers-2`),
+/// sable et gravier suspects (`vegetaux-2`).
+// shortcut: liste des blocs relevés par la suite blocs-masse ; les autres blocs de la table (coffres, tonneaux,
+// fours…) gardent leur propre envoi, à relever par une suite qui les pose au clic avant de les ajouter.
+fn sends_tile_when_placed(short: &str) -> bool {
+    super::families::oriented::is_mob_head(short)
+        || short.ends_with("copper_golem_statue")
+        || matches!(
+            short,
+            "cauldron"
+                | "conduit"
+                | "jukebox"
+                | "lodestone"
+                | "mob_spawner"
+                | "trial_spawner"
+                | "suspicious_sand"
+                | "suspicious_gravel"
+        )
+}
+
+/// Bloc à tuile posé par un joueur (`sends_tile_when_placed`) : BDS 1.26.70.3 envoie la tuile neuve avec le bloc,
+/// puis, pour ceux qu'il renvoie après un `/setblock`, le bloc et la tuile au tick suivant. Au sol, la tête porte la
+/// rotation du joueur en degrés, par pas de 22,5 de −180 à 157,5 (PMMP `MobHead::place`).
 pub fn on_player_placed(w: &mut super::world::BlockWorld, pos: [i32; 3], yaw: Option<f32>) {
     let id = w.get(pos);
     let short = super::state::short_name(id);
-    if !(super::families::oriented::is_mob_head(short) || short.ends_with("copper_golem_statue")) {
+    if !sends_tile_when_placed(short) {
         return;
     }
     let Some(entry) = TABLE.get(super::state::name(id)) else {
@@ -147,8 +168,12 @@ pub fn on_player_placed(w: &mut super::world::BlockWorld, pos: [i32; 3], yaw: Op
             flags,
             layer: 0,
         };
+        let again = match &entry.again_nbt {
+            Some(nbt) => tile_packet(pos, nbt, entry.position),
+            None => tile,
+        };
         w.packet_next_tick(packet_id::UPDATE_BLOCK, block.encode());
-        w.packet_next_tick(tile.0, tile.1);
+        w.packet_next_tick(again.0, again.1);
     }
 }
 
