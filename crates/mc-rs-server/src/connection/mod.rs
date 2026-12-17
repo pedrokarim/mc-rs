@@ -252,6 +252,8 @@ pub struct Connection {
     pub broadcasts: Vec<(u32, Vec<u8>)>,
 
     pub pending_commands: Vec<PendingCommand>,
+    /// Paquets du lot reçu qui suivent une commande : traités après son exécution (`handle_deferred_packets`).
+    deferred_packets: VecDeque<Vec<u8>>,
     pub pending_item_spawns: Vec<PendingItemEntitySpawn>,
     /// XP rendue par les blocs cassés (position, points), répartie en orbes par `main.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
@@ -432,6 +434,7 @@ impl Connection {
             chunk_order_countdown: 5, // reorder shortly after spawn (like PMMP)
             broadcasts: Vec::new(),
             pending_commands: Vec::new(),
+            deferred_packets: VecDeque::new(),
             pending_item_spawns: Vec::new(),
             pending_xp_drops: Vec::new(),
             pending_entity_attacks: Vec::new(),
@@ -520,9 +523,21 @@ impl Connection {
             }
         };
 
-        // Process each packet
+        self.deferred_packets = commands_before_inputs(packets).into();
+        self.handle_deferred_packets()
+    }
+
+    /// Paquets du lot reçu qui attendent l'exécution d'une commande.
+    pub fn has_deferred_packets(&self) -> bool {
+        !self.deferred_packets.is_empty()
+    }
+
+    /// Traite les paquets du lot en attente, jusqu'à la prochaine commande comprise : BDS exécute une commande à la
+    /// lecture de son paquet, avant les paquets qui la suivent (ordre du lot : `commands_before_inputs`).
+    /// `main.rs` exécute la commande (`take_pending_commands`) puis rappelle cette fonction.
+    pub fn handle_deferred_packets(&mut self) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
-        for pkt_data in packets {
+        while let Some(pkt_data) = self.deferred_packets.pop_front() {
             let mut reader = ProtoReader::new(&pkt_data);
             let Ok((pkt_id, _, _)) = codec::decode_packet_header(&mut reader) else {
                 continue;
@@ -531,6 +546,9 @@ impl Connection {
             let response_packets = self.handle_packet(pkt_id, &mut reader);
             for resp in response_packets {
                 responses.push(resp);
+            }
+            if pkt_id == packet_id::COMMAND_REQUEST && !self.pending_commands.is_empty() {
+                break;
             }
         }
 
@@ -965,4 +983,58 @@ pub fn encode_shared_batch(pkt_id: u32, payload: &[u8], algo: CompressionAlgorit
     result.push(0xFE);
     result.extend_from_slice(&batch_payload);
     result
+}
+
+/// Ordre de traitement d'un lot reçu : une commande passe devant les PlayerAuthInput qui la précèdent directement
+/// dans le lot. BDS 1.26.70.3 exécute une commande à la lecture de son paquet et traite l'entrée du joueur dans le
+/// tick qui suit : un lot `[PlayerAuthInput, CommandRequest]` dont la commande vide la case d'un bloc en cours de
+/// casse n'y ajoute pas de fissure (`blocs-masse/blocs-de-lumiere-*`, lot relevé sur 24 commandes du bot). Les
+/// autres paquets gardent leur place.
+fn commands_before_inputs(packets: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+    let id = |data: &[u8]| {
+        codec::decode_packet_header(&mut ProtoReader::new(data))
+            .ok()
+            .map(|header| header.0)
+    };
+    let mut ordered = Vec::with_capacity(packets.len());
+    let mut inputs = Vec::new();
+    for data in packets {
+        match id(&data) {
+            Some(packet_id::PLAYER_AUTH_INPUT) => inputs.push(data),
+            Some(packet_id::COMMAND_REQUEST) => ordered.push(data),
+            _ => {
+                ordered.append(&mut inputs);
+                ordered.push(data);
+            }
+        }
+    }
+    ordered.append(&mut inputs);
+    ordered
+}
+
+#[cfg(test)]
+mod batch_order_tests {
+    use super::commands_before_inputs;
+    use mc_rs_proto::codec::encode_packet;
+    use mc_rs_proto::packets::packet_id;
+
+    #[test]
+    fn command_runs_before_the_inputs_just_before_it() {
+        let input = encode_packet(packet_id::PLAYER_AUTH_INPUT, &[1]);
+        let command = encode_packet(packet_id::COMMAND_REQUEST, &[2]);
+        let other = encode_packet(packet_id::INVENTORY_TRANSACTION, &[3]);
+        assert_eq!(
+            commands_before_inputs(vec![input.clone(), command.clone()]),
+            vec![command.clone(), input.clone()]
+        );
+        // Un autre paquet entre les deux garde l'entrée devant lui.
+        assert_eq!(
+            commands_before_inputs(vec![input.clone(), other.clone(), command.clone()]),
+            vec![input.clone(), other.clone(), command.clone()]
+        );
+        assert_eq!(
+            commands_before_inputs(vec![command.clone(), input.clone()]),
+            vec![command, input]
+        );
+    }
 }
