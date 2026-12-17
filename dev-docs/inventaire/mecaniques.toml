@@ -472,8 +472,8 @@ evidence = "banc : postes/shulker-ouvre"
 group = "Postes de travail"
 name = "Table de cartographie, carte et cadre"
 status = "vérifié"
-detail = "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)"
-evidence = "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre"
+detail = "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; cartes d'exploration (coffres, cartographe, /give) centrées sur la structure visée comme chez BDS, sauf les camps abandonnés, non générés, et les chambres d'épreuves ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)"
+evidence = "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre, cartes/tresor-naufrage, cartes/give-tresor, cartes/deja-generees"
 
 # ── Mobs ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -588,7 +588,7 @@ evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intér�
 group = "Villages"
 name = "Commerce avec les villageois"
 status = "partiel"
-detail = "UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; offres de chaque métier et du marchand ambulant comparées à BDS 1.26.70.3 (suite de parité echanges, 14 sur 14 : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers) ; remise de guérison relevée sur BDS (chaque prix baissé de la partie entière de 125 × son multiplicateur, au moins un) et appliquée (suite de parité villages-restes) ; restent la recherche des structures pour les cartes d'exploration et l'ordre des remises du héros et de la guérison"
+detail = "UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; offres de chaque métier et du marchand ambulant comparées à BDS 1.26.70.3 (suite de parité echanges, 14 sur 14 : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers) ; remise de guérison relevée sur BDS (chaque prix baissé de la partie entière de 125 × son multiplicateur, au moins un) et appliquée (suite de parité villages-restes) ; cartes d'exploration centrées sur la structure visée (suite cartes) ; reste l'ordre des remises du héros et de la guérison"
 evidence = "dev-docs/38-PARITE-BDS.md (Tables de butin et échanges) ; dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; scripts/dev/bds_capture/harnesses/78-echanges.json ; scripts/dev/bds_capture/harnesses/88-villages-restes.json ; crates/mc-rs-server/src/entity_interact/trading.rs"
 
 [[mechanic]]

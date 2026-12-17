@@ -80,6 +80,8 @@ pub struct TradeContext {
     /// Variante de marque (biome du village : 0 plaines, 1 désert, 2 jungle, 3 savane, 4 neige, 5 marais, 6 taïga).
     pub mark_variant: i32,
     pub overworld: bool,
+    /// Position (x, z) du villageois, d'où ses cartes d'exploration cherchent leur structure.
+    pub origin: Option<[i32; 2]>,
 }
 
 impl Default for TradeContext {
@@ -87,6 +89,7 @@ impl Default for TradeContext {
         Self {
             mark_variant: 0,
             overworld: true,
+            origin: None,
         }
     }
 }
@@ -317,6 +320,7 @@ struct PriceChange {
 fn resolve(
     spec: &ItemSpec,
     price: &mut PriceChange,
+    origin: Option<[i32; 2]>,
     rng: &mut impl Rng,
 ) -> Option<(ItemStack, bool)> {
     let mut meta: u32 = 0;
@@ -391,7 +395,7 @@ fn resolve(
         });
     }
     if let Some(destination) = map_destination {
-        if !crate::map::make_exploration_map(&mut stack, &destination) {
+        if !crate::map::make_exploration_map(&mut stack, &destination, origin) {
             return None;
         }
     }
@@ -447,17 +451,22 @@ fn pick<'a>(choice: &'a ItemChoice, ctx: TradeContext, rng: &mut impl Rng) -> Op
 fn build_offer(spec: &TradeSpec, tier: u8, ctx: TradeContext, rng: &mut impl Rng) -> Option<Offer> {
     let mut ignored = PriceChange::default();
     let a_spec = pick(spec.wants.first()?, ctx, rng)?;
-    let (mut want_a, exact_a) = resolve(a_spec, &mut ignored, rng)?;
+    let (mut want_a, exact_a) = resolve(a_spec, &mut ignored, None, rng)?;
     let (want_b, exact_b, multiplier_b) = match spec.wants.get(1) {
         Some(choice) => {
             let b_spec = pick(choice, ctx, rng)?;
-            let (b, exact) = resolve(b_spec, &mut ignored, rng)?;
+            let (b, exact) = resolve(b_spec, &mut ignored, None, rng)?;
             (Some(b), exact, b_spec.price_multiplier.unwrap_or(0.0))
         }
         None => (None, false, 0.0),
     };
     let mut price = PriceChange::default();
-    let (gives, _) = resolve(pick(spec.gives.first()?, ctx, rng)?, &mut price, rng)?;
+    let (gives, _) = resolve(
+        pick(spec.gives.first()?, ctx, rng)?,
+        &mut price,
+        ctx.origin,
+        rng,
+    )?;
     // BDS 1.26.70.3 : une armure enchantée coûte le prix de la table plus les niveaux tirés (8 offres
     // relevées, de 10 à 18 émeraudes de plus pour des niveaux de 5 à 19), comme Java, plafonné à 64.
     let count = price.fixed.unwrap_or(i32::from(want_a.count) + price.added);
@@ -889,6 +898,10 @@ pub fn open(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     let trade_ctx = TradeContext {
         mark_variant: super::state::meta_int(&mob.base, keys::MARK_VARIANT).unwrap_or(0),
         overworld: mob.base.dimension == 0,
+        origin: Some([
+            mob.base.position[0].floor() as i32,
+            mob.base.position[2].floor() as i32,
+        ]),
     };
     let Some(data) = mob.state.villager.as_mut() else {
         return;
@@ -1233,7 +1246,8 @@ mod tests {
             &serde_json::json!({"test": "in_overworld", "subject": "self", "value": true, "operator": "="}),
             TradeContext {
                 mark_variant: 0,
-                overworld: false
+                overworld: false,
+                origin: None
             }
         ));
     }

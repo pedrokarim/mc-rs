@@ -508,9 +508,17 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     }
     // Nom de l'objet donné, variante comprise (`white_wool 1 3` : « Light Blue Wool »).
     // shortcut: le nom d'une potion ne suit pas sa meta (BDS : « Potion of Night Vision » pour 5), à reprendre avec la table des types de potions.
-    let item_name = crate::item_registry::item_name_by_id(stack.id)
-        .map(names::item_name)
-        .unwrap_or_else(|| names::item_name(&identifier));
+    let registered = crate::item_registry::item_name_by_id(stack.id);
+    // Carte d'exploration (`filled_map 1 5`) : son nom propre, « Treasure Map » chez BDS 1.26.70.3 (suite `cartes`).
+    let exploration = (registered == Some(crate::map::FILLED_MAP))
+        .then(|| crate::map::exploration::name_of(stack.meta))
+        .flatten();
+    let item_name = match exploration {
+        Some(name) => name.to_string(),
+        None => registered
+            .map(names::item_name)
+            .unwrap_or_else(|| names::item_name(&identifier)),
+    };
     // BDS ne donne pas plus que 36 piles pleines : 32767 diamants en donnent 2304, 100 épées 36.
     // La réponse garde le nombre demandé, le message au joueur le nombre donné.
     let max_stack = crate::item_registry::item_name_by_id(stack.id)

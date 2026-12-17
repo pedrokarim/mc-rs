@@ -221,7 +221,13 @@ impl BlockEntity {
     /// Tire le butin en attente dans les cases, comme BDS au premier accès au contenu.
     pub fn unpack_loot(&mut self) {
         if let Some(loot) = self.loot.take() {
-            crate::loot_table::fill_container(&mut self.items, &loot.table, loot.seed as u32);
+            let origin = Some([self.position[0], self.position[2]]);
+            crate::loot_table::fill_container(
+                &mut self.items,
+                &loot.table,
+                loot.seed as u32,
+                origin,
+            );
         }
     }
 

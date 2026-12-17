@@ -273,6 +273,8 @@ pub struct LootContext {
     pub difficulty: Option<u8>,
     /// Tags du biome du lieu du tirage (`biome_has_tag`), vides sans lieu.
     pub biome_tags: &'static [String],
+    /// Lieu du tirage (x, z), d'où une carte d'exploration cherche sa structure ; `None` sans lieu.
+    pub origin: Option<[i32; 2]>,
 }
 
 /// Résultat d'un roll — liste d'(item_name, count).
@@ -761,7 +763,11 @@ fn apply_item_function<R: Rng>(
         }
         "exploration_map" => {
             let mut item = item;
-            crate::map::make_exploration_map(&mut item, f.destination.as_deref().unwrap_or(""));
+            crate::map::make_exploration_map(
+                &mut item,
+                f.destination.as_deref().unwrap_or(""),
+                ctx.origin,
+            );
             item
         }
         // shortcut: set_data_from_color_index (mouton, mooshroom, bogged) laisse l'objet tel quel, faute de
@@ -867,10 +873,14 @@ pub fn container_table_path(table: &str) -> String {
 ///
 /// shortcut: tirage de mc-rs (générateur `StdRng` de la graine), pas celui de BDS ; à reprendre avec le générateur
 /// de BDS si un harnais compare le contenu d'un même coffre au tirage près.
-pub fn fill_container(items: &mut [ItemStack], table: &str, seed: u32) {
+pub fn fill_container(items: &mut [ItemStack], table: &str, seed: u32, origin: Option<[i32; 2]>) {
     use rand::{RngCore, SeedableRng};
     let mut rng = rand::rngs::StdRng::seed_from_u64(seed as u64);
-    let drops = roll_items(&container_table_path(table), &container_context(), &mut rng);
+    let ctx = LootContext {
+        origin,
+        ..container_context()
+    };
+    let drops = roll_items(&container_table_path(table), &ctx, &mut rng);
     if items.is_empty() {
         return;
     }

@@ -304,6 +304,7 @@ pub fn loot(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             let ctx = crate::loot_table::LootContext {
                 difficulty: Some(env.rt.current_difficulty().clamp(0, 3) as u8),
                 biome_tags: env.rt.biome_tags_at(x, y, z),
+                origin: Some([x, z]),
                 ..Default::default()
             };
             crate::loot_table::roll_items(&path, &ctx, &mut rand::thread_rng())

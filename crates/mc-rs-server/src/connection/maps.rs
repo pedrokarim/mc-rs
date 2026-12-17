@@ -124,20 +124,34 @@ impl Connection {
     pub(super) fn tick_maps(&mut self) {
         let held_slot = self.inventory.held_slot as usize;
         let mut carried: Vec<(i64, bool)> = Vec::new();
+        let mut to_regenerate = Vec::new();
         for slot in 0..self.inventory.slots.len() {
             let item = &self.inventory.slots[slot].item;
             if item_name(item) != Some(map::FILLED_MAP) {
                 continue;
             }
             let id = match map::map_id_of(item) {
-                Some(id) => id,
+                Some(id) => {
+                    if map::has_regenerate_flag(item) {
+                        to_regenerate.push(slot);
+                    }
+                    id
+                }
                 None => {
-                    // Carte remplie sans identifiant (`/give`, inventaire créatif) : nouvelle carte ici.
+                    // Carte remplie sans identifiant (`/give`, inventaire créatif) : nouvelle carte ici ; carte
+                    // d'exploration de la structure visée depuis le joueur pour une valeur de destination, avec
+                    // `map_display_players`, comme BDS 1.26.70.3 (suite `cartes`, harnais `give-<valeur>`).
                     // shortcut: BDS donne l'identifiant dès le `/give` (InventoryContent), mc-rs au tick suivant
                     // (InventorySlot), à reprendre si un harnais compare ces paquets d'inventaire.
-                    let id = self.create_map_here().id;
                     let mut item = item.clone();
-                    map::set_map_id(&mut item, id, None);
+                    match self.create_exploration_map_here(item.meta) {
+                        Some(id) => {
+                            map::set_map_id(&mut item, id, None);
+                            map::set_display_players(&mut item);
+                        }
+                        None => map::set_map_id(&mut item, self.create_map_here().id, None),
+                    }
+                    let id = map::map_id_of(&item).unwrap_or_default();
                     self.inventory_manager
                         .set_slot(&mut self.inventory, InvKey::Main, slot, item);
                     id
@@ -166,6 +180,33 @@ impl Connection {
         for (id, held) in carried {
             self.tick_map(id, held);
         }
+        for slot in to_regenerate {
+            self.regenerate_map(slot);
+        }
+    }
+
+    /// Carte d'exploration de la destination de valeur `aux` cherchée depuis le joueur ; son identifiant.
+    fn create_exploration_map_here(&self, aux: u32) -> Option<i64> {
+        let destination = map::exploration::destination_of(aux)?;
+        let feet = self.feet_position();
+        let origin = [feet[0].floor() as i32, feet[2].floor() as i32];
+        map::exploration::create(destination, origin).map(|map| map.id)
+    }
+
+    /// Carte tirée dans un coffre ou un échange (`map_regenerate`), au premier tick dans l'inventaire : BDS
+    /// 1.26.70.3 envoie encore l'image de la carte du tirage, puis la remplace par une nouvelle carte cherchée
+    /// depuis le joueur (nouvel identifiant, cinq de plus au compteur) et retire `map_regenerate` (suite `cartes`,
+    /// harnais `tresor-naufrage`).
+    // shortcut: sans structure trouvée depuis le joueur, l'objet garde sa carte et perd seulement l'indicateur ; à
+    // relever sur BDS avec une destination introuvable.
+    fn regenerate_map(&mut self, slot: usize) {
+        let mut item = self.inventory.slots[slot].item.clone();
+        if let Some(id) = self.create_exploration_map_here(item.meta) {
+            map::set_map_id(&mut item, id, None);
+        }
+        map::clear_regenerate_flag(&mut item);
+        self.inventory_manager
+            .set_slot(&mut self.inventory, InvKey::Main, slot, item);
     }
 
     fn tick_map(&mut self, id: i64, held: bool) {

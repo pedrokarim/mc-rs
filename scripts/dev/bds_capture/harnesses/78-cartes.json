@@ -190,6 +190,570 @@
         {"inventory": true}
       ],
       "settle": "1s"
+    },
+    {
+      "name": "tresor-naufrage",
+      "domain": "cartes",
+      "description": "Carte au trésor du coffre d'épave (/loot give, table chests/shipwreck), puis image demandée par le client : identifiant, centre, échelle et repère du trésor enfoui le plus proche.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/loot give @s loot \"chests/shipwreck\""},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"label": "carte refaite", "packets": ["InventorySlot"], "where": {"Slot": 0}, "order": "set"}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-tresor",
+      "domain": "cartes",
+      "description": "Carte au trésor donnée par /give (filled_map 5, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 5"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-monument",
+      "domain": "cartes",
+      "description": "Carte d'exploration du monument donnée par /give (filled_map 3, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 3"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-4",
+      "domain": "cartes",
+      "description": "Carte d'exploration mansion donnée par /give (filled_map 4, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 4"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-7",
+      "domain": "cartes",
+      "description": "Carte d'exploration village_snowy donnée par /give (filled_map 7, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 7"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-8",
+      "domain": "cartes",
+      "description": "Carte d'exploration village_taiga donnée par /give (filled_map 8, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 8"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-9",
+      "domain": "cartes",
+      "description": "Carte d'exploration village_plains donnée par /give (filled_map 9, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 9"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-10",
+      "domain": "cartes",
+      "description": "Carte d'exploration village_savanna donnée par /give (filled_map 10, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 10"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-11",
+      "domain": "cartes",
+      "description": "Carte d'exploration village_desert donnée par /give (filled_map 11, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 11"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-12",
+      "domain": "cartes",
+      "description": "Carte d'exploration jungle_temple donnée par /give (filled_map 12, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 12"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-13",
+      "domain": "cartes",
+      "description": "Carte d'exploration swamp_hut donnée par /give (filled_map 13, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 13"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-14",
+      "domain": "cartes",
+      "description": "Carte d'exploration trial_chambers donnée par /give (filled_map 14, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 14"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-15",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_dappled_forest donnée par /give (filled_map 15, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 15"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-16",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_bamboo_jungle donnée par /give (filled_map 16, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 16"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-17",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_birch_forest donnée par /give (filled_map 17, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 17"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-18",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_cherry_grove donnée par /give (filled_map 18, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 18"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-19",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_extreme_hills_plus_trees donnée par /give (filled_map 19, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 19"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-20",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_flower_forest donnée par /give (filled_map 20, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 20"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-21",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_pale_garden donnée par /give (filled_map 21, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 21"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-22",
+      "domain": "cartes",
+      "description": "Carte d'exploration abandoned_camp_swampland donnée par /give (filled_map 22, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 22"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-23",
+      "domain": "cartes",
+      "description": "Carte d'exploration buried_ancient_city donnée par /give (filled_map 23, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 23"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-24",
+      "domain": "cartes",
+      "description": "Carte d'exploration buried_mineshaft donnée par /give (filled_map 24, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 24"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-25",
+      "domain": "cartes",
+      "description": "Carte d'exploration desert_pyramid donnée par /give (filled_map 25, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 25"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "give-26",
+      "domain": "cartes",
+      "description": "Carte d'exploration warm_ocean_ruins donnée par /give (filled_map 26, sans map_uuid), puis image demandée par le client.",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/give @s filled_map 1 26"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "3s"}
+      ],
+      "compare": [
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "locate",
+      "domain": "cartes",
+      "description": "/locate structure de chaque type depuis la plateforme (0, 200, 0) : point rendu, celui que vise la carte d'exploration du même type.",
+      "steps": [
+        {"command": "/locate structure ancient_city"},
+        {"command": "/locate structure bastion_remnant"},
+        {"command": "/locate structure buried_treasure"},
+        {"command": "/locate structure end_city"},
+        {"command": "/locate structure fortress"},
+        {"command": "/locate structure mansion"},
+        {"command": "/locate structure mineshaft"},
+        {"command": "/locate structure monument"},
+        {"command": "/locate structure pillager_outpost"},
+        {"command": "/locate structure ruined_portal"},
+        {"command": "/locate structure ruins"},
+        {"command": "/locate structure shipwreck"},
+        {"command": "/locate structure stronghold"},
+        {"command": "/locate structure temple"},
+        {"command": "/locate structure trail_ruins"},
+        {"command": "/locate structure trial_chambers"},
+        {"command": "/locate structure village"},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages"], "order": "any"}
+      ],
+      "settle": "1s"
+    },
+    {
+      "name": "deja-generees",
+      "domain": "cartes",
+      "description": "Chunk du trésor enfoui (216, -104) généré par une visite, puis /locate structure buried_treasure (avec et sans useNewChunksOnly) et carte au trésor donnée à l'origine : la carte et /locate … true sautent le trésor dont le chunk existe et visent celui de (72, -232).",
+      "prepare": [
+        {"command": "/clear @s"},
+        {"wait": "1s"}
+      ],
+      "steps": [
+        {"command": "/locate structure buried_treasure true"},
+        {"command": "/tp @s 216.5 200 -103.5"},
+        {"wait_chunks": 4},
+        {"wait": "3s"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait_chunks": 2},
+        {"wait": "1s"},
+        {"command": "/locate structure buried_treasure true"},
+        {"command": "/locate structure buried_treasure"},
+        {"command": "/give @s filled_map 1 5"},
+        {"hotbar": 0},
+        {"wait": "1s"},
+        {"map_info": true},
+        {"wait": "2s"}
+      ],
+      "compare": [
+        {"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages"]},
+        {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
+        {"inventory": true}
+      ],
+      "settle": "1s"
     }
   ]
 }

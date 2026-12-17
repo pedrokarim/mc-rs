@@ -103,13 +103,19 @@ fn piece_height(
     (s[(x & 15) as usize][(z & 15) as usize] + 1).max(SEA_LEVEL)
 }
 
+/// Type du village du chunk de départ `(cx, cz)` : biome du centre du chunk, à la surface lue au coin nord-ouest.
+pub(super) fn kind_at(probe: &BiomeProbe, cx: i32, cz: i32) -> VillageType {
+    let y = probe.surface_y(cx * 16, cz * 16);
+    VillageType::of_biome(probe.name(cx * 16 + 8, y, cz * 16 + 8))
+}
+
 /// Assemble le village du chunk de départ `(cx, cz)` (0x50bbad0 puis 0xd37f680).
 fn assemble(probe: &BiomeProbe, seed: u64, cx: i32, cz: i32) -> Option<Village> {
     let mut rng = start_random(seed, cx, cz);
     let rot = Rotation::from_quarters(rng.next_int(4) as usize);
     let abandoned = rng.next_float() < ABANDONED_CHANCE;
     let y = probe.surface_y(cx * 16, cz * 16);
-    let kind = VillageType::of_biome(probe.name(cx * 16 + 8, y, cz * 16 + 8));
+    let kind = kind_at(probe, cx, cz);
     let data = &*VILLAGE;
     let pool_name = format!(
         "minecraft:village/{}{}/town_centers",

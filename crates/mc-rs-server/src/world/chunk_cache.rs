@@ -776,6 +776,7 @@ impl ChunkCache {
         self.chunks.insert((cx, cz), column);
         if unsaved && self.storage.is_some() {
             self.dirty.insert((cx, cz));
+            crate::map::exploration::note_generated(self.dimension, cx, cz);
         }
     }
 

@@ -218,10 +218,11 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   au-dessus, bonus critique tiré au hasard ; suite `fleches-joueurs`, 9 sur 9). Reste l'attaque tournoyante d'Impulsion
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Armes, bouclier et capteurs »)
 - Tables de butin et échanges mesurés contre BDS 1.26.70.3 : les 212 tables hors blocs tirées 300 fois chacune par
-  `/loot` (suites `butin-1` à `butin-8`, 207 tables conformes, les cinq autres n'ont pas le `map_uuid` des cartes au
-  trésor), et les offres de 20 villageois de chaque métier et du marchand ambulant (suite `echanges`, 14 harnais sur
-  14) : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers. Restent la recherche des
-  structures pour les cartes et le coffre-fort des chambres d'épreuve
+  `/loot` (suites `butin-1` à `butin-8`, 211 tables conformes, le coffre commun du camp abandonné attend la génération
+  des camps), et les offres de 20 villageois de chaque métier et du marchand ambulant (suite `echanges`, 14 harnais
+  sur 14) : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers. Cartes d'exploration
+  centrées sur la structure visée comme chez BDS (suite `cartes`, 22 harnais sur 32 ; restent les camps et les
+  chambres d'épreuves). Reste le coffre-fort des chambres d'épreuve
   ([`dev-docs/38-PARITE-BDS.md`](dev-docs/38-PARITE-BDS.md), « Tables de butin et échanges »)
 - SetActorData avec flags (BREATHING, HAS_GRAVITY, HAS_COLLISION)
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios

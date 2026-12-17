@@ -4,6 +4,7 @@ mod ancient_city;
 pub(crate) mod bastion;
 mod buried_treasure;
 pub(crate) mod canvas;
+pub mod exploration;
 pub use canvas::StructureMob;
 mod desert_pyramid;
 pub(crate) mod generate;
@@ -261,6 +262,19 @@ const LOCATE_MAX_RING: i32 = 100;
 /// accepté, BDS rend le premier dans l'ordre `rx` puis `rz` croissants, et non le plus proche (mesure du
 /// 2026-12-04 contre `/locate` de BDS 1.26.52.3, 82 réponses par type : dev-docs/14).
 pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i32)> {
+    locate_where(seed, kind, x, z, &|_, _| true).map(|(x, _, z)| (x, z))
+}
+
+/// [`locate`] limité aux candidats dont le chunk `(cx, cz)` passe `accept` : position rendue avec sa hauteur, 64
+/// pour les structures de Bedrock (point que suit une carte d'exploration de BDS), la hauteur tirée pour les
+/// structures puzzle portées de Java.
+pub fn locate_where(
+    seed: u64,
+    kind: GridStructure,
+    x: i32,
+    z: i32,
+    accept: &dyn Fn(i32, i32) -> bool,
+) -> Option<(i32, i32, i32)> {
     let probe = BiomeProbe::new(seed);
     let spread = kind.spread();
     let (orx, orz) = (spread.region_of(x >> 4), spread.region_of(z >> 4));
@@ -271,13 +285,14 @@ pub fn locate(seed: u64, kind: GridStructure, x: i32, z: i32) -> Option<(i32, i3
                     continue;
                 }
                 let (cx, cz) = spread.candidate(seed, rx, rz);
-                if biome_ok(&probe, kind, cx, cz) {
-                    // Les structures puzzle portées de Java rendent leur point de génération, comme BDS.
-                    if let Some(s) = jigsaw_structure::ALL.iter().find(|s| s.kind == kind) {
-                        return s.generation_point(seed, cx, cz).map(|(x, _, z)| (x, z));
-                    }
-                    return Some((cx * 16 + 8, cz * 16 + 8));
+                if !biome_ok(&probe, kind, cx, cz) || !accept(cx, cz) {
+                    continue;
                 }
+                // Les structures puzzle portées de Java rendent leur point de génération, comme BDS.
+                if let Some(s) = jigsaw_structure::ALL.iter().find(|s| s.kind == kind) {
+                    return s.generation_point(seed, cx, cz);
+                }
+                return Some((cx * 16 + 8, 64, cz * 16 + 8));
             }
         }
     }

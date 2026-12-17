@@ -12,6 +12,7 @@
 //!   puis ses marqueurs tous les 5 ticks, et l'image dessinée 20 ticks après la première.
 
 pub mod colors;
+pub mod exploration;
 pub mod render;
 
 use std::collections::HashMap;
@@ -39,12 +40,38 @@ pub const EMPTY_MAP: &str = "minecraft:empty_map";
 pub const TAG_MAP_UUID: &str = "map_uuid";
 /// Clé NBT du numéro de la carte (« Carte n° N »).
 pub const TAG_MAP_NAME_INDEX: &str = "map_name_index";
+/// Clé NBT d'une carte d'exploration tirée dans un coffre ou un échange : refaite depuis le joueur qui la reçoit.
+pub const TAG_MAP_REGENERATE: &str = "map_regenerate";
 /// Clé NBT des cartes produites à la table de cartographie (agrandie, verrouillée).
 pub const TAG_MAP_IS_INIT: &str = "map_is_init";
 
 const KEY_PREFIX: &[u8] = b"map_";
 /// Dernier numéro de carte donné, propre à mc-rs (petit-boutiste).
 const NAME_INDEX_KEY: &[u8] = b"mcrs:map_name_index";
+
+/// Repère fixe d'une carte d'exploration : icône `kind` en `(x, y)` (demi-pixels depuis le centre), et bloc suivi
+/// `block` (BDS l'envoie comme objet suivi de type bloc et le garde dans `decorations`, clé `key`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MapMarker {
+    pub kind: u8,
+    pub rotation: u8,
+    pub x: i8,
+    pub y: i8,
+    pub block: [i32; 3],
+}
+
+impl MapMarker {
+    fn decoration(&self) -> MapDecoration {
+        MapDecoration {
+            kind: self.kind,
+            rotation: self.rotation,
+            x: self.x as u8,
+            y: self.y as u8,
+            label: String::new(),
+            color: 0xFFFF_FFFF,
+        }
+    }
+}
 
 /// Données d'une carte.
 #[derive(Debug, Clone, PartialEq)]
@@ -58,6 +85,10 @@ pub struct MapData {
     pub center: [i32; 2],
     pub dimension: u8,
     pub locked: bool,
+    /// Marqueur réduit du joueur loin de la carte (`unlimitedTracking`, cartes d'exploration).
+    pub unlimited_tracking: bool,
+    /// Repères fixes (structure d'une carte d'exploration).
+    pub markers: Vec<MapMarker>,
     /// Pixels ARGB, ligne par ligne du nord au sud ; transparents tant que la carte n'est pas dessinée.
     pub pixels: Vec<u32>,
     /// Modifiée depuis la dernière sauvegarde.
@@ -73,6 +104,8 @@ impl MapData {
             center,
             dimension,
             locked: false,
+            unlimited_tracking: false,
+            markers: Vec::new(),
             pixels: vec![0; SIZE * SIZE],
             dirty: true,
         }
@@ -117,16 +150,22 @@ impl MapData {
         }
     }
 
-    /// Marqueurs et objets suivis, avec l'image entière si `with_texture`.
+    /// Repères fixes de la carte suivis de `decorations`, blocs suivis suivis de `tracked`, avec l'image entière si
+    /// `with_texture` (ordre de BDS 1.26.70.3, suite `cartes`).
     pub fn update_packet(
         &self,
         decorations: Vec<MapDecoration>,
         tracked: Vec<MapTrackedObject>,
         with_texture: bool,
     ) -> ClientboundMapItemData {
+        let fixed = self.markers.iter().map(MapMarker::decoration);
+        let blocks = self
+            .markers
+            .iter()
+            .map(|m| MapTrackedObject::Block(m.block));
         ClientboundMapItemData {
-            tracked: Some(tracked),
-            decorations: Some(decorations),
+            tracked: Some(blocks.chain(tracked).collect()),
+            decorations: Some(fixed.chain(decorations).collect()),
             texture: with_texture.then(|| MapTexture {
                 width: SIZE as i32,
                 height: SIZE as i32,
@@ -138,83 +177,76 @@ impl MapData {
         }
     }
 
-    /// Marqueur blanc du joueur en `feet`, tourné selon `yaw` ; `None` hors de la carte.
-    // shortcut: position relevée sur BDS à l'échelle 0 seulement (X = 2 × (bloc − centre + 1)) ; à l'échelle 1,
-    // BDS donne -64 pour x = 0,5 et un centre en 64, mc-rs -63 : à relever en plusieurs points d'une carte agrandie,
-    // avec le marqueur hors carte.
+    /// Marqueur blanc du joueur en `feet`, tourné selon `yaw`. Hors de la carte (relevé sur BDS 1.26.70.3, cartes
+    /// d'exploration de la suite `cartes`) : carré blanc (6) au bord tant que le joueur est à moins de 320 pixels
+    /// de carte du centre sur chaque axe (règle de Java), petit carré (13) au-delà si la carte suit le joueur sans
+    /// limite, rien sinon ; rotation 0, coordonnée hors carte bornée à -128 ou 127.
+    // shortcut: position relevée sur BDS à l'échelle 0 (X = 2 × (bloc − centre + 1)) et sur des cartes d'échelle 2
+    // dont le joueur est hors du cadre ; à l'échelle 1, BDS donne -64 pour x = 0,5 et un centre en 64, mc-rs -63 :
+    // à relever en plusieurs points d'une carte agrandie, et au bord exact du cadre.
     pub fn player_marker(&self, feet: [f32; 3], yaw: f32) -> Option<MapDecoration> {
-        let axis = |pos: f32, center: i32| -> Option<u8> {
-            let offset = ((pos.floor() as i32 - center + 1) * 2) >> self.scale;
-            i8::try_from(offset).ok().map(|v| v as u8)
-        };
+        let raw = |pos: f32, center: i32| ((pos.floor() as i32 - center + 1) * 2) >> self.scale;
+        let (x, y) = (raw(feet[0], self.center[0]), raw(feet[2], self.center[1]));
+        let clamp = |v: i32| v.clamp(-128, 127) as i8 as u8;
+        if i8::try_from(x).is_err() || i8::try_from(y).is_err() {
+            let pixels = |pos: f32, center: i32| {
+                ((f64::from(pos) - f64::from(center)) / f64::from(1 << self.scale)).abs()
+            };
+            let near =
+                pixels(feet[0], self.center[0]) < 320.0 && pixels(feet[2], self.center[1]) < 320.0;
+            let kind = match (near, self.unlimited_tracking) {
+                (true, _) => 6,
+                (false, true) => 13,
+                (false, false) => return None,
+            };
+            return Some(MapDecoration {
+                kind,
+                rotation: 0,
+                x: clamp(x),
+                y: clamp(y),
+                label: String::new(),
+                color: 0xFFFF_FFFF,
+            });
+        }
         // Octet signé, sans le masque `& 15` de Java : BDS envoie 252 (-4) pour un joueur tourné vers +x.
         let yaw = (f64::from(yaw) + 180.0).rem_euclid(360.0) - 180.0;
         let turned = if yaw < 0.0 { yaw - 8.0 } else { yaw + 8.0 };
         Some(MapDecoration {
             kind: 0,
             rotation: (turned * 16.0 / 360.0) as i32 as i8 as u8,
-            x: axis(feet[0], self.center[0])?,
-            y: axis(feet[2], self.center[1])?,
+            x: clamp(x),
+            y: clamp(y),
             label: String::new(),
             color: 0xFFFF_FFFF,
         })
     }
 }
 
-/// Valeur auxiliaire de `filled_map` d'une carte d'exploration (fonction `exploration_map` des tables de butin et
-/// d'échange). Relevé sur BDS 1.26.70.3 (suites `echanges` et `butin-*`) : monument 3, manoir 4, trésor 5,
-/// villages de taïga 8 et de savane 10, chambres des épreuves 14 ; les huit camps abandonnés du coffre commun
-/// prennent 15 à 22, les sept destinations du coffre secret 4, 12, 14 et 23 à 26. Les valeurs qu'aucune table ne
-/// sépare (village enneigé 7, cabane des marais 13, ordre des camps entre eux et des quatre dernières) suivent
-/// l'ordre des noms `item.map.exploration.*` du pack de ressources.
-pub fn exploration_map_aux(destination: &str) -> Option<i32> {
-    Some(match destination {
-        "monument" => 3,
-        "mansion" => 4,
-        "buriedtreasure" | "buried_treasure" => 5,
-        "village_snowy" => 7,
-        "village_taiga" => 8,
-        "village_plains" => 9,
-        "village_savanna" => 10,
-        "village_desert" => 11,
-        "jungle_temple" => 12,
-        "swamp_hut" => 13,
-        "trial_chambers" => 14,
-        "abandoned_camp_dappled_forest" => 15,
-        "abandoned_camp_bamboo_jungle" => 16,
-        "abandoned_camp_birch_forest" => 17,
-        "abandoned_camp_cherry_grove" => 18,
-        "abandoned_camp_extreme_hills_plus_trees" => 19,
-        "abandoned_camp_flower_forest" => 20,
-        "abandoned_camp_pale_garden" => 21,
-        "abandoned_camp_swampland" => 22,
-        "buried_ancient_city" => 23,
-        "buried_mineshaft" => 24,
-        "desert_pyramid" => 25,
-        "warm_ocean_ruins" => 26,
-        _ => return None,
-    })
-}
-
-/// Fait de `stack` la carte d'exploration de `destination` : `filled_map` à la valeur de la destination, avec
-/// `map_display_players` et `map_regenerate` comme chez BDS. Faux pour une destination inconnue.
-// shortcut: carte sans `map_uuid` ni repère, faute de recherche des structures (BDS 1.26.70.3 lui donne une carte
-// centrée sur la structure la plus proche) ; à reprendre quand le monde saura trouver ses structures.
+/// Fait de `stack` la carte d'exploration de `destination` tirée en `origin` (x, z) : `filled_map` à la valeur de
+/// la destination, avec `map_display_players` et `map_regenerate`, et la carte de la structure visée
+/// (`map_uuid`), comme BDS 1.26.70.3 dans ses tables de butin et ses échanges (suites `butin-*`, `echanges`,
+/// `cartes`). Sans lieu ou sans structure trouvée, l'objet n'a pas de `map_uuid`. Faux pour une destination
+/// inconnue.
 pub fn make_exploration_map(
     stack: &mut mc_rs_proto::packets::player::ItemStack,
     destination: &str,
+    origin: Option<[i32; 2]>,
 ) -> bool {
-    let Some(aux) = exploration_map_aux(destination) else {
+    let Some(aux) = exploration::aux_of(destination) else {
         return false;
     };
-    let Some(map) = crate::item_registry::network_id("minecraft:filled_map") else {
+    let Some(map) = crate::item_registry::network_id(FILLED_MAP) else {
         return false;
     };
     stack.id = map;
     stack.meta = aux as u32;
+    let created = origin.and_then(|origin| exploration::create(destination, origin));
     crate::item_extra_data::edit_nbt(stack, |nbt| {
         nbt.insert("map_display_players".into(), NbtTag::Byte(1));
-        nbt.insert("map_regenerate".into(), NbtTag::Byte(1));
+        nbt.insert(TAG_MAP_REGENERATE.into(), NbtTag::Byte(1));
+        if let Some(created) = &created {
+            nbt.insert(TAG_MAP_UUID.into(), NbtTag::Long(created.id));
+        }
     });
     true
 }
@@ -257,6 +289,21 @@ fn next_id(actor_world_start: u32) -> i64 {
 /// Nouvelle carte d'échelle `scale`, enregistrée, identifiant pris au compteur des acteurs.
 pub fn create(actor_world_start: u32, scale: u8, center: [i32; 2], dimension: u8) -> MapData {
     let map = MapData::new(next_id(actor_world_start), scale, center, dimension);
+    insert(map.clone());
+    map
+}
+
+/// Enregistre `map`, carte d'exploration sans identifiant : comme BDS, cinq identifiants pris de suite au compteur
+/// des acteurs, un par échelle de 0 à 4 ; la carte garde celui de son échelle, les échelles au-dessus sont ses
+/// parents (suite `cartes` : identifiants 32 à 36 pour une carte d'échelle 2, carte 34, parents 35 et 36).
+pub fn create_with_scale_ids(actor_world_start: u32, mut map: MapData) -> MapData {
+    let ids: Vec<i64> = (0..=MAX_SCALE)
+        .map(|_| next_id(actor_world_start))
+        .collect();
+    let scale = usize::from(map.scale.min(MAX_SCALE));
+    map.id = ids[scale];
+    map.parents = ids[scale + 1..].to_vec();
+    map.dirty = true;
     insert(map.clone());
     map
 }
@@ -324,6 +371,25 @@ pub fn set_map_id(
     });
 }
 
+/// Vrai si l'objet porte `map_regenerate` (carte d'exploration à refaire depuis le joueur qui la reçoit).
+pub fn has_regenerate_flag(item: &mc_rs_proto::packets::player::ItemStack) -> bool {
+    crate::item_extra_data::nbt_of(item).is_some_and(|nbt| nbt.contains_key(TAG_MAP_REGENERATE))
+}
+
+/// Retire `map_regenerate` de l'objet.
+pub fn clear_regenerate_flag(item: &mut mc_rs_proto::packets::player::ItemStack) {
+    crate::item_extra_data::edit_nbt(item, |nbt| {
+        nbt.remove(TAG_MAP_REGENERATE);
+    });
+}
+
+/// Pose `map_display_players` (carte d'exploration donnée par `/give`, comme BDS).
+pub fn set_display_players(item: &mut mc_rs_proto::packets::player::ItemStack) {
+    crate::item_extra_data::edit_nbt(item, |nbt| {
+        nbt.insert("map_display_players".into(), NbtTag::Byte(1));
+    });
+}
+
 // ── Sauvegarde ────────────────────────────────────────────────────────────
 
 fn key(id: i64) -> Vec<u8> {
@@ -345,7 +411,11 @@ fn encode(map: &MapData) -> Vec<u8> {
     put(&mut c, "scale", NbtTag::Byte(map.scale as i8));
     put(&mut c, "height", NbtTag::Short(SIZE as i16));
     put(&mut c, "width", NbtTag::Short(SIZE as i16));
-    put(&mut c, "unlimitedTracking", NbtTag::Byte(0));
+    put(
+        &mut c,
+        "unlimitedTracking",
+        NbtTag::Byte(i8::from(map.unlimited_tracking)),
+    );
     put(&mut c, "xCenter", NbtTag::Int(map.center[0]));
     put(&mut c, "zCenter", NbtTag::Int(map.center[1]));
     let colors = map
@@ -357,7 +427,28 @@ fn encode(map: &MapData) -> Vec<u8> {
         })
         .collect();
     put(&mut c, "colors", NbtTag::ByteArray(colors));
-    put(&mut c, "decorations", NbtTag::List(Vec::new()));
+    // Format de BDS 1.26.70.3 (carte d'exploration lue dans sa base) : `data` (icône) et `key` (bloc suivi, type 1).
+    let decorations = map
+        .markers
+        .iter()
+        .map(|m| {
+            let mut data = NbtCompound::new();
+            put(&mut data, "rot", NbtTag::Int(i32::from(m.rotation)));
+            put(&mut data, "type", NbtTag::Int(i32::from(m.kind)));
+            put(&mut data, "x", NbtTag::Int(i32::from(m.x)));
+            put(&mut data, "y", NbtTag::Int(i32::from(m.y)));
+            let mut key = NbtCompound::new();
+            put(&mut key, "blockX", NbtTag::Int(m.block[0]));
+            put(&mut key, "blockY", NbtTag::Int(m.block[1]));
+            put(&mut key, "blockZ", NbtTag::Int(m.block[2]));
+            put(&mut key, "type", NbtTag::Int(1));
+            let mut entry = NbtCompound::new();
+            put(&mut entry, "data", NbtTag::Compound(data));
+            put(&mut entry, "key", NbtTag::Compound(key));
+            NbtTag::Compound(entry)
+        })
+        .collect();
+    put(&mut c, "decorations", NbtTag::List(decorations));
     let mut bytes = Vec::new();
     mc_rs_nbt::write_nbt_le(&mut bytes, &NbtRoot::new("", c));
     bytes
@@ -393,9 +484,41 @@ fn decode(bytes: &[u8]) -> Option<MapData> {
         center: [n::int(&c, "xCenter")?, n::int(&c, "zCenter")?],
         dimension: n::byte(&c, "dimension").unwrap_or(0) as u8,
         locked: n::flag(&c, "mapLocked"),
+        unlimited_tracking: n::flag(&c, "unlimitedTracking"),
+        markers: decode_markers(&c),
         pixels,
         dirty: false,
     })
+}
+
+/// Repères gardés dans `decorations` (format de [`encode`]) ; une entrée incomplète est ignorée.
+fn decode_markers(c: &NbtCompound) -> Vec<MapMarker> {
+    let Some(NbtTag::List(list)) = c.get("decorations") else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter_map(|entry| {
+            let NbtTag::Compound(entry) = entry else {
+                return None;
+            };
+            let (Some(NbtTag::Compound(data)), Some(NbtTag::Compound(key))) =
+                (entry.get("data"), entry.get("key"))
+            else {
+                return None;
+            };
+            Some(MapMarker {
+                kind: n::int(data, "type")? as u8,
+                rotation: n::int(data, "rot")? as u8,
+                x: n::int(data, "x")? as i8,
+                y: n::int(data, "y")? as i8,
+                block: [
+                    n::int(key, "blockX")?,
+                    n::int(key, "blockY")?,
+                    n::int(key, "blockZ")?,
+                ],
+            })
+        })
+        .collect()
 }
 
 /// Clés et valeurs des cartes modifiées depuis la dernière sauvegarde, et le dernier numéro de carte.
@@ -479,11 +602,43 @@ mod tests {
         }
     }
 
+    /// Cartes d'exploration données à l'origine (suite `cartes`) : joueur en (0,5, 0,5), carré blanc au bord tant
+    /// qu'il est à moins de 320 pixels de carte, petit carré au-delà.
+    #[test]
+    fn off_map_marker_matches_bds() {
+        let mut map = MapData::new(1, 2, [192, -320], 0);
+        map.unlimited_tracking = true;
+        let m = map.player_marker([0.5, 200.0, 0.5], 90.0).unwrap();
+        assert_eq!((m.kind, m.x, m.y, m.rotation), (6, 160, 127, 0));
+        map.center = [192, 704];
+        let m = map.player_marker([0.5, 200.0, 0.5], 0.0).unwrap();
+        assert_eq!((m.kind, m.x, m.y), (6, 160, 128));
+        map.center = [-320, -832];
+        let m = map.player_marker([0.5, 200.0, 0.5], 0.0).unwrap();
+        assert_eq!((m.kind, m.x, m.y), (6, 127, 127));
+        map.center = [5824, 1728];
+        let m = map.player_marker([0.5, 200.0, 0.5], 0.0).unwrap();
+        assert_eq!((m.kind, m.x, m.y), (13, 128, 128));
+        map.center = [1728, -832];
+        let m = map.player_marker([0.5, 200.0, 0.5], 0.0).unwrap();
+        assert_eq!((m.kind, m.x, m.y), (13, 128, 127));
+        map.unlimited_tracking = false;
+        assert_eq!(map.player_marker([0.5, 200.0, 0.5], 0.0), None);
+    }
+
     #[test]
     fn saved_map_reads_back() {
         let mut map = MapData::new(-4_294_967_294, 2, [192, -64], 1);
         map.pixels[5] = 0xFF11_2233;
         map.locked = true;
+        map.unlimited_tracking = true;
+        map.markers.push(MapMarker {
+            kind: 24,
+            rotation: 8,
+            x: -52,
+            y: -28,
+            block: [89, -24, 647],
+        });
         map.parents = vec![-4_294_967_293, -4_294_967_292];
         let back = decode(&encode(&map)).unwrap();
         assert_eq!(

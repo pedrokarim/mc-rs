@@ -413,7 +413,16 @@ pub fn unpack_loot(mob: &mut MobEntity) {
     mob.state
         .chest_items
         .resize(ENTITY_CHEST_SLOTS, ItemStack::AIR);
-    crate::loot_table::fill_container(&mut mob.state.chest_items, &loot.table, loot.seed as u32);
+    let origin = Some([
+        mob.base.position[0].floor() as i32,
+        mob.base.position[2].floor() as i32,
+    ]);
+    crate::loot_table::fill_container(
+        &mut mob.state.chest_items,
+        &loot.table,
+        loot.seed as u32,
+        origin,
+    );
 }
 
 /// Objets que lâche la monture à sa mort : selle, corps, coffre et son contenu. Les retire de la

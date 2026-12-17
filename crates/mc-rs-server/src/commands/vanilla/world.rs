@@ -358,12 +358,32 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     };
     if let Some(name) = parsed.text("structure") {
         use crate::world::worldgen::structures::{
-            locate, mineshaft, placement::GridStructure, stronghold,
+            locate_where, mineshaft, placement::GridStructure, stronghold,
         };
         let seed = env.rt.world_seed();
+        // Dimension de la structure : BDS 1.26.70.3 ne trouve ni bastion, ni forteresse, ni cité de l'End depuis
+        // l'Overworld (suite `cartes`, harnais `locate`).
+        let dimension = match name {
+            "fortress" | "bastion_remnant" => 1,
+            "end_city" => 2,
+            _ => 0,
+        };
+        if dimension != cx.origin.dimension {
+            cx.out.error(
+                "commands.locate.structure.fail.nostructurefound",
+                Vec::new(),
+            );
+            return;
+        }
+        // `useNewChunksOnly` : chunks de structure pas encore générés, comme la carte d'exploration de BDS (suite
+        // `cartes`, harnais `deja-generees`).
+        // shortcut: sans effet pour le fort, les structures du Nether et les cités de l'End, non relevé ; à
+        // reprendre avec un relevé de `/locate … true` dans ces dimensions.
+        let new_only = parsed.bool_enum("useNewChunksOnly").unwrap_or(false);
+        let accept = |cx: i32, cz: i32| !new_only || !crate::map::exploration::chunk_known(cx, cz);
         // Mines, forteresses et cités de l'End ont leur propre placement ; les autres suivent la grille de BDS.
         let found = match name {
-            "mineshaft" => mineshaft::locate(seed, ox, oz).map(|p| ("mineshaft", p)),
+            "mineshaft" => mineshaft::locate_where(seed, ox, oz, &accept).map(|p| ("mineshaft", p)),
             "stronghold" => stronghold::locate(seed, ox, oz).map(|p| ("stronghold", p)),
             "fortress" => {
                 crate::world::nether_fortress::locate(seed, ox, oz).map(|p| ("fortress", p))
@@ -371,10 +391,13 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             "end_city" => crate::world::end_city::locate(seed, ox, oz).map(|p| ("end_city", p)),
             "bastion_remnant" => crate::world::worldgen::structures::bastion::locate(seed, ox, oz)
                 .map(|p| ("bastion_remnant", p)),
-            _ => GridStructure::from_locate_name(name)
-                .and_then(|kind| locate(seed, kind, ox, oz).map(|p| (kind.locate_name(), p))),
+            _ => GridStructure::from_locate_name(name).and_then(|kind| {
+                locate_where(seed, kind, ox, oz, &accept)
+                    .map(|(x, _, z)| (kind.locate_name(), (x, z)))
+            }),
         };
-        // shortcut: seules les structures que le générateur place (grille de BDS, mines, forteresses, bastions, cités de l'End) sont trouvées, à étendre avec la génération des autres.
+        // shortcut: les huit camps abandonnés (`abandoned_camp_*`) ne sont ni générés ni trouvés ; à reprendre avec
+        // leur génération (structure puzzle du pack `vanilla_1.26.50`).
         match found {
             Some((structure, (x, z))) => {
                 cx.out.success(

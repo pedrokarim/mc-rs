@@ -87,6 +87,12 @@ struct BiomeConfig {
     cluster: f32,
 }
 
+/// Vrai si les ruines du chunk de départ `(cx, cz)` sont des ruines chaudes (biome du centre du chunk à la surface).
+pub(super) fn is_warm(probe: &BiomeProbe, cx: i32, cz: i32) -> bool {
+    let (x, z) = (cx * 16 + 8, cz * 16 + 8);
+    biome_config(probe.name(x, probe.surface_y(x, z), z)).warm
+}
+
 fn biome_config(biome: &str) -> BiomeConfig {
     let (warm, large, cluster) = match biome {
         // Identifiants Bedrock 40 à 43.

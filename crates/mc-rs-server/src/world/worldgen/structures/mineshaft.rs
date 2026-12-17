@@ -107,6 +107,16 @@ pub(super) fn place_minecarts(
 /// le premier rencontré en parcourant `cx` croissant puis `cz` croissant, même s'il en existe un plus proche
 /// (84 réponses de BDS sur 84, dont 3 où l'anneau en contenait deux).
 pub fn locate(seed: u64, x: i32, z: i32) -> Option<(i32, i32)> {
+    locate_where(seed, x, z, &|_, _| true)
+}
+
+/// [`locate`] limité aux chunks de départ qui passent `accept`.
+pub fn locate_where(
+    seed: u64,
+    x: i32,
+    z: i32,
+    accept: &dyn Fn(i32, i32) -> bool,
+) -> Option<(i32, i32)> {
     let starts = MineshaftStarts::new(seed);
     let (ocx, ocz) = (x >> 4, z >> 4);
     for ring in 0..=LOCATE_MAX_RING {
@@ -115,7 +125,7 @@ pub fn locate(seed: u64, x: i32, z: i32) -> Option<(i32, i32)> {
                 if (cx - ocx).abs() != ring && (cz - ocz).abs() != ring {
                     continue;
                 }
-                if starts.is_start(cx, cz) {
+                if starts.is_start(cx, cz) && accept(cx, cz) {
                     return Some((cx * 16, cz * 16));
                 }
             }

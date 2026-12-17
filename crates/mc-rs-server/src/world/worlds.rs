@@ -51,7 +51,13 @@ impl Worlds {
     /// Ouvre la LevelDB partagée une fois et crée les 3 caches de dimension.
     pub fn new(world_dir: &Path, seed: u64, overworld_generator: &str) -> Self {
         let storage = ChunkCache::open_shared_storage(world_dir);
-        let mut worlds = Self::from_shared_storage(storage, seed, overworld_generator);
+        let mut worlds = Self::from_shared_storage(storage.clone(), seed, overworld_generator);
+        let actor_world_start = worlds
+            .overworld
+            .lock()
+            .map(|cache| cache.actor_world_start())
+            .unwrap_or(0);
+        crate::map::exploration::set_world(seed, actor_world_start, storage);
         worlds.portals = Arc::new(Mutex::new(PortalRecords::load(Some(world_dir))));
         worlds.position_tracking = Arc::new(Mutex::new(PositionTracking::load(Some(world_dir))));
         worlds

@@ -743,6 +743,36 @@ Le rendu du terrain est porté d'Allay, couleurs dans `data/map_colors.json` (é
 
 Le 16 décembre 2026 : 6 harnais sur 6.
 
+#### Cartes d'exploration
+
+Relevés sur BDS 1.26.70.3 (graine 4817747595384169343, harnais `give-<valeur>`, `tresor-naufrage`, `locate` et
+`deja-generees` de la suite `cartes`) et portés (`map/exploration.rs`, `worldgen/structures/exploration.rs`) :
+- la carte tirée dans un coffre ou un échange porte `map_display_players`, `map_regenerate` et un `map_uuid` dès le
+  tirage ; au premier tick dans l'inventaire, BDS envoie l'image de cette carte, puis la remplace par une carte
+  cherchée depuis le joueur et retire `map_regenerate`. `/give filled_map 1 <valeur>` donne une carte cherchée depuis
+  le joueur, avec `map_display_players` ;
+- une carte d'exploration prend cinq identifiants au compteur, un par échelle de 0 à 4 ; elle garde celui de
+  l'échelle 2 et les deux suivants sont ses `MapsIncludedIn` ;
+- échelle 2, centre sur la grille de 512 blocs autour de la structure, `unlimitedTracking` ; un repère de rotation 8,
+  blanc, sans nom, et la structure suivie comme bloc en (x, 64, z) (point de génération de la chambre d'épreuves) ;
+- icônes : trésor 4, manoir 14, monument 15, villages 17 à 21, temple de la jungle 22, cabane de sorcière 23, chambres
+  d'épreuves 24, camps 25, cité antique 26, mine 27, pyramide du désert 28, ruines chaudes 29 ;
+- la structure visée est celle que donne `/locate structure <type> true` depuis le lieu du tirage : la plus proche
+  dont le chunk n'est pas encore généré, de la variante de la destination (village d'un biome, temple, ruines
+  chaudes). Trois cartes de suite visent le même trésor ;
+- le joueur hors de la carte est l'icône 6 tant qu'il est à moins de 320 cases de carte du centre, puis 13 avec
+  `unlimitedTracking` ;
+- la réponse de `/give` nomme la carte (« Treasure Map »), d'après `item.map.exploration.<destination>.name`.
+
+`/locate structure` refuse aussi, comme BDS, une structure d'une autre dimension (bastion, forteresse et cité de l'End
+depuis l'Overworld), et `useNewChunksOnly` saute les chunks déjà générés.
+
+Le 17 décembre 2026 : 22 harnais sur 32. Restent :
+- les huit camps abandonnés (valeurs 13 à 21 sauf 14), que mc-rs ne génère pas ;
+- les chambres d'épreuves (valeur 22) : BDS saute les cinq candidats les plus proches sans qu'un relevé l'explique,
+  et vise (89, 647) même après la visite de ce chunk ;
+- les pixels : BDS dessine le terrain autour de la structure avant que le joueur y aille, mc-rs non (non comparés).
+
 ### Tables de butin et échanges
 
 Suites `butin-1` à `butin-8` (`78-butin-<n>.json`, écrites par `scripts/dev/loot_suite.py build`) : les 212 tables de
@@ -823,9 +853,11 @@ Inventaire : tables de butin 232 vérifiées, 96 faites, 10 partielles, aucune 
 Le banc suit aussi l'écran d'échange ouvert par UpdateTrade seul, sans ContainerOpen : avant, l'étape `close` ne le
 fermait pas, et BDS ignorait les clics suivants sur un villageois (un seul écran sur toute la suite).
 
+Le 17 décembre, les cartes d'exploration ont leur `map_uuid` (« Cartes d'exploration ») : `chests/shipwreck` et
+les deux ruines sous-marines passent, ainsi que le coffre secret du camp abandonné ; `echanges` reste à 14 sur 14.
+
 Restent :
-- les cartes d'exploration n'ont pas de `map_uuid` : BDS crée une carte centrée sur la structure la plus proche,
-  et mc-rs ne cherche pas encore les structures (navire, ruines sous-marines, camp abandonné, cartographe) ;
+- le coffre commun du camp abandonné : ses cartes de camp n'ont pas de structure à viser (camps non générés) ;
 - le coffre-fort des chambres d'épreuve n'a aucun comportement dans mc-rs : ses tables (`reward`, `reward_ominous` et
   leurs sous-tables) ne sont tirées que par `/loot` ;
 - les coffres et tonneaux posés avec une `LootTable` se remplissent à l'ouverture comme avant, sans être comparés,
