@@ -13,7 +13,8 @@
       "monster",
       "overworld",
       "spawns_jungle_mobs",
-      "spawns_warm_variant_farm_animals"
+      "spawns_warm_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 48,
     "snow_accumulation": [
@@ -148,7 +149,8 @@
       "forest",
       "monster",
       "overworld",
-      "bee_habitat"
+      "bee_habitat",
+      "has_structure_abandoned_camp"
     ],
     "id": 27,
     "snow_accumulation": [
@@ -257,7 +259,8 @@
       "mutated",
       "bee_habitat",
       "overworld_generation",
-      "has_structure_trail_ruins"
+      "has_structure_trail_ruins",
+      "has_structure_abandoned_camp"
     ],
     "id": 155,
     "snow_accumulation": [
@@ -287,7 +290,8 @@
       "monster",
       "overworld",
       "cherry_grove",
-      "bee_habitat"
+      "bee_habitat",
+      "has_structure_abandoned_camp"
     ],
     "id": 192,
     "surface_builder": {
@@ -346,6 +350,7 @@
       "ocean",
       "overworld",
       "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
       "fast_fishing",
       "high_seas"
     ],
@@ -388,7 +393,9 @@
       "overworld",
       "taiga",
       "has_structure_trail_ruins",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
+      "has_structure_abandoned_camp"
     ],
     "id": 30,
     "snow_accumulation": [
@@ -466,7 +473,8 @@
       "mutated",
       "taiga",
       "overworld_generation",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs"
     ],
     "id": 158,
     "snow_accumulation": [
@@ -520,6 +528,38 @@
       "weight": 0.0
     }
   },
+  "minecraft:dappled_forest": {
+    "temperature": 0.6,
+    "downfall": 0.6,
+    "top_material": "minecraft:grass_block",
+    "mid_material": "minecraft:dirt",
+    "foundation_material": "minecraft:stone",
+    "sea_material": "minecraft:water",
+    "tags": [
+      "animal",
+      "dappled_forest",
+      "monster",
+      "forest",
+      "overworld",
+      "spawns_cold_variant_farm_animals",
+      "has_structure_abandoned_camp"
+    ],
+    "id": 195,
+    "snow_accumulation": [
+      0.0,
+      0.125
+    ],
+    "noise_type": "default",
+    "surface_builder": {
+      "type": "minecraft:overworld",
+      "sea_floor_depth": 7,
+      "sea_floor_material": "minecraft:gravel",
+      "foundation_material": "minecraft:stone",
+      "mid_material": "minecraft:dirt",
+      "top_material": "minecraft:grass_block",
+      "sea_material": "minecraft:water"
+    }
+  },
   "minecraft:deep_cold_ocean": {
     "temperature": 0.5,
     "downfall": 0.5,
@@ -534,6 +574,7 @@
       "ocean",
       "overworld",
       "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
       "fast_fishing",
       "high_seas"
     ],
@@ -645,7 +686,8 @@
       "overworld",
       "spawns_warm_variant_farm_animals",
       "fast_fishing",
-      "high_seas"
+      "high_seas",
+      "temperate_ocean"
     ],
     "id": 43,
     "snow_accumulation": [
@@ -730,7 +772,8 @@
       "warm",
       "spawns_warm_variant_farm_animals",
       "fast_fishing",
-      "high_seas"
+      "high_seas",
+      "temperate_ocean"
     ],
     "id": 41,
     "snow_accumulation": [
@@ -947,7 +990,8 @@
       "monster",
       "mountain",
       "overworld",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs"
     ],
     "id": 20,
     "snow_accumulation": [
@@ -1010,7 +1054,9 @@
       "monster",
       "mountain",
       "overworld",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
+      "has_structure_abandoned_camp"
     ],
     "id": 34,
     "snow_accumulation": [
@@ -1076,7 +1122,8 @@
       "monster",
       "mutated",
       "overworld",
-      "bee_habitat"
+      "bee_habitat",
+      "has_structure_abandoned_camp"
     ],
     "id": 132,
     "snow_accumulation": [
@@ -1105,7 +1152,9 @@
       "forest",
       "monster",
       "overworld",
-      "bee_habitat"
+      "bee_habitat",
+      "has_structure_abandoned_camp",
+      "oak_forest"
     ],
     "id": 4,
     "snow_accumulation": [
@@ -1372,6 +1421,86 @@
       "weight": 0.0
     }
   },
+  "minecraft:ice_caves": {
+    "temperature": 0.0,
+    "downfall": 0.0,
+    "top_material": "minecraft:grass_block",
+    "mid_material": "minecraft:dirt",
+    "foundation_material": "minecraft:stone",
+    "sea_material": "minecraft:water",
+    "tags": [
+      "caves",
+      "ice_caves",
+      "frozen",
+      "overworld",
+      "monster",
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
+      "no_dirt",
+      "no_granite",
+      "hosted_ores",
+      "intrusive_deposits",
+      "no_glow_lichen"
+    ],
+    "id": 196,
+    "snow_accumulation": [
+      0.125,
+      0.5
+    ],
+    "noise_type": "default",
+    "surface_builder": {
+      "type": "minecraft:noise_gradient",
+      "noise_descriptor": {
+        "name": "minecraft:ice_cave_gradient",
+        "first_octave": -4,
+        "amplitudes": [
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      "non_replaceable_blocks": [
+        "minecraft:bedrock"
+      ],
+      "noise_block_specifiers": [
+        {
+          "range": {
+            "min": 0.5,
+            "max": 0.7
+          },
+          "block": "minecraft:calcite"
+        },
+        {
+          "range": {
+            "min": 0.3,
+            "max": 0.5
+          },
+          "block": "minecraft:packed_ice"
+        },
+        {
+          "range": {
+            "min": 0.2,
+            "max": 0.3
+          },
+          "block": "minecraft:calcite"
+        },
+        {
+          "range": {
+            "min": -0.5,
+            "max": 0.2
+          },
+          "block": "minecraft:packed_ice"
+        },
+        {
+          "range": {
+            "min": -0.6,
+            "max": -0.5
+          },
+          "block": "minecraft:calcite"
+        }
+      ]
+    }
+  },
   "minecraft:ice_mountains": {
     "temperature": 0.0,
     "downfall": 0.5,
@@ -1584,7 +1713,8 @@
       "monster",
       "overworld",
       "spawns_jungle_mobs",
-      "spawns_warm_variant_farm_animals"
+      "spawns_warm_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 23,
     "snow_accumulation": [
@@ -1721,6 +1851,7 @@
       "ocean",
       "overworld",
       "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs",
       "spawns_polar_bears_on_alternate_blocks",
       "fast_fishing",
       "high_seas"
@@ -1746,7 +1877,8 @@
       "overworld",
       "spawns_warm_variant_farm_animals",
       "fast_fishing",
-      "high_seas"
+      "high_seas",
+      "temperate_ocean"
     ],
     "id": 42,
     "snow_accumulation": [
@@ -1843,7 +1975,8 @@
       "monster",
       "overworld",
       "meadow",
-      "bee_habitat"
+      "bee_habitat",
+      "has_structure_abandoned_camp"
     ],
     "id": 186,
     "surface_builder": {
@@ -1872,7 +2005,8 @@
       "rare",
       "taiga",
       "has_structure_trail_ruins",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 32,
     "snow_accumulation": [
@@ -2116,7 +2250,8 @@
       "stone",
       "spawns_mesa_mobs",
       "spawns_warm_variant_farm_animals",
-      "surface_mineshaft"
+      "surface_mineshaft",
+      "has_structure_abandoned_camp"
     ],
     "id": 38,
     "snow_accumulation": [
@@ -2299,7 +2434,8 @@
     "tags": [
       "monster",
       "overworld",
-      "pale_garden"
+      "pale_garden",
+      "has_structure_abandoned_camp"
     ],
     "id": 193,
     "snow_accumulation": [
@@ -2430,7 +2566,8 @@
       "overworld",
       "taiga",
       "has_structure_trail_ruins",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 160,
     "snow_accumulation": [
@@ -2563,7 +2700,8 @@
       "overworld",
       "savanna",
       "spawns_savanna_mobs",
-      "spawns_warm_variant_farm_animals"
+      "spawns_warm_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 35,
     "snow_accumulation": [
@@ -2810,7 +2948,8 @@
       "mountains",
       "monster",
       "overworld",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "spawns_cold_variant_frogs"
     ],
     "id": 189,
     "surface_builder": {
@@ -2821,6 +2960,60 @@
       "mid_material": "minecraft:stone",
       "top_material": "minecraft:stone",
       "sea_material": "minecraft:water"
+    }
+  },
+  "minecraft:sulfur_caves": {
+    "temperature": 0.8,
+    "downfall": 0.4,
+    "top_material": "minecraft:grass_block",
+    "mid_material": "minecraft:dirt",
+    "foundation_material": "minecraft:stone",
+    "sea_material": "minecraft:water",
+    "tags": [
+      "caves",
+      "sulfur_caves",
+      "overworld",
+      "monster"
+    ],
+    "id": 194,
+    "noise_type": "default",
+    "surface_builder": {
+      "type": "minecraft:noise_gradient",
+      "noise_descriptor": {
+        "name": "minecraft:sulfur_cave_gradient",
+        "first_octave": -5,
+        "amplitudes": [
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      "non_replaceable_blocks": [
+        "minecraft:bedrock"
+      ],
+      "noise_block_specifiers": [
+        {
+          "range": {
+            "min": -0.4,
+            "max": -0.1
+          },
+          "block": "minecraft:cinnabar"
+        },
+        {
+          "range": {
+            "min": 0.0,
+            "max": 0.4
+          },
+          "block": "minecraft:sulfur"
+        },
+        {
+          "range": {
+            "min": 0.4,
+            "max": 1.0
+          },
+          "block": "minecraft:cinnabar"
+        }
+      ]
     }
   },
   "minecraft:sunflower_plains": {
@@ -2868,7 +3061,8 @@
       "swamp",
       "spawns_slimes_on_surface",
       "slime",
-      "swamp_water_huge_mushroom"
+      "swamp_water_huge_mushroom",
+      "has_structure_abandoned_camp"
     ],
     "id": 6,
     "snow_accumulation": [
@@ -2943,7 +3137,8 @@
       "overworld",
       "taiga",
       "has_structure_trail_ruins",
-      "spawns_cold_variant_farm_animals"
+      "spawns_cold_variant_farm_animals",
+      "has_structure_abandoned_camp"
     ],
     "id": 5,
     "snow_accumulation": [
@@ -3085,7 +3280,8 @@
       "spawns_warm_variant_farm_animals",
       "spawns_warm_variant_frogs",
       "fast_fishing",
-      "high_seas"
+      "high_seas",
+      "temperate_ocean"
     ],
     "id": 40,
     "snow_accumulation": [

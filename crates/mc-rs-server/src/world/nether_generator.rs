@@ -176,6 +176,16 @@ fn base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> Arc<DimGrid> {
     grid
 }
 
+/// Biome Bedrock de la colonne `(x, z)` du Nether, celui des chunks générés.
+pub fn biome_at(seed: u64, x: i32, z: i32) -> u32 {
+    noises(seed).biomes.column_biome(x, z)
+}
+
+/// Colonne la plus proche du biome Bedrock `id` dans le Nether, pour `/locate biome`.
+pub fn locate_biome(seed: u64, origin_x: i32, origin_z: i32, id: u32) -> Option<(i32, i32)> {
+    noises(seed).biomes.locate(origin_x, origin_z, id)
+}
+
 /// Bruits du relief, des biomes et des surfaces d'une graine.
 struct NetherNoises {
     terrain: NetherTerrain,

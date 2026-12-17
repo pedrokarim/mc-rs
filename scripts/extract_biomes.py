@@ -3,7 +3,8 @@
 
 Source : .reference/bedrock-samples/behavior_pack/biomes/*.biome.json
          (packs officiels Mojang, version = bedrock-samples/version.json)
-IDs     : .reference/PocketMine-MP/vendor/pocketmine/bedrock-data/biome_id_map.json
+IDs     : .reference/bedrock-samples/metadata/vanilladata_modules/mojang-biomes.json
+          (table de Mojang de la même version ; PMMP s'arrête en 1.26.30)
 
 Produit : crates/mc-rs-server/data/biomes.json (superset, trié par clé).
 
@@ -23,12 +24,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 BIOMES_DIR = REPO / ".reference/bedrock-samples/behavior_pack/biomes"
-ID_MAP = REPO / ".reference/PocketMine-MP/vendor/pocketmine/bedrock-data/biome_id_map.json"
+ID_MAP = REPO / ".reference/bedrock-samples/metadata/vanilladata_modules/mojang-biomes.json"
 OUT = REPO / "crates/mc-rs-server/data/biomes.json"
 
 
 def load_id_map() -> dict[str, int]:
-    return json.loads(ID_MAP.read_text(encoding="utf-8"))
+    items = json.loads(ID_MAP.read_text(encoding="utf-8"))["data_items"]
+    return {b["name"].removeprefix("minecraft:"): b["id"] for b in items}
 
 
 def extract_one(path: Path, id_map: dict[str, int]) -> tuple[str, dict] | None:
@@ -87,7 +89,7 @@ def main() -> int:
         out[ident] = entry
 
     out = dict(sorted(out.items()))
-    OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     print(f"OK: {len(out)} biomes -> {OUT.relative_to(REPO)}")
     n_mn = sum(1 for e in out.values() if "multinoise" in e)

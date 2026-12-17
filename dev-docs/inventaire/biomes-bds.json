@@ -1,0 +1,588 @@
+{
+ "minecraft:bamboo_jungle": {
+  "found": true,
+  "at": [
+   -1376,
+   78,
+   160
+  ]
+ },
+ "minecraft:bamboo_jungle_hills": {
+  "found": false
+ },
+ "minecraft:basalt_deltas": {
+  "found": true,
+  "at": [
+   -288,
+   92,
+   -96
+  ]
+ },
+ "minecraft:beach": {
+  "found": true,
+  "at": [
+   32,
+   64,
+   -224
+  ]
+ },
+ "minecraft:birch_forest": {
+  "found": true,
+  "at": [
+   -1248,
+   70,
+   544
+  ]
+ },
+ "minecraft:birch_forest_hills": {
+  "found": false
+ },
+ "minecraft:birch_forest_hills_mutated": {
+  "found": false
+ },
+ "minecraft:birch_forest_mutated": {
+  "found": true,
+  "at": [
+   -1888,
+   64,
+   -1312
+  ]
+ },
+ "minecraft:cherry_grove": {
+  "found": true,
+  "at": [
+   -544,
+   106,
+   544
+  ]
+ },
+ "minecraft:cold_beach": {
+  "found": true,
+  "at": [
+   -3872,
+   65,
+   -1888
+  ]
+ },
+ "minecraft:cold_ocean": {
+  "found": true,
+  "at": [
+   -2208,
+   63,
+   -2208
+  ]
+ },
+ "minecraft:cold_taiga": {
+  "found": true,
+  "at": [
+   -32,
+   93,
+   2016
+  ]
+ },
+ "minecraft:cold_taiga_hills": {
+  "found": false
+ },
+ "minecraft:cold_taiga_mutated": {
+  "found": false
+ },
+ "minecraft:crimson_forest": {
+  "found": true,
+  "at": [
+   0,
+   32,
+   0
+  ]
+ },
+ "minecraft:dappled_forest": {
+  "found": true,
+  "at": [
+   -3360,
+   63,
+   -2016
+  ]
+ },
+ "minecraft:deep_cold_ocean": {
+  "found": true,
+  "at": [
+   -1504,
+   63,
+   1568
+  ]
+ },
+ "minecraft:deep_dark": {
+  "found": true,
+  "at": [
+   -1744,
+   -59,
+   736
+  ]
+ },
+ "minecraft:deep_frozen_ocean": {
+  "found": true,
+  "at": [
+   -672,
+   63,
+   3040
+  ]
+ },
+ "minecraft:deep_lukewarm_ocean": {
+  "found": true,
+  "at": [
+   -544,
+   63,
+   -672
+  ]
+ },
+ "minecraft:deep_ocean": {
+  "found": true,
+  "at": [
+   864,
+   63,
+   416
+  ]
+ },
+ "minecraft:deep_warm_ocean": {
+  "found": false,
+  "refused": "commands.generic.syntax"
+ },
+ "minecraft:desert": {
+  "found": true,
+  "at": [
+   -32,
+   63,
+   -1632
+  ]
+ },
+ "minecraft:desert_hills": {
+  "found": false
+ },
+ "minecraft:desert_mutated": {
+  "found": false
+ },
+ "minecraft:dripstone_caves": {
+  "found": true,
+  "at": [
+   -240,
+   -11,
+   -112
+  ]
+ },
+ "minecraft:extreme_hills": {
+  "found": true,
+  "at": [
+   800,
+   74,
+   1504
+  ]
+ },
+ "minecraft:extreme_hills_edge": {
+  "found": false
+ },
+ "minecraft:extreme_hills_mutated": {
+  "found": true,
+  "at": [
+   -3680,
+   74,
+   -2656
+  ]
+ },
+ "minecraft:extreme_hills_plus_trees": {
+  "found": true,
+  "at": [
+   1056,
+   76,
+   1248
+  ]
+ },
+ "minecraft:extreme_hills_plus_trees_mutated": {
+  "found": false
+ },
+ "minecraft:flower_forest": {
+  "found": true,
+  "at": [
+   -1696,
+   70,
+   864
+  ]
+ },
+ "minecraft:forest": {
+  "found": true,
+  "at": [
+   -288,
+   76,
+   -32
+  ]
+ },
+ "minecraft:forest_hills": {
+  "found": false
+ },
+ "minecraft:frozen_ocean": {
+  "found": true,
+  "at": [
+   -736,
+   63,
+   2848
+  ]
+ },
+ "minecraft:frozen_peaks": {
+  "found": true,
+  "at": [
+   -560,
+   173,
+   -5056
+  ]
+ },
+ "minecraft:frozen_river": {
+  "found": true,
+  "at": [
+   160,
+   63,
+   2016
+  ]
+ },
+ "minecraft:grove": {
+  "found": true,
+  "at": [
+   -3040,
+   81,
+   -2784
+  ]
+ },
+ "minecraft:hell": {
+  "found": true,
+  "at": [
+   -96,
+   127,
+   -96
+  ]
+ },
+ "minecraft:ice_caves": {
+  "found": true,
+  "at": [
+   -2912,
+   5,
+   -2720
+  ]
+ },
+ "minecraft:ice_mountains": {
+  "found": false
+ },
+ "minecraft:ice_plains": {
+  "found": true,
+  "at": [
+   -288,
+   69,
+   2080
+  ]
+ },
+ "minecraft:ice_plains_spikes": {
+  "found": true,
+  "at": [
+   -3552,
+   63,
+   -2080
+  ]
+ },
+ "minecraft:jagged_peaks": {
+  "found": true,
+  "at": [
+   -2784,
+   138,
+   96
+  ]
+ },
+ "minecraft:jungle": {
+  "found": true,
+  "at": [
+   -1376,
+   67,
+   -96
+  ]
+ },
+ "minecraft:jungle_edge": {
+  "found": true,
+  "at": [
+   -1696,
+   63,
+   -160
+  ]
+ },
+ "minecraft:jungle_edge_mutated": {
+  "found": false
+ },
+ "minecraft:jungle_hills": {
+  "found": false
+ },
+ "minecraft:jungle_mutated": {
+  "found": false
+ },
+ "minecraft:legacy_frozen_ocean": {
+  "found": false
+ },
+ "minecraft:lukewarm_ocean": {
+  "found": true,
+  "at": [
+   -288,
+   63,
+   -480
+  ]
+ },
+ "minecraft:lush_caves": {
+  "found": true,
+  "at": [
+   -1056,
+   -11,
+   -32
+  ]
+ },
+ "minecraft:mangrove_swamp": {
+  "found": true,
+  "at": [
+   480,
+   63,
+   -2336
+  ]
+ },
+ "minecraft:meadow": {
+  "found": true,
+  "at": [
+   -1696,
+   89,
+   672
+  ]
+ },
+ "minecraft:mega_taiga": {
+  "found": true,
+  "at": [
+   -2592,
+   64,
+   -2080
+  ]
+ },
+ "minecraft:mega_taiga_hills": {
+  "found": false
+ },
+ "minecraft:mesa": {
+  "found": true,
+  "at": [
+   32,
+   64,
+   -2592
+  ]
+ },
+ "minecraft:mesa_bryce": {
+  "found": true,
+  "at": [
+   -224,
+   67,
+   -2464
+  ]
+ },
+ "minecraft:mesa_plateau": {
+  "found": false
+ },
+ "minecraft:mesa_plateau_mutated": {
+  "found": false
+ },
+ "minecraft:mesa_plateau_stone": {
+  "found": true,
+  "at": [
+   288,
+   64,
+   -3232
+  ]
+ },
+ "minecraft:mesa_plateau_stone_mutated": {
+  "found": false
+ },
+ "minecraft:mushroom_island": {
+  "found": true,
+  "at": [
+   4320,
+   63,
+   3568
+  ]
+ },
+ "minecraft:mushroom_island_shore": {
+  "found": false
+ },
+ "minecraft:ocean": {
+  "found": true,
+  "at": [
+   -1376,
+   63,
+   -1440
+  ]
+ },
+ "minecraft:pale_garden": {
+  "found": true,
+  "at": [
+   -2208,
+   87,
+   224
+  ]
+ },
+ "minecraft:plains": {
+  "found": true,
+  "at": [
+   -288,
+   71,
+   -288
+  ]
+ },
+ "minecraft:redwood_taiga_hills_mutated": {
+  "found": false
+ },
+ "minecraft:redwood_taiga_mutated": {
+  "found": true,
+  "at": [
+   -2080,
+   72,
+   -2592
+  ]
+ },
+ "minecraft:river": {
+  "found": true,
+  "at": [
+   -224,
+   63,
+   -160
+  ]
+ },
+ "minecraft:roofed_forest": {
+  "found": true,
+  "at": [
+   352,
+   69,
+   672
+  ]
+ },
+ "minecraft:roofed_forest_mutated": {
+  "found": false
+ },
+ "minecraft:savanna": {
+  "found": true,
+  "at": [
+   -32,
+   81,
+   -32
+  ]
+ },
+ "minecraft:savanna_mutated": {
+  "found": true,
+  "at": [
+   -736,
+   118,
+   -736
+  ]
+ },
+ "minecraft:savanna_plateau": {
+  "found": true,
+  "at": [
+   -1888,
+   103,
+   -544
+  ]
+ },
+ "minecraft:savanna_plateau_mutated": {
+  "found": false
+ },
+ "minecraft:snowy_slopes": {
+  "found": true,
+  "at": [
+   -2016,
+   120,
+   1248
+  ]
+ },
+ "minecraft:soulsand_valley": {
+  "found": true,
+  "at": [
+   -160,
+   54,
+   -160
+  ]
+ },
+ "minecraft:stone_beach": {
+  "found": true,
+  "at": [
+   -1440,
+   71,
+   544
+  ]
+ },
+ "minecraft:stony_peaks": {
+  "found": true,
+  "at": [
+   1760,
+   135,
+   -736
+  ]
+ },
+ "minecraft:sulfur_caves": {
+  "found": true,
+  "at": [
+   -80,
+   9,
+   -94
+  ]
+ },
+ "minecraft:sunflower_plains": {
+  "found": true,
+  "at": [
+   -1824,
+   64,
+   -992
+  ]
+ },
+ "minecraft:swampland": {
+  "found": true,
+  "at": [
+   864,
+   64,
+   1568
+  ]
+ },
+ "minecraft:swampland_mutated": {
+  "found": false
+ },
+ "minecraft:taiga": {
+  "found": true,
+  "at": [
+   -2400,
+   63,
+   -2400
+  ]
+ },
+ "minecraft:taiga_hills": {
+  "found": false
+ },
+ "minecraft:taiga_mutated": {
+  "found": false
+ },
+ "minecraft:the_end": {
+  "found": true,
+  "at": [
+   -32,
+   63,
+   -32
+  ]
+ },
+ "minecraft:warm_ocean": {
+  "found": true,
+  "at": [
+   -96,
+   63,
+   -1120
+  ]
+ },
+ "minecraft:warped_forest": {
+  "found": true,
+  "at": [
+   -736,
+   60,
+   -736
+  ]
+ }
+}

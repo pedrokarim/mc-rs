@@ -135,6 +135,25 @@ alors que Java résout le climat tous les 4 blocs en hauteur.
 
 Outils : `scripts/dev/chunk_biomes.py`, `scripts/dev/deepslate_biomes.mjs` (procédure dans son en-tête).
 
+Biomes générés, mesure du 2026-12-17 (BDS 1.26.70.3, même graine), suite `biomes` du banc
+(`scripts/dev/biome_suite.py`, rapport [`inventaire/banc-biomes.md`](inventaire/banc-biomes.md)) : un `/locate biome`
+par biome vanilla depuis (0, 120, 0), Nether et End par `/execute in`, puis les biomes de 3 × 3 colonnes autour de
+chaque point que BDS trouve dans l'Overworld.
+
+- BDS génère 63 des 90 biomes définis pour le client (`inventaire/biomes-bds.json`). Les 27 autres sont les anciens
+  biomes (`*_hills`, la plupart des `*_mutated`, `*_edge` sauf `jungle_edge`, `legacy_frozen_ocean`,
+  `mushroom_island_shore`, `deep_warm_ocean`, absent même de l'énumération de `/locate`) : mc-rs ne les génère pas
+  non plus.
+- mc-rs génère 60 des 63 : il manque `dappled_forest`, `ice_caves` et `sulfur_caves`, que BDS génère hors
+  expérience et que la liste de paramètres de Java 1.21 ne contient pas.
+- 48 des 54 biomes de l'Overworld que les deux génèrent ont les mêmes 9 colonnes au point trouvé par BDS. Les six
+  autres diffèrent d'une colonne : `/locate` renvoie le premier point touché par sa recherche, donc le bord du biome
+  le plus proche de l'origine, où se trouvent les écarts de frontière ci-dessus.
+- BDS cherche moins loin que mc-rs (6 400 blocs) : depuis l'origine, il ne trouve ni `mushroom_island` ni
+  `frozen_peaks`, que mc-rs trouve à 5 557 et 3 993 blocs. Depuis ces points, BDS les trouve aussi : leurs harnais
+  partent de là. Les coordonnées renvoyées ne sont pas comparées (BDS avance par pas de 32 blocs et donne l'altitude
+  de la surface ou de la grotte).
+
 ### Aquifères
 
 Mesure du 2026-10-26 sur les 54 chunks enregistrés par BDS autour du spawn, de y = -64 à 79, par classes de blocs
@@ -788,7 +807,9 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.
-- Biome `sulfur_caves`.
+- Biomes `dappled_forest`, `ice_caves` et `sulfur_caves`, que BDS 1.26.70.3 génère (liste de paramètres de Java
+  plus récente que 1.21).
+- Recherche de `/locate biome` de BDS (pas, rayon, altitude renvoyée).
 - Frontières de biomes de Bedrock.
 - Décoration à partir des features et des graines de BDS.
 - Écoulement de l'eau et de la lave.

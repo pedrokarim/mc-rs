@@ -396,8 +396,15 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     }
     let biome = parsed.text("biome").unwrap_or_default().to_string();
-    match crate::world::worldgen::noise_chunk::locate_biome(env.rt.world_seed(), ox, oz, oy, &biome)
-    {
+    let seed = env.rt.world_seed();
+    // Recherche dans la dimension de l'origine (`/execute in nether run locate biome …`).
+    let found = match cx.origin.dimension {
+        1 => crate::biomes_vanilla::for_biome(&biome)
+            .and_then(|data| crate::world::nether_generator::locate_biome(seed, ox, oz, data.id)),
+        2 => (biome == "minecraft:the_end").then_some((ox, oz)),
+        _ => crate::world::worldgen::noise_chunk::locate_biome(seed, ox, oz, oy, &biome),
+    };
+    match found {
         Some((x, z)) => {
             cx.out.success(
                 "commands.locate.biome.success",

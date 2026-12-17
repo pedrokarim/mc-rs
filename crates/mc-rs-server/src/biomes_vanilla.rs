@@ -1,9 +1,9 @@
 //! Biomes vanilla chargés depuis `data/biomes.json`
-//! (extraction depuis `.reference/bedrock-samples/behavior_pack/biomes/*.biome.json`,
-//! Mojang officiel 1.26.10.4).
+//! (extraction par `scripts/extract_biomes.py` depuis
+//! `.reference/bedrock-samples/behavior_pack/biomes/*.biome.json`, Mojang officiel 1.26.70.3).
 //!
-//! 87 biomes vanilla avec leurs caractéristiques clés : temperature,
-//! downfall, surface materials (top/mid/foundation/sea), tags.
+//! Les 90 biomes vanilla avec leurs caractéristiques clés : identifiant numérique (table de Mojang de la
+//! même version), temperature, downfall, surface materials (top/mid/foundation/sea), tags.
 //!
 //! Le générateur de terrain actuel utilise `biomes_registry` (11 biomes
 //! codés à la main). Ce module fournit la référence vanilla complète
@@ -18,6 +18,8 @@ const BIOMES_JSON: &str = include_str!("../data/biomes.json");
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct BiomeData {
+    /// Identifiant numérique du biome, celui des chunks envoyés au client.
+    pub id: u32,
     pub temperature: f32,
     pub downfall: f32,
     pub top_material: String,
@@ -31,8 +33,20 @@ pub struct BiomeData {
 static BIOMES: LazyLock<HashMap<String, BiomeData>> =
     LazyLock::new(|| serde_json::from_str(BIOMES_JSON).expect("valid biomes.json"));
 
+static BY_ID: LazyLock<HashMap<u32, &'static str>> = LazyLock::new(|| {
+    BIOMES
+        .iter()
+        .map(|(name, data)| (data.id, name.as_str()))
+        .collect()
+});
+
 pub fn for_biome(identifier: &str) -> Option<&'static BiomeData> {
     BIOMES.get(identifier)
+}
+
+/// Identifiant (`minecraft:…`) du biome de numéro `id`.
+pub fn identifier_for_id(id: u32) -> Option<&'static str> {
+    BY_ID.get(&id).copied()
 }
 
 pub fn count() -> usize {
@@ -60,7 +74,18 @@ mod tests {
 
     #[test]
     fn loaded_all_vanilla_biomes() {
-        assert!(count() >= 80);
+        assert_eq!(count(), 90);
+    }
+
+    /// Chaque biome a son propre numéro, et le numéro ramène au biome.
+    #[test]
+    fn ids_are_unique_and_round_trip() {
+        assert_eq!(BY_ID.len(), count());
+        for (name, data) in BIOMES.iter() {
+            assert_eq!(identifier_for_id(data.id), Some(name.as_str()));
+        }
+        assert_eq!(identifier_for_id(49), Some("minecraft:bamboo_jungle_hills"));
+        assert_eq!(identifier_for_id(194), Some("minecraft:sulfur_caves"));
     }
 
     #[test]

@@ -177,7 +177,8 @@ static BIOMES: LazyLock<super::climate::OverworldBiomes> =
 /// origin_z)` à l'altitude `y`, par anneaux carrés croissants (pas `STEP`)
 /// échantillonnant le climat — comme `/locate biome` vanilla (qui interroge la
 /// `BiomeSource`, pas le terrain). Retourne `(x, z)` ou `None` si rien dans le
-/// rayon max. Le biome accepte avec ou sans préfixe `minecraft:`.
+/// rayon max. Le biome est un nom Bedrock (`minecraft:mesa`), avec ou sans préfixe : il est comparé par son
+/// numéro aux biomes Java de la liste de paramètres (`badlands` donne `mesa`).
 pub fn locate_biome(
     seed: u64,
     origin_x: i32,
@@ -186,18 +187,29 @@ pub fn locate_biome(
     biome: &str,
 ) -> Option<(i32, i32)> {
     let want = biome.strip_prefix("minecraft:").unwrap_or(biome);
-    let target_idx = BIOMES
-        .names
-        .iter()
-        .position(|n| n.strip_prefix("minecraft:").unwrap_or(n) == want)?
-        as u16;
+    let target = crate::biomes_vanilla::for_biome(&format!("minecraft:{want}"))?.id;
+    if !BIOMES.bedrock_ids.contains(&target) {
+        return None;
+    }
 
     let router = with_router(seed, |r| r.clone());
     let climate = super::climate::ClimateSampler::from_router(&router);
     let qy = y >> 2;
-    let matches =
-        |x: i32, z: i32| BIOMES.params.find(&climate.sample(x >> 2, qy, z >> 2)) == target_idx;
+    let matches = |x: i32, z: i32| {
+        BIOMES.bedrock_ids[BIOMES.params.find(&climate.sample(x >> 2, qy, z >> 2)) as usize]
+            == target
+    };
 
+    nearest_on_rings(origin_x, origin_z, matches)
+}
+
+/// Recherche de `/locate biome` : l'origine, puis des anneaux carrés croissants de 16 blocs autour d'elle,
+/// jusqu'à 6 400 blocs ; premier point où `matches` est vrai.
+pub(crate) fn nearest_on_rings(
+    origin_x: i32,
+    origin_z: i32,
+    matches: impl Fn(i32, i32) -> bool,
+) -> Option<(i32, i32)> {
     const STEP: i32 = 16;
     const MAX_RADIUS: i32 = 6400;
     if matches(origin_x, origin_z) {
@@ -1542,10 +1554,19 @@ mod tests {
             let r = with_router(seed, |r| r.clone());
             crate::world::worldgen::climate::ClimateSampler::from_router(&r).sample(0, 63 >> 2, 0)
         });
-        let name = &BIOMES.names[here as usize];
+        let name = crate::world::biome::biome_identifier(BIOMES.bedrock_ids[here as usize])
+            .expect("nom Bedrock du biome");
         assert_eq!(locate_biome(seed, 0, 0, 63, name), Some((0, 0)));
         // Nom de biome inconnu → None (pas de boucle infinie).
         assert_eq!(locate_biome(seed, 0, 0, 63, "minecraft:not_a_biome"), None);
+        // Biome Bedrock que la liste de paramètres ne produit pas → None sans chercher.
+        assert_eq!(locate_biome(seed, 0, 0, 63, "minecraft:desert_hills"), None);
+        // Nom Bedrock d'un biome au nom Java différent (badlands).
+        let (x, z) = locate_biome(seed, 0, 0, 63, "minecraft:mesa").expect("mesa trouvé");
+        let r = with_router(seed, |r| r.clone());
+        let climate = crate::world::worldgen::climate::ClimateSampler::from_router(&r);
+        let found = BIOMES.params.find(&climate.sample(x >> 2, 63 >> 2, z >> 2));
+        assert_eq!(BIOMES.names[found as usize], "minecraft:badlands");
     }
 
     #[test]

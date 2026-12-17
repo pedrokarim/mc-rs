@@ -20,16 +20,16 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Paquets | 223 | 96 | 85 | 0 | 40 | 2 | 81 % |
-| Commandes | 82 | 29 | 47 | 0 | 0 | 6 | 93 % |
+| Commandes | 82 | 30 | 46 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 55 | 73 | 2 | 0 | 1 | 98 % |
+| Entités | 131 | 56 | 72 | 2 | 0 | 1 | 98 % |
 | Blocs | 1493 | 454 | 972 | 67 | 0 | 0 | 96 % |
 | Objets | 525 | 317 | 188 | 20 | 0 | 0 | 96 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
-| Biomes | 90 | 0 | 44 | 0 | 43 | 3 | 49 % |
+| Biomes | 90 | 48 | 39 | 0 | 0 | 3 | 97 % |
 | Effets | 38 | 2 | 35 | 1 | 0 | 0 | 97 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
@@ -37,7 +37,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
-| Mécaniques : Mobs | 14 | 2 | 7 | 5 | 0 | 0 | 64 % |
+| Mécaniques : Mobs | 14 | 3 | 7 | 4 | 0 | 0 | 71 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 4 | 0 | 0 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
@@ -178,9 +178,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Biomes
 
-- `minecraft:dappled_forest` (absent) : inconnu de mc-rs ; pas vu dans le relevé de BDS
-- `minecraft:ice_caves` (absent) : inconnu de mc-rs ; pas vu dans le relevé de BDS
-- `minecraft:sulfur_caves` (absent) : inconnu de mc-rs ; pas vu dans le relevé de BDS
+- `minecraft:dappled_forest` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
+- `minecraft:ice_caves` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
+- `minecraft:sulfur_caves` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
 
 ### Effets
 
@@ -205,7 +205,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
-- `Combat des monstres` (partiel) : coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol et attaques du dragon non comparés à BDS, explosion d'un cristal ni testée ni jouée

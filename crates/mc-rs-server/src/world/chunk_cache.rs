@@ -963,8 +963,11 @@ impl ChunkCache {
             "noise" => noise_biome_identifier(self.seed, world_x, world_y, world_z),
             // Flat : tout en plaines.
             "flat" => "minecraft:plains",
-            // Dimensions (placeholder jusqu'à DIM-E / DIM-G).
-            "nether" => "minecraft:nether_wastes",
+            // Nether : biome de la colonne, comme les chunks générés. End : un seul biome.
+            "nether" => super::biome::biome_identifier(super::nether_generator::biome_at(
+                self.seed, world_x, world_z,
+            ))
+            .unwrap_or("minecraft:hell"),
             "end" => "minecraft:the_end",
             // Générateur Simplex hérité.
             _ => {

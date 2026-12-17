@@ -842,31 +842,45 @@ def spawn_rules(dump, harnesses=()):
     return out
 
 
-def biomes(dump):
-    """Biomes attendus : vus dans le relevé de BDS sur une graine fixe (comparaison des biomes, doc 14), ou
-    produits par un générateur de mc-rs. Les autres sont d'anciens biomes que ni BDS ni mc-rs ne génèrent, ou des
-    biomes manquants : à trier."""
-    vanilla = vanilla_data("biomes")
-    by_id = {b["id"]: b["name"] for b in vanilla}
-    sample = os.path.join(BDS_REFERENCE, "comparisons", "biomes-seed-4817747595384169343", "bds-biomes.json")
-    seen = set()
-    if os.path.exists(sample):
-        for column in read_json(sample).values():
-            seen |= {by_id[i] for i in column if i in by_id}
+def biomes(dump, harnesses):
+    """Biomes : produits par un générateur de mc-rs (`generated_biomes` du relevé), et générés ou non par BDS d'après
+    la suite `biomes` du banc (`/locate biome` sur une graine fixe, réponses de BDS dans
+    `dev-docs/inventaire/biomes-bds.json`, écrit par `scripts/dev/biome_suite.py`). Un biome que BDS ne génère
+    pas est fait quand mc-rs ne le génère pas non plus (harnais `locate-*` réussi) : il n'existe que pour le client.
+    Un biome que les deux génèrent est vérifié quand les biomes autour du point trouvé par BDS sont les mêmes
+    (harnais `colonne-*`)."""
+    bds = read_json(os.path.join(ROOT, "dev-docs", "inventaire", "biomes-bds.json"))
+    by_name = {h["name"]: h for h in harnesses if h["suite"] == "biomes"}
     generated = set(dump["generated_biomes"])
     defined = set(read_json(os.path.join(DATA, "biomes.json")))
     out = []
-    for b in vanilla:
+    for b in vanilla_data("biomes"):
         name = b["name"]
-        note = "vu chez BDS" if name in seen else "pas vu dans le relevé de BDS"
-        if name in generated:
-            out.append(item("Biomes", name, "fait", f"généré par mc-rs ; {note}"))
-        elif name in seen:
-            out.append(item("Biomes", name, "absent", "BDS le génère, mc-rs non"))
-        elif name in defined:
-            out.append(item("Biomes", name, "à évaluer", "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)"))
+        short = name.removeprefix("minecraft:")
+        answer = bds.get(name, {})
+        locate, column = by_name.get(f"locate-{short}"), by_name.get(f"colonne-{short}")
+        if name not in defined:
+            out.append(item("Biomes", name, "absent", "inconnu de mc-rs (pas de définition dans data/biomes.json)"))
+        elif not answer.get("found"):
+            refused = " (absent de l'énumération de /locate)" if answer.get("refused") else ""
+            if name in generated:
+                out.append(item("Biomes", name, "partiel", f"généré par mc-rs ; BDS 1.26.70.3 ne le génère pas{refused}"))
+            elif locate and locate["passed"]:
+                detail = f"défini pour le client, BDS 1.26.70.3 ne le génère pas{refused}"
+                out.append(item("Biomes", name, "fait", detail, proof(locate)))
+            else:
+                out.append(item("Biomes", name, "à évaluer", "défini pour le client ; ni généré par mc-rs, ni mesuré"))
+        elif name not in generated:
+            out.append(item("Biomes", name, "absent", "BDS 1.26.70.3 le génère hors expérience, mc-rs non"))
+        elif column and column["passed"]:
+            out.append(item("Biomes", name, "vérifié", "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS", proof(column)))
+        elif locate and locate["passed"]:
+            # Écart connu du harnais de colonnes (frontière), sans le détail des colonnes.
+            known = column["gap"].split(" biomes [")[0] if column else ""
+            gap = f" ; {known[:1].lower()}{known[1:]}" if known else ""
+            out.append(item("Biomes", name, "fait", f"généré par mc-rs et par BDS (/locate){gap}", proof(locate)))
         else:
-            out.append(item("Biomes", name, "absent", "inconnu de mc-rs ; pas vu dans le relevé de BDS"))
+            out.append(item("Biomes", name, "fait", "généré par mc-rs et par BDS"))
     return out
 
 
@@ -1204,7 +1218,7 @@ def main():
         + loot_tables(dump, harnesses)
         + trading()
         + spawn_rules(dump, harnesses)
-        + biomes(dump)
+        + biomes(dump, harnesses)
         + kinds(
             "Effets",
             [e["name"] for e in vanilla_data("effects")],

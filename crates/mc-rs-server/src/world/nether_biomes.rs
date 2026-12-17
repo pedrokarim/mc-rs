@@ -153,29 +153,63 @@ impl NetherBiomeSource {
                     ((gx >> 2) - cell_x0) as usize,
                     ((gz >> 2) - cell_z0) as usize,
                 );
-                let (col, row) = ((gx & 3) as f32, (gz & 3) as f32);
-                let distance = |di: usize, dj: usize| {
-                    let (a, b) = offsets[i + di][j + dj];
-                    let dx = a + di as f32 * 4.0 - col;
-                    let dz = b + dj as f32 * 4.0 - row;
-                    dx * dx + dz * dz
-                };
-                let d0 = distance(0, 0);
-                let d1 = distance(1, 0);
-                let d2 = distance(0, 1);
-                let d3 = distance(1, 1);
-                out[(lx * 16 + lz) as usize] = if d0 < d3 && d0 < d1 && d0 < d2 {
-                    cells[i][j]
-                } else if d1 < d3 && d1 < d0 && d1 < d2 {
-                    cells[i + 1][j]
-                } else if d2 < d3 && d2 < d0 && d2 < d1 {
-                    cells[i][j + 1]
-                } else {
-                    cells[i + 1][j + 1]
-                };
+                let corner = voronoi_corner(gx, gz, |di, dj| offsets[i + di][j + dj]);
+                out[(lx * 16 + lz) as usize] = cells[i + corner.0][j + corner.1];
             }
         }
         out
+    }
+
+    /// Biome de la colonne `(x, z)`, le même que [`Self::chunk_biomes`] donne pour elle.
+    pub fn column_biome(&self, x: i32, z: i32) -> u32 {
+        let (gx, gz) = (x - 2, z - 2);
+        let (cell_x, cell_z) = (gx >> 2, gz >> 2);
+        let corner = voronoi_corner(gx, gz, |di, dj| {
+            let (cx, cz) = (cell_x + di as i32, cell_z + dj as i32);
+            self.corner_offsets(cx << 2, cz << 2)
+        });
+        self.cell_biome(cell_x + corner.0 as i32, cell_z + corner.1 as i32)
+    }
+
+    /// Colonne la plus proche de `(origin_x, origin_z)` où se trouve le biome `id`, pour `/locate biome` :
+    /// biome lu par cellule de 4 × 4 blocs avant le zoom, recherche de l'Overworld
+    /// ([`nearest_on_rings`](crate::world::worldgen::noise_chunk::nearest_on_rings)).
+    pub fn locate(&self, origin_x: i32, origin_z: i32, id: u32) -> Option<(i32, i32)> {
+        if !TARGETS.iter().any(|(target, _)| *target == id) {
+            return None;
+        }
+        crate::world::worldgen::noise_chunk::nearest_on_rings(origin_x, origin_z, |x, z| {
+            self.cell_biome(x >> 2, z >> 2) == id
+        })
+    }
+}
+
+/// Coin de Voronoï le plus proche de la colonne `(gx, gz)` (coordonnées déjà décalées de 2 blocs), parmi les
+/// quatre coins de sa cellule : `(0 ou 1, 0 ou 1)`. `offsets(di, dj)` donne les décalages du coin.
+fn voronoi_corner(
+    gx: i32,
+    gz: i32,
+    offsets: impl Fn(usize, usize) -> (f32, f32),
+) -> (usize, usize) {
+    let (col, row) = ((gx & 3) as f32, (gz & 3) as f32);
+    let distance = |di: usize, dj: usize| {
+        let (a, b) = offsets(di, dj);
+        let dx = a + di as f32 * 4.0 - col;
+        let dz = b + dj as f32 * 4.0 - row;
+        dx * dx + dz * dz
+    };
+    let d0 = distance(0, 0);
+    let d1 = distance(1, 0);
+    let d2 = distance(0, 1);
+    let d3 = distance(1, 1);
+    if d0 < d3 && d0 < d1 && d0 < d2 {
+        (0, 0)
+    } else if d1 < d3 && d1 < d0 && d1 < d2 {
+        (1, 0)
+    } else if d2 < d3 && d2 < d0 && d2 < d1 {
+        (0, 1)
+    } else {
+        (1, 1)
     }
 }
 
@@ -194,5 +228,38 @@ mod tests {
             }
         }
         assert_eq!(seen.len(), 5, "les cinq biomes du Nether : {seen:?}");
+    }
+
+    #[test]
+    fn column_biome_matches_chunk_biomes() {
+        let source = NetherBiomeSource::new(4_817_747_595_384_169_343);
+        for (cx, cz) in [(0, 0), (-3, 5), (17, -11), (-40, -40)] {
+            let chunk = source.chunk_biomes(cx, cz);
+            for lx in 0..16 {
+                for lz in 0..16 {
+                    assert_eq!(
+                        source.column_biome(cx * 16 + lx, cz * 16 + lz),
+                        chunk[(lx * 16 + lz) as usize],
+                        "colonne ({}, {})",
+                        cx * 16 + lx,
+                        cz * 16 + lz
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn locate_finds_every_nether_biome() {
+        let source = NetherBiomeSource::new(4_817_747_595_384_169_343);
+        for (id, _) in TARGETS {
+            let (x, z) = source.locate(0, 0, id).expect("biome du Nether trouvé");
+            assert_eq!(source.cell_biome(x >> 2, z >> 2), id);
+        }
+        assert_eq!(
+            source.locate(0, 0, 1),
+            None,
+            "les plaines ne sont pas dans le Nether"
+        );
     }
 }

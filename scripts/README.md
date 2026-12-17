@@ -24,7 +24,7 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   (BiomeDefinitionList, JigsawStructureData, VoxelShapes) renvoyés tels quels → `crates/mc-rs-server/data/bds_packets/`.
 - `extract_biomes.py` : régénère `crates/mc-rs-server/data/biomes.json` (climat, règles multinoise,
   surface) depuis `.reference/bedrock-samples/behavior_pack/biomes` (version du checkout courant) et les
-  IDs de `biome_id_map.json` de BedrockData (PMMP, arrêté à 1.26.30).
+  IDs de la table de Mojang de la même version (`metadata/vanilladata_modules/mojang-biomes.json`).
 - `extract_command_data.py [bedrock-samples]` : événements de chaque entité vanilla
   (`data/entity_events.json`, pour `/event` et `/summon`) et identifiants des brouillards
   (`data/fog_ids.json`, pour `/fog`), lus dans `.reference/bedrock-samples`.
@@ -67,6 +67,10 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   depuis les tables des packs vanilla de BDS (le pack de version la plus haute l'emporte), hors blocs.
 - `dev/build_trading.py` : écrit `crates/mc-rs-server/data/trading.json` depuis les tables d'échange de
   `.reference/bedrock-samples` (absentes des packs de BDS, rangées dans des `__brarchive`).
+- `dev/biome_suite.py [--results <dossier>]` : écrit la suite de parité `biomes`
+  (`bds_capture/harnesses/91-biomes.json`), un `/locate biome` par biome vanilla. Avec `--results` (dossier
+  `results/biomes` d'un banc de la suite), ajoute les comparaisons de colonnes autour des points que BDS trouve et
+  écrit `dev-docs/inventaire/biomes-bds.json`, lu par l'inventaire.
 - `dev/entities_suite.py` : écrit la suite de parité `entites` (`bds_capture/harnesses/76-entites.json`) :
   `/summon`, œufs, refus de `/summon` et entités créées par leur source, comparés à BDS.
 

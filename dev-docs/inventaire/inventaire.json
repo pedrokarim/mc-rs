@@ -11,8 +11,8 @@
    "absent": 2
   },
   "Commandes": {
-   "vérifié": 29,
-   "fait": 47,
+   "vérifié": 30,
+   "fait": 46,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 6
@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 55,
-   "fait": 73,
+   "vérifié": 56,
+   "fait": 72,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 1
@@ -74,10 +74,10 @@
    "absent": 0
   },
   "Biomes": {
-   "vérifié": 0,
-   "fait": 44,
+   "vérifié": 48,
+   "fait": 39,
    "partiel": 0,
-   "à évaluer": 43,
+   "à évaluer": 0,
    "absent": 3
   },
   "Effets": {
@@ -130,9 +130,9 @@
    "absent": 0
   },
   "Mécaniques : Mobs": {
-   "vérifié": 2,
+   "vérifié": 3,
    "fait": 7,
-   "partiel": 5,
+   "partiel": 4,
    "à évaluer": 0,
    "absent": 0
   },
@@ -1940,9 +1940,9 @@
   {
    "domain": "Commandes",
    "id": "locate",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "2 forme(s)",
-   "evidence": ""
+   "evidence": "banc : biomes/locate-bamboo_jungle"
   },
   {
    "domain": "Commandes",
@@ -2696,9 +2696,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:cave_spider",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : mobs-restes/araignees-cavernes-cible"
   },
   {
    "domain": "Entités",
@@ -34224,632 +34224,632 @@
   {
    "domain": "Biomes",
    "id": "minecraft:bamboo_jungle",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-bamboo_jungle"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:bamboo_jungle_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-bamboo_jungle_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:basalt_deltas",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-basalt_deltas"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:beach",
-   "status": "fait",
-   "detail": "généré par mc-rs ; vu chez BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-beach"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:birch_forest",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-birch_forest"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:birch_forest_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-birch_forest_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:birch_forest_hills_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-birch_forest_hills_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:birch_forest_mutated",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-birch_forest_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cherry_grove",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-cherry_grove"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cold_beach",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-cold_beach"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cold_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-cold_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cold_taiga",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-cold_taiga"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cold_taiga_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-cold_taiga_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:cold_taiga_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-cold_taiga_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:crimson_forest",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-crimson_forest"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:dappled_forest",
    "status": "absent",
-   "detail": "inconnu de mc-rs ; pas vu dans le relevé de BDS",
+   "detail": "BDS 1.26.70.3 le génère hors expérience, mc-rs non",
    "evidence": ""
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_cold_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-deep_cold_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_dark",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-deep_dark"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_frozen_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-deep_frozen_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_lukewarm_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-deep_lukewarm_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-deep_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:deep_warm_ocean",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas (absent de l'énumération de /locate)",
+   "evidence": "banc : biomes/locate-deep_warm_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:desert",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-desert"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:desert_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-desert_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:desert_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-desert_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:dripstone_caves",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-dripstone_caves"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:extreme_hills",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-extreme_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:extreme_hills_edge",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-extreme_hills_edge"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:extreme_hills_mutated",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-extreme_hills_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:extreme_hills_plus_trees",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-extreme_hills_plus_trees"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:extreme_hills_plus_trees_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-extreme_hills_plus_trees_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:flower_forest",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-flower_forest"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:forest",
-   "status": "fait",
-   "detail": "généré par mc-rs ; vu chez BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-forest"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:forest_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-forest_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:frozen_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-frozen_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:frozen_peaks",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-frozen_peaks"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:frozen_river",
    "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-frozen_river"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:grove",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-grove"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:hell",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-hell"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:ice_caves",
    "status": "absent",
-   "detail": "inconnu de mc-rs ; pas vu dans le relevé de BDS",
+   "detail": "BDS 1.26.70.3 le génère hors expérience, mc-rs non",
    "evidence": ""
   },
   {
    "domain": "Biomes",
    "id": "minecraft:ice_mountains",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-ice_mountains"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:ice_plains",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-ice_plains"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:ice_plains_spikes",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-ice_plains_spikes"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jagged_peaks",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-jagged_peaks"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jungle",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-jungle"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jungle_edge",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-jungle_edge"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jungle_edge_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-jungle_edge_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jungle_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-jungle_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:jungle_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-jungle_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:legacy_frozen_ocean",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-legacy_frozen_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:lukewarm_ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-lukewarm_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:lush_caves",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-lush_caves"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mangrove_swamp",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-mangrove_swamp"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:meadow",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-meadow"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mega_taiga",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-mega_taiga"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mega_taiga_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-mega_taiga_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-mesa"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa_bryce",
    "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-mesa_bryce"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa_plateau",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-mesa_plateau"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa_plateau_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-mesa_plateau_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa_plateau_stone",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-mesa_plateau_stone"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mesa_plateau_stone_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-mesa_plateau_stone_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mushroom_island",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-mushroom_island"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:mushroom_island_shore",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-mushroom_island_shore"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:ocean",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:pale_garden",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-pale_garden"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:plains",
-   "status": "fait",
-   "detail": "généré par mc-rs ; vu chez BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-plains"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:redwood_taiga_hills_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-redwood_taiga_hills_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:redwood_taiga_mutated",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-redwood_taiga_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:river",
-   "status": "fait",
-   "detail": "généré par mc-rs ; vu chez BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-river"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:roofed_forest",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-roofed_forest"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:roofed_forest_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-roofed_forest_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:savanna",
-   "status": "fait",
-   "detail": "généré par mc-rs ; vu chez BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-savanna"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:savanna_mutated",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-savanna_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:savanna_plateau",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-savanna_plateau"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:savanna_plateau_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-savanna_plateau_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:snowy_slopes",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-snowy_slopes"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:soulsand_valley",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-soulsand_valley"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:stone_beach",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-stone_beach"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:stony_peaks",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-stony_peaks"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:sulfur_caves",
    "status": "absent",
-   "detail": "inconnu de mc-rs ; pas vu dans le relevé de BDS",
+   "detail": "BDS 1.26.70.3 le génère hors expérience, mc-rs non",
    "evidence": ""
   },
   {
    "domain": "Biomes",
    "id": "minecraft:sunflower_plains",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-sunflower_plains"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:swampland",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-swampland"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:swampland_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-swampland_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:taiga",
-   "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "généré par mc-rs et par BDS, mêmes biomes au point trouvé par BDS",
+   "evidence": "banc : biomes/colonne-taiga"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:taiga_hills",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-taiga_hills"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:taiga_mutated",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "défini pour le client, BDS 1.26.70.3 ne le génère pas",
+   "evidence": "banc : biomes/locate-taiga_mutated"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:the_end",
    "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-the_end"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:warm_ocean",
    "status": "fait",
-   "detail": "généré par mc-rs ; pas vu dans le relevé de BDS",
-   "evidence": ""
+   "detail": "généré par mc-rs et par BDS (/locate) ; point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14.",
+   "evidence": "banc : biomes/locate-warm_ocean"
   },
   {
    "domain": "Biomes",
    "id": "minecraft:warped_forest",
-   "status": "à évaluer",
-   "detail": "défini pour le client ; ni vu chez BDS ni généré (ancien biome ?)",
-   "evidence": ""
+   "status": "fait",
+   "detail": "généré par mc-rs et par BDS (/locate)",
+   "evidence": "banc : biomes/locate-warped_forest"
   },
   {
    "domain": "Effets",
@@ -35883,9 +35883,9 @@
   {
    "domain": "Mécaniques : Mobs",
    "id": "Combat des monstres",
-   "status": "partiel",
-   "detail": "coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière",
-   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
+   "status": "vérifié",
+   "detail": "coups du zombie, squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement)",
+   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs)"
   },
   {
    "domain": "Mécaniques : Mobs",

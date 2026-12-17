@@ -1,0 +1,3902 @@
+{
+  "suite": "biomes",
+  "description": "Biomes demandés par /locate biome depuis (0, 120, 0), graine 4817747595384169343 (relevé des biomes, doc 14) : présence du biome et clé du message ; Nether et End par /execute in. Les coordonnées ne sont pas comparées (BDS et mc-rs ne cherchent pas de la même façon) : les harnais colonne-* comparent les biomes autour du point que BDS trouve. Écrite par scripts/dev/biome_suite.py.",
+  "world": {
+    "seed": "4817747595384169343",
+    "generator": "noise",
+    "gamemode": "creative",
+    "difficulty": "peaceful"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/tp @s 0.5 120 0.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "locate-bamboo_jungle",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:bamboo_jungle"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-bamboo_jungle_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:bamboo_jungle_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-basalt_deltas",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in nether run locate biome minecraft:basalt_deltas"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-beach",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:beach"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-birch_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:birch_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-birch_forest_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:birch_forest_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-birch_forest_hills_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:birch_forest_hills_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-birch_forest_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:birch_forest_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cherry_grove",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cherry_grove"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cold_beach",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cold_beach"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cold_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cold_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cold_taiga",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cold_taiga"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cold_taiga_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cold_taiga_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-cold_taiga_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:cold_taiga_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-crimson_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in nether run locate biome minecraft:crimson_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-dappled_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:dappled_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "locate-deep_cold_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_cold_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-deep_dark",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_dark"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-deep_frozen_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_frozen_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-deep_lukewarm_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_lukewarm_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-deep_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-deep_warm_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:deep_warm_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-desert",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:desert"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-desert_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:desert_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-desert_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:desert_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-dripstone_caves",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:dripstone_caves"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-extreme_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:extreme_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-extreme_hills_edge",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:extreme_hills_edge"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-extreme_hills_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:extreme_hills_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-extreme_hills_plus_trees",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:extreme_hills_plus_trees"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-extreme_hills_plus_trees_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:extreme_hills_plus_trees_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-flower_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:flower_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-forest_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:forest_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-frozen_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:frozen_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-frozen_peaks",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute positioned -976 70 -3872 run locate biome minecraft:frozen_peaks"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-frozen_river",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:frozen_river"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-grove",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:grove"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-hell",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in nether run locate biome minecraft:hell"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-ice_caves",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:ice_caves"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "locate-ice_mountains",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:ice_mountains"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-ice_plains",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:ice_plains"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-ice_plains_spikes",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:ice_plains_spikes"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jagged_peaks",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jagged_peaks"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jungle",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jungle"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jungle_edge",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jungle_edge"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jungle_edge_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jungle_edge_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jungle_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jungle_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-jungle_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:jungle_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-legacy_frozen_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:legacy_frozen_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-lukewarm_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:lukewarm_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-lush_caves",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:lush_caves"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mangrove_swamp",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mangrove_swamp"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-meadow",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:meadow"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mega_taiga",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mega_taiga"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mega_taiga_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mega_taiga_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa_bryce",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa_bryce"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa_plateau",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa_plateau"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa_plateau_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa_plateau_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa_plateau_stone",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa_plateau_stone"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mesa_plateau_stone_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mesa_plateau_stone_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mushroom_island",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute positioned 4288 70 3536 run locate biome minecraft:mushroom_island"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-mushroom_island_shore",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:mushroom_island_shore"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-pale_garden",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:pale_garden"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-plains",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:plains"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-redwood_taiga_hills_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:redwood_taiga_hills_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-redwood_taiga_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:redwood_taiga_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-river",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:river"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-roofed_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:roofed_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-roofed_forest_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:roofed_forest_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-savanna",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:savanna"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-savanna_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:savanna_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-savanna_plateau",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:savanna_plateau"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-savanna_plateau_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:savanna_plateau_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-snowy_slopes",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:snowy_slopes"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-soulsand_valley",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in nether run locate biome minecraft:soulsand_valley"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-stone_beach",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:stone_beach"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-stony_peaks",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:stony_peaks"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-sulfur_caves",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:sulfur_caves"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "locate-sunflower_plains",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:sunflower_plains"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-swampland",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:swampland"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-swampland_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:swampland_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-taiga",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:taiga"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-taiga_hills",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:taiga_hills"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-taiga_mutated",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:taiga_mutated"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-the_end",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in the_end run locate biome minecraft:the_end"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-warm_ocean",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/locate biome minecraft:warm_ocean"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locate-warped_forest",
+      "domain": "biomes",
+      "steps": [
+        {
+          "command": "/execute in nether run locate biome minecraft:warped_forest"
+        }
+      ],
+      "settle": "3s",
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "SuccessCount",
+            "OutputMessages.*.Message",
+            "OutputMessages.*.Success"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "colonne-bamboo_jungle",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:bamboo_jungle (-1376, 78, 160).",
+      "steps": [
+        {
+          "command": "/tp @s -1376.5 320 160.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1384,
+              78,
+              152
+            ],
+            "to": [
+              -1368,
+              78,
+              168
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-beach",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:beach (32, 64, -224).",
+      "steps": [
+        {
+          "command": "/tp @s 32.5 320 -224.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              24,
+              64,
+              -232
+            ],
+            "to": [
+              40,
+              64,
+              -216
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-birch_forest",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:birch_forest (-1248, 70, 544).",
+      "steps": [
+        {
+          "command": "/tp @s -1248.5 320 544.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1256,
+              70,
+              536
+            ],
+            "to": [
+              -1240,
+              70,
+              552
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-birch_forest_mutated",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:birch_forest_mutated (-1888, 64, -1312).",
+      "steps": [
+        {
+          "command": "/tp @s -1888.5 320 -1312.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1896,
+              64,
+              -1320
+            ],
+            "to": [
+              -1880,
+              64,
+              -1304
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-cherry_grove",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:cherry_grove (-544, 106, 544).",
+      "steps": [
+        {
+          "command": "/tp @s -544.5 320 544.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -552,
+              106,
+              536
+            ],
+            "to": [
+              -536,
+              106,
+              552
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    },
+    {
+      "name": "colonne-cold_beach",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:cold_beach (-3872, 65, -1888).",
+      "steps": [
+        {
+          "command": "/tp @s -3872.5 320 -1888.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -3880,
+              65,
+              -1896
+            ],
+            "to": [
+              -3864,
+              65,
+              -1880
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-cold_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:cold_ocean (-2208, 63, -2208).",
+      "steps": [
+        {
+          "command": "/tp @s -2208.5 320 -2208.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2216,
+              63,
+              -2216
+            ],
+            "to": [
+              -2200,
+              63,
+              -2200
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-cold_taiga",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:cold_taiga (-32, 93, 2016).",
+      "steps": [
+        {
+          "command": "/tp @s -32.5 320 2016.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -40,
+              93,
+              2008
+            ],
+            "to": [
+              -24,
+              93,
+              2024
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-dappled_forest",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:dappled_forest (-3360, 63, -2016).",
+      "steps": [
+        {
+          "command": "/tp @s -3360.5 320 -2016.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -3368,
+              63,
+              -2024
+            ],
+            "to": [
+              -3352,
+              63,
+              -2008
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "colonne-deep_cold_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:deep_cold_ocean (-1504, 63, 1568).",
+      "steps": [
+        {
+          "command": "/tp @s -1504.5 320 1568.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1512,
+              63,
+              1560
+            ],
+            "to": [
+              -1496,
+              63,
+              1576
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-deep_dark",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:deep_dark (-1744, -59, 736).",
+      "steps": [
+        {
+          "command": "/tp @s -1744.5 320 736.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1752,
+              -59,
+              728
+            ],
+            "to": [
+              -1736,
+              -59,
+              744
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    },
+    {
+      "name": "colonne-deep_frozen_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:deep_frozen_ocean (-672, 63, 3040).",
+      "steps": [
+        {
+          "command": "/tp @s -672.5 320 3040.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -680,
+              63,
+              3032
+            ],
+            "to": [
+              -664,
+              63,
+              3048
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-deep_lukewarm_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:deep_lukewarm_ocean (-544, 63, -672).",
+      "steps": [
+        {
+          "command": "/tp @s -544.5 320 -672.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -552,
+              63,
+              -680
+            ],
+            "to": [
+              -536,
+              63,
+              -664
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-deep_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:deep_ocean (864, 63, 416).",
+      "steps": [
+        {
+          "command": "/tp @s 864.5 320 416.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              856,
+              63,
+              408
+            ],
+            "to": [
+              872,
+              63,
+              424
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-desert",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:desert (-32, 63, -1632).",
+      "steps": [
+        {
+          "command": "/tp @s -32.5 320 -1632.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -40,
+              63,
+              -1640
+            ],
+            "to": [
+              -24,
+              63,
+              -1624
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-dripstone_caves",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:dripstone_caves (-240, -11, -112).",
+      "steps": [
+        {
+          "command": "/tp @s -240.5 320 -112.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -248,
+              -11,
+              -120
+            ],
+            "to": [
+              -232,
+              -11,
+              -104
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    },
+    {
+      "name": "colonne-extreme_hills",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:extreme_hills (800, 74, 1504).",
+      "steps": [
+        {
+          "command": "/tp @s 800.5 320 1504.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              792,
+              74,
+              1496
+            ],
+            "to": [
+              808,
+              74,
+              1512
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-extreme_hills_mutated",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:extreme_hills_mutated (-3680, 74, -2656).",
+      "steps": [
+        {
+          "command": "/tp @s -3680.5 320 -2656.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -3688,
+              74,
+              -2664
+            ],
+            "to": [
+              -3672,
+              74,
+              -2648
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-extreme_hills_plus_trees",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:extreme_hills_plus_trees (1056, 76, 1248).",
+      "steps": [
+        {
+          "command": "/tp @s 1056.5 320 1248.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              1048,
+              76,
+              1240
+            ],
+            "to": [
+              1064,
+              76,
+              1256
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-flower_forest",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:flower_forest (-1696, 70, 864).",
+      "steps": [
+        {
+          "command": "/tp @s -1696.5 320 864.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1704,
+              70,
+              856
+            ],
+            "to": [
+              -1688,
+              70,
+              872
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-forest",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:forest (-288, 76, -32).",
+      "steps": [
+        {
+          "command": "/tp @s -288.5 320 -32.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -296,
+              76,
+              -40
+            ],
+            "to": [
+              -280,
+              76,
+              -24
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-frozen_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:frozen_ocean (-736, 63, 2848).",
+      "steps": [
+        {
+          "command": "/tp @s -736.5 320 2848.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -744,
+              63,
+              2840
+            ],
+            "to": [
+              -728,
+              63,
+              2856
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-frozen_peaks",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:frozen_peaks (-560, 173, -5056).",
+      "steps": [
+        {
+          "command": "/tp @s -560.5 320 -5056.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -568,
+              173,
+              -5064
+            ],
+            "to": [
+              -552,
+              173,
+              -5048
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-frozen_river",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:frozen_river (160, 63, 2016).",
+      "steps": [
+        {
+          "command": "/tp @s 160.5 320 2016.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              152,
+              63,
+              2008
+            ],
+            "to": [
+              168,
+              63,
+              2024
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    },
+    {
+      "name": "colonne-grove",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:grove (-3040, 81, -2784).",
+      "steps": [
+        {
+          "command": "/tp @s -3040.5 320 -2784.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -3048,
+              81,
+              -2792
+            ],
+            "to": [
+              -3032,
+              81,
+              -2776
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-ice_caves",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:ice_caves (-2912, 5, -2720).",
+      "steps": [
+        {
+          "command": "/tp @s -2912.5 320 -2720.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2920,
+              5,
+              -2728
+            ],
+            "to": [
+              -2904,
+              5,
+              -2712
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "colonne-ice_plains",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:ice_plains (-288, 69, 2080).",
+      "steps": [
+        {
+          "command": "/tp @s -288.5 320 2080.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -296,
+              69,
+              2072
+            ],
+            "to": [
+              -280,
+              69,
+              2088
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-ice_plains_spikes",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:ice_plains_spikes (-3552, 63, -2080).",
+      "steps": [
+        {
+          "command": "/tp @s -3552.5 320 -2080.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -3560,
+              63,
+              -2088
+            ],
+            "to": [
+              -3544,
+              63,
+              -2072
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-jagged_peaks",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:jagged_peaks (-2784, 138, 96).",
+      "steps": [
+        {
+          "command": "/tp @s -2784.5 320 96.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2792,
+              138,
+              88
+            ],
+            "to": [
+              -2776,
+              138,
+              104
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-jungle",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:jungle (-1376, 67, -96).",
+      "steps": [
+        {
+          "command": "/tp @s -1376.5 320 -96.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1384,
+              67,
+              -104
+            ],
+            "to": [
+              -1368,
+              67,
+              -88
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-jungle_edge",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:jungle_edge (-1696, 63, -160).",
+      "steps": [
+        {
+          "command": "/tp @s -1696.5 320 -160.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1704,
+              63,
+              -168
+            ],
+            "to": [
+              -1688,
+              63,
+              -152
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-lukewarm_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:lukewarm_ocean (-288, 63, -480).",
+      "steps": [
+        {
+          "command": "/tp @s -288.5 320 -480.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -296,
+              63,
+              -488
+            ],
+            "to": [
+              -280,
+              63,
+              -472
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-lush_caves",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:lush_caves (-1056, -11, -32).",
+      "steps": [
+        {
+          "command": "/tp @s -1056.5 320 -32.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1064,
+              -11,
+              -40
+            ],
+            "to": [
+              -1048,
+              -11,
+              -24
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-mangrove_swamp",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mangrove_swamp (480, 63, -2336).",
+      "steps": [
+        {
+          "command": "/tp @s 480.5 320 -2336.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              472,
+              63,
+              -2344
+            ],
+            "to": [
+              488,
+              63,
+              -2328
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-meadow",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:meadow (-1696, 89, 672).",
+      "steps": [
+        {
+          "command": "/tp @s -1696.5 320 672.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1704,
+              89,
+              664
+            ],
+            "to": [
+              -1688,
+              89,
+              680
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-mega_taiga",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mega_taiga (-2592, 64, -2080).",
+      "steps": [
+        {
+          "command": "/tp @s -2592.5 320 -2080.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2600,
+              64,
+              -2088
+            ],
+            "to": [
+              -2584,
+              64,
+              -2072
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-mesa",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mesa (32, 64, -2592).",
+      "steps": [
+        {
+          "command": "/tp @s 32.5 320 -2592.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              24,
+              64,
+              -2600
+            ],
+            "to": [
+              40,
+              64,
+              -2584
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-mesa_bryce",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mesa_bryce (-224, 67, -2464).",
+      "steps": [
+        {
+          "command": "/tp @s -224.5 320 -2464.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -232,
+              67,
+              -2472
+            ],
+            "to": [
+              -216,
+              67,
+              -2456
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    },
+    {
+      "name": "colonne-mesa_plateau_stone",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mesa_plateau_stone (288, 64, -3232).",
+      "steps": [
+        {
+          "command": "/tp @s 288.5 320 -3232.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              280,
+              64,
+              -3240
+            ],
+            "to": [
+              296,
+              64,
+              -3224
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-mushroom_island",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:mushroom_island (4320, 63, 3568).",
+      "steps": [
+        {
+          "command": "/tp @s 4320.5 320 3568.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              4312,
+              63,
+              3560
+            ],
+            "to": [
+              4328,
+              63,
+              3576
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:ocean (-1376, 63, -1440).",
+      "steps": [
+        {
+          "command": "/tp @s -1376.5 320 -1440.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1384,
+              63,
+              -1448
+            ],
+            "to": [
+              -1368,
+              63,
+              -1432
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-pale_garden",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:pale_garden (-2208, 87, 224).",
+      "steps": [
+        {
+          "command": "/tp @s -2208.5 320 224.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2216,
+              87,
+              216
+            ],
+            "to": [
+              -2200,
+              87,
+              232
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-plains",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:plains (-288, 71, -288).",
+      "steps": [
+        {
+          "command": "/tp @s -288.5 320 -288.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -296,
+              71,
+              -296
+            ],
+            "to": [
+              -280,
+              71,
+              -280
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-redwood_taiga_mutated",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:redwood_taiga_mutated (-2080, 72, -2592).",
+      "steps": [
+        {
+          "command": "/tp @s -2080.5 320 -2592.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2088,
+              72,
+              -2600
+            ],
+            "to": [
+              -2072,
+              72,
+              -2584
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-river",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:river (-224, 63, -160).",
+      "steps": [
+        {
+          "command": "/tp @s -224.5 320 -160.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -232,
+              63,
+              -168
+            ],
+            "to": [
+              -216,
+              63,
+              -152
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-roofed_forest",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:roofed_forest (352, 69, 672).",
+      "steps": [
+        {
+          "command": "/tp @s 352.5 320 672.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              344,
+              69,
+              664
+            ],
+            "to": [
+              360,
+              69,
+              680
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-savanna",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:savanna (-32, 81, -32).",
+      "steps": [
+        {
+          "command": "/tp @s -32.5 320 -32.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -40,
+              81,
+              -40
+            ],
+            "to": [
+              -24,
+              81,
+              -24
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-savanna_mutated",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:savanna_mutated (-736, 118, -736).",
+      "steps": [
+        {
+          "command": "/tp @s -736.5 320 -736.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -744,
+              118,
+              -744
+            ],
+            "to": [
+              -728,
+              118,
+              -728
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-savanna_plateau",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:savanna_plateau (-1888, 103, -544).",
+      "steps": [
+        {
+          "command": "/tp @s -1888.5 320 -544.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1896,
+              103,
+              -552
+            ],
+            "to": [
+              -1880,
+              103,
+              -536
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-snowy_slopes",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:snowy_slopes (-2016, 120, 1248).",
+      "steps": [
+        {
+          "command": "/tp @s -2016.5 320 1248.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2024,
+              120,
+              1240
+            ],
+            "to": [
+              -2008,
+              120,
+              1256
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-stone_beach",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:stone_beach (-1440, 71, 544).",
+      "steps": [
+        {
+          "command": "/tp @s -1440.5 320 544.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1448,
+              71,
+              536
+            ],
+            "to": [
+              -1432,
+              71,
+              552
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-stony_peaks",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:stony_peaks (1760, 135, -736).",
+      "steps": [
+        {
+          "command": "/tp @s 1760.5 320 -736.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              1752,
+              135,
+              -744
+            ],
+            "to": [
+              1768,
+              135,
+              -728
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-sulfur_caves",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:sulfur_caves (-80, 9, -94).",
+      "steps": [
+        {
+          "command": "/tp @s -80.5 320 -94.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -88,
+              9,
+              -102
+            ],
+            "to": [
+              -72,
+              9,
+              -86
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+    },
+    {
+      "name": "colonne-sunflower_plains",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:sunflower_plains (-1824, 64, -992).",
+      "steps": [
+        {
+          "command": "/tp @s -1824.5 320 -992.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -1832,
+              64,
+              -1000
+            ],
+            "to": [
+              -1816,
+              64,
+              -984
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-swampland",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:swampland (864, 64, 1568).",
+      "steps": [
+        {
+          "command": "/tp @s 864.5 320 1568.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              856,
+              64,
+              1560
+            ],
+            "to": [
+              872,
+              64,
+              1576
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-taiga",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:taiga (-2400, 63, -2400).",
+      "steps": [
+        {
+          "command": "/tp @s -2400.5 320 -2400.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -2408,
+              63,
+              -2408
+            ],
+            "to": [
+              -2392,
+              63,
+              -2392
+            ],
+            "step": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "colonne-warm_ocean",
+      "domain": "biomes",
+      "description": "Biomes autour du point où BDS trouve minecraft:warm_ocean (-96, 63, -1120).",
+      "steps": [
+        {
+          "command": "/tp @s -96.5 320 -1120.5"
+        },
+        {
+          "wait_chunks": 2
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "biomes": {
+            "from": [
+              -104,
+              63,
+              -1128
+            ],
+            "to": [
+              -88,
+              63,
+              -1112
+            ],
+            "step": 8
+          }
+        }
+      ],
+      "known": "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14."
+    }
+  ]
+}
