@@ -222,6 +222,25 @@ fn shot_sounds(
     )
 }
 
+/// Flame cloud of the perched dragon `dragon` at `at` (`SittingFlaming`, harming potion, the dragon spared).
+pub fn dragon_flame(
+    projectiles: &mut ProjectileManager,
+    dragon: u64,
+    at: [f64; 3],
+    dimension: i32,
+) {
+    use crate::projectile::cloud;
+    let effects = crate::player::items::potion_effects(u32::from(cloud::DRAGON_BREATH_POTION));
+    projectiles.spawn_cloud(cloud::EffectCloud::new(
+        at,
+        dimension,
+        Some(dragon),
+        cloud::DRAGON_FLAME,
+        cloud::DRAGON_BREATH_POTION,
+        effects,
+    ));
+}
+
 /// Ender dragon shot sounds, measured on BDS 1.26.70.3 (`dragon/vol`): `disappeared` 0.5 blocks above the position
 /// `origin` the dragon had at the start of the tick, the other two 2 blocks above it.
 pub fn dragon_shot_sounds(origin: [f32; 3]) -> Vec<Vec<u8>> {

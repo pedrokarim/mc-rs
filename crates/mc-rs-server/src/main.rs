@@ -1826,6 +1826,14 @@ async fn main() {
                                     center,
                                 );
                             }
+                            crate::ai::AiEffect::DragonFlame { dragon, at } => {
+                                crate::mob_projectiles::dragon_flame(
+                                    &mut projectiles,
+                                    dragon,
+                                    at,
+                                    tick_dim,
+                                );
+                            }
                             shot @ (crate::ai::AiEffect::ShootArrow { .. }
                             | crate::ai::AiEffect::ShootFireball { .. }) => {
                                 let sounds = crate::mob_projectiles::launch(

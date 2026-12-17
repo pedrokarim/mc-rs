@@ -1054,9 +1054,18 @@ Java sans arrondi, `(i² + i) / 2 × 7 × 2r + 1`, soit 56,125 points à 3 blocs
 8,775 points sur 20 chez BDS comme chez mc-rs (`dragon/cristal-resistance`). Avant son retrait, le cristal reçoit un
 SetActorData avec le drapeau IGNITED et une mèche (clé 55) à 0.
 
+Flammes du dragon posé (`dragon/flammes`, joueur à 12 blocs du portail) : quand le joueur est à moins de 20 blocs, BDS
+attend 28 ticks après les flammes précédentes (25 dans Java), grogne (`mad`) 40 fois à un tick d'intervalle, puis
+pose un nuage d'effet dix ticks après le dernier grognement : rayon 5, 200 ticks, couleur 14418159 en clé 8. Les
+flammes durent 200 ticks ; après la quatrième, le dragon reprend son vol. mc-rs suit cette chronologie au tick près,
+nuages à 267 ticks d'intervalle (phase `Attacking` de `ai/dragon.rs`). Le nuage est posé comme dans Java, à 2,5 blocs
+devant la tête et sur le premier bloc plein au-dessous ; chez BDS il se trouve à 8,15 blocs devant les pieds du dragon,
+contre 9 chez mc-rs (shortcut). La boule de feu laisse à l'impact la particule 2002 de la potion de dégâts, puis au tick
+suivant un nuage de rayon 6 qui dure 2 400 ticks, avec le son `explode` de la boule (`dragon/vol`) ; le joueur qui s'y
+trouve est blessé toutes les 20 ticks. Le fonctionnement commun des nuages est décrit dans « Nuages d'effet ».
+
 Restent :
 
-- le nuage de souffle de la boule de feu et des flammes du dragon posé (`area_effect_cloud`), chantier suivant ;
 - la position des sons `mad`, `mob.warning` et `flap`, envoyés aux pieds du dragon, à 4 ou 4,5 blocs devant et 1,2
   au-dessus chez BDS pour les deux premiers ;
 - le tangage, gardé à 0 (BDS l'abaisse par moments jusqu'à -50°), la poussée des ailes et la tête comme point de
@@ -1065,6 +1074,34 @@ Restent :
 - les dégâts de l'explosion d'un cristal aux mobs, dragon compris ;
 - deux écarts communs à toutes les explosions : BDS envoie les blocs cassés dans un UpdateSubChunkBlocks et mc-rs
   dans des UpdateBlock, et la particule `LevelEventGeneric` 2026 de BDS ne liste qu'une partie des blocs.
+
+## Nuages d'effet (`projectile/cloud.rs`)
+
+Relevés sur BDS 1.26.70.3 par la suite `nuages` (potion persistante lancée aux pieds du joueur,
+[`inventaire/banc-nuages.md`](inventaire/banc-nuages.md)) et par `dragon/vol` et `dragon/flammes` pour le dragon.
+
+Le nuage d'une potion persistante ou d'une boule de feu du dragon apparaît un tick après l'impact, au centre du bloc
+touché. La particule `LevelEvent` 2002, à la couleur de la potion, part au tick de l'impact. Au tick suivant viennent
+le retrait du projectile, l'AddActor du nuage, le son de la source (`land` pour la potion, `explode` pour la boule de
+feu) et un SetActorData qui reprend les clés de l'AddActor sauf 38, 53, 54, 56, 74 et 139. La potion persistante ne
+lâche pas les éclats de fiole (2009) de la potion jetable. L'AddActor porte les clés d'un objet au sol, avec les
+drapeaux HAS_GRAVITY et FIRE_IMMUNE et une boîte de 0,6 sur 1,8, puis la couleur (8), la potion (36), le rayon (61), la
+particule (63 : 35 pour la potion, 49 pour le dragon), la durée (95 : 600 et 2 400 ticks) et les clés 97 à 99.
+
+Le nuage agit tous les 5 ticks à partir du cinquième. Une entité touchée attend ensuite le délai de sa source avant
+d'être touchée de nouveau : 40 ticks pour la potion, 20 pour le dragon. Chaque usage retire 0,5 au rayon du nuage de
+potion, envoyé seul en clé 61, de 3 à 0,5 en cinq usages ; il n'agit plus quand le rayon passerait sous 0,5. Les effets
+durent le quart de ceux de la potion (régénération : 225 ticks), un effet instantané agit à demi-puissance. Le nuage
+disparaît deux ticks après la fin de sa durée, soit 602 ticks pour la potion. Le dragon n'est pas touché par ses
+propres nuages (`affect_owner` faux).
+
+Restent :
+
+- un nuage persistant à effet instantané : BDS applique le nuage de dégâts aux ticks 5, 10, 15, 20 puis 145, et blesse
+  le joueur à 5, 15 et 145 (sous un plafond qui l'empêche de sauter au coup) ; la règle n'est pas trouvée, mc-rs
+  applique celle des autres effets (`nuages/persistant-degats`, écart connu) ;
+- les mobs dans un nuage suivent la règle du joueur, comme dans Java, sans relevé sur BDS ;
+- la hauteur de la boîte qui choisit les entités, prise à 1,8 bloc d'après la boîte envoyée par BDS.
 
 ## Fuite, nourriture et reproduction
 

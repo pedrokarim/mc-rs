@@ -3169,13 +3169,16 @@ impl MobEntityManager {
         )
     }
 
-    /// `/effect` sur un mob (`mob_effects::add`). `None` si le mob n'existe pas ou refuse l'effet.
+    /// `/effect` on a mob (`mob_effects::add_scaled`, instant effect at `potency`). `None` if the mob does not exist
+    /// or refuses the effect.
     pub fn add_effect(
         &mut self,
         runtime_id: u64,
         effect: crate::effects::EffectInstance,
+        potency: f32,
     ) -> Option<EffectOutcome> {
-        let steps = crate::mob_effects::add(self.entities.get_mut(&runtime_id)?, effect)?;
+        let steps =
+            crate::mob_effects::add_scaled(self.entities.get_mut(&runtime_id)?, effect, potency)?;
         Some(self.resolve_effect_steps(runtime_id, steps))
     }
 
@@ -4045,6 +4048,12 @@ impl MobEntityManager {
                         }
                         FlightRequest::Perish => {
                             damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
+                        }
+                        FlightRequest::DragonFlame { at } => {
+                            attack_requests.push(AiEffect::DragonFlame {
+                                dragon: entity_id,
+                                at,
+                            });
                         }
                         FlightRequest::DragonShot {
                             origin,

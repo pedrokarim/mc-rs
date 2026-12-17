@@ -1,0 +1,287 @@
+{
+ "suite": "nuages",
+ "description": "Nuages d'effet mesurés contre BDS : nuage d'une potion persistante lancée aux pieds du joueur, de son apparition à sa fin.",
+ "world": {
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "persistant-degats",
+   "domain": "entites",
+   "description": "Potion persistante de dégâts lancée tout droit vers le bas par un joueur sous Résistance IV, au centre d'une dalle de pierre avec un plafond à deux blocs qui l'empêche de sauter au coup : nuage, coups reçus, rayon et fin du nuage.",
+   "prepare": [
+    {
+     "command": "/fill -4 199 -4 4 199 4 stone"
+    },
+    {
+     "command": "/fill -4 200 -4 4 204 4 air"
+    },
+    {
+     "command": "/fill -4 202 -4 4 202 4 stone"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 0 90"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/effect @s resistance 120 3 true"
+    },
+    {
+     "command": "/give @s lingering_potion 1 23"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "look": [
+      90,
+      0
+     ]
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "steps": [
+    {
+     "use_air": true
+    },
+    {
+     "wait": "34s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "nuage apparu",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "position du nuage",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "Position"
+     ],
+     "tolerance": 0.3
+    },
+    {
+     "label": "métadonnées du nuage",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ]
+    },
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "EventType",
+      "EventData"
+     ]
+    },
+    {
+     "label": "vie du joueur",
+     "packets": [
+      "UpdateAttributes"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "Attributes"
+     ]
+    },
+    {
+     "label": "particules",
+     "packets": [
+      "LevelEvent"
+     ],
+     "fields": [
+      "EventType",
+      "EventData"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "retraits",
+     "packets": [
+      "RemoveActor"
+     ],
+     "fields": [
+      "EntityUniqueID"
+     ],
+     "order": "count"
+    }
+   ],
+   "known": "Effet instantané : BDS applique ce nuage aux ticks 5, 10, 15, 20 puis 145 (blessure à 5, 15 et 145), règle non trouvée ; mc-rs suit la règle des autres effets, comme le souffle du dragon (un coup toutes les 20 ticks dans dragon/vol) : ticks 5, 45, 85, 125 et 165."
+  },
+  {
+   "name": "persistant-regeneration",
+   "domain": "entites",
+   "description": "Potion persistante de régénération lancée tout droit vers le bas par un joueur immobile, au centre d'une dalle de pierre : nuage, effets reçus, rayon et fin du nuage.",
+   "prepare": [
+    {
+     "command": "/fill -4 199 -4 4 199 4 stone"
+    },
+    {
+     "command": "/fill -4 200 -4 4 204 4 air"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 0 90"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/give @s lingering_potion 1 28"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "look": [
+      90,
+      0
+     ]
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "steps": [
+    {
+     "use_air": true
+    },
+    {
+     "wait": "34s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "nuage apparu",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "position du nuage",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "Position"
+     ],
+     "tolerance": 0.3
+    },
+    {
+     "label": "métadonnées du nuage",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ]
+    },
+    {
+     "label": "particules",
+     "packets": [
+      "LevelEvent"
+     ],
+     "fields": [
+      "EventType",
+      "EventData"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "retraits",
+     "packets": [
+      "RemoveActor"
+     ],
+     "fields": [
+      "EntityUniqueID"
+     ],
+     "order": "count"
+    },
+    {
+     "label": "effets reçus",
+     "packets": [
+      "MobEffect"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "Operation",
+      "EffectType",
+      "Amplifier",
+      "Duration"
+     ]
+    }
+   ]
+  }
+ ]
+}

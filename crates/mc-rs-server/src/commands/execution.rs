@@ -2325,7 +2325,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     }
 
     fn add_mob_effect(&mut self, entity_id: u64, effect: crate::effects::EffectInstance) -> bool {
-        let outcome = self.mob_entities.add_effect(entity_id, effect);
+        let outcome = self.mob_entities.add_effect(entity_id, effect, 1.0);
         self.send_mob_effect_outcome(entity_id, outcome)
     }
 

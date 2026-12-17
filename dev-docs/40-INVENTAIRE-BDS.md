@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 99 | 82 | 0 | 40 | 2 | 81 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 61 | 68 | 2 | 0 | 0 | 98 % |
+| Entités | 131 | 62 | 68 | 1 | 0 | 0 | 99 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 319 | 188 | 18 | 0 | 0 | 97 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -66,8 +66,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Entités
 
-- `minecraft:area_effect_cloud` (partiel) : nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)
-- `minecraft:dragon_fireball` (partiel) : boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage de souffle à l'impact (shortcut dans projectile/mod.rs)
+- `minecraft:area_effect_cloud` (partiel) : nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans projectile/cloud.rs)
 
 ### Blocs
 
@@ -129,7 +128,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Poisson d'argent des blocs infestés` (partiel) : libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; chez mc-rs il mord le joueur moins de 2 s après sa sortie, chez BDS non (relevé par le chantier des blocs, délai de BDS pas encore mesuré par un harnais)
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent le chemin du perroquet qui suit son maître, le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même, jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
-- `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé (suite dragon) ; reste le nuage de souffle de la boule de feu et des flammes (area_effect_cloud)
+- `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; restent la position des sons, le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI)
 - `Wither` (partiel) : construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes), coups des morts-vivants et effet Wither sans dégâts (wither/insensible) ; restent les ruées horizontales (0,85 bloc par tick pendant une seconde, toutes les 6 s environ)
 
 ### Mécaniques : Villages

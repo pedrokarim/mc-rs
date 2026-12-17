@@ -1,36 +1,107 @@
-//! Nuage d'effet d'une potion persistante, port de PMMP `entity/object/AreaEffectCloud`.
+//! Area effect cloud: the cloud of a lingering potion and the breath of the ender dragon's fireball.
+//!
+//! Measured on BDS 1.26.70.3 (suite `nuages`, lingering potions of regeneration and harming at the player's feet;
+//! `dragon/vol` for the dragon breath):
+//! - the cloud appears one tick after the impact, at the centre of the block hit (floor + 0.5 on each axis), with an
+//!   AddActor then, in the same tick, a SetActorData of all its keys except six;
+//! - it checks the entities every 5 ticks from its fifth tick, and touches an entity again only once the
+//!   `reapplication_delay` of its source has passed (40 ticks for the lingering potion: regeneration at 5, 45, 85…);
+//! - each use adds `radius_on_use` to its radius (-0.5 for the potion) and sends the radius alone (key 61); a use that
+//!   would take it below 0.5 does not happen, and the cloud stays at 0.5 until it ends;
+//! - the server radius does not change between uses (key 97 is sent but no SetActorData follows);
+//! - the RemoveActor leaves 602 ticks after the AddActor, for a 600-tick cloud.
 
 use std::collections::HashMap;
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
 
+use super::meta::{TYPE_FLOAT, TYPE_INT, TYPE_SHORT};
 use super::ray::{Aabb, Vec3};
-use super::{meta, mix_effect_colors, to_f32, Target, DEFAULT_SPLASH_COLOR};
+use super::{mix_effect_colors, to_f32, Target, DEFAULT_SPLASH_COLOR};
 use crate::effects::EffectInstance;
 use crate::entity::EntityBase;
 use crate::player::world::World;
 
-/// `AreaEffectCloud::DEFAULT_*`.
-const DEFAULT_DURATION: i32 = 600;
-const UPDATE_DELAY: i32 = 10;
-const REAPPLICATION_DELAY: i32 = 40;
-const DEFAULT_RADIUS: f64 = 3.0;
-const DEFAULT_RADIUS_CHANGE_ON_USE: f64 = -0.5;
-const DEFAULT_RADIUS_CHANGE_PER_TICK: f64 = -(DEFAULT_RADIUS / DEFAULT_DURATION as f64);
-/// Hauteur du nuage (`getInitialSizeInfo`).
-const HEIGHT: f64 = 0.5;
+/// Ticks between two checks of the entities in the cloud.
+const CHECK_PERIOD: i32 = 5;
+/// Ticks between the end of the duration and the RemoveActor (BDS: 602 ticks for a 600-tick cloud).
+const REMOVAL_DELAY: i32 = 2;
+/// Smallest radius a use can leave.
+const MIN_RADIUS: f64 = 0.5;
+/// Height of the box that picks the entities: the height BDS sends for the cloud (key 54). In `dragon/vol`, a breath
+/// cloud half a block below the player's feet hurts him on BDS.
+// shortcut: height taken from the box BDS sends, measured by that single case; revisit with a harness where the player
+// stands above or below a lingering cloud.
+const HEIGHT: f64 = 1.8;
 
-/// Clés de métadonnées propres au nuage (`EntityMetadataProperties`).
+/// Metadata keys of the cloud (`EntityMetadataProperties`).
 const POTION_COLOR: u32 = 8;
-const POTION_AMBIENT: u32 = 9;
+const POTION_AUX_VALUE: u32 = 36;
 const AREA_EFFECT_CLOUD_RADIUS: u32 = 61;
-const AREA_EFFECT_CLOUD_WAITING: u32 = 62;
+const AREA_EFFECT_CLOUD_PARTICLE_ID: u32 = 63;
 const AREA_EFFECT_CLOUD_DURATION: u32 = 95;
-const AREA_EFFECT_CLOUD_SPAWN_TIME: u32 = 96;
 const AREA_EFFECT_CLOUD_RADIUS_PER_TICK: u32 = 97;
 const AREA_EFFECT_CLOUD_RADIUS_CHANGE_ON_PICKUP: u32 = 98;
 const AREA_EFFECT_CLOUD_PICKUP_COUNT: u32 = 99;
+/// Keys of the AddActor left out of the SetActorData that follows it (BDS 1.26.70.3).
+const SPAWN_DATA_SKIPPED: [u32; 6] = [38, 53, 54, 56, 74, 139];
+
+/// Settings of a cloud: `spawn_aoe_cloud` of its source in the vanilla behavior pack, and the values BDS 1.26.70.3
+/// sends in its AddActor.
+#[derive(Debug, Clone, Copy)]
+pub struct CloudKind {
+    /// Lifetime in ticks (`duration` × 20).
+    duration: i32,
+    radius: f64,
+    radius_on_use: f64,
+    reapplication_delay: i32,
+    /// Particle shown by the client (key 63).
+    particle: i32,
+    /// Key 97 as BDS sends it.
+    shown_radius_per_tick: f32,
+    affect_owner: bool,
+    /// Colour sent in key 8 when it is not the colour of the effects.
+    color: Option<i32>,
+}
+
+/// `lingering_potion.json`: 30 s, radius 3, -0.5 per use, 40 ticks between two uses on the same entity.
+pub const LINGERING: CloudKind = CloudKind {
+    duration: 600,
+    radius: 3.0,
+    radius_on_use: -0.5,
+    reapplication_delay: 40,
+    particle: 35,
+    shown_radius_per_tick: 0.000_833_333_35,
+    affect_owner: true,
+    color: None,
+};
+
+/// `dragon_fireball.json`: 120 s, radius 6, no change per use, 20 ticks between two uses, `affect_owner` false.
+pub const DRAGON_BREATH: CloudKind = CloudKind {
+    duration: 2400,
+    radius: 6.0,
+    radius_on_use: 0.0,
+    reapplication_delay: 20,
+    particle: 49,
+    shown_radius_per_tick: -0.0,
+    affect_owner: false,
+    color: None,
+};
+
+/// Flames of the perched dragon. BDS 1.26.70.3 (`dragon/flammes`) sends the keys of [`DRAGON_BREATH`] with a radius of 5,
+/// a duration of 200 ticks and the colour 14418159 (Java's `SittingFlaming`: radius 5, 200 ticks, harming).
+// shortcut: 20 ticks between two uses taken from the fireball cloud, no player stood in the flames of the harness;
+// revisit with a harness where the player stands in front of the perched dragon.
+pub const DRAGON_FLAME: CloudKind = CloudKind {
+    duration: 200,
+    radius: 5.0,
+    color: Some(14_418_159),
+    ..DRAGON_BREATH
+};
+
+/// Potion of the dragon breath (`potion: 23`, harming).
+pub const DRAGON_BREATH_POTION: u16 = 23;
 
 #[derive(Debug, Clone)]
 pub struct EffectCloud {
@@ -38,19 +109,20 @@ pub struct EffectCloud {
     position: Vec3,
     pub dimension: i32,
     owner: Option<u64>,
+    kind: CloudKind,
+    potion: u16,
     effects: Vec<EffectInstance>,
     age: i32,
-    max_age: i32,
-    max_age_change_on_use: i32,
-    reapplication_delay: i32,
     radius: f64,
-    radius_change_on_use: f64,
-    radius_change_per_tick: f64,
-    /// Runtime ID → âge à partir duquel l'entité peut être touchée à nouveau.
+    /// Runtime ID → age from which the entity can be touched again.
     victims: HashMap<u64, i32>,
+    /// Ticks left before the cloud appears (one after the impact).
+    spawn_delay: i32,
+    /// Sound sent right after the AddActor (`land` of the potion, `explode` of the dragon fireball).
+    spawn_sound: Option<Vec<u8>>,
     pub despawn: bool,
     spawned: bool,
-    metadata_dirty: bool,
+    radius_dirty: bool,
 }
 
 impl EffectCloud {
@@ -58,6 +130,8 @@ impl EffectCloud {
         position: Vec3,
         dimension: i32,
         owner: Option<u64>,
+        kind: CloudKind,
+        potion: u16,
         effects: Vec<EffectInstance>,
     ) -> Self {
         Self {
@@ -65,208 +139,140 @@ impl EffectCloud {
             position,
             dimension,
             owner,
+            kind,
+            potion,
             effects,
             age: 0,
-            max_age: DEFAULT_DURATION,
-            max_age_change_on_use: 0,
-            reapplication_delay: REAPPLICATION_DELAY,
-            radius: DEFAULT_RADIUS,
-            radius_change_on_use: DEFAULT_RADIUS_CHANGE_ON_USE,
-            radius_change_per_tick: DEFAULT_RADIUS_CHANGE_PER_TICK,
+            radius: kind.radius,
             victims: HashMap::new(),
+            spawn_delay: 1,
+            spawn_sound: None,
             despawn: false,
             spawned: false,
-            metadata_dirty: false,
+            radius_dirty: false,
         }
     }
 
-    /// Boîte du nuage : un disque de `radius` (largeur `radius × 2`), haut de 0,5.
+    /// Cloud at the centre of the block that holds `point`, as BDS places it.
+    pub fn at_block(point: Vec3) -> Vec3 {
+        point.map(|v| v.floor() + 0.5)
+    }
+
+    pub fn with_spawn_sound(mut self, payload: Vec<u8>) -> Self {
+        self.spawn_sound = Some(payload);
+        self
+    }
+
+    /// Cloud box: a disc of `radius` (width `radius × 2`), `HEIGHT` high.
     fn bbox(&self) -> Aabb {
         Aabb::of_entity(self.position, self.radius * 2.0, HEIGHT)
     }
 
-    fn set_radius(&mut self, radius: f64) {
-        self.radius = radius;
-        self.metadata_dirty = true;
-    }
-
-    /// Un tick de jeu (`AreaEffectCloud::entityBaseTick`). Renvoie, pour chaque entité touchée,
-    /// les effets à appliquer : durée divisée par 4, effets instantanés à mi-puissance (appliqués
-    /// par l'appelant).
+    /// One game tick. Returns, for each entity touched, the effects to apply: duration divided by 4, instant effects
+    /// at half potency (applied by the caller).
+    // shortcut: an instant effect follows the same rule as the others, as the dragon breath does in `dragon/vol` (a
+    // hit every 20 ticks); BDS applies a lingering potion of harming at 5, 10, 15, 20 then 145
+    // (`nuages/persistant-degats`), rule not found; revisit with more captures of instant lingering potions.
     pub fn update(&mut self, targets: &[Target]) -> Vec<(u64, Vec<EffectInstance>)> {
+        if self.spawn_delay > 0 {
+            self.spawn_delay -= 1;
+            return Vec::new();
+        }
         self.age += 1;
-        let radius = self.radius + self.radius_change_per_tick;
-        if radius < 0.5 {
+        if self.age >= self.kind.duration + REMOVAL_DELAY {
             self.despawn = true;
             return Vec::new();
         }
-        self.set_radius(radius);
-        if self.age < UPDATE_DELAY || self.age % UPDATE_DELAY != 0 {
-            return Vec::new();
-        }
-        if self.age > self.max_age {
-            self.despawn = true;
+        if self.age % CHECK_PERIOD != 0 {
             return Vec::new();
         }
         let age = self.age;
         self.victims.retain(|_, expiration| age < *expiration);
 
         let bbox = self.bbox();
-        let mut touched = Vec::new();
-        let mut radius_change = 0.0;
-        let mut max_age_change = 0;
+        let mut out = Vec::new();
         for target in targets {
             if !target.bbox.intersects(&bbox) || self.victims.contains_key(&target.runtime_id) {
                 continue;
             }
-            // `Entity::getPosition` : les pieds.
-            let feet = [
-                (target.bbox.min[0] + target.bbox.max[0]) / 2.0,
-                (target.bbox.min[2] + target.bbox.max[2]) / 2.0,
-            ];
-            let dx = feet[0] - self.position[0];
-            let dz = feet[1] - self.position[2];
+            if !self.kind.affect_owner && self.owner == Some(target.runtime_id) {
+                continue;
+            }
+            // `Entity::getPosition`: the feet.
+            let dx = (target.bbox.min[0] + target.bbox.max[0]) / 2.0 - self.position[0];
+            let dz = (target.bbox.min[2] + target.bbox.max[2]) / 2.0 - self.position[2];
             if dx * dx + dz * dz > self.radius * self.radius {
                 continue;
             }
-            touched.push(target.runtime_id);
-            if self.radius_change_on_use != 0.0 {
-                radius_change += self.radius_change_on_use;
-                if self.radius + radius_change <= 0.0 {
-                    break;
-                }
+            if self.radius + self.kind.radius_on_use < MIN_RADIUS {
+                break;
             }
-            if self.max_age_change_on_use != 0 {
-                max_age_change += self.max_age_change_on_use;
-                if self.max_age + max_age_change <= 0 {
-                    break;
-                }
-            }
-        }
-        if touched.is_empty() {
-            return Vec::new();
-        }
-
-        let mut out = Vec::new();
-        for runtime_id in touched {
-            out.push((runtime_id, self.effects.clone()));
-            if self.reapplication_delay != 0 {
+            out.push((target.runtime_id, self.effects.clone()));
+            if self.kind.reapplication_delay != 0 {
                 self.victims
-                    .insert(runtime_id, self.age + self.reapplication_delay);
+                    .insert(target.runtime_id, age + self.kind.reapplication_delay);
+            }
+            if self.kind.radius_on_use != 0.0 {
+                self.radius += self.kind.radius_on_use;
+                self.radius_dirty = true;
             }
         }
-        let radius = self.radius + radius_change;
-        let max_age = self.max_age + max_age_change;
-        if radius <= 0.0 || max_age <= 0 {
-            self.despawn = true;
-            return out;
-        }
-        self.set_radius(radius);
-        self.max_age = max_age;
         out
     }
 
-    /// `Entity::syncNetworkData` puis `AreaEffectCloud::syncNetworkData`.
-    // shortcut: métadonnées de PMMP (20 clés) ; l'AddActor de BDS 1.26.70.3 en a 40, drapeaux et clé 63 compris (`entites/source-lingering_potion`), à reprendre avec un harnais qui compare le nuage.
+    /// The AddActor keys of BDS 1.26.70.3: those of an actor without a mob body, then the cloud's own.
     fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
-        let flags = entity_flags::HAS_GRAVITY
-            | entity_flags::CAN_SHOW_NAMETAG
-            | entity_flags::HAS_COLLISION;
-        let color = mix_effect_colors(&self.effects).unwrap_or(DEFAULT_SPLASH_COLOR);
-        vec![
-            (meta::FLAGS, meta::TYPE_LONG, MetadataValue::Long(flags)),
-            (meta::COLOR, meta::TYPE_BYTE, MetadataValue::Byte(0)),
-            (
-                meta::NAMETAG,
-                meta::TYPE_STRING,
-                MetadataValue::String(String::new()),
-            ),
-            (
-                meta::OWNER_EID,
-                meta::TYPE_LONG,
-                MetadataValue::Long(self.owner.map_or(-1, crate::player_registry::unique_id_of)),
-            ),
-            (meta::TARGET_EID, meta::TYPE_LONG, MetadataValue::Long(0)),
-            (
-                meta::LEAD_HOLDER_EID,
-                meta::TYPE_LONG,
-                MetadataValue::Long(-1),
-            ),
-            (meta::SCALE, meta::TYPE_FLOAT, MetadataValue::Float(1.0)),
-            (
-                meta::BOUNDING_BOX_WIDTH,
-                meta::TYPE_FLOAT,
-                MetadataValue::Float((self.radius * 2.0) as f32),
-            ),
-            (
-                meta::BOUNDING_BOX_HEIGHT,
-                meta::TYPE_FLOAT,
-                MetadataValue::Float(HEIGHT as f32),
-            ),
-            (
-                meta::ALWAYS_SHOW_NAMETAG,
-                meta::TYPE_BYTE,
-                MetadataValue::Byte(0),
-            ),
-            (
-                meta::SCORE_TAG,
-                meta::TYPE_STRING,
-                MetadataValue::String(String::new()),
-            ),
+        use MetadataValue::{Float, Int, Short};
+        let color = self.kind.color.unwrap_or_else(|| {
+            mix_effect_colors(&self.effects).unwrap_or(DEFAULT_SPLASH_COLOR) as i32
+        });
+        let mut metadata = crate::entity::plain_actor_metadata(
+            entity_flags::HAS_GRAVITY | entity_flags::FIRE_IMMUNE,
+            -1,
+            [0.6, 1.8],
+            i64::MIN,
+        );
+        metadata.extend([
+            (POTION_COLOR, TYPE_INT, Int(color)),
+            (POTION_AUX_VALUE, TYPE_SHORT, Short(self.potion as i16)),
             (
                 AREA_EFFECT_CLOUD_RADIUS,
-                meta::TYPE_FLOAT,
-                MetadataValue::Float(self.radius as f32),
+                TYPE_FLOAT,
+                Float(self.radius as f32),
             ),
             (
-                POTION_COLOR,
-                meta::TYPE_INT,
-                MetadataValue::Int(color as i32),
+                AREA_EFFECT_CLOUD_PARTICLE_ID,
+                TYPE_INT,
+                Int(self.kind.particle),
             ),
-            // Valeurs qui coupent la logique du client (PMMP) : le serveur fait rétrécir le nuage.
-            (POTION_AMBIENT, meta::TYPE_BYTE, MetadataValue::Byte(0)),
             (
                 AREA_EFFECT_CLOUD_DURATION,
-                meta::TYPE_INT,
-                MetadataValue::Int(-1),
-            ),
-            (
-                AREA_EFFECT_CLOUD_RADIUS_CHANGE_ON_PICKUP,
-                meta::TYPE_FLOAT,
-                MetadataValue::Float(0.0),
+                TYPE_INT,
+                Int(self.kind.duration),
             ),
             (
                 AREA_EFFECT_CLOUD_RADIUS_PER_TICK,
-                meta::TYPE_FLOAT,
-                MetadataValue::Float(0.0),
+                TYPE_FLOAT,
+                Float(self.kind.shown_radius_per_tick),
             ),
             (
-                AREA_EFFECT_CLOUD_SPAWN_TIME,
-                meta::TYPE_INT,
-                MetadataValue::Int(0),
+                AREA_EFFECT_CLOUD_RADIUS_CHANGE_ON_PICKUP,
+                TYPE_FLOAT,
+                Float(-0.5),
             ),
-            // PMMP l'écrit en flottant ; la clé est un entier (BedrockProtocol, gophertunnel).
-            (
-                AREA_EFFECT_CLOUD_PICKUP_COUNT,
-                meta::TYPE_INT,
-                MetadataValue::Int(0),
-            ),
-            (
-                AREA_EFFECT_CLOUD_WAITING,
-                meta::TYPE_INT,
-                MetadataValue::Int(0),
-            ),
-        ]
+            (AREA_EFFECT_CLOUD_PICKUP_COUNT, TYPE_INT, Int(0)),
+        ]);
+        metadata
     }
 
-    fn base(&self) -> EntityBase {
+    fn base(&self, metadata: Vec<(u32, u32, MetadataValue)>) -> EntityBase {
         let mut base = EntityBase::new(
             "minecraft:area_effect_cloud",
             "minecraft:area_effect_cloud",
             "",
             to_f32(self.position),
             Vec::new(),
-            self.metadata(),
+            metadata,
         );
         base.entity_unique_id = self.unique_id;
         base.entity_runtime_id = self.unique_id as u64;
@@ -274,15 +280,26 @@ impl EffectCloud {
         base
     }
 
-    /// Diffusion : apparition, rayon changé, disparition.
+    /// Broadcast: appearance (AddActor, sound, SetActorData of the spawn, in BDS order), radius after a use,
+    /// removal.
     pub fn sync(&mut self, world: &mut World) {
-        let base = self.base();
-        let mut packets = Vec::new();
-        if self.metadata_dirty && self.spawned {
-            packets.push((packet_id::SET_ACTOR_DATA, base.actor_data_packet()));
+        if self.spawn_delay > 0 {
+            return;
         }
-        self.metadata_dirty = false;
-        self.spawned = true;
+        let mut packets = Vec::new();
+        if self.radius_dirty && self.spawned {
+            let radius = vec![(
+                AREA_EFFECT_CLOUD_RADIUS,
+                TYPE_FLOAT,
+                MetadataValue::Float(self.radius as f32),
+            )];
+            packets.push((
+                packet_id::SET_ACTOR_DATA,
+                self.base(radius).actor_data_packet(),
+            ));
+        }
+        self.radius_dirty = false;
+        let base = self.base(self.metadata());
         super::sync_entity(
             world,
             self.unique_id,
@@ -291,6 +308,29 @@ impl EffectCloud {
             self.despawn,
             &packets,
             || base.add_actor_packet(),
+        );
+        if self.spawned {
+            return;
+        }
+        self.spawned = true;
+        let position = to_f32(self.position);
+        if let Some(sound) = self.spawn_sound.take() {
+            super::broadcast_near(
+                world,
+                self.dimension,
+                position,
+                packet_id::LEVEL_SOUND_EVENT,
+                &sound,
+            );
+        }
+        let mut spawn_data = self.metadata();
+        spawn_data.retain(|(key, _, _)| !SPAWN_DATA_SKIPPED.contains(key));
+        super::broadcast_near(
+            world,
+            self.dimension,
+            position,
+            packet_id::SET_ACTOR_DATA,
+            &self.base(spawn_data).actor_data_packet(),
         );
     }
 }
@@ -310,29 +350,60 @@ mod tests {
         }
     }
 
-    #[test]
-    fn cloud_applies_every_ten_ticks_then_waits() {
-        let mut cloud = EffectCloud::new(
+    fn lingering() -> EffectCloud {
+        EffectCloud::new(
             [0.5, 64.5, 0.5],
             0,
             None,
-            vec![EffectInstance::new(EffectKind::Poison, 900, 0)],
-        );
+            LINGERING,
+            28,
+            vec![EffectInstance::new(EffectKind::Regeneration, 900, 0)],
+        )
+    }
+
+    #[test]
+    fn lingering_cloud_follows_bds() {
+        // `nuages/persistant-regeneration`: uses 5, 45, 85, 125 and 165 ticks after the AddActor, radius 3 down to
+        // 0.5, then none until the RemoveActor 602 ticks after the AddActor.
+        let mut cloud = lingering();
         let targets = [player_at(7, [0.5, 64.0, 0.5])];
-        let mut hits = 0;
-        for _ in 0..60 {
-            hits += cloud.update(&targets).len();
+        // Tick after the impact: the cloud appears (AddActor) without acting.
+        assert!(cloud.update(&targets).is_empty());
+        let mut uses = Vec::new();
+        for tick in 1..=700 {
+            if !cloud.update(&targets).is_empty() {
+                uses.push(tick);
+            }
+            if cloud.despawn {
+                assert_eq!(tick, 602);
+                break;
+            }
         }
-        // Ticks 10 et 50 (délai de 40 entre deux applications).
-        assert_eq!(hits, 2);
-        // Le rayon a perdu 0,5 par application et 3/600 par tick.
-        let expected = DEFAULT_RADIUS - 2.0 * 0.5 - 60.0 * DEFAULT_RADIUS / 600.0;
-        assert!((cloud.radius - expected).abs() < 1e-9);
+        assert_eq!(uses, [5, 45, 85, 125, 165]);
+        assert_eq!(cloud.radius, 0.5);
+        assert!(cloud.despawn);
+    }
+
+    #[test]
+    fn dragon_breath_spares_its_owner() {
+        let mut cloud =
+            EffectCloud::new([0.5, 64.5, 0.5], 0, Some(9), DRAGON_BREATH, 23, Vec::new());
+        let targets = [
+            player_at(9, [0.5, 64.0, 0.5]),
+            player_at(7, [3.0, 64.0, 0.5]),
+        ];
+        let mut touched = Vec::new();
+        for _ in 0..=30 {
+            touched.extend(cloud.update(&targets).into_iter().map(|(id, _)| id));
+        }
+        // Ticks 5 and 25 after the AddActor, never the dragon; the radius stays 6.
+        assert_eq!(touched, [7, 7]);
+        assert_eq!(cloud.radius, 6.0);
     }
 
     #[test]
     fn cloud_ignores_targets_outside_the_disc() {
-        let mut cloud = EffectCloud::new([0.5, 64.5, 0.5], 0, None, Vec::new());
+        let mut cloud = lingering();
         let targets = [player_at(7, [4.0, 64.0, 0.5])];
         let hits: usize = (0..20).map(|_| cloud.update(&targets).len()).sum();
         assert_eq!(hits, 0);

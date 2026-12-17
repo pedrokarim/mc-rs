@@ -54,8 +54,17 @@ fn immune(mob: &MobEntity, kind: EffectKind) -> bool {
     }
 }
 
-/// `/effect` sur un mob. `None` si l'effet est refusé (espèce insensible, effet plus fort déjà actif).
-pub fn add(mob: &mut MobEntity, mut effect: EffectInstance) -> Option<Vec<Step>> {
+/// `/effect` on a mob. `None` if the effect is refused (immune species, stronger effect already active).
+pub fn add(mob: &mut MobEntity, effect: EffectInstance) -> Option<Vec<Step>> {
+    add_scaled(mob, effect, 1.0)
+}
+
+/// [`add`] with an instant effect at `potency` (0.5 from an effect cloud, as for a player).
+pub fn add_scaled(
+    mob: &mut MobEntity,
+    mut effect: EffectInstance,
+    potency: f32,
+) -> Option<Vec<Step>> {
     if immune(mob, effect.kind) {
         return None;
     }
@@ -66,7 +75,7 @@ pub fn add(mob: &mut MobEntity, mut effect: EffectInstance) -> Option<Vec<Step>>
     let action = mob.effects.add(effect.clone())?;
     let mut steps = Vec::new();
     if effect.kind.is_instant() {
-        instant(mob, &effect, &mut steps);
+        instant(mob, &effect, potency, &mut steps);
     }
     if let EffectAction::Added { replaced, .. } = action {
         let event = if replaced.is_some() {
@@ -79,14 +88,15 @@ pub fn add(mob: &mut MobEntity, mut effect: EffectInstance) -> Option<Vec<Step>>
     Some(steps)
 }
 
-/// Pose un effet sur un mob depuis le monde (potion jetable) et diffuse la suite : paquets aux joueurs qui le
-/// voient, puis coups.
+/// Puts an effect on a mob from the world (splash potion, effect cloud with an instant effect at `potency`) and
+/// broadcasts what follows: packets to the players who see it, then hits.
 pub fn apply_from_world(
     world: &mut crate::player::world::World,
     runtime_id: u64,
     effect: EffectInstance,
+    potency: f32,
 ) {
-    let Some(outcome) = world.mob_entities.add_effect(runtime_id, effect) else {
+    let Some(outcome) = world.mob_entities.add_effect(runtime_id, effect, potency) else {
         return;
     };
     for (id, bytes) in &outcome.packets {
@@ -178,17 +188,17 @@ fn health(mob: &MobEntity) -> (f32, f32) {
 }
 
 /// Dégâts et Soin instantanés, inversés pour un mort-vivant (`Effect::applyEffect`).
-fn instant(mob: &MobEntity, effect: &EffectInstance, steps: &mut Vec<Step>) {
+fn instant(mob: &MobEntity, effect: &EffectInstance, potency: f32, steps: &mut Vec<Step>) {
     let amp = u32::from(effect.amplifier).min(24);
     let undead = mob.kind.is_undead();
+    let harm = (6u32 << amp) as f32 * potency;
+    let heal = (4u32 << amp) as f32 * potency;
     match (effect.kind, undead) {
-        (EffectKind::InstantDamage, false) => {
-            steps.push(Step::Damage((6u32 << amp) as f32, DamageCause::Magic))
-        }
+        (EffectKind::InstantDamage, false) => steps.push(Step::Damage(harm, DamageCause::Magic)),
         (EffectKind::InstantDamage, true) | (EffectKind::InstantHealth, false) => {
-            steps.push(Step::Heal((4u32 << amp) as f32))
+            steps.push(Step::Heal(heal))
         }
-        (EffectKind::InstantHealth, true) => steps.push(Step::Harm((4u32 << amp) as f32)),
+        (EffectKind::InstantHealth, true) => steps.push(Step::Harm(heal)),
         _ => {}
     }
 }

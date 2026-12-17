@@ -67,6 +67,8 @@ enum PhaseKind {
     LandingApproach,
     Landing,
     Scanning,
+    /// `SittingAttacking` of Java: the growl before the flames.
+    Attacking,
     Flaming,
     Takeoff,
     Charge,
@@ -182,7 +184,10 @@ impl DragonFlight {
     }
 
     fn stationary(&self) -> bool {
-        matches!(self.phase, PhaseKind::Scanning | PhaseKind::Flaming)
+        matches!(
+            self.phase,
+            PhaseKind::Scanning | PhaseKind::Attacking | PhaseKind::Flaming
+        )
     }
 
     /// `PhaseManager::setPhase`: nothing if the phase does not change, otherwise `initPhase` of the new one.
@@ -194,7 +199,10 @@ impl DragonFlight {
         self.path = None;
         self.target = None;
         self.timer = 0;
-        if matches!(phase, PhaseKind::Scanning | PhaseKind::Flaming) {
+        if matches!(
+            phase,
+            PhaseKind::Scanning | PhaseKind::Attacking | PhaseKind::Flaming
+        ) {
             // Perched, the dragon no longer moves (`dragon/vol`: no movement during the ~100 perched ticks).
             self.velocity = [0.0; 3];
         }
@@ -532,8 +540,10 @@ impl DragonFlight {
         self.timer += 1;
         let feet = ctx.base.position.map(f64::from);
         if let Some(player) = nearest_player(ctx.players, feet, 20.0) {
-            if self.timer > 25 {
-                self.set_phase(PhaseKind::Flaming);
+            // BDS 1.26.70.3 (`dragon/flammes`): 28 ticks between the end of the flames and the first growl, three
+            // more than Java's `scanningTime > 25`.
+            if self.timer > 28 {
+                self.set_phase(PhaseKind::Attacking);
                 self.strafe_player = Some(player.runtime_id);
                 return;
             }
@@ -589,10 +599,30 @@ impl DragonFlight {
         }
     }
 
-    // shortcut: ground flames without the breath cloud (Java's duration and flame count: 200 ticks, four before
-    // taking off); revisit with the effect cloud, next work item (`area_effect_cloud`).
-    fn flaming(&mut self) {
+    /// `SittingAttacking`: 41 ticks, a growl on each but the first (BDS 1.26.70.3, `dragon/flammes`: 40 `mad` one tick
+    /// apart, the flame cloud ten ticks after the last).
+    fn attacking(&mut self, ctx: &mut ControlCtx) {
+        let ticks = self.timer;
         self.timer += 1;
+        if ticks > 0 {
+            ctx.memory.flight.push(FlightRequest::Sound(
+                mc_rs_proto::packets::world::LevelSoundEvent::MAD,
+            ));
+        }
+        if ticks >= 40 {
+            self.set_phase(PhaseKind::Flaming);
+        }
+    }
+
+    /// `SittingFlaming`: the flame cloud on the tenth tick, then scanning or take-off after 200 ticks and four flames
+    /// (BDS 1.26.70.3, `dragon/flammes`: four clouds 267 ticks apart, then the dragon flies off).
+    fn flaming(&mut self, ctx: &mut ControlCtx) {
+        self.timer += 1;
+        if self.timer == 10 {
+            if let Some(at) = self.flame_spot(ctx) {
+                ctx.memory.flight.push(FlightRequest::DragonFlame { at });
+            }
+        }
         if self.timer >= 200 {
             self.set_phase(if self.flame_count >= 4 {
                 PhaseKind::Takeoff
@@ -600,6 +630,34 @@ impl DragonFlight {
                 PhaseKind::Scanning
             });
         }
+    }
+
+    /// Spot of the flame cloud (Java's `SittingFlaming`): 2.5 blocks ahead of the head, at the middle of its height,
+    /// lowered to the first block that is not air, then set on top of it.
+    // shortcut: Java's spot; on BDS (`dragon/flammes`, one perch facing the player) the cloud is 8.15 blocks ahead of
+    // the dragon's feet instead of 9; revisit with a harness where the player stands beside the perched dragon.
+    fn flame_spot(&self, ctx: &mut ControlCtx) -> Option<[f64; 3]> {
+        let head = self.head?;
+        let feet = ctx.base.position.map(f64::from);
+        let center = [0, 1, 2].map(|i| (head.min[i] + head.max[i]) / 2.0);
+        let ahead = normalize([center[0] - feet[0], 0.0, center[2] - feet[2]]);
+        let x = center[0] + ahead[0] * 2.5;
+        let z = center[2] + ahead[2] * 2.5;
+        let mut y = center[1];
+        loop {
+            let block =
+                ctx.chunk_cache
+                    .get_block(x.floor() as i32, y.floor() as i32, z.floor() as i32);
+            if block != crate::world::block_registry::BLOCKS.air {
+                break;
+            }
+            y -= 1.0;
+            if y < 0.0 {
+                y = 0.0;
+                break;
+            }
+        }
+        Some([x, y.floor() + 1.0, z])
     }
 
     fn takeoff(&mut self, ctx: &mut ControlCtx, crystals: Option<u32>, podium: [i32; 3]) {
@@ -686,7 +744,8 @@ impl DragonFlight {
             PhaseKind::LandingApproach => self.landing_approach(ctx, crystals, podium),
             PhaseKind::Landing => self.landing(ctx, podium),
             PhaseKind::Scanning => self.scanning(ctx),
-            PhaseKind::Flaming => self.flaming(),
+            PhaseKind::Attacking => self.attacking(ctx),
+            PhaseKind::Flaming => self.flaming(ctx),
             PhaseKind::Takeoff => self.takeoff(ctx, crystals, podium),
             PhaseKind::Charge => self.charge(ctx),
         }
@@ -774,7 +833,7 @@ impl DragonFlight {
             self.local_update(ctx, crystals, podium, origin);
         }
         let target = match self.phase {
-            PhaseKind::Scanning | PhaseKind::Flaming => None,
+            PhaseKind::Scanning | PhaseKind::Attacking | PhaseKind::Flaming => None,
             _ => self.target,
         };
         if let Some(target) = target {

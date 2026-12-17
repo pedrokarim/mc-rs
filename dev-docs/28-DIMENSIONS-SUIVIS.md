@@ -88,7 +88,7 @@ par les cristaux : test unitaire seulement. Explosion d'un cristal frappé : m
 retrait du cristal), voir 18-MOB-AI, « Dragon de l'Ender ».
 
 - [x] Phases de vol du dragon : vol, nœuds, pose, charge et tirs mesurés contre BDS 1.26.70.3 par la suite `dragon`
-  (`ai/dragon.rs`, 18-MOB-AI, « Dragon de l'Ender ») ; reste le nuage de souffle (`area_effect_cloud`).
+  (`ai/dragon.rs`, 18-MOB-AI, « Dragon de l'Ender »), avec les nuages de la boule de feu et des flammes du dragon posé.
 - [x] Dégâts des cristaux au dragon : le cristal qui le soigne (le plus proche à moins de 32 blocs sur chaque
   axe) lui retire 10 points quand il est détruit, les autres rien. Relevé sur BDS 1.26.66.1 par un bot qui
   blesse le dragon puis détruit les cristaux : de 200 à 190 points pour le plus proche (9,6 blocs), aucun dégât pour

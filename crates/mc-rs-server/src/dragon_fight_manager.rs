@@ -133,10 +133,10 @@ impl Crystal {
     // shortcut: BDS envoie 65 clés, mc-rs ces quatre, à compléter avec les autres entités quand les clés communes
     // auront un module partagé
     pub fn metadata(&self) -> Vec<(u32, u32, MetadataValue)> {
-        /// `EntityMetadataFlags::SHOWBASE` et `FIRE_IMMUNE` (BedrockProtocol).
+        /// `EntityMetadataFlags::SHOWBASE` (BedrockProtocol).
         const SHOWBASE: i64 = 1 << 38;
-        const FIRE_IMMUNE: i64 = 1 << 50;
-        let mut flags = entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY | FIRE_IMMUNE;
+        let mut flags =
+            entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY | entity_flags::FIRE_IMMUNE;
         if self.shows_base() {
             flags |= SHOWBASE;
         }

@@ -120,6 +120,8 @@ pub enum FlightRequest {
         from: [f32; 3],
         velocity: [f32; 3],
     },
+    /// Flame cloud of the perched dragon, at `at`.
+    DragonFlame { at: [f64; 3] },
     /// Blocks broken by the dragon (no drops), particles at `at`.
     DragonBreak { blocks: Vec<[i32; 3]>, at: [f32; 3] },
 }

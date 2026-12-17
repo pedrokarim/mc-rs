@@ -2166,6 +2166,7 @@ pub mod entity_flags {
     pub const BREATHING: i64 = 1 << 35; // NOT in water
     pub const HAS_COLLISION: i64 = 1 << 48;
     pub const HAS_GRAVITY: i64 = 1 << 49; // AFFECTED_BY_GRAVITY
+    pub const FIRE_IMMUNE: i64 = 1 << 50;
 
     /// Drapeaux d'un joueur en jeu. `CAN_CLIMB` est indispensable : sans lui,
     /// le client ne grimpe pas aux échelles ni aux lianes (PMMP

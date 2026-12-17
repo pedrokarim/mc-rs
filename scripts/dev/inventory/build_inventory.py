@@ -412,12 +412,9 @@ NEVER_CREATED = {
 MISSING_MECHANIC = {
     "minecraft:area_effect_cloud": (
         "partiel",
-        "nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)",
-    ),
-    "minecraft:dragon_fireball": (
-        "partiel",
-        "boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage "
-        "de souffle à l'impact (shortcut dans projectile/mod.rs)",
+        "nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; "
+        "un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans "
+        "projectile/cloud.rs)",
     ),
 }
 

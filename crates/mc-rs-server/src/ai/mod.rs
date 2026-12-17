@@ -113,6 +113,8 @@ pub enum AiEffect {
         /// Joueur visé (choix de la potion de la sorcière).
         target: Option<u64>,
     },
+    /// Flame cloud of the perched dragon `dragon` at `at` (`mob_projectiles::dragon_flame`).
+    DragonFlame { dragon: u64, at: [f64; 3] },
 }
 
 /// Contexte passé aux executors : état mutable du mob, monde en lecture seule

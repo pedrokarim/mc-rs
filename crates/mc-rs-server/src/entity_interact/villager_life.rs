@@ -653,7 +653,7 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
     }
 }
 
-/// Régénération de la montée de niveau, à son tick.
+/// Regeneration from a level up, on its tick.
 fn level_up_regen(ctx: &mut Ctx, id: u64) {
     let Some(data) = ctx.mobs.get_mut(id).and_then(|m| m.state.villager.as_mut()) else {
         return;
@@ -666,8 +666,8 @@ fn level_up_regen(ctx: &mut Ctx, id: u64) {
         Some(_) => data.life.regen_in = None,
         None => return,
     }
-    // ActorEvent VILLAGER_HAPPY avant l'effet quand le villageois a un lit : vu trois fois sur BDS
-    // (lit et poste, lit seul), jamais pour un villageois sans lit (`vill3`, `vill5`, `vill7`).
+    // ActorEvent VILLAGER_HAPPY before the effect when the villager has a bed: seen three times on BDS (bed
+    // and workstation, bed alone), never for a villager without a bed (`vill3`, `vill5`, `vill7`).
     if data.bed.is_some() {
         ctx.actor_event(id, ACTOR_EVENT_VILLAGER_HAPPY, 0);
     }
@@ -676,7 +676,7 @@ fn level_up_regen(ctx: &mut Ctx, id: u64) {
         LEVEL_UP_REGEN_TICKS,
         0,
     );
-    let Some(outcome) = ctx.mobs.add_effect(id, effect) else {
+    let Some(outcome) = ctx.mobs.add_effect(id, effect, 1.0) else {
         return;
     };
     let Some(unique) = ctx.mobs.get(id).map(|m| m.base.entity_unique_id) else {

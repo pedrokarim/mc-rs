@@ -128,6 +128,54 @@
      ],
      "present": true,
      "order": "set"
+    },
+    {
+     "label": "nuage de souffle",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "métadonnées du nuage à son apparition",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "particule de l'impact",
+     "packets": [
+      "LevelEvent"
+     ],
+     "where": {
+      "EventType": 2002
+     },
+     "fields": [
+      "EventData"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "sons de la boule de feu",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:dragon_fireball"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
     }
    ]
   },
@@ -184,6 +232,51 @@
       "OutputMessages"
      ],
      "order": "count"
+    }
+   ]
+  },
+  {
+   "name": "flammes",
+   "domain": "mobs",
+   "description": "Joueur sur une dalle d'obsidienne à 12 blocs du portail, pendant 150 s : le dragon posé crache ses flammes quand le joueur est à moins de 20 blocs. Seuls les nuages des flammes (durée 200) sont comparés, les boules de feu tombant au hasard du vol.",
+   "steps": [
+    {
+     "command": "/effect @s resistance 200 255 true"
+    },
+    {
+     "command": "/effect @s instant_health 1 10 true"
+    },
+    {
+     "command": "/execute in the_end run tp @s 0.5 75 12.5"
+    },
+    {
+     "wait_chunks": 1
+    },
+    {
+     "command": "/fill -2 74 10 2 74 14 obsidian"
+    },
+    {
+     "command": "/tp @s 0.5 75 12.5"
+    },
+    {
+     "wait": "150s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "nuages des flammes",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "where": {
+      "EntityMetadata.95": 200
+     },
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
     }
    ]
   },

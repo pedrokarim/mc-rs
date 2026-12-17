@@ -25,9 +25,9 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 61,
+   "vérifié": 62,
    "fait": 68,
-   "partiel": 2,
+   "partiel": 1,
    "à évaluer": 0,
    "absent": 0
   },
@@ -2592,7 +2592,7 @@
    "domain": "Entités",
    "id": "minecraft:area_effect_cloud",
    "status": "partiel",
-   "detail": "nuage de la potion persistante (projectile/cloud.rs) ; son AddActor a 20 métadonnées, 40 chez BDS (shortcut)",
+   "detail": "nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans projectile/cloud.rs)",
    "evidence": ""
   },
   {
@@ -2787,9 +2787,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:dragon_fireball",
-   "status": "partiel",
-   "detail": "boule de feu du dragon : tir, sons et retrait au premier bloc relevés sur BDS (dragon/vol) ; sans le nuage de souffle à l'impact (shortcut dans projectile/mod.rs)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : dragon/vol"
   },
   {
    "domain": "Entités",
@@ -35947,8 +35947,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Combat du dragon de l'Ender",
    "status": "partiel",
-   "detail": "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé (suite dragon) ; reste le nuage de souffle de la boule de feu et des flammes (area_effect_cloud)",
-   "evidence": "banc : dragon/vol, dragon/cristaux, dragon/cristal-resistance, dragon/cristal-frappe ; dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; dev-docs/18-MOB-AI.md (Dragon de l'Ender)"
+   "detail": "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; restent la position des sons, le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI)",
+   "evidence": "banc : dragon/vol, dragon/cristaux, dragon/flammes, dragon/cristal-resistance, dragon/cristal-frappe ; dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; dev-docs/18-MOB-AI.md (Dragon de l'Ender)"
   },
   {
    "domain": "Mécaniques : Mobs",

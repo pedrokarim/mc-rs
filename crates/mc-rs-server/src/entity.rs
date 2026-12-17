@@ -333,10 +333,26 @@ pub fn living_metadata(
 // shortcut: gravité toujours posée ; BDS la retire à un objet apparu dans l'eau (4 relevés de la suite `appui`), à
 // reprendre avec la flottaison des objets
 pub fn item_metadata(owner: i64) -> Vec<(u32, u32, MetadataValue)> {
+    plain_actor_metadata(
+        entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY,
+        owner,
+        [0.25, 0.25],
+        0,
+    )
+}
+
+/// The 65 keys BDS 1.26.70.3 sends for an actor without a mob body: the dropped item above, and the area effect
+/// cloud (`projectile::cloud`), which differs only by `flags`, `owner`, its box `size` (width, height) and `flags2`
+/// (key 92).
+pub fn plain_actor_metadata(
+    flags: i64,
+    owner: i64,
+    size: [f32; 2],
+    flags2: i64,
+) -> Vec<(u32, u32, MetadataValue)> {
     use MetadataValue::{Byte, Compound, Float, Int, Long, Short, String as Text, Vec3};
-    /// Réserve d'air, en ticks.
+    /// Air supply, in ticks.
     const MAX_AIR_TICKS: i16 = 300;
-    let flags = entity_flags::HAS_COLLISION | entity_flags::HAS_GRAVITY;
     let empty = || Text(String::new());
     vec![
         (0, 7, Long(flags)),
@@ -355,8 +371,8 @@ pub fn item_metadata(owner: i64) -> Vec<(u32, u32, MetadataValue)> {
         (44, 0, Byte(0)),
         (45, 2, Int(0)),
         (46, 2, Int(0)),
-        (53, 3, Float(0.25)), // largeur
-        (54, 3, Float(0.25)), // hauteur
+        (53, 3, Float(size[0])), // width
+        (54, 3, Float(size[1])), // height
         (55, 2, Int(-1)),
         (56, 8, Vec3([0.0; 3])),
         (57, 0, Byte(0)),
@@ -374,7 +390,7 @@ pub fn item_metadata(owner: i64) -> Vec<(u32, u32, MetadataValue)> {
         (78, 2, Int(-1)),
         (81, 0, Byte(255)),
         (82, 0, Byte(0)),
-        (92, 7, Long(0)),
+        (92, 7, Long(flags2)),
         (101, 2, Int(0)),
         (102, 2, Int(0)),
         (103, 2, Int(0)),

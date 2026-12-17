@@ -835,18 +835,50 @@ impl Projectile {
         });
     }
 
-    /// Son `land` d'une fiole qui se brise, au type et à l'identifiant du projectile, là où il touche (BDS
-    /// 1.26.70.3, suite `objets`, `projectile-splash_potion` et `projectile-experience_bottle` ; `glass` chez PMMP).
+    /// `land` sound of a bottle breaking, with the type and ID of the projectile, where it hits (BDS 1.26.70.3,
+    /// suite `objets`, `projectile-splash_potion` and `projectile-experience_bottle`; `glass` in PMMP).
     fn land_sound(&self, events: &mut Vec<Event>) {
-        let payload = LevelSoundEvent::actor_sound(
+        let payload = self.land_sound_payload();
+        self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+    }
+
+    fn land_sound_payload(&self) -> Vec<u8> {
+        LevelSoundEvent::actor_sound(
             LevelSoundEvent::LAND,
             to_f32(self.position),
             self.actor_type(),
             self.unique_id,
             false,
         )
+        .encode()
+    }
+
+    /// `spawn_aoe_cloud` of `dragon_fireball.json`, on a block or an entity. BDS 1.26.70.3 (`dragon/vol`): the
+    /// splash particle in the potion colour at the impact, then, one tick later, the breath cloud at the centre of
+    /// the block and the `explode` sound (`hit_sound`) at the impact.
+    fn dragon_breath(&mut self, events: &mut Vec<Event>) {
+        let effects = crate::player::items::potion_effects(u32::from(cloud::DRAGON_BREATH_POTION));
+        let color = mix_effect_colors(&effects).unwrap_or(DEFAULT_SPLASH_COLOR);
+        self.level_event(events, LevelEvent::PARTICLE_SPLASH, color as i32);
+        let sound = LevelSoundEvent::actor_sound(
+            LevelSoundEvent::EXPLODE,
+            to_f32(self.position),
+            self.actor_type(),
+            self.unique_id,
+            false,
+        )
         .encode();
-        self.broadcast(events, packet_id::LEVEL_SOUND_EVENT, payload);
+        let cloud = EffectCloud::new(
+            EffectCloud::at_block(self.position),
+            self.dimension,
+            self.owner,
+            cloud::DRAGON_BREATH,
+            cloud::DRAGON_BREATH_POTION,
+            effects,
+        )
+        .with_spawn_sound(sound);
+        events.push(Event::Cloud(Box::new(cloud)));
+        self.despawn = true;
     }
 
     /// Son du trident (lancé, planté, de retour), au type `minecraft:thrown_trident` comme BDS 1.26.70.3
@@ -1217,7 +1249,7 @@ impl Projectile {
         hit
     }
 
-    /// `onHit` de chaque projectile, appelé avant `onHitEntity` ou `onHitBlock`.
+    /// `onHit` of each projectile, called before `onHitEntity` or `onHitBlock`.
     fn on_hit(
         &mut self,
         object: &HitObject,
@@ -1231,8 +1263,8 @@ impl Projectile {
                     self.critical = false;
                 }
                 self.metadata_dirty = true;
-                // BDS 1.26.70.3 (`survie-combat/squelette-tir`) : `bow.hit` porte le type de la flèche, qu'elle
-                // touche le joueur ou un bloc (1.26.66.1 l'envoyait sans type).
+                // BDS 1.26.70.3 (`survie-combat/squelette-tir`): `bow.hit` carries the arrow type, whether it hits the
+                // player or a block (1.26.66.1 sent it without a type).
                 let payload = LevelSoundEvent::actor_sound(
                     LevelSoundEvent::BOW_HIT,
                     to_f32(self.position),
@@ -1242,8 +1274,8 @@ impl Projectile {
                 )
                 .encode();
                 if matches!(object, HitObject::Entity(_)) {
-                    // Flèche plantée dans un joueur : `bow.hit` part après le coup et le retrait de la flèche
-                    // (BDS 1.26.66.1, `survie-combat/squelette`).
+                    // Arrow stuck in a player: `bow.hit` leaves after the hit and the removal of the arrow (BDS 1.26.66.1,
+                    // `survie-combat/squelette`).
                     events.push(Event::AfterSync(Box::new(Event::Broadcast {
                         dimension: self.dimension,
                         position: to_f32(self.position),
@@ -1272,8 +1304,8 @@ impl Projectile {
                         egg << 16 | PARTICLE_ITEM_BREAK,
                     );
                 }
-                // PMMP ne fait pas éclore l'œuf (`//TODO`) ; Allay : 1 chance sur 8, puis
-                // 1 sur 32 d'en avoir quatre, des poussins posés au point d'impact.
+                // PMMP does not hatch the egg (`//TODO`); Allay: 1 chance in 8, then 1 in 32 of getting four, chicks
+                // put at the point of impact.
                 let mut rng = rand::thread_rng();
                 if rng.gen_range(0..8) == 0 {
                     let count = if rng.gen_range(0..32) == 0 { 4 } else { 1 };
@@ -1307,7 +1339,8 @@ impl Projectile {
                 });
             }
             ProjectileKind::SplashPotion => self.splash(object, result, cache, events),
-            // shortcut: particules « iceballbreak » de la boule de glace au contact non relevées sur BDS, à reprendre avec un tir du frostbite mesuré.
+            ProjectileKind::Charge(DRAGON_FIREBALL) => self.dragon_breath(events),
+            // shortcut: `iceballbreak` particles of the ice ball on contact not measured on BDS, revisit with a measured frostbite shot.
             ProjectileKind::Charge(kind) if crate::mob_wither::is_skull(kind) => {
                 events.push(Event::WitherSkull {
                     dimension: self.dimension,
@@ -1319,9 +1352,9 @@ impl Projectile {
                     },
                 });
             }
-            // Crachat du lama et boules de feu : `undefined` au type du projectile, au point d'arrivée (BDS 1.26.70.3,
-            // `monstres/lama`, `volants-restes/blaze-tirs` et `ghast-tirs`).
-            // La boule du ghast qui a déjà touché ne rejoue pas son impact.
+            // Llama spit and fireballs: `undefined` with the projectile type, at the arrival point (BDS 1.26.70.3,
+            // `monstres/lama`, `volants-restes/blaze-tirs` and `ghast-tirs`).
+            // A ghast fireball that has already hit does not replay its impact.
             ProjectileKind::Charge(LLAMA_SPIT | SMALL_FIREBALL | GHAST_FIREBALL)
                 if self.fuse.is_none() =>
             {
@@ -1350,32 +1383,34 @@ impl Projectile {
         let effects = crate::player::items::potion_effects(u32::from(self.potion));
         let color = mix_effect_colors(&effects).unwrap_or(DEFAULT_SPLASH_COLOR);
         self.level_event(events, LevelEvent::PARTICLE_SPLASH, color as i32);
-        // BDS 1.26.66.1 ajoute six éclats de la fiole, absents de PMMP.
-        let bottle = if self.linger {
-            "minecraft:lingering_potion"
-        } else {
-            "minecraft:splash_potion"
-        };
-        let bottle = crate::item_registry::network_id(bottle).unwrap_or(0);
-        for _ in 0..6 {
-            self.level_event(
-                events,
-                LevelEvent::PARTICLE_PROJECTILE_HIT,
-                bottle << 16 | PARTICLE_ITEM_BREAK,
-            );
-        }
-        self.land_sound(events);
 
         if self.linger {
-            let floor = self.position.map(f64::floor);
+            // A lingering potion breaks without the six shards of the splash potion, and its `land` sound leaves
+            // with the cloud, one tick later (BDS 1.26.70.3, `nuages/persistant-regeneration`).
             let cloud = EffectCloud::new(
-                [floor[0] + 0.5, floor[1] + 0.5, floor[2] + 0.5],
+                EffectCloud::at_block(self.position),
                 self.dimension,
                 self.owner,
+                cloud::LINGERING,
+                self.potion,
                 effects.clone(),
-            );
+            )
+            .with_spawn_sound(self.land_sound_payload());
             events.push(Event::Cloud(Box::new(cloud)));
-        } else if !effects.is_empty() {
+        } else {
+            // BDS 1.26.66.1 adds six shards of the bottle, absent from PMMP.
+            let bottle = crate::item_registry::network_id("minecraft:splash_potion").unwrap_or(0);
+            for _ in 0..6 {
+                self.level_event(
+                    events,
+                    LevelEvent::PARTICLE_PROJECTILE_HIT,
+                    bottle << 16 | PARTICLE_ITEM_BREAK,
+                );
+            }
+            self.land_sound(events);
+        }
+
+        if !self.linger && !effects.is_empty() {
             events.push(Event::Splash {
                 dimension: self.dimension,
                 position: self.position,
@@ -1388,7 +1423,7 @@ impl Projectile {
             });
         }
 
-        // Potion d'eau sur un bloc : éteint le feu du côté touché et autour.
+        // Water potion on a block: puts out the fire on the side hit and around it.
         if effects.is_empty() && self.potion == 0 {
             if let HitObject::Block(block) = object {
                 let side = side_of(*block, result.face);
@@ -1573,9 +1608,8 @@ impl Projectile {
             // Petite boule de feu : feu dans l'air devant la face touchée si `mobGriefing` le permet
             // (`fire_affected_by_griefing` de `small_fireball.json` ; BDS 1.26.70.3, `volants-restes/blaze-tirs` : feu
             // au sol là où les boules retombent).
-            // Dragon fireball: removed at the first block (`remove_on_hit` of `dragon_fireball.json`).
-            // shortcut: no breath cloud (`spawn_aoe_cloud`) and no `explode` sound; revisit in the next work item,
-            // `dragon_fireball` and `area_effect_cloud`.
+            // Dragon fireball: removed at the first block (`remove_on_hit` of `dragon_fireball.json`), its cloud
+            // left by `on_hit`.
             ProjectileKind::Charge(DRAGON_FIREBALL) => self.despawn = true,
             ProjectileKind::Charge(SMALL_FIREBALL) => {
                 if let Some(face) = crate::block::facing::Facing::from_index(i32::from(result.face))
@@ -1679,6 +1713,9 @@ pub struct ProjectileManager {
     /// Projectiles des mobs et des distributeurs, pris au prochain tick comme ceux des joueurs.
     queued: Vec<Projectile>,
     clouds: Vec<EffectCloud>,
+    /// Clouds left by mobs, taken at the end of the next tick so that they appear one tick later, like those of the
+    /// projectiles.
+    queued_clouds: Vec<EffectCloud>,
     fireworks: Vec<Firework>,
     hooks: Vec<FishingHook>,
     ender_eyes: Vec<eye_of_ender::EnderEye>,
@@ -1701,6 +1738,11 @@ impl ProjectileManager {
         &mut self,
     ) -> Vec<(i32, crate::explosion::Explosion, Option<u64>)> {
         std::mem::take(&mut self.charge_explosions)
+    }
+
+    /// Cloud left by a mob (flames of the perched dragon).
+    pub fn spawn_cloud(&mut self, cloud: EffectCloud) {
+        self.queued_clouds.push(cloud);
     }
 
     /// Projectile tiré par un mob ou un distributeur.
@@ -1885,6 +1927,7 @@ impl ProjectileManager {
         self.tick_ender_eyes(world);
         if self.projectiles.is_empty()
             && self.clouds.is_empty()
+            && self.queued_clouds.is_empty()
             && self.fireworks.is_empty()
             && self.hooks.is_empty()
         {
@@ -2001,8 +2044,13 @@ impl ProjectileManager {
             self.pick_up(world, dimension, &targets);
         }
 
+        let queued_clouds = std::mem::take(&mut self.queued_clouds);
         let mut after_sync = Vec::new();
-        for event in events {
+        for event in queued_clouds
+            .into_iter()
+            .map(|cloud| Event::Cloud(Box::new(cloud)))
+            .chain(events)
+        {
             match event {
                 Event::Cloud(mut cloud) => {
                     cloud.sync(world);
@@ -2357,7 +2405,7 @@ pub(crate) fn sync_entity(
     }
 }
 
-/// Applique au monde ce qu'un tick de projectile a demandé.
+/// Applies to the world what a projectile tick asked for.
 fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
     match event {
         Event::Broadcast {
@@ -2390,8 +2438,8 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
             );
         }
         Event::Teleport { owner, target } => {
-            // `EnderPearl::onHit` : particule et son au départ, son à l'arrivée, puis 5 de dégâts
-            // de chute.
+            // `EnderPearl::onHit`: particle and sound at the start, sound at the arrival, then 5 points of fall
+            // damage.
             let Some(conn) = world
                 .connections
                 .values_mut()
@@ -2470,9 +2518,9 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
                 })
                 .collect();
             for (runtime_id, is_player, multiplier) in hit {
-                // Effets durables réduits avec la distance ; moins d'une seconde : rien. PMMP les
-                // réduit encore au trois quarts, pas BDS 1.26.66.1 : la potion de poison d'une sorcière
-                // donne au joueur touché ses 900 ticks (`special.json`).
+                // Lasting effects scaled down with the distance; under a second: nothing. PMMP also scales them to
+                // three quarters, BDS 1.26.66.1 does not: the poison potion of a witch gives the player it hits its
+                // 900 ticks (`special.json`).
                 let scaled = effects.iter().filter_map(|effect| {
                     if effect.kind.is_instant() {
                         return Some(effect.clone());
@@ -2485,10 +2533,10 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
                     })
                 });
                 if !is_player {
-                    // BDS 1.26.66.1 (`special.json`) : la sorcière prend aussi le poison de sa propre potion.
-                    // shortcut: un effet instantané frappe un mob à pleine puissance, sans le facteur de distance ; à reprendre avec une potion de dégâts jetée près d'un mob sur BDS.
+                    // BDS 1.26.66.1 (`special.json`): the witch also takes the poison of its own potion.
+                    // shortcut: an instant effect hits a mob at full potency, without the distance factor; revisit with a harming potion thrown near a mob on BDS.
                     for effect in scaled {
-                        crate::mob_effects::apply_from_world(world, runtime_id, effect);
+                        crate::mob_effects::apply_from_world(world, runtime_id, effect, 1.0);
                     }
                     continue;
                 }
@@ -2703,7 +2751,7 @@ fn explode_firework(world: &mut World, firework: &Firework, blast: firework::Bla
     }
 }
 
-/// Effet Wither II d'un crâne du wither sur l'entité touchée (`mob_effect` de `wither_skull.json`).
+/// Wither II from a wither skull on the entity it hits (`mob_effect` of `wither_skull.json`).
 fn wither_effect(world: &mut World, target: Target) {
     let Some(effect) = crate::mob_wither::skull_effect(world.mob_entities.difficulty) else {
         return;
@@ -2713,26 +2761,30 @@ fn wither_effect(world: &mut World, target: Target) {
             conn.add_effect(effect);
         }
     } else {
-        crate::mob_effects::apply_from_world(world, target.runtime_id, effect);
+        crate::mob_effects::apply_from_world(world, target.runtime_id, effect, 1.0);
     }
 }
 
-/// Effets d'un nuage persistant sur un joueur (`AreaEffectCloud::entityBaseTick`).
+/// Effects of a cloud on an entity (`AreaEffectCloud::entityBaseTick`): a quarter of the duration, instant effects at
+/// half potency (BDS 1.26.70.3 for a player, `nuages`).
+// shortcut: a mob gets the player's rule, as in Java's `AreaEffectCloud`, not measured on BDS; revisit with a harness
+// where a mob stands in a lingering cloud.
 fn apply_cloud_effects(
     world: &mut World,
     runtime_id: u64,
     effects: &[crate::effects::EffectInstance],
 ) {
-    let Some(conn) = player_mut(world, runtime_id) else {
-        return;
-    };
     for effect in effects {
-        if effect.kind.is_instant() {
-            conn.apply_instant_effect(effect, 0.5, None);
-        } else {
-            let mut effect = effect.clone();
+        let mut effect = effect.clone();
+        if !effect.kind.is_instant() {
             effect.duration_ticks = (f64::from(effect.duration_ticks) / 4.0).round() as i32;
-            conn.add_effect(effect);
+        }
+        match player_mut(world, runtime_id) {
+            Some(conn) if effect.kind.is_instant() => conn.apply_instant_effect(&effect, 0.5, None),
+            Some(conn) => {
+                conn.add_effect(effect);
+            }
+            None => crate::mob_effects::apply_from_world(world, runtime_id, effect, 0.5),
         }
     }
 }

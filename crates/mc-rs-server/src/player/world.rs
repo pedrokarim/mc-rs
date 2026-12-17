@@ -284,8 +284,8 @@ impl World<'_> {
         !source.cancelled
     }
 
-    /// `Player::attackEntity` : coup au corps à corps d'un joueur sur un autre joueur ou un mob.
-    /// Vrai si le coup a porté.
+    /// `Player::attackEntity`: melee hit of a player on another player or a mob.
+    /// True if the hit landed.
     pub fn player_attack_entity(
         &mut self,
         attacker_addr: SocketAddr,
@@ -341,7 +341,7 @@ impl World<'_> {
         } else {
             durable.map_or(1, |d| d.attack_points()) as f32
         };
-        // Java `MaceItem::canSmashAttack` : chute de plus d'un bloc et demi, ni en vol ni en vol plané.
+        // Java `MaceItem::canSmashAttack`: a fall of more than a block and a half, neither flying nor gliding.
         let fall = attacker.player.fall_distance;
         let smash =
             is_mace && !attacker.player.flying && !attacker.player.gliding && mace::can_smash(fall);
@@ -372,7 +372,7 @@ impl World<'_> {
             source.cancelled = true;
         }
 
-        // Tranchant, Châtiment et Fléau augmentent les dégâts avant l'armure.
+        // Sharpness, Smite and Bane of Arthropods raise the damage before armour.
         let sharpness = enchantment_level(&held, EnchantmentKind::Sharpness);
         let knockback_level = enchantment_level(&held, EnchantmentKind::Knockback);
         let fire_aspect = enchantment_level(&held, EnchantmentKind::FireAspect);
@@ -386,7 +386,7 @@ impl World<'_> {
             let width = target_kind.map_or(PLAYER_WIDTH, |kind| f64::from(kind.size().0));
             let feet = target_feet.map(f64::from);
             let body = Aabb::of_entity(feet, width, f64::from(target_height));
-            // BDS conserve les demi-points au lancer, mais les arrondit en mêlée.
+            // BDS keeps the half points for a throw, but rounds them in melee.
             attacker.chunk_cache.lock().map_or(0.0, |cache| {
                 trident::impaling_bonus(impaling, &cache, feet, body).floor()
             })
@@ -442,9 +442,10 @@ impl World<'_> {
                             self,
                             target_runtime_id,
                             bane_slowness(bane, &mut rand::thread_rng()),
+                            1.0,
                         );
                     }
-                    // Recul du mob (`Living::attack` : direction depuis l'attaquant).
+                    // Knockback of the mob (`Living::attack`: direction from the attacker).
                     self.mob_entities.apply_knockback(
                         target_runtime_id,
                         attacker_feet,
@@ -457,7 +458,7 @@ impl World<'_> {
         let Some(attacker) = self.connections.get_mut(&attacker_addr) else {
             return false;
         };
-        // Bras levé, vu des autres seulement.
+        // Arm swing, seen by the others only.
         let swing = crate::combat_packets::encode_actor_event(
             attacker_rid,
             crate::combat_packets::actor_event::ARM_SWING,
@@ -468,8 +469,8 @@ impl World<'_> {
             .out
             .to_viewers
             .push((packet_id::ACTOR_EVENT, swing));
-        // Coup sur un mob : son à mi-hauteur de la cible (`cx-mace-sword`) ; coup sur un joueur : son à 0,9 bloc
-        // au-dessus des pieds de l'attaquant, et `attack.strong` même paré par un bouclier (BDS 1.26.70.3,
+        // Hit on a mob: sound at mid-height of the target (`cx-mace-sword`); hit on a player: sound 0.9 blocks
+        // above the attacker's feet, and `attack.strong` even when a shield blocks it (BDS 1.26.70.3,
         // `bouclier/hache`).
         let sound_pos = if target_player.is_some() {
             [attacker_feet[0], attacker_feet[1] + 0.9, attacker_feet[2]]
@@ -488,8 +489,8 @@ impl World<'_> {
                 .to_all(packet_id::LEVEL_SOUND_EVENT, sound.encode());
             return false;
         }
-        // BDS 1.26.66.1 ne renvoie pas ce son à l'attaquant, dont le client le joue déjà (coups d'épée et de
-        // masse de `cx-mace-sword` et `cx-mace-enchant`).
+        // BDS 1.26.66.1 does not send this sound back to the attacker, whose client already plays it (sword and
+        // mace hits of `cx-mace-sword` and `cx-mace-enchant`).
         let sound = LevelSoundEvent::player_sound(LevelSoundEvent::ATTACK_STRONG, sound_pos);
         attacker
             .player
@@ -544,7 +545,7 @@ impl World<'_> {
                         self.mob_entities
                             .apply_knockback(target_runtime_id, attacker_feet, force);
                     }
-                    // shortcut: les mobs de mc-rs ne brûlent qu'au soleil, Aura de feu sans effet sur eux, à brancher quand les mobs auront un état « en feu »
+                    // shortcut: mc-rs mobs only burn in sunlight, Fire Aspect does nothing to them; wire it when mobs have an "on fire" state
                 }
             }
         }
@@ -552,8 +553,8 @@ impl World<'_> {
         if smash {
             self.smash_neighbours(target_runtime_id, target_feet, dimension);
             if wind_burst > 0 {
-                // shortcut: la rafale n'actionne ni porte ni bouton, jamais relevé sur BDS ; à mesurer avec une
-                // porte près de la cible
+                // shortcut: the burst opens no door and presses no button, never measured on BDS; measure it with a
+                // door near the target
                 if let Ok(mut cache) = chunk_cache.lock() {
                     let blocks = crate::block::world::BlockWorld::new(&mut cache);
                     crate::effect_reactions::wind::push_entities(
@@ -569,7 +570,7 @@ impl World<'_> {
             }
         }
 
-        // Usure de l'arme et épuisement, si l'attaquant a survécu (épines).
+        // Wear of the weapon and exhaustion, if the attacker survived (thorns).
         if let Some(attacker) = self.connections.get_mut(&attacker_addr) {
             if attacker.is_alive() {
                 if let Some(durable) = durable {

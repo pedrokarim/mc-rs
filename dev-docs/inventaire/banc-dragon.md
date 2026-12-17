@@ -5,7 +5,7 @@ Méthode et écarts commentés : [`18-MOB-AI.md`](../18-MOB-AI.md), « Dragon 
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**4 harnais, 4 réussis, 0 échoués.**
+**5 harnais, 5 réussis, 0 échoués.**
 
 ### Suite `dragon`
 
@@ -15,6 +15,7 @@ Vol et attaques du dragon de l'Ender mesurés contre BDS : le joueur arrive dans
 |---|---|---|---|
 | `vol` | mobs | réussi |  |
 | `cristaux` | mobs | réussi |  |
+| `flammes` | mobs | réussi |  |
 | `cristal-resistance` | mobs | réussi |  |
 | `cristal-frappe` | mobs | réussi |  |
 
