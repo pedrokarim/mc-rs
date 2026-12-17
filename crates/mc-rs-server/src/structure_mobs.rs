@@ -183,7 +183,7 @@ const ZOMBIE_VILLAGER_PROFESSIONS: [i32; 15] = [0, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9
 /// Type de biome du villageois (`minecraft:mark_variant`) d'après les tags du biome, filtres de
 /// `minecraft:spawn_from_village` de `villager_v2.json` dans leur ordre : le dernier vérifié l'emporte.
 /// `None` : plaines (aucun groupe ajouté).
-fn villager_biome_type(tags: &[String]) -> Option<i32> {
+pub(crate) fn villager_biome_type(tags: &[String]) -> Option<i32> {
     let has = |t: &str| tags.iter().any(|tag| tag == t);
     let mut mark = None;
     if has("desert") || has("mesa") {

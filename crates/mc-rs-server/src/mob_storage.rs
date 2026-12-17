@@ -37,6 +37,31 @@ fn horse_like(kind: MobKind) -> bool {
 /// cheval (vitesse, saut).
 /// `HomePos` d'une abeille sans ruche (`i32::MIN` en flottant, relevé dans les sauvegardes de BDS 1.26.70.3).
 const NO_HOME: f32 = i32::MIN as f32;
+/// Joueur qui a commencé la guérison d'un zombie-villageois.
+const CURED_BY: &str = "mcrs:CuredBy";
+
+/// Niveau, expérience et offres d'un villageois relu (`TradeTier`, `TradeExperience`, `Offers`).
+fn load_trades(v: &mut state::VillagerData, c: &NbtCompound) {
+    v.tier = n::int(c, "TradeTier").unwrap_or(0).clamp(0, 4) as u8;
+    v.experience = n::int(c, "TradeExperience").unwrap_or(0);
+    if let Some(offers) = n::compound(c, "Offers") {
+        v.offers = n::list(offers, "Recipes")
+            .iter()
+            .filter_map(|r| match r {
+                NbtTag::Compound(r) => crate::entity_interact::trading::offer_from_recipe(r),
+                _ => None,
+            })
+            .collect();
+        v.generated_tiers = v.offers.iter().map(|o| o.tier + 1).max().unwrap_or(0);
+    }
+}
+
+/// Remises de guérison d'un villageois (clés 114 et 115), gardées par BDS sous `LowTierCuredDiscount` et
+/// `HighTierCuredDiscount`.
+const CURED_KEYS: [u32; 2] = [
+    crate::zombification::LOW_TIER_CURED_DISCOUNT_KEY,
+    crate::zombification::HIGH_TIER_CURED_DISCOUNT_KEY,
+];
 
 const SAVED_ATTRIBUTES: [&str; 3] = [
     "minecraft:health",
@@ -212,6 +237,8 @@ impl MobEntity {
             (keys::VARIANT, "Variant"),
             (keys::MARK_VARIANT, "MarkVariant"),
             (keys::SKIN_ID, "SkinID"),
+            (CURED_KEYS[0], "LowTierCuredDiscount"),
+            (CURED_KEYS[1], "HighTierCuredDiscount"),
         ] {
             if let Some(v) = state::meta_int(&self.base, key).filter(|v| *v != 0) {
                 put(c, name, NbtTag::Int(v));
@@ -364,7 +391,8 @@ impl MobEntity {
                 put(c, "Temper", NbtTag::Int(s.temper as i32));
             }
         }
-        if let Some(v) = &s.villager {
+        // Le zombie-villageois garde le métier, le niveau et les offres du villageois qu'il était.
+        if let Some(v) = s.villager.as_ref().or(s.former_villager.as_deref()) {
             if let Some(name) = profession_name(v.profession) {
                 put(c, "PreferredProfession", NbtTag::String(name.to_string()));
             }
@@ -374,9 +402,18 @@ impl MobEntity {
             put(
                 &mut offers,
                 "Recipes",
-                NbtTag::List(crate::entity_interact::trading::recipe_tags(v, false, None)),
+                NbtTag::List(crate::entity_interact::trading::recipe_tags(
+                    v,
+                    false,
+                    crate::entity_interact::trading::Pricing::default(),
+                )),
             );
             put(c, "Offers", NbtTag::Compound(offers));
+        }
+        if let Some(cure) = &s.cure {
+            // Clé propre à mc-rs : BDS 1.26.70.3 finit la guérison dès le rechargement du monde
+            // (`villages-explo/guerison-redemarrage`), seul le joueur qui l'a commencée reste à garder.
+            put(c, CURED_BY, NbtTag::Long(cure.by));
         }
         if let Some(properties) = save_properties(self.kind.actor_type(), &self.base.properties) {
             put(c, "properties", NbtTag::Compound(properties));
@@ -474,6 +511,8 @@ impl MobEntity {
             (keys::VARIANT, "Variant"),
             (keys::MARK_VARIANT, "MarkVariant"),
             (keys::SKIN_ID, "SkinID"),
+            (CURED_KEYS[0], "LowTierCuredDiscount"),
+            (CURED_KEYS[1], "HighTierCuredDiscount"),
         ] {
             let value = n::int(c, name).unwrap_or(0);
             if state::meta_int(&self.base, key).is_some() || value != 0 {
@@ -605,7 +644,32 @@ impl MobEntity {
         }
     }
 
+    /// Zombie-villageois relu : données du villageois qu'il était, s'il en avait, et guérison en cours, qui
+    /// finit au premier tick comme chez BDS 1.26.70.3.
+    fn load_former_villager(&mut self, c: &NbtCompound) {
+        if n::compound(c, "Offers").is_some() {
+            let variant = state::meta_int(&self.base, keys::VARIANT).unwrap_or(0);
+            let profession = n::string(c, "PreferredProfession")
+                .and_then(profession_from_name)
+                .unwrap_or_else(|| profession_from_variant(variant));
+            let mut data = state::VillagerData::new(profession, false);
+            load_trades(&mut data, c);
+            self.state.former_villager = Some(Box::new(data));
+        }
+        if let Some(by) = n::long(c, CURED_BY) {
+            self.state.cure = Some(crate::zombification::Cure {
+                ticks_left: 1,
+                remedy_due: false,
+                by,
+            });
+        }
+    }
+
     fn load_villager(&mut self, c: &NbtCompound) {
+        if self.kind == MobKind::ZombieVillager {
+            self.load_former_villager(c);
+            return;
+        }
         let Some(v) = self.state.villager.as_mut() else {
             return;
         };
@@ -613,18 +677,7 @@ impl MobEntity {
         v.profession = n::string(c, "PreferredProfession")
             .and_then(profession_from_name)
             .unwrap_or_else(|| profession_from_variant(variant));
-        v.tier = n::int(c, "TradeTier").unwrap_or(0).clamp(0, 4) as u8;
-        v.experience = n::int(c, "TradeExperience").unwrap_or(0);
-        if let Some(offers) = n::compound(c, "Offers") {
-            v.offers = n::list(offers, "Recipes")
-                .iter()
-                .filter_map(|r| match r {
-                    NbtTag::Compound(r) => crate::entity_interact::trading::offer_from_recipe(r),
-                    _ => None,
-                })
-                .collect();
-            v.generated_tiers = v.offers.iter().map(|o| o.tier + 1).max().unwrap_or(0);
-        }
+        load_trades(v, c);
         let (profession, tier, experience) = (v.profession, v.tier, v.experience);
         if v.wandering {
             state::set_meta(

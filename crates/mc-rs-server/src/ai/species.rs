@@ -251,12 +251,13 @@ fn swell_distances(kind: MobKind) -> Option<(f64, f64)> {
 
 /// Villageois et marchand ambulant comme cibles (`entity_types` de `nearest_attackable_target`, bedrock-samples
 /// 1.26.70.3) : `max_dist` et `must_see`. Zombie et momie les cherchent à 35 blocs sans les voir, le noyé à 20 ; le
-/// zombie-villageois `_v2` les range avec les joueurs, à 35 blocs, et les voit donc comme il voit un joueur.
+/// zombie-villageois `_v2` les range avec les joueurs, à 35 blocs, et les voit donc comme il voit un joueur. Le noyé
+/// ne les vise que dans l'eau ou la nuit (liste de cibles filtrée par `MobEntityManager::tick`).
 /// Les illageois les voient à `max_dist` blocs (16 par défaut) : pillard et ravageur 16, vindicateur 12,
 /// évocateur 20.
 // shortcut: le vex (70 blocs) ne les vise pas encore, son capteur est celui de `ai::vex` ; à brancher avec ses cibles.
-// shortcut: le noyé ne vise un villageois que dans l'eau ou la nuit, et aucun de ces zombies ni illageois ne vise encore
-// les golems ni les bébés tortues, à ajouter quand les mobs se battront entre eux hors des villageois.
+// shortcut: aucun de ces zombies ni illageois ne vise encore les golems ni les bébés tortues, à ajouter quand les mobs
+// se battront entre eux hors des villageois.
 pub fn villager_target(kind: MobKind) -> Option<(f64, bool)> {
     match kind {
         MobKind::Zombie | MobKind::Husk => Some((35.0, false)),

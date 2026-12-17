@@ -292,7 +292,15 @@ pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> 
 /// joue `minecraft:entity_spawned` : apparence tirée parmi six, et pour l'adulte un métier tiré parmi
 /// quatorze (dix villageois invoqués sur BDS 1.26.66.1 : dix adultes, neuf métiers différents, clé 102
 /// à 4). Un événement `minecraft:become_<métier>` remplace ce tirage (apparence 0).
-pub fn apply_spawn_event(mob: &mut MobEntity, event: Option<&str>, rng: &mut impl Rng) {
+pub fn apply_spawn_event(
+    mob: &mut MobEntity,
+    event: Option<&str>,
+    biome_tags: &[String],
+    rng: &mut impl Rng,
+) {
+    if matches!(event, None | Some("minecraft:entity_spawned")) {
+        set_biome_mark(mob, biome_tags);
+    }
     if mob.kind == MobKind::ZombieVillager {
         zombie_villager_spawn_event(mob, event, rng);
         return;
@@ -314,6 +322,24 @@ pub fn apply_spawn_event(mob: &mut MobEntity, event: Option<&str>, rng: &mut imp
                 let _ = set_profession(mob, profession);
             }
         }
+    }
+}
+
+/// Peau du biome (`minecraft:mark_variant`, clé 43) que posent `minecraft:entity_spawned` de `villager_v2.json` et
+/// `minecraft:add_biome_and_skin` de `zombie_villager_v2.json` : désert ou mesa 1, jungle 2, savane 3, froid 4,
+/// marais 5, taïga 6 ; les plaines gardent la valeur par défaut 0, jamais envoyée. Un événement de métier
+/// (`minecraft:become_<métier>`) ne la pose pas.
+fn set_biome_mark(mob: &mut MobEntity, biome_tags: &[String]) {
+    if !matches!(mob.kind, MobKind::Villager | MobKind::ZombieVillager) {
+        return;
+    }
+    if let Some(mark) = crate::structure_mobs::villager_biome_type(biome_tags) {
+        set_meta(
+            &mut mob.base,
+            keys::MARK_VARIANT,
+            types::INT,
+            MetadataValue::Int(mark),
+        );
     }
 }
 
@@ -847,6 +873,27 @@ mod tests {
     }
 
     #[test]
+    fn spawned_villagers_take_the_biome_mark() {
+        let mark = |mob: &MobEntity| super::super::state::meta_int(&mob.base, keys::MARK_VARIANT);
+        let desert = ["desert".to_string(), "overworld".to_string()];
+        let mut rng = rand::thread_rng();
+        let mut mob = MobEntity::spawn(MobKind::Villager, [0.0, 64.0, 0.0]);
+        apply_spawn_event(&mut mob, None, &desert, &mut rng);
+        assert_eq!(mark(&mob), Some(1));
+        let mut zombie = MobEntity::spawn(MobKind::ZombieVillager, [0.0, 64.0, 0.0]);
+        apply_spawn_event(&mut zombie, None, &desert, &mut rng);
+        assert_eq!(mark(&zombie), Some(1));
+        let mut librarian = MobEntity::spawn(MobKind::Villager, [0.0, 64.0, 0.0]);
+        apply_spawn_event(
+            &mut librarian,
+            Some("minecraft:become_librarian"),
+            &desert,
+            &mut rng,
+        );
+        assert_eq!(mark(&librarian).unwrap_or(0), 0);
+    }
+
+    #[test]
     fn professions_carry_bds_trade_keys() {
         let meta = |mob: &MobEntity, key| {
             mob.base
@@ -857,13 +904,13 @@ mod tests {
         };
         let mut mob = MobEntity::spawn(MobKind::Villager, [0.0, 64.0, 0.0]);
         let mut rng = rand::thread_rng();
-        apply_spawn_event(&mut mob, Some("minecraft:become_unskilled"), &mut rng);
+        apply_spawn_event(&mut mob, Some("minecraft:become_unskilled"), &[], &mut rng);
         assert_eq!(
             meta(&mob, keys::MAX_TRADE_TIER),
             Some(MetadataValue::Int(0))
         );
         assert_eq!(meta(&mob, keys::TRADE_TARGET), None);
-        apply_spawn_event(&mut mob, Some("minecraft:become_armorer"), &mut rng);
+        apply_spawn_event(&mut mob, Some("minecraft:become_armorer"), &[], &mut rng);
         assert_eq!(meta(&mob, keys::VARIANT), Some(MetadataValue::Int(8)));
         assert_eq!(
             meta(&mob, keys::MAX_TRADE_TIER),
@@ -877,7 +924,7 @@ mod tests {
     fn regained_workstation_sends_only_the_variant() {
         let mut mob = MobEntity::spawn(MobKind::Villager, [0.0, 64.0, 0.0]);
         let mut rng = rand::thread_rng();
-        apply_spawn_event(&mut mob, Some("minecraft:become_unskilled"), &mut rng);
+        apply_spawn_event(&mut mob, Some("minecraft:become_unskilled"), &[], &mut rng);
         assert_eq!(
             set_profession(&mut mob, Profession::Farmer),
             vec![keys::VARIANT, keys::MAX_TRADE_TIER, keys::TRADE_TARGET]

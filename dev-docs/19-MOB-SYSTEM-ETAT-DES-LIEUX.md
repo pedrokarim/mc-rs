@@ -605,9 +605,21 @@ tirage entre 80 et 200 s). Les barreaux de fer à moins de 4 blocs n'ont pas cha
 zombie-villageois est retiré, le villageois apparaît avec le même métier, les clés 114 et 115 à −25 et −20
 (remises de guérison) et le son « unfect » du zombie-villageois.
 
-Restent : la remise appliquée aux prix (aucun villageois guéri n'a ouvert d'écran d'échange pendant la sonde),
-la sauvegarde des données gardées et de la guérison en cours, le noyé qui ne vise un villageois que dans l'eau
-ou la nuit, et les golems et bébés tortues comme cibles des zombies.
+Remises et sauvegarde, relevées sur BDS 1.26.70.3 (exploration `villages-explo`, puis suite `villages-restes`) :
+un bibliothécaire qui a ouvert son écran d'échange, tué par un zombie puis guéri, garde ses neuf offres, et chaque
+prix affiché baisse de la partie entière de 125 × le multiplicateur de l'offre, sans descendre sous un : 24 papiers
+à 0,05 en valent 18, le livre enchanté à 28 émeraudes et 0,2 en vaut 3. 125 vaut cinq fois la clé 115 plus la
+clé 114. Seul le prix affiché change, `buyCountA` garde le prix de départ. Le prêtre invoqué en zombie puis guéri
+donne les mêmes prix sur les deux serveurs (32 chairs putréfiées : 26). mc-rs garde ces clés avec le villageois
+(`LowTierCuredDiscount`, `HighTierCuredDiscount`), et les offres du villageois avec le zombie-villageois. Une
+guérison en cours au redémarrage se termine chez BDS dès le rechargement du monde : le zombie-villageois apparaît
+puis laisse place au villageois avec le son « unfect » ; mc-rs garde le joueur qui l'a commencée
+(`mcrs:CuredBy`) et la finit au premier tick. Le noyé ne vise un villageois que s'il est dans l'eau ou s'il fait
+nuit (`drowned.json`) : de jour, au sec, il ne le frappe pas (`noye-jour`).
+
+Restent : l'ordre des remises du héros et de la guérison, pris ici guérison d'abord ; la poursuite d'un
+villageois qui fuit, que le noyé et le zombie de mc-rs manquent parfois en 6 s quand ceux de BDS frappent en 1 à
+2 s (`noye-nuit`) ; les golems et bébés tortues comme cibles des zombies.
 
 ## Mobs ajoutés en 1.26.70
 
@@ -632,7 +644,10 @@ squelette, caravane du lama de marchand.
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
 - Villages : l’ordre de prise des postes de BDS vient d’un conteneur interne, mc-rs le remplace par un
   tirage uniforme (`cx-jobs-pairs`). La reprise d’un lit perdu dans un village prend en moyenne 1,05 s contre
-  1,62 s chez BDS (`relit`). Ni les golems ni les chats ne sont rattachés aux villages comme habitants.
+  1,62 s chez BDS (`relit`). Ni les golems ni les chats ne sont rattachés aux villages comme habitants : chez BDS, ce
+  rattachement sert au compte des golems et des chats qui naissent du village, que mc-rs ne fait pas naître, et le
+  client ne le voit pas ; il attend ces naissances. L’ordre des postes attend une décompilation du gestionnaire de
+  villages : deux passes du même relevé donnent deux postes différents, aucune loi ne se tire du réseau.
   Non mesurés : le village qui reçoit un point découvert par un habitant loin du sien (mc-rs : le plus
   proche à portée du point), la fin d’un village dont tous les habitants sont morts, et, après un redémarrage,
   la colère du premier détenteur de la cloche quand elle est cassée (mc-rs ne le fâche pas).

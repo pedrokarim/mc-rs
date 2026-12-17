@@ -2040,11 +2040,16 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             } else {
                 self.mob_entities.spawn(kind, position)
             };
-        crate::entity_interact::villager_life::apply_spawn_event(&mut entity, event, &mut rng);
         let runtime_id = entity.base.entity_runtime_id;
         if let Ok(cache) = self.chunk_cache.lock() {
             let [x, y, z] = feet.map(|v| v.floor() as i32);
             let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
+            crate::entity_interact::villager_life::apply_spawn_event(
+                &mut entity,
+                event,
+                tags,
+                &mut rng,
+            );
             entity.spawned_in_world(tags, self.current_difficulty());
         }
         crate::raid::captain::apply_spawn_event(&mut entity, event, self.current_difficulty());

@@ -36,13 +36,11 @@ use crate::world::chunk_cache::ChunkCache;
 pub const SHAKING: i64 = 1 << 40;
 pub const TRANSFORMING: i64 = 1 << 55;
 
-/// Remises de guérison portées par le villageois guéri (clés 114 et 115, `cured_discount` de
-/// `trade_table` : −25 % pour les offres des premiers niveaux, −20 % pour les autres).
+/// Remises de guérison portées par le villageois guéri (clés 114 et 115, `cured_discount` de `trade_table`).
+/// Les prix les appliquent ensemble (`entity_interact::trading::Pricing`).
 pub const LOW_TIER_CURED_DISCOUNT_KEY: u32 = 114;
 pub const HIGH_TIER_CURED_DISCOUNT_KEY: u32 = 115;
 const CURED_DISCOUNT: [i32; 2] = [-25, -20];
-// shortcut: remises posées en métadonnées mais pas appliquées aux prix d'UpdateTrade, à mesurer sur BDS avec un
-// villageois guéri qui ouvre son écran d'échange (aucun ne l'a ouvert pendant la sonde).
 
 /// Ticks entre le coup fatal et l'apparition du zombie-villageois (13 cas sur 15 chez BDS, 0 pour les deux
 /// autres).
@@ -400,6 +398,40 @@ mod tests {
         assert_eq!(int(&cured, HIGH_TIER_CURED_DISCOUNT_KEY), Some(-20));
         let data = cured.state.villager.as_ref().unwrap();
         assert_eq!((data.profession, data.experience), (Profession::Cleric, 12));
+    }
+
+    #[test]
+    fn offers_cure_and_discounts_survive_a_reload() {
+        let mut cleric = villager(Profession::Cleric);
+        let data = cleric.state.villager.as_mut().unwrap();
+        crate::entity_interact::trading::ensure_offers(data);
+        let offers = data.offers.len();
+        assert!(offers > 0);
+        let mut zombie = zombie_from_villager(&cleric);
+        zombie.state.cure = Some(Cure {
+            ticks_left: 3000,
+            remedy_due: false,
+            by: 7,
+        });
+        let zombie = MobEntity::load_nbt(&zombie.save_nbt(1), 0).expect("zombie-villageois relu");
+        let kept = zombie
+            .state
+            .former_villager
+            .as_deref()
+            .expect("offres gardées");
+        assert_eq!(
+            (kept.profession, kept.offers.len()),
+            (Profession::Cleric, offers)
+        );
+        // BDS finit la guérison au rechargement du monde.
+        let cure = zombie.state.cure.as_ref().expect("guérison gardée");
+        assert_eq!((cure.ticks_left, cure.by), (1, 7));
+
+        let cured =
+            MobEntity::load_nbt(&cured_villager(&zombie).save_nbt(1), 0).expect("villageois relu");
+        assert_eq!(int(&cured, LOW_TIER_CURED_DISCOUNT_KEY), Some(-25));
+        assert_eq!(int(&cured, HIGH_TIER_CURED_DISCOUNT_KEY), Some(-20));
+        assert_eq!(cured.state.villager.as_ref().unwrap().offers.len(), offers);
     }
 
     #[test]

@@ -545,12 +545,12 @@ fn item_nbt(item: &ItemStack, any_meta: bool) -> NbtCompound {
 
 /// Offres au format des recettes (`Recipes`) de l'UpdateTrade. La sauvegarde de BDS 1.26.66.1 range les
 /// mêmes champs dans `Offers`, sans `netId`.
-pub fn recipe_tags(data: &VillagerData, with_net_id: bool, hero: Option<u8>) -> Vec<NbtTag> {
+pub fn recipe_tags(data: &VillagerData, with_net_id: bool, pricing: Pricing) -> Vec<NbtTag> {
     data.offers
         .iter()
         .map(|o| {
             let mut r = NbtCompound::new();
-            let want_a = priced_first_input(o, hero);
+            let want_a = priced_first_input(o, pricing);
             r.insert(
                 "buyA".into(),
                 NbtTag::Compound(item_nbt(&want_a, !o.exact_meta[0])),
@@ -641,8 +641,8 @@ pub fn offer_from_recipe(r: &NbtCompound) -> Option<Offer> {
 }
 
 /// Offres au format de l'UpdateTrade (NBT réseau).
-fn offers_nbt(data: &VillagerData, hero: Option<u8>) -> Vec<u8> {
-    let recipes = recipe_tags(data, true, hero);
+fn offers_nbt(data: &VillagerData, pricing: Pricing) -> Vec<u8> {
+    let recipes = recipe_tags(data, true, pricing);
     // Un palier par niveau de la table : un seul pour le marchand ambulant (BDS 1.26.70.3, `[{0: 0}]`).
     let levels = table_name(data.profession, data.wandering)
         .and_then(|t| TABLES.get(t))
@@ -702,8 +702,8 @@ pub struct TradePayment {
 pub struct TradeState {
     pub window_id: Option<u8>,
     pub offers: Vec<WindowOffer>,
-    /// La remise est celle annoncée au joueur lors de l'ouverture de l'écran.
-    hero: Option<u8>,
+    /// Les remises sont celles annoncées au joueur lors de l'ouverture de l'écran.
+    pricing: Pricing,
     events: Vec<TradeEvent>,
 }
 
@@ -719,7 +719,7 @@ impl TradeState {
     pub fn close(&mut self, leftovers: Vec<ItemStack>) {
         if self.window_id.take().is_some() {
             self.offers.clear();
-            self.hero = None;
+            self.pricing = Pricing::default();
             self.events.push(TradeEvent::Closed { leftovers });
         }
     }
@@ -777,9 +777,49 @@ impl WindowOffer {
     }
 }
 
-fn priced_first_input(offer: &Offer, hero: Option<u8>) -> ItemStack {
+/// Remises d'un écran de commerce : Héros du village du joueur, et guérison du villageois.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pricing {
+    /// Niveau de l'effet Héros du village du joueur.
+    pub hero: Option<u8>,
+    /// Réputation gagnée par la guérison : clé 115 (`HighTierCuredDiscount`, -20) comptée cinq fois, plus la clé
+    /// 114 (`LowTierCuredDiscount`, -25), soit 125.
+    pub cure: i32,
+}
+
+impl Pricing {
+    #[cfg(test)]
+    pub fn hero(amplifier: u8) -> Self {
+        Self {
+            hero: Some(amplifier),
+            cure: 0,
+        }
+    }
+
+    /// Remises du villageois `mob` pour un joueur sous Héros du village de niveau `hero`.
+    pub fn for_villager(mob: &crate::mob_entities::MobEntity, hero: Option<u8>) -> Self {
+        let key = |key| super::state::meta_int(&mob.base, key).unwrap_or(0);
+        let low = key(crate::zombification::LOW_TIER_CURED_DISCOUNT_KEY);
+        let high = key(crate::zombification::HIGH_TIER_CURED_DISCOUNT_KEY);
+        Self {
+            hero,
+            cure: -(5 * high + low),
+        }
+    }
+}
+
+/// Prix affiché du premier objet demandé. Guérison relevée sur BDS 1.26.70.3 (bibliothécaire guéri,
+/// `villages-explo`) : chaque prix baisse de la partie entière de 125 × le multiplicateur de l'offre (24 papiers
+/// à 0,05 : 18 ; livre enchanté à 28 émeraudes et 0,2 : 3), sans descendre sous un.
+// shortcut: remise de guérison appliquée avant celle du héros, l'ordre des deux n'est pas relevé ; à mesurer avec un
+// joueur Héros du village devant un villageois guéri.
+fn priced_first_input(offer: &Offer, pricing: Pricing) -> ItemStack {
     let mut input = offer.want_a.clone();
-    if let Some(amplifier) = hero {
+    if pricing.cure > 0 {
+        let discount = (pricing.cure as f32 * offer.price_multiplier).floor() as i32;
+        input.count = (i32::from(input.count) - discount).max(1) as u16;
+    }
+    if let Some(amplifier) = pricing.hero {
         // BDS 1.26.66.1, cx-hero-prix-bds : la remise est tronquée, puis vaut au moins un.
         let fraction = 0.30 + 0.0625 * f32::from(amplifier);
         let discount = (f32::from(input.count) * fraction) as u16;
@@ -788,12 +828,12 @@ fn priced_first_input(offer: &Offer, hero: Option<u8>) -> ItemStack {
     input
 }
 
-fn window_offers(data: &VillagerData, hero: Option<u8>) -> Vec<WindowOffer> {
+fn window_offers(data: &VillagerData, pricing: Pricing) -> Vec<WindowOffer> {
     data.offers
         .iter()
         .map(|o| WindowOffer {
             net_id: o.net_id,
-            want_a: priced_first_input(o, hero),
+            want_a: priced_first_input(o, pricing),
             want_b: o.want_b.clone(),
             gives: o.gives.clone(),
             unavailable: o.uses >= o.max_uses || (!data.wandering && o.tier > data.tier),
@@ -819,6 +859,7 @@ fn send_update_trade(ctx: &mut Ctx, addr: SocketAddr, villager: u64, window_id: 
                 .get(crate::effects::EffectKind::HeroOfTheVillage)
         })
         .map(|effect| effect.amplifier);
+    let pricing = Pricing::for_villager(mob, hero);
     let packet = UpdateTrade {
         window_id,
         window_type: UpdateTrade::WINDOW_TYPE_TRADE,
@@ -829,11 +870,11 @@ fn send_update_trade(ctx: &mut Ctx, addr: SocketAddr, villager: u64, window_id: 
         display_name: display_name(data).to_string(),
         new_trade_ui: true,
         demand_based_prices: true,
-        offers_nbt: offers_nbt(data, hero),
+        offers_nbt: offers_nbt(data, pricing),
     };
     if let Some(conn) = ctx.connections.get_mut(&addr) {
-        conn.inventory_manager.trade.hero = hero;
-        conn.inventory_manager.trade.offers = window_offers(data, hero);
+        conn.inventory_manager.trade.pricing = pricing;
+        conn.inventory_manager.trade.offers = window_offers(data, pricing);
     }
     ctx.send(addr, packet_id::UPDATE_TRADE, &packet.encode());
 }
@@ -973,7 +1014,7 @@ fn completed(ctx: &mut Ctx, addr: SocketAddr, net_id: i32, times: u8) {
         .get(villager)
         .and_then(|mob| mob.state.villager.as_ref())
     {
-        trade.offers = window_offers(data, trade.hero);
+        trade.offers = window_offers(data, trade.pricing);
     }
 }
 
@@ -1160,7 +1201,7 @@ mod tests {
         }
         let mut wandering = VillagerData::new(Profession::Unskilled, true);
         ensure_offers(&mut wandering);
-        let bytes = offers_nbt(&wandering, None);
+        let bytes = offers_nbt(&wandering, Pricing::default());
         let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
         match root.compound.get("TierExpRequirements") {
             Some(NbtTag::List(tiers)) => assert_eq!(tiers.len(), 1),
@@ -1231,7 +1272,7 @@ mod tests {
                 let extra = i32::from(o.want_a.count) - base;
                 assert!((5..=19).contains(&extra), "{item} : {extra}");
             }
-            let bytes = offers_nbt(&data, None);
+            let bytes = offers_nbt(&data, Pricing::default());
             let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
             let Some(NbtTag::List(recipes)) = root.compound.get("Recipes") else {
                 panic!("Recipes");
@@ -1298,7 +1339,7 @@ mod tests {
         ensure_offers(&mut data);
         let state = TradeState {
             window_id: Some(2),
-            offers: window_offers(&data, None),
+            offers: window_offers(&data, Pricing::default()),
             ..TradeState::default()
         };
         let offer = data.offers[0].clone();
@@ -1327,16 +1368,49 @@ mod tests {
     }
 
     #[test]
+    fn cured_villager_prices_match_bds() {
+        // Bibliothécaire guéri sur BDS 1.26.70.3 (`villages-explo/guerison-prix`).
+        let cured = Pricing {
+            hero: None,
+            cure: 125,
+        };
+        let offer = |count: u16, price_multiplier: f32| Offer {
+            net_id: 1,
+            want_a: ItemStack::new(1, count, 0),
+            want_b: None,
+            exact_meta: [false; 2],
+            gives: ItemStack::new(1, 1, 0),
+            max_uses: 16,
+            uses: 0,
+            trader_exp: 1,
+            reward_exp: true,
+            price_multiplier,
+            price_multiplier_b: 0.0,
+            tier: 0,
+        };
+        for (count, multiplier, price) in [(24, 0.05, 18), (9, 0.05, 3), (4, 0.05, 1), (28, 0.2, 3)]
+        {
+            assert_eq!(
+                priced_first_input(&offer(count, multiplier), cured).count,
+                price
+            );
+        }
+    }
+
+    #[test]
     fn village_hero_prices_match_the_window_and_the_payment() {
         let mut data = VillagerData::new(Profession::Fletcher, false);
         ensure_offers(&mut data);
         let offer = &data.offers[0];
         assert_eq!(offer.want_a.count, 32);
         for (amplifier, count) in [(0, 23), (1, 21), (2, 19), (4, 15), (10, 3), (255, 1)] {
-            assert_eq!(priced_first_input(offer, Some(amplifier)).count, count);
+            assert_eq!(
+                priced_first_input(offer, Pricing::hero(amplifier)).count,
+                count
+            );
         }
-        let hero = Some(0);
-        let recipes = recipe_tags(&data, true, hero);
+        let pricing = Pricing::hero(0);
+        let recipes = recipe_tags(&data, true, pricing);
         let NbtTag::Compound(recipe) = &recipes[0] else {
             panic!("Recette du fléchier");
         };
@@ -1349,8 +1423,8 @@ mod tests {
 
         let state = TradeState {
             window_id: Some(2),
-            offers: window_offers(&data, hero),
-            hero,
+            offers: window_offers(&data, pricing),
+            pricing,
             ..TradeState::default()
         };
         let mut paid = offer.want_a.clone();
@@ -1373,7 +1447,7 @@ mod tests {
     fn offers_nbt_has_bds_fields() {
         let mut data = VillagerData::new(Profession::Mason, false);
         ensure_offers(&mut data);
-        let bytes = offers_nbt(&data, None);
+        let bytes = offers_nbt(&data, Pricing::default());
         let root = mc_rs_nbt::read_nbt_network(&mut &bytes[..]).unwrap();
         let Some(NbtTag::List(recipes)) = root.compound.get("Recipes") else {
             panic!("Recipes");

@@ -3616,6 +3616,13 @@ impl MobEntityManager {
                     }),
             )
             .collect();
+        // Le noyé ne prend un villageois pour cible que s'il est dans l'eau ou s'il fait nuit (`drowned.json` :
+        // `in_water` du villageois ou `is_daytime` faux).
+        let drowned_hunted: Vec<PlayerSnapshot> = hunted
+            .iter()
+            .copied()
+            .filter(|t| !t.mob || !is_day || in_water(chunk_cache, t.position))
+            .collect();
         // Joueurs, plus les mobs que le wither prend pour cible (`ai::species::mob_target`), s'il y a un wither.
         let wither_prey: Vec<PlayerSnapshot> = if self
             .entities
@@ -3884,7 +3891,9 @@ impl MobEntityManager {
                 let bat_flags = [entity_flags::RESTING, entity_flags::MOVING];
                 let before_bat = (entity.kind == MobKind::Bat)
                     .then(|| bat_flags.map(|bit| entity.base.has_entity_flag(bit)));
-                let targets = if crate::ai::species::villager_target(entity.kind).is_some() {
+                let targets = if entity.kind == MobKind::Drowned {
+                    &drowned_hunted
+                } else if crate::ai::species::villager_target(entity.kind).is_some() {
                     &hunted
                 } else if crate::ai::species::mob_target(entity.kind).is_some() {
                     ai.memory.shot_clock = ai.memory.shot_clock.saturating_add(1);

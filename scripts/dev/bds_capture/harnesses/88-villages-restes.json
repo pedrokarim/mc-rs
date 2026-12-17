@@ -1,0 +1,241 @@
+{
+ "suite": "villages-restes",
+ "description": "Restes des villages sur BDS 1.26.70.3 : cibles du noyé selon l'heure, prix d'un villageois guéri. Monde plat en créatif.",
+ "world": {
+  "generator": "flat",
+  "gamemode": "creative",
+  "difficulty": "easy",
+  "tick_distance": 8
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "noye-jour",
+   "domain": "villages",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/time set 6000"
+    },
+    {
+     "command": "/tp @s 4000.5 -60 -8.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 3992 -60 -8 4008 -56 8 air"
+    },
+    {
+     "command": "/fill 3992 -55 -8 4008 -55 8 stone"
+    },
+    {
+     "command": "/summon villager 4000.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4005.5 -60 0.5"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus par le villageois",
+     "packets": [
+      "ActorEvent"
+     ],
+     "actor_type": "minecraft:villager_v2",
+     "where": {
+      "EventType": 2
+     },
+     "fields": [
+      "EventType"
+     ],
+     "order": "set"
+    }
+   ],
+   "description": "De jour, un noyé à 5 blocs d'un villageois au sec, sous un toit de pierre : il ne le vise pas (drowned.json : villageois dans l'eau, ou la nuit)."
+  },
+  {
+   "name": "noye-nuit",
+   "domain": "villages",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/time set 18000"
+    },
+    {
+     "command": "/tp @s 4100.5 -60 -8.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 4092 -60 -8 4108 -56 8 air"
+    },
+    {
+     "command": "/fill 4092 -55 -8 4108 -55 8 stone"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus par le villageois",
+     "packets": [
+      "ActorEvent"
+     ],
+     "actor_type": "minecraft:villager_v2",
+     "where": {
+      "EventType": 2
+     },
+     "fields": [
+      "EventType"
+     ],
+     "order": "set"
+    }
+   ],
+   "description": "La nuit, le même noyé frappe le villageois au sec.",
+   "known": "Le noyé de mc-rs ne rattrape pas le villageois qui fuit en 6 s (BDS : premier coup 1,5 s après l'apparition) ; le zombie de mc-rs le manque aussi parfois. La poursuite d'un villageois par un mort-vivant reste à mesurer."
+  },
+  {
+   "name": "guerison-prix",
+   "domain": "villages",
+   "description": "Zombie-villageois prêtre invoqué, guéri par la pomme d'or, puis écran d'échange du villageois rendu. Sur BDS, un bibliothécaire guéri garde ses offres, et chaque prix baisse de la partie entière de 125 × son multiplicateur, au moins un (24 papiers : 18 ; livre enchanté à 28 émeraudes : 3), relevé repris par le test cured_villager_prices_match_bds. Les offres tirées au hasard diffèrent entre les deux serveurs : le banc compare l'écran.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/difficulty hard"
+    },
+    {
+     "command": "/time set 18000"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -6.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 2996 -60 -6 3006 -56 4 air"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/fill 2999 -60 -1 3001 -58 1 glass"
+    },
+    {
+     "command": "/setblock 3000 -60 0 air"
+    },
+    {
+     "command": "/setblock 3000 -59 0 air"
+    },
+    {
+     "command": "/setblock 3000 -60 -1 air"
+    },
+    {
+     "command": "/summon zombie_villager 3000.5 -60 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @e[type=zombie_villager] weakness 300 0"
+    },
+    {
+     "command": "/give @s golden_apple 1"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -1.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "interact": "minecraft:zombie_villager_v2"
+    },
+    {
+     "wait": "303s"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -1.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "close": true
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "écran du prêtre guéri",
+     "packets": [
+      "UpdateTrade"
+     ],
+     "fields": [
+      "DisplayName",
+      "TradeTier",
+      "WindowType"
+     ],
+     "order": "sequence"
+    }
+   ]
+  }
+ ]
+}
