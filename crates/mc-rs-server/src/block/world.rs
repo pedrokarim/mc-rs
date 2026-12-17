@@ -36,6 +36,8 @@ pub struct Rules {
     pub projectiles_can_break_blocks: bool,
     /// Règle `mobGriefing` : les projectiles des mobs (petite boule de feu du blaze) allument le bloc touché.
     pub mob_griefing: bool,
+    /// Règle `doMobSpawning` : sans elle, le générateur d'épreuve ne détecte personne.
+    pub do_mob_spawning: bool,
     /// Baisse de la lumière du ciel selon l'heure (PMMP `World::getSkyLightReduction`, 0 à 11).
     pub sky_light_reduction: u8,
     /// Angle du soleil en radians (vanilla `Level::getSunAngle`, 0 à midi ; capteur de lumière).
@@ -61,6 +63,7 @@ impl Default for Rules {
             respawn_blocks_explode: true,
             projectiles_can_break_blocks: true,
             mob_griefing: true,
+            do_mob_spawning: true,
             sky_light_reduction: 0,
             sun_angle: 0.0,
             raining: false,
@@ -128,6 +131,13 @@ pub enum EntityRequest {
     NoteHeard { position: [i32; 3] },
     /// Poisson d'argent qui sort d'un bloc infesté cassé (`families::infested`), au coin du bloc.
     Silverfish { position: [i32; 3] },
+    /// Mob d'un générateur d'épreuve (`trial_spawner::mobs`).
+    TrialMob {
+        spawner: [i32; 3],
+        entity: String,
+        position: [f32; 3],
+        baby: bool,
+    },
 }
 
 /// Ce qu'un tick ou une interaction a produit, à envoyer aux joueurs de la dimension.

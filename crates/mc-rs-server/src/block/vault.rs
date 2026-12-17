@@ -560,13 +560,15 @@ fn apply(
 }
 
 /// Objet éjecté au-dessus du coffre (Java `DefaultDispenseItemBehavior.spawnItem` vers le haut, vitesse 2), relevé
-/// sur BDS à 1,2 bloc au-dessus du bas du coffre, centré.
+/// sur BDS à 1,2 bloc au-dessus du bas du coffre, centré : le son part de là, l'objet a ses pieds 0,125 plus bas
+/// (Java retire 0,125 vers le haut, et la position réseau d'un objet est 0,125 au-dessus de ses pieds).
 fn eject(w: &mut BlockWorld, pos: [i32; 3], item: ItemStack, progress: f32, rng: &mut impl Rng) {
     let position = [
         pos[0] as f32 + 0.5,
         pos[1] as f32 + 1.2,
         pos[2] as f32 + 0.5,
     ];
+    let feet = [position[0], position[1] - 0.125, position[2]];
     let spread = 0.017_227_5 * 2.0;
     let up = rng.gen::<f64>() * 0.1 + 0.2;
     let mut motion = [0.0f32; 3];
@@ -574,7 +576,7 @@ fn eject(w: &mut BlockWorld, pos: [i32; 3], item: ItemStack, progress: f32, rng:
         *axis = (mean + spread * (rng.gen::<f64>() - rng.gen::<f64>())) as f32;
     }
     w.spawn(EntityRequest::ThrowItem {
-        position,
+        position: feet,
         item,
         motion,
     });

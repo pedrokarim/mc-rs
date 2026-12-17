@@ -254,6 +254,40 @@ pub fn collision_boxes(runtime_id: u32) -> &'static [Aabb] {
     &c.shapes[shape as usize]
 }
 
+/// Ligne de vue dégagée entre deux points : un échantillon tous les demi-blocs, aucun bloc à boîte de collision sur
+/// le segment (une toile ou une fleur laissent voir), chunk absent opaque. `skip` : bloc de départ ignoré (le
+/// générateur d'épreuve regarde depuis son centre).
+pub fn line_of_sight(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    from: [f32; 3],
+    to: [f32; 3],
+    skip: Option<[i32; 3]>,
+) -> bool {
+    let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    if dist < 0.001 {
+        return true;
+    }
+    let steps = (dist / 0.5).ceil() as i32;
+    for i in 1..steps {
+        let t = i as f32 / steps as f32;
+        let block = [
+            (from[0] + d[0] * t).floor() as i32,
+            (from[1] + d[1] * t).floor() as i32,
+            (from[2] + d[2] * t).floor() as i32,
+        ];
+        if Some(block) == skip {
+            continue;
+        }
+        if !cache.readable(block[0], block[2])
+            || !collision_boxes(cache.get_block(block[0], block[1], block[2])).is_empty()
+        {
+            return false;
+        }
+    }
+    true
+}
+
 /// `Block::calculateIntercept` : le point le plus proche du départ parmi les boîtes du bloc.
 pub fn block_intercept(runtime_id: u32, block: [i32; 3], start: Vec3, end: Vec3) -> Option<RayHit> {
     let origin = block.map(f64::from);

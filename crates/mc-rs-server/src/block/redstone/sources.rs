@@ -48,6 +48,8 @@ pub struct EntityBox {
     pub max: [f32; 3],
     /// Item au sol : identifiant d'exécution de l'entité et sa pile (aspirée par un entonnoir).
     pub item: Option<(u64, ItemStack)>,
+    /// Mob : son identifiant unique (mobs suivis par un générateur d'épreuve).
+    pub unique_id: Option<i64>,
 }
 
 impl EntityBox {
@@ -59,6 +61,7 @@ impl EntityBox {
             min: [feet[0] - half, feet[1], feet[2] - half],
             max: [feet[0] + half, feet[1] + height, feet[2] + half],
             item: None,
+            unique_id: None,
         }
     }
 

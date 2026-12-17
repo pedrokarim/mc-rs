@@ -1,6 +1,6 @@
 {
   "suite": "chambres-epreuve",
-  "description": "Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage). Le coffre est en (2, 200, 0), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements.",
+  "description": "Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage) et générateur d'épreuve (œuf, détection du joueur, vagues de mobs, récompense, recharge). Le coffre est en (2, 200, 0), le générateur en (0, 200, 5), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements.",
   "setup": [
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doWeatherCycle false"},
@@ -108,9 +108,10 @@
     {
       "name": "coffre-sinistre",
       "domain": "blocs",
-      "description": "Coffre sinistre posé par /setblock : BDS lui donne la clé d'épreuve ordinaire et la table de butin ordinaire. La clé d'épreuve l'ouvre ; événements du coffre sinistre avec la donnée 0.",
+      "description": "Les objets au sol des harnais précédents, rechargés après le redémarrage, sont retirés avant. Coffre sinistre posé par /setblock : BDS lui donne la clé d'épreuve ordinaire et la table de butin ordinaire. La clé d'épreuve l'ouvre ; événements du coffre sinistre avec la donnée 0.",
       "steps": [
         {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/kill @e[type=item]"},
         {"command": "/clear @s"},
         {"command": "/setblock 2 200 0 vault [\"ominous\"=true]"},
         {"command": "/give @s trial_key"},
@@ -188,6 +189,146 @@
       "compare": [
         {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3},
         {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]}
+      ]
+    },
+    {
+      "name": "generateur-oeuf",
+      "domain": "blocs",
+      "description": "Œuf de husk sur un générateur d'épreuve posé par /setblock (BDS lui écrit sa configuration par défaut) : tuile vide au clic, attente puis activation à la détection du joueur en survie, deux mobs en même temps. Le moment de la détection dépend de l'horloge du monde (toutes les 20 ticks) : les changements se comparent à 20 ticks près. Le husk ne brûle pas au soleil.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"wait": "5s"},
+        {"command": "/setblock 0 200 5 air"},
+        {"command": "/kill @e[type=husk]"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
+        {"label": "tuiles", "packets": ["BlockActorData"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "mobs", "packets": ["AddActor"], "fields": ["EntityType"]}
+      ]
+    },
+    {
+      "name": "generateur-cycle",
+      "domain": "blocs",
+      "description": "Cycle complet d'un générateur à œuf de husk pour un joueur : six mobs, deux à la fois, remplacés au tick qui suit leur mort ; volets ouverts, récompense éjectée (clé ou consommable), volets fermés et recharge, qui reste après un redémarrage du serveur. Les mobs tués ne lâchent rien (doMobLoot).",
+      "steps": [
+        {"console": "gamerule doMobLoot false"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"wait": "5s"},
+        {"command": "/kill @e[type=husk]"},
+        {"wait": "2s"},
+        {"command": "/kill @e[type=husk]"},
+        {"wait": "2s"},
+        {"command": "/kill @e[type=husk]"},
+        {"wait": "6s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
+        {"label": "état final", "blocks": {"from": [0, 200, 5], "to": [0, 200, 5]}},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "volets", "packets": ["LevelSoundEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["SoundType", "ExtraData", "Position"]},
+        {"label": "son de l'éjection", "packets": ["LevelSoundEvent"], "where": {"SoundType": "trial_spawner.eject_item"}, "fields": ["SoundType", "ExtraData", "Position"]},
+        {"label": "récompense", "packets": ["AddItemActor"], "within": {"from": [0, 201, 5], "to": [0, 201, 5]}, "fields": ["Position"]},
+        {"label": "mobs", "packets": ["AddActor"], "fields": ["EntityType"]}
+      ]
+    },
+    {
+      "name": "generateur-redemarrage",
+      "domain": "blocs",
+      "description": "Redémarrage du serveur pendant la recharge du générateur du harnais précédent : il reste en recharge, sans événement ni nouvelle éjection.",
+      "steps": [
+        {"restart": true},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "3s"},
+        {"command": "/setblock 0 200 5 air"},
+        {"command": "/kill @e[type=item]"},
+        {"console": "gamerule doMobLoot true"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 3},
+        {"label": "tuile au chargement", "packets": ["BlockActorData"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [0, 200, 5], "to": [0, 201, 5]}, "fields": ["SoundType"]}
+      ]
+    },
+    {
+      "name": "generateur-creatif",
+      "domain": "blocs",
+      "description": "Joueur en créatif à côté d'un générateur à œuf : il n'est pas détecté, le générateur reste en attente sans événement.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"wait": "3s"},
+        {"command": "/setblock 0 200 5 air"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 3},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]}
+      ]
+    },
+    {
+      "name": "generateur-regle",
+      "domain": "blocs",
+      "description": "Règle doMobSpawning à false : le générateur à œuf passe en attente mais ne détecte pas le joueur en survie.",
+      "steps": [
+        {"console": "gamerule doMobSpawning false"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 0 200 5 trial_spawner"},
+        {"command": "/gamemode creative"},
+        {"command": "/give @s husk_spawn_egg"},
+        {"hotbar": 0},
+        {"wait": "300ms"},
+        {"use": [0, 200, 5], "face": 2},
+        {"wait": "300ms"},
+        {"command": "/gamemode survival"},
+        {"command": "/clear @s"},
+        {"wait": "3s"},
+        {"command": "/setblock 0 200 5 air"},
+        {"console": "gamerule doMobSpawning true"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 3},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData", "Position"]}
       ]
     }
   ]

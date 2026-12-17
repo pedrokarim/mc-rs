@@ -1070,6 +1070,21 @@ async fn main() {
                     };
                     crate::effect_reactions::silverfish_from_block(&mut world, dimension, position);
                 }
+                for request in effects.trial_mobs {
+                    let mut world = crate::player::world::World {
+                        connections: &mut connections,
+                        raknet: &mut raknet,
+                        item_entities: &mut item_entities,
+                        passive_entities: &mut passive_entities,
+                        mob_entities: &mut mob_entities,
+                    };
+                    crate::block::trial_spawner::mobs::spawn(
+                        &mut world,
+                        &worlds,
+                        request,
+                        server_state.effective_difficulty(),
+                    );
+                }
                 // Magnétites des boussoles liées disparues : `Destroy` à tous les joueurs (`position_tracking.rs`).
                 if world_gametick_fired {
                     let destroyed = worlds
@@ -2447,6 +2462,8 @@ struct BlockEffects {
     notes: Vec<(i32, [i32; 3])>,
     /// Poissons d'argent sortis des blocs infestés cassés (dimension, bloc).
     silverfish: Vec<(i32, [i32; 3])>,
+    /// Mobs des générateurs d'épreuve.
+    trial_mobs: Vec<crate::block::trial_spawner::mobs::TrialMob>,
     orbs: Vec<(i32, [f32; 3], u32)>,
 }
 
@@ -2464,6 +2481,7 @@ fn send_block_effects(
     let mut explosions = Vec::new();
     let mut notes = Vec::new();
     let mut silverfish = Vec::new();
+    let mut trial_mobs = Vec::new();
     let mut orbs = Vec::new();
     // Entités de blocs (TNT amorcée, bloc qui tombe) : un pas par tick de jeu, avant l'envoi des effets que leur
     // explosion ou leur arrivée a produits.
@@ -2545,6 +2563,18 @@ fn send_block_effects(
                 EntityRequest::Silverfish { position } => {
                     silverfish.push((out.dimension, position))
                 }
+                EntityRequest::TrialMob {
+                    spawner,
+                    entity,
+                    position,
+                    baby,
+                } => trial_mobs.push(crate::block::trial_spawner::mobs::TrialMob {
+                    dimension: out.dimension,
+                    spawner,
+                    entity,
+                    position,
+                    baby,
+                }),
                 EntityRequest::BeaconEffects {
                     position,
                     radius,
@@ -2601,6 +2631,7 @@ fn send_block_effects(
         explosions,
         notes,
         silverfish,
+        trial_mobs,
         orbs,
     }
 }

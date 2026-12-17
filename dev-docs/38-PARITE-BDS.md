@@ -1101,8 +1101,9 @@ chez mc-rs, alors que BDS règle le générateur (`spawn_data`, état 1).
 
 ### Chambres d'épreuve
 
-Suite `chambres-epreuve` (`93-chambres-epreuve.json`), jouée contre BDS 1.26.70.3 : le coffre-fort, en 7 harnais, 7
-réussis le 17 décembre 2026. Le comportement est dans `crates/mc-rs-server/src/block/vault.rs`.
+Suite `chambres-epreuve` (`93-chambres-epreuve.json`), jouée contre BDS 1.26.70.3 : le coffre-fort et le générateur
+d'épreuve, en 12 harnais, 12 réussis le 17 décembre 2026. Le coffre-fort est dans
+`crates/mc-rs-server/src/block/vault.rs`, le générateur dans `crates/mc-rs-server/src/block/trial_spawner/`.
 
 Relevés de BDS repris par mc-rs pour le coffre-fort (`vault`) :
 - l'état avance à l'échéance `state_updating_resumes_at` de la tuile, toutes les 20 ticks ; BDS envoie l'événement
@@ -1116,21 +1117,46 @@ Relevés de BDS repris par mc-rs pour le coffre-fort (`vault`) :
   changement de la tuile renvoie le bloc aux drapeaux 2 avec elle ;
 - la clé valide renvoie les blocs du clic, passe le coffre en `unlocking` avec le son `vault.insert_item` et le
   premier objet montré ; 14 ticks plus tard `ejecting` et `vault.open_shutter` ; un objet sort toutes les 20 ticks
-  à partir du 34e, à 1,2 bloc au-dessus du bas du coffre, avec `vault.eject_item` dont la donnée est la progression
+  à partir du 34e, à 1,2 bloc au-dessus du bas du coffre (position réseau de l'objet), avec `vault.eject_item` dont la donnée est la progression
   de l'éjection (× 1 000) ; après le dernier, le coffre se referme (`vault.close_shutter`) ;
 - un coffre sinistre posé par `/setblock` attend la clé d'épreuve ordinaire et tire la table ordinaire. Une clé qui
   n'est pas la sienne donne `vault.insert_item_fail`, un autre objet est refusé sans son, et un objet tenu sur un
   coffre qui ne le prend pas (inactif, joueur récompensé) renvoie les blocs du clic ;
 - après un redémarrage, le joueur récompensé reste inscrit et le coffre ne s'active plus pour lui.
 
+Relevés de BDS repris par mc-rs pour le générateur d'épreuve (`trial_spawner`) :
+- un œuf d'apparition sur le générateur écrit dans la tuile sauvegardée les deux configurations par défaut de BDS
+  pour ce mob (6 mobs, 2 à la fois, 2 et 1 de plus par joueur en plus, 20 ticks entre deux, portée 4, recharge
+  36 000 ticks, tables `key.json` et `consumables.json` de poids 1) et `spawn_data` ; BDS renvoie aussitôt une tuile
+  vide, puis le bloc passe en attente deux ticks plus tard. La tuile réseau ne porte que `spawn_data`. Les
+  configurations nommées des chambres (`minecraft:trial_chamber/melee/zombie/normal`…) ont les valeurs relevées dans
+  `bedrock_server.exe` (Ghidra), celles de Java ;
+- en attente, le générateur cherche toutes les 20 ticks les joueurs à moins de 14 blocs, hors créatif et spectateur,
+  en vue de son centre ; sans la règle `doMobSpawning`, il ne cherche pas. Un joueur trouvé donne l'événement 3611
+  (donnée : joueurs inscrits), puis l'état actif au tick suivant ;
+- le premier mob vient 40 ticks après la détection, les suivants `ticks_between_spawn` après le précédent tant que
+  les mobs en vie restent sous la limite ; l'événement 3612 (donnée 1 en sinistre) part à la position du mob et à
+  celle du générateur, puis au tick suivant `AddActor`, le son `spawn` du mob et `trial_spawner.spawn_mob`. Un mob
+  tué est remplacé au tick suivant ;
+- quand le dernier mob du cycle meurt, les volets s'ouvrent (`trial_spawner.open_shutter`) ; 40 ticks plus tard
+  l'éjection commence, l'événement 3613 au 59e tick puis un objet par joueur inscrit toutes les 30 ticks à partir du
+  60e, à 1 bloc au-dessus du bas du générateur, avec `trial_spawner.eject_item` dont la donnée est l'état du bloc ;
+  la table est tirée une fois par cycle. Au 90e tick, recharge et `trial_spawner.close_shutter` ; elle survit au
+  redémarrage du serveur.
+
 Le banc ne compte plus parmi les changements de blocs un renvoi aux drapeaux 2 de l'état déjà envoyé à la même
-position, ramène l'objet montré à « présent » ou « absent » et normalise les joueurs reliés. Les tuiles du coffre se
+position, ramène l'objet montré à « présent » ou « absent » et normalise les joueurs reliés. Les tuiles du coffre se
 comparent par valeurs distinctes : leur nombre suit l'horloge de chaque monde. `blocs-masse` compare aussi les
 événements du générateur d'épreuve, du coffre-fort et de l'ardoise renforcée par valeurs distinctes et leur nombre à
 2 près, comme pour les blocs incassables : le joueur les frappe 120 ticks sans les casser.
 
+Le banc ramène la donnée de `trial_spawner.eject_item` au nom de l'état de bloc, comme pour les sons de pose.
+
 Restent, sans harnais : le son `vault.reject_rewarded_player` quand un joueur récompensé présente une clé à un coffre
-que d'autres gardent actif, et le délai de 15 ticks entre deux sons d'échec que Java impose.
+que d'autres gardent actif, et le délai de 15 ticks entre deux sons d'échec que Java impose. Pour le générateur :
+l'élan des objets éjectés (deux relevés seulement), un joueur arrivé pendant la recharge, plusieurs joueurs, les mobs
+partis à plus de 47 blocs, le slime en deux tailles des chambres et les générateurs des chambres générées, que la
+suite ne pose pas.
 
 ### Redémarrage du serveur
 

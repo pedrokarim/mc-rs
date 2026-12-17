@@ -175,6 +175,8 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     // Coffres-forts des chambres d'épreuve (`vault`).
     let chunks = crate::block::redstone::ticking_chunks(cache, players);
     crate::block::vault::tick(cache, &chunks);
+    // Générateurs d'épreuve.
+    crate::block::trial_spawner::tick(cache, &chunks);
     neighbour_updates(cache);
     // Un bloc posé par commande que le circuit de redstone prévient lui-même (levier, répéteur) garde jusqu'à la
     // fin du tick la provenance « commande » de ses propres mises à jour.
@@ -248,6 +250,7 @@ fn state_changes(cache: &mut ChunkCache) {
         crate::block::sign::on_state_change(&mut world, pos, old);
         crate::block::shelf::on_state_change(&mut world, pos, old);
         crate::block::vault::on_state_change(&mut world, pos, old);
+        crate::block::trial_spawner::on_state_change(&mut world, pos, old);
     }
 }
 

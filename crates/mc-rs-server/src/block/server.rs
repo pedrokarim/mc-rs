@@ -46,6 +46,7 @@ pub fn rules(
         respawn_blocks_explode: game_rules.bool("respawnBlocksExplode"),
         projectiles_can_break_blocks: game_rules.bool("projectilesCanBreakBlocks"),
         mob_griefing: game_rules.bool("mobGriefing"),
+        do_mob_spawning: game_rules.bool("doMobSpawning"),
         sky_light_reduction: sky_light_reduction(time, weather.rain_level, weather.lightning_level),
         sun_angle: (sun_angle_percentage(time) * std::f64::consts::TAU) as f32,
         raining: weather.is_raining,
@@ -89,10 +90,9 @@ pub fn entity_boxes<'a>(
         } else {
             EntityKind::Mob
         };
-        out.push((
-            mob.base.dimension,
-            EntityBox::at_feet(kind, mob.base.position, width, height),
-        ));
+        let mut entity = EntityBox::at_feet(kind, mob.base.position, width, height);
+        entity.unique_id = Some(mob.base.entity_unique_id);
+        out.push((mob.base.dimension, entity));
     }
     for item in items {
         let mut entity = EntityBox::at_feet(EntityKind::Item, item.position, 0.25, 0.25);

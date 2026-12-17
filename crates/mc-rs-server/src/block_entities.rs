@@ -187,6 +187,8 @@ pub struct BlockEntity {
     pub loot: Option<PendingLoot>,
     /// Coffre-fort : joueurs reliés et objet montré, gardés en mémoire seulement comme chez BDS.
     pub vault: Option<Box<crate::block::vault::Shared>>,
+    /// Générateur d'épreuve : changement décidé, appliqué au tick suivant (non sauvegardé).
+    pub trial_spawner: Option<Box<crate::block::trial_spawner::Runtime>>,
 }
 
 impl BlockEntity {
@@ -211,6 +213,7 @@ impl BlockEntity {
             extra_nbt: NbtCompound::new(),
             loot: None,
             vault: None,
+            trial_spawner: None,
         }
     }
 
@@ -239,6 +242,7 @@ impl BlockEntity {
         let compound = match self.kind {
             // BDS 1.26.70.3 envoie au coffre-fort sa seule part réseau, sans identifiant ni position.
             BlockEntityKind::Vault => crate::block::vault::network_compound(self),
+            BlockEntityKind::TrialSpawner => crate::block::trial_spawner::network_compound(self),
             _ => self.to_compound(),
         };
         let mut buf = Vec::new();

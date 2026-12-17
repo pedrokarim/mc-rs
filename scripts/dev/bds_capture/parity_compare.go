@@ -193,9 +193,11 @@ func blockLevelEvent(t any) bool {
 
 // blockSound : son de LevelSoundEvent dont ExtraData est un état de bloc (-1 : sans bloc). Étagère (BDS 1.26.70.3) :
 // objet posé ou repris, échange simple ou avec la barre, alimentation, avec l'état d'avant le changement.
+// Générateur d'épreuve : objet éjecté, avec l'état du générateur.
 func blockSound(t any) bool {
 	switch t {
-	case "place", "break", "hit", "item.use.on", "place_item", "single_swap", "multi_swap", "activate", "deactivate":
+	case "place", "break", "hit", "item.use.on", "place_item", "single_swap", "multi_swap", "activate", "deactivate",
+		"trial_spawner.eject_item":
 		return true
 	}
 	return false

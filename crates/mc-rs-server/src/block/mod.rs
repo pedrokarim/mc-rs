@@ -23,6 +23,7 @@ pub mod sign;
 pub mod state;
 pub mod support;
 pub mod tiles;
+pub mod trial_spawner;
 pub mod updater;
 pub mod vault;
 pub mod world;

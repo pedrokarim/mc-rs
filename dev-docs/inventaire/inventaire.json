@@ -12686,7 +12686,7 @@
    "domain": "Blocs",
    "id": "minecraft:trial_spawner",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/epreuves"
   },
   {
