@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monde et génération · MC-RS</title>
-<meta name="description" content="Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les structures, le Nether, l'End et la sauvegarde des mondes.">
+<meta name="description" content="Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les biomes, les structures, le Nether, l'End et la sauvegarde des mondes.">
 <meta property="og:title" content="Monde et génération · MC-RS">
-<meta property="og:description" content="Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les structures, le Nether, l'End et la sauvegarde des mondes.">
+<meta property="og:description" content="Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les biomes, les structures, le Nether, l'End et la sauvegarde des mondes.">
 <meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
 <meta name="theme-color" content="#1b1c21">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/site.css">
 <script src="../js/site.js" defer></script>
-
+<script src="../js/swipe.js" defer></script>
 </head>
 <body>
 <a class="sr-only" href="#contenu">Aller au contenu</a>
@@ -72,9 +72,10 @@ serveur et diffère au bloc près.</p>
 
 <p>Les deux cartes ci-dessous montrent la même zone de 272 × 272 blocs vue du dessus (x de 1 552 à 1 823, z de -784
 à -513), pour la graine <code>4817747595384169343</code>. Celle de gauche vient d'un monde généré par BDS 1.26.66.1,
-celle de droite de MC-RS ; les deux passent par le même rendu (<code>scripts/dev/render_surface_map.py</code>).</p>
+celle de droite de MC-RS ; les deux passent par le même rendu (<code>scripts/dev/render_surface_map.py</code>).
+Faites glisser la limite pour passer d'une carte à l'autre.</p>
 
-<div class="compare">
+<div class="compare" data-swipe>
   <figure>
     <img class="pixel" src="../img/map-bds.png" width="544" height="544" loading="lazy"
          alt="Carte vue du dessus d'un monde de BDS : une baie au nord-ouest, une montagne grise au nord, une forêt dense au sud.">
@@ -146,6 +147,19 @@ seed = <span class="tok-n">4817747595384169343</span></code></pre>
 
 <p>Les fleurs hautes de deux blocs, les icebergs et les fossiles restent à placer.</p>
 
+<h2 id="biomes">Les biomes</h2>
+
+<p>MC-RS place les biomes avec la liste de paramètres du serveur Java 26.4, sorti le même jour que BDS 1.26.70.3, et
+leur donne les identifiants de Bedrock. BDS génère 63 des 90 biomes que le jeu connaît ; les 27 autres sont
+d'anciens biomes (collines, bords, variantes <code>mutated</code>) qu'aucun des deux serveurs ne pose. MC-RS génère
+les 63, dont <code>dappled_forest</code>, <code>sulfur_caves</code> et <code>ice_caves</code>, que la liste de
+Java 1.21 n'avait pas. Dans <code>sulfur_caves</code>, BDS pose du soufre que MC-RS remplace encore par de
+l'ardoise des abîmes.</p>
+
+<p>Le banc cherche chaque biome par <code>/locate biome</code> sur les deux serveurs, puis compare les 3 × 3
+colonnes autour du point trouvé par BDS : 141 / 147 harnais identiques. Dans les autres, une colonne sur
+neuf diffère : <code>/locate</code> s'arrête au bord du biome, là où tombent les écarts de frontière.</p>
+
 <h2 id="structures">Structures</h2>
 
 <p>Les structures sont placées comme dans BDS : sur 82 recherches par type, <code>/locate structure</code> rend la
@@ -177,7 +191,7 @@ par bloc, avec leurs coffres et leur butin.</p>
 
 <p>Les créatures des structures apparaissent avec le terrain, aux places que leur donne BDS. Les villageois
 reçoivent le type de leur biome et leur apparence, les chats des villages une robe tirée au hasard, le chat de la
-cabane de sorcière la robe noire. Les évocateurs ne lancent pas encore de sorts.</p>
+cabane de sorcière la robe noire.</p>
 
 <h2 id="nether">Le Nether</h2>
 
@@ -231,7 +245,7 @@ défaut : <code>do_weather_cycle = true</code> fait aller et venir la pluie et 
   <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/world.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
   <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/configuration.html"><small>Page précédente</small>Configuration</a><a href="../pages/gameplay.html"><small>Page suivante</small>Survie et gameplay</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#comparaison">La même graine dans les deux serveurs</a></li><li class="toc-2"><a href="#generateurs">Choisir un générateur</a></li><li class="toc-2"><a href="#overworld">L'Overworld</a></li><li class="toc-2"><a href="#structures">Structures</a></li><li class="toc-2"><a href="#nether">Le Nether</a></li><li class="toc-2"><a href="#end">L'End</a></li><li class="toc-2"><a href="#voyager">Passer d'une dimension à l'autre</a></li><li class="toc-2"><a href="#sauvegarde">Sauvegarde</a></li><li class="toc-2"><a href="#temps">Jour, nuit et météo</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#comparaison">La même graine dans les deux serveurs</a></li><li class="toc-2"><a href="#generateurs">Choisir un générateur</a></li><li class="toc-2"><a href="#overworld">L'Overworld</a></li><li class="toc-2"><a href="#biomes">Les biomes</a></li><li class="toc-2"><a href="#structures">Structures</a></li><li class="toc-2"><a href="#nether">Le Nether</a></li><li class="toc-2"><a href="#end">L'End</a></li><li class="toc-2"><a href="#voyager">Passer d'une dimension à l'autre</a></li><li class="toc-2"><a href="#sauvegarde">Sauvegarde</a></li><li class="toc-2"><a href="#temps">Jour, nuit et météo</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">

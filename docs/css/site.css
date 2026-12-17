@@ -1954,3 +1954,73 @@
     padding: var(--s1) var(--s2);
   }
 }
+
+/* ── Cartes superposées, page Monde ───────────────────────────────────── */
+
+.compare--swipe {
+  display: block;
+  max-width: 544px;
+}
+
+.compare--swipe > figure {
+  display: none;
+}
+
+.swipe {
+  position: relative;
+  border: 2px solid var(--edge);
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.compare .swipe img {
+  border: 0;
+  -webkit-user-drag: none;
+}
+
+.swipe__over {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--split, 50%));
+}
+
+.swipe__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split, 50%);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.swipe__tag {
+  position: absolute;
+  padding: 2px var(--s2);
+  background: var(--panel);
+  color: var(--ink-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Une étiquette en haut, l'autre en bas : elles ne se croisent pas sur une carte étroite. */
+.swipe__tag--left {
+  top: var(--s2);
+  left: var(--s2);
+}
+
+.swipe__tag--right {
+  right: var(--s2);
+  bottom: var(--s2);
+}
+
+.swipe__range {
+  display: block;
+  width: 100%;
+  margin: var(--s2) 0 0;
+  accent-color: var(--accent-btn);
+}

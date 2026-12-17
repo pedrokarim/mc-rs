@@ -1,6 +1,7 @@
 <!--
 title: Monde et génération
-description: Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les structures, le Nether, l'End et la sauvegarde des mondes.
+description: Les générateurs de terrain de MC-RS, ce qu'ils produisent comparé à BDS, les biomes, les structures, le Nether, l'End et la sauvegarde des mondes.
+scripts: swipe
 -->
 <h1>Monde et génération</h1>
 
@@ -12,9 +13,10 @@ serveur et diffère au bloc près.</p>
 
 <p>Les deux cartes ci-dessous montrent la même zone de 272 × 272 blocs vue du dessus (x de 1 552 à 1 823, z de -784
 à -513), pour la graine <code>4817747595384169343</code>. Celle de gauche vient d'un monde généré par BDS 1.26.66.1,
-celle de droite de MC-RS ; les deux passent par le même rendu (<code>scripts/dev/render_surface_map.py</code>).</p>
+celle de droite de MC-RS ; les deux passent par le même rendu (<code>scripts/dev/render_surface_map.py</code>).
+Faites glisser la limite pour passer d'une carte à l'autre.</p>
 
-<div class="compare">
+<div class="compare" data-swipe>
   <figure>
     <img class="pixel" src="../img/map-bds.png" width="544" height="544" loading="lazy"
          alt="Carte vue du dessus d'un monde de BDS : une baie au nord-ouest, une montagne grise au nord, une forêt dense au sud.">
@@ -83,6 +85,19 @@ seed = 4817747595384169343</pre>
 
 <p>Les fleurs hautes de deux blocs, les icebergs et les fossiles restent à placer.</p>
 
+<h2 id="biomes">Les biomes</h2>
+
+<p>MC-RS place les biomes avec la liste de paramètres du serveur Java 26.4, sorti le même jour que BDS 1.26.70.3, et
+leur donne les identifiants de Bedrock. BDS génère 63 des 90 biomes que le jeu connaît ; les 27 autres sont
+d'anciens biomes (collines, bords, variantes <code>mutated</code>) qu'aucun des deux serveurs ne pose. MC-RS génère
+les 63, dont <code>dappled_forest</code>, <code>sulfur_caves</code> et <code>ice_caves</code>, que la liste de
+Java 1.21 n'avait pas. Dans <code>sulfur_caves</code>, BDS pose du soufre que MC-RS remplace encore par de
+l'ardoise des abîmes.</p>
+
+<p>Le banc cherche chaque biome par <code>/locate biome</code> sur les deux serveurs, puis compare les 3 × 3
+colonnes autour du point trouvé par BDS : {{suite.biomes}} harnais identiques. Dans les autres, une colonne sur
+neuf diffère : <code>/locate</code> s'arrête au bord du biome, là où tombent les écarts de frontière.</p>
+
 <h2 id="structures">Structures</h2>
 
 <p>Les structures sont placées comme dans BDS : sur 82 recherches par type, <code>/locate structure</code> rend la
@@ -114,7 +129,7 @@ par bloc, avec leurs coffres et leur butin.</p>
 
 <p>Les créatures des structures apparaissent avec le terrain, aux places que leur donne BDS. Les villageois
 reçoivent le type de leur biome et leur apparence, les chats des villages une robe tirée au hasard, le chat de la
-cabane de sorcière la robe noire. Les évocateurs ne lancent pas encore de sorts.</p>
+cabane de sorcière la robe noire.</p>
 
 <h2 id="nether">Le Nether</h2>
 

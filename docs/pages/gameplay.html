@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Survie et gameplay · MC-RS</title>
-<meta name="description" content="Ce qui se joue dans MC-RS comme dans BDS, mesuré par des parties de survie rejouées sur les deux serveurs, et ce qui manque encore.">
+<meta name="description" content="Ce qui se joue dans MC-RS comme dans BDS : partie de survie, blocs, objets, postes de travail, mobs, villages et raids, chaque point rejoué sur les deux serveurs.">
 <meta property="og:title" content="Survie et gameplay · MC-RS">
-<meta property="og:description" content="Ce qui se joue dans MC-RS comme dans BDS, mesuré par des parties de survie rejouées sur les deux serveurs, et ce qui manque encore.">
+<meta property="og:description" content="Ce qui se joue dans MC-RS comme dans BDS : partie de survie, blocs, objets, postes de travail, mobs, villages et raids, chaque point rejoué sur les deux serveurs.">
 <meta property="og:image" content="https://pedrokarim.github.io/mc-rs/img/og.png">
 <meta name="theme-color" content="#1b1c21">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -64,64 +64,86 @@
   <article class="panel prose">
 <h1>Survie et gameplay</h1>
 
-<p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS puis sur MC-RS,
-et les deux serveurs doivent répondre par les mêmes paquets. Sur 110 vérifications, 107 donnent le même résultat.</p>
+<p class="lead">Une partie de survie, des premières bûches au Nether, est jouée par un bot sur BDS 1.26.70.3 puis sur
+MC-RS, et les deux serveurs doivent répondre par les mêmes paquets : 149 vérifications sur
+149 donnent le même résultat. Le reste du jeu est mesuré de la même façon, thème par thème.</p>
 
 <h2 id="partie">La partie rejouée</h2>
 
-<p>Chaque ligne est une suite de vérifications. Un échec dit où MC-RS s'écarte encore de BDS, ou un tirage au
-hasard qui ne tombe pas pareil d'un lancement à l'autre.</p>
+<p>Chaque ligne est une suite du banc, jouée d'un bout à l'autre sur les deux serveurs. Le détail des lancements,
+avec leurs dates, est sur la page <a href="parity.html#resultats">Parité avec BDS</a>.</p>
 
 <div class="table-wrap">
 <table class="table">
-<thead><tr><th>Ce que fait le joueur</th><th class="num">Identique</th><th>Écarts</th></tr></thead>
+<thead><tr><th>Ce que fait le joueur</th><th class="num">Identique</th></tr></thead>
 <tbody>
-<tr><td>Bûches, planches, établi, pioches en bois, en pierre et en fer, four</td><td class="num">10 / 10</td><td></td></tr>
-<tr><td>Faim et repas, potion, lait, chute, noyade, lave, feu, mort, objets ramassés</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">8 / 9</td><td>BDS envoie trois fois chaque stade du blé, MC-RS une fois</td></tr>
-<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td><td></td></tr>
-<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">3 / 4</td><td>MC-RS se fige une dizaine de secondes en construisant le portail d'arrivée</td></tr>
-<tr><td>Déconnexion, arrêt et relance du serveur : tout est retrouvé</td><td class="num">5 / 6</td><td>Un point de santé d'écart après la relance, selon le moment de la régénération</td></tr>
-<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td><td></td></tr>
-<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td><td></td></tr>
-<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">34 / 34</td><td></td></tr>
-<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td><td></td></tr>
+<tr><td>Bûches à la main, planches, établi, pioches en bois, en pierre et en fer, four et cuisson du fer</td><td class="num">14 / 14</td></tr>
+<tr><td>Faim et repas, potion, lait, chute, régénération, noyade, lave, feu, mort, objets et expérience ramassés</td><td class="num">8 / 8</td></tr>
+<tr><td>Coffre, porte, torche, lit et nuit sautée, seaux, blé, pêche</td><td class="num">9 / 9</td></tr>
+<tr><td>Armure, zombie et squelette à l'épée, usure, casque brisé</td><td class="num">8 / 8</td></tr>
+<tr><td>Portail du Nether : cadre, briquet, aller et retour</td><td class="num">4 / 4</td></tr>
+<tr><td>Déconnexion, arrêt et relance du serveur : inventaire, santé, effets, coffre retrouvés</td><td class="num">6 / 6</td></tr>
+<tr><td>Second joueur : chat, déplacements, coups, objets lâchés</td><td class="num">6 / 6</td></tr>
+<tr><td>Eau et lave : écoulement, source infinie, obsidienne, galet</td><td class="num">12 / 12</td></tr>
+<tr><td>Redstone : 34 montages, du fil au distributeur</td><td class="num">34 / 34</td></tr>
+<tr><td>Cultures, arbres, feu, glace et neige</td><td class="num">13 / 13</td></tr>
+<tr><td>Règles de jeu : une règle changée par harnais, puis l'action qu'elle gouverne</td><td class="num">35 / 35</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>Méthode et résultats détaillés : <a href="parity.html">Parité avec BDS</a>.</p>
-
 <h2 id="blocs">Casser et poser des blocs</h2>
 
-<p>Le cassage reprend celui de PocketMine-MP : vitesse selon l'outil et ses enchantements, sous l'eau et en l'air,
-portée de 7 blocs en survie et 13 en créatif, usure de l'outil, expérience. Ce qui tombe d'un bloc a été relevé
-sur BDS pour 23 348 états de bloc sur 25 047, avec chaque outil, Toucher de soie et Fortune ; le reste vient de
-PocketMine-MP.</p>
+<p>La vitesse de cassage a été relevée sur BDS pour 190 blocs, au moins un de chaque classe (dureté, outil, outil
+requis, rang), avec chaque outil, sous l'eau et en l'air. Comme BDS, le serveur compte la progression à chaque
+paquet du jeu et refuse un bloc annoncé cassé trop tôt : la terre, 15 ticks à la main, n'est acceptée qu'au
+quinzième. Ce qui tombe d'un bloc vient de BDS pour 23 511 états de bloc sur 25 047, avec
+chaque outil, Toucher de soie et Fortune ; le reste vient du pack vanilla et de PocketMine-MP.</p>
 
-<p>Comme PocketMine-MP, le serveur ne vérifie pas la durée du cassage : un client modifié peut casser plus vite que
-la normale.</p>
+<p>Les blocs qui ont un comportement propre ont leurs suites : conteneurs garnis, lits, bannières, pots décorés,
+blocs qui tombent, échafaudage, appui des plantes et des blocs posés contre un autre. Les 599 autres
+sont posés par <code>/setblock</code> et par le joueur, puis cassés : 588 se comportent en tout comme chez
+BDS.</p>
 
-<h2 id="fabrication">Fabrication et postes de travail</h2>
+<p>Les panneaux de toutes les essences (debout, au mur, suspendus) s'éditent, se cirent et se teignent comme dans
+BDS ; les étagères gardent leurs trois cases, passent en mode alimenté et parlent au comparateur.</p>
 
-<p>Les recettes sont celles que BDS 1.26.70.3 envoie au client : 4 808 recettes de fabrication (dont 223 de
-cuisson et 13 de forge) et 216 mélanges de potions. Établi, fours, fumoir, haut fourneau, feu de camp, alambic,
-enclume, meule, tailleur de pierre, métier à tisser, tables d'enchantement, de forgeron et de cartographie, balise
-et crafteur ouvrent leur fenêtre et travaillent.</p>
+<h2 id="objets">Objets et postes de travail</h2>
+
+<p>L'usage des 436 objets qui ne sont ni des blocs ni des œufs d'apparition a été rejoué un par un : taille des
+piles, <code>/give</code>, ramassage, repas, lancers, pose, clic sur un bloc ou une entité. 332 / 335
+harnais donnent les mêmes paquets. Restent le pinceau sur le sable suspect et les clés des chambres d'épreuve.</p>
+
+<p>Les recettes sont celles que BDS 1.26.70.3 envoie au jeu : 4 822 recettes (dont
+223 de cuisson et 13 de forge) et 218 mélanges de l'alambic,
+tous brassés sur les deux serveurs. Établi, fours, fumoir, haut fourneau, feu de camp, alambic, enclume, meule,
+tailleur de pierre, métier à tisser, tables d'enchantement, de forgeron et de cartographie, balise et crafteur ouvrent
+leur fenêtre et travaillent ; la réparation à la meule reste à comparer.</p>
+
+<p>Arbalète (Tir multiple, Perforation, fusée), trident (Loyauté, Empalement, Impulsion, Canalisation), lance et
+bouclier se comportent comme chez BDS, comme les flèches tirées d'un joueur à l'autre.</p>
+
+<h2 id="butin">Butin et échanges</h2>
+
+<p>Les tables de butin hors blocs ont été tirées 300 fois chacune par <code>/loot</code> sur les deux serveurs, et
+leurs fréquences comparées : 211 tables sur 212. Les offres de vingt villageois de chaque
+métier et du marchand ambulant suivent celles de BDS : livres enchantés, armures teintes, cartes d'exploration
+centrées sur la structure visée.</p>
 
 <h2 id="redstone">Redstone</h2>
 
 <p>Fil et puissance, répéteurs, torches, comparateurs, boutons, leviers, plaques de pression, pistons et pistons
 collants (limite de 12 blocs, obsidienne immobile), observateurs, droppers, distributeurs, entonnoirs, portes et
 trappes de fer, rails propulsés et détecteurs : chaque montage réagit au même tick que chez BDS, à deux ticks
-près quand BDS lui-même varie d'un lancement à l'autre.</p>
+près quand BDS lui-même varie d'un lancement à l'autre. Capteurs de lumière, cibles, pupitres, capteurs sculk et
+juke-box ont leur suite.</p>
 
 <h2 id="cultures">Cultures et ticks aléatoires</h2>
 
 <p>Blé et cultures, canne à sucre, cactus, bambou, citrouilles et pastèques, arbres, poudre d'os, terre labourée
-qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme
-dans BDS. Le blé pousse pourtant de 13 à 24 % plus vite que dans BDS, sur terre humide comme sur terre sèche ;
-la cause n'est pas trouvée. À <code>randomTickSpeed</code> 1000, BDS ne tient plus ses 20 ticks par seconde et tout y ralentit.</p>
+qui sèche, feu qui se propage, glace et neige qui fondent : le rythme suit <code>randomTickSpeed</code> comme dans
+BDS. Le serveur tire ses blocs au hasard comme Bedrock, sur toute la hauteur occupée de la colonne ; le blé pousse
+depuis au même rythme que chez BDS, à 3 % près.</p>
 
 <h2 id="mobs">Mobs</h2>
 
@@ -130,51 +152,44 @@ après un coup, recul, mort et orbe d'expérience. Chaque comportement ci-dessou
 sur MC-RS.</p>
 
 <ul>
-  <li>Zombie, squelette, creeper, sorcière (potions jetables), pillard (arbalète), araignée qui grimpe et devient
-  hostile la nuit, araignée des cavernes (poison), slime qui se divise, enderman qui se téléporte, évocateur
-  (crocs, vex, mouton bleu rendu rouge, totem au butin).</li>
-  <li>Les mobs qui se chevauchent se poussent, et le joueur les pousse, au même rythme que dans BDS. Un mob qui
-  prend une cible joue son son d'alerte un tick de jeu plus tard, comme chez BDS.</li>
-  <li>Sauvegarde : mobs, montures, bateaux, objets au sol, orbes, flèches et TNT amorcée restent dans le monde
-  après un redémarrage, au format de BDS. Un animal apprivoisé ou en laisse retrouve son joueur.</li>
-  <li>Villageois : lit, cloche et poste de travail trouvés autour d'eux, métier pris au poste et perdu quand il
-  est cassé, horaires de la journée, sommeil dans le lit, réapprovisionnement au retour au poste, Régénération
-  après une montée de niveau.</li>
-  <li>Eau : nage, réserve d'air et noyade des mobs.</li>
-  <li>Animaux : fuite après un coup, nourriture qui les attire, reproduction.</li>
-  <li>Effets de statut sur les mobs (<code>/effect</code>), œufs d'apparition.</li>
-  <li>Montures : inventaire des chevaux, ânes, mulets et lamas (selle, armure, tapis, coffre). Coffre du bateau
-  et du wagonnet.</li>
+  <li>Zombie, squelette, creeper, sorcière, pillard, araignée, slime, enderman, évocateur, cavalier du cheval zombie
+  et ses charges à la lance.</li>
+  <li>Blaze, ghast et phantom : tirs, vol et attaques en piqué. Perroquet (vols, épaule du joueur), vex et allay
+  (réserve, bloc musical).</li>
+  <li>Wither : construction par le joueur, charge, explosions, mi-vie, crânes noirs et bleus, mort.</li>
+  <li>Les quatorze mobs de 1.26.70 qui manquaient (axolotl, grenouille, têtard, happy ghast, nautiles…) apparaissent
+  par <code>/summon</code> et par œuf, sans leurs comportements propres.</li>
+  <li>Sauvegarde : mobs, montures, bateaux, objets au sol, orbes, flèches et TNT amorcée restent dans le monde après
+  un redémarrage, au format de BDS. Un animal apprivoisé ou en laisse retrouve son joueur.</li>
+  <li>Eau, reproduction, poussée entre entités, inventaire des montures, effets et enchantements de mouvement.</li>
 </ul>
 
-<div class="callout callout--warn" role="note">
-  <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h16v2H5v14h14v2H3V3zm18 0h-2v18h2V3zM11 15h2v2h-2v-2zm2-8h-2v6h2V7z" fill="currentColor"/></svg>
-  <div>
-    <p class="callout__title">Pas encore comme dans BDS</p>
-    <p>Le serveur ne pousse pas le joueur (le jeu le fait lui-même chez BDS aussi, à confirmer avec le vrai
-    jeu). Chaque villageois cherche le lit et le poste les plus proches, alors que BDS les répartit entre les
-    villageois d'un village. Les mobs volants n'ont pas encore été rejoués contre BDS.</p>
-  </div>
-</div>
+<h2 id="villages">Villages, patrouilles et raids</h2>
+
+<p>Les villageois prennent lits, postes et cloche dans l'ordre que leur donne BDS, suivent les horaires de la
+journée, se rassemblent autour de la cloche et passent d'un village à l'autre quand les frontières changent. Un
+villageois tué par un zombie peut devenir zombie, et se guérit comme chez BDS. Les patrouilles de pillards
+apparaissent avec leur capitaine à bannière. Un raid suit ses vagues dans les trois difficultés, avec sa barre, sa
+victoire et sa défaite ; les pillards y marchent encore trop vite.</p>
 
 <h2 id="manque">Ce qui manque encore</h2>
 
 <ul>
-  <li>Neuf règles de jeu restent sans effet : celles des blocs de commande (<code>commandBlockOutput</code>,
-  <code>commandBlocksEnabled</code>, <code>maxCommandChainLength</code>), <code>doInsomnia</code>,
-  <code>respawnBlocksExplode</code>, <code>recipesUnlock</code>, <code>doLimitedCrafting</code>,
-  <code>projectilesCanBreakBlocks</code> et <code>tntExplosionDropDecay</code>. Les autres s'appliquent comme chez
-  BDS, mesurées par la suite <code>survie-regles</code>.</li>
-  <li>Le serveur ne simule pas le déplacement du joueur : il accepte la position envoyée par le client, là où BDS
-  la corrige. Un client qui n'applique pas le recul d'un coup reste en place chez MC-RS ; BDS le déplace
-  lui-même.</li>
+  <li>Le serveur ne simule pas le déplacement du joueur : il prend la position que le jeu lui envoie. BDS le simule
+  et corrige le jeu quand il s'écarte (378 corrections dans ses relevés), par exemple pour le recul après un coup.
+  Le chantier est décrit dans <code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>.</li>
+  <li>Les blocs de commande ne sont pas exécutés : les règles <code>commandBlockOutput</code>,
+  <code>commandBlocksEnabled</code> et <code>maxCommandChainLength</code> restent sans effet. Les autres s'appliquent
+  comme chez BDS, ou ne servent qu'au jeu.</li>
+  <li>L'attaque tournoyante d'Impulsion, le chemin du perroquet qui suit son maître et la marche des pillards
+  restent à reprendre.</li>
 </ul>
 
   </article>
   <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/gameplay.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Modifier cette page sur GitHub</a></p>
   <nav class="page-nav" aria-label="Pages voisines"><a href="../pages/world.html"><small>Page précédente</small>Monde et génération</a><a href="../pages/commands.html"><small>Page suivante</small>Commandes</a></nav>
 </main>
-<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#partie">La partie rejouée</a></li><li class="toc-2"><a href="#blocs">Casser et poser des blocs</a></li><li class="toc-2"><a href="#fabrication">Fabrication et postes de travail</a></li><li class="toc-2"><a href="#redstone">Redstone</a></li><li class="toc-2"><a href="#cultures">Cultures et ticks aléatoires</a></li><li class="toc-2"><a href="#mobs">Mobs</a></li><li class="toc-2"><a href="#manque">Ce qui manque encore</a></li></ul></nav></aside>
+<aside class="docs__toc"><nav aria-label="Sur cette page"><p class="docs__toc-title">Sur cette page</p><ul><li class="toc-2"><a href="#partie">La partie rejouée</a></li><li class="toc-2"><a href="#blocs">Casser et poser des blocs</a></li><li class="toc-2"><a href="#objets">Objets et postes de travail</a></li><li class="toc-2"><a href="#butin">Butin et échanges</a></li><li class="toc-2"><a href="#redstone">Redstone</a></li><li class="toc-2"><a href="#cultures">Cultures et ticks aléatoires</a></li><li class="toc-2"><a href="#mobs">Mobs</a></li><li class="toc-2"><a href="#villages">Villages, patrouilles et raids</a></li><li class="toc-2"><a href="#manque">Ce qui manque encore</a></li></ul></nav></aside>
 </div>
 <footer class="site-footer">
   <div class="site-footer__inner">
