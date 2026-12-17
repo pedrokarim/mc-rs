@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 99 | 82 | 0 | 40 | 2 | 81 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 62 | 68 | 1 | 0 | 0 | 99 % |
+| Entités | 131 | 68 | 62 | 1 | 0 | 0 | 99 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 319 | 188 | 18 | 0 | 0 | 97 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |

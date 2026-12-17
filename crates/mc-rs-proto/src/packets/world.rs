@@ -1624,6 +1624,8 @@ impl LevelSoundEvent {
     pub const MOB_WARNING: &'static str = "mob.warning";
     /// Lama en colère prêt à cracher, une seconde avant le crachat (relevé sur BDS 1.26.70.3).
     pub const WARN: &'static str = "warn";
+    /// `angry_sound` of `minecraft:angry` (hoglin, zoglin, piglin brute; BDS 1.26.70.3).
+    pub const ANGRY: &'static str = "angry";
     /// Phantom qui pique sur sa cible (relevé sur BDS 1.26.70.3).
     pub const SWOOP: &'static str = "swoop";
     /// Ender dragon wing flap and growl (measured on BDS 1.26.70.3, suite `dragon`).

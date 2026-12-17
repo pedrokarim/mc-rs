@@ -2101,7 +2101,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
                 .expect("monture créée")
                 .clone();
         }
-        let (targets, packets) = crate::mob_network::announce_spawn(self.connections, &entity);
+        let (targets, mut packets) = crate::mob_network::announce_spawn(self.connections, &entity);
+        // BDS 1.26.70.3 (`sons-melee`): a mob summoned with a spawn event other than `minecraft:entity_spawned` makes
+        // no `spawn` sound (six species with `as_adult`, `spawn_adult` or `spawn_skilled_adult`).
+        if event.is_some_and(|e| e != "minecraft:entity_spawned") {
+            packets.retain(|(id, _)| *id != packet_id::LEVEL_SOUND_EVENT);
+        }
         if let Some(addr) = self.source_addr() {
             let player = self.connections.get(&addr).map(|c| c.entity_runtime_id);
             let event = player.and_then(|p| {

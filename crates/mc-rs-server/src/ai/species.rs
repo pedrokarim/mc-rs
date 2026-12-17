@@ -89,16 +89,31 @@ fn with_ranged_spec(kind: MobKind, exec: BowAttackExecutor) -> BowAttackExecutor
     }
 }
 
-/// Attaque au corps-à-corps de l'espèce : boîte de `melee_box_attack` si sa définition l'utilise
-/// (`horizontal_reach`, 0,8 par défaut), sinon portée sphérique.
+/// Melee attack of the species: the box of `melee_box_attack` when its definition uses it (`horizontal_reach`, 0.8 by
+/// default), otherwise a spherical reach.
+///
+/// Time between two hits: `cooldown_time` of the behavior, one second when absent (BDS 1.26.70.3, `sons-melee`: the
+/// adult hoglin, at 2 s, hits every 40 ticks, the zombie every 20).
+// shortcut: a baby takes the adult's behaviors (baby hoglin: 0.75 s in `minecraft:hoglin_baby`); revisit with the
+// behaviors of the baby groups in `mob_definitions.json`.
+// shortcut: the ravager's `delayed_attack` (0.75 s, hit halfway, `attack.strong` at its feet six ticks before each hit,
+// a hit every 31 ticks on BDS, `sons-melee/ravager`) is played as an ordinary melee attack; revisit with that behavior.
 fn melee(kind: MobKind) -> MeleeAttackExecutor {
+    let definition = crate::mob_definitions::get(kind.actor_type());
+    let cooldown = definition
+        .and_then(|d| {
+            d.behavior("melee_box_attack")
+                .or_else(|| d.behavior("melee_attack"))
+        })
+        .and_then(|b| b.get("cooldown_time"))
+        .and_then(|v| v.as_f64())
+        .map_or(MELEE_COOLDOWN, |seconds| (seconds * 20.0).round() as u32);
     let exec = MeleeAttackExecutor::new(
         beh_speed(kind, &["melee_attack", "melee_box_attack"]),
         kind.sight_range(),
         kind.attack_range(),
-        MELEE_COOLDOWN,
+        cooldown,
     );
-    let definition = crate::mob_definitions::get(kind.actor_type());
     let exec = match definition.and_then(|d| d.behavior("leap_at_target")) {
         Some(_) => exec.with_leap(),
         None => exec,

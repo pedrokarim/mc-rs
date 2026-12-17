@@ -1819,17 +1819,10 @@ impl MobKind {
     }
 }
 
-/// Son `attack` d'un mob qui porte un coup de mêlée, au type du mob et à mi-hauteur de sa boîte (`BabyMob` faux même
-/// pour un bébé). Relevé sur BDS 1.26.70.3 pour le zombie et le phantom.
-// shortcut: seuls le zombie et le phantom sont relevés (le zombie-villageois n'en joue pas) ; ajouter les autres mobs de
-// mêlée quand un harnais les mesurera
+/// `attack` sound of a mob landing a melee hit, with the mob type, at mid-height of its box, `BabyMob` for a baby. Sent
+/// on the tick after the hit (`MobEntity::attack_sound_due`).
 pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
-    // Le slime le joue aussi à chaque coup au contact (BDS 1.26.70.3, `mobs-restes/slime-cadence`), le phantom au coup
-    // de son piqué (`volants-restes/phantom-pique`).
-    if mob.base.actor_type != "minecraft:zombie"
-        && mob.kind != MobKind::Phantom
-        && !crate::ai::slime::moves_by_jumps(mob.kind)
-    {
+    if !plays_attack_sound(mob.kind) {
         return None;
     }
     let height = mob
@@ -1841,6 +1834,17 @@ pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
             _ => None,
         })
         .unwrap_or(1.9);
+    // Box height times the scale (key 38): the wither skeleton, 2.01 high at scale 1.2, plays it 1.21 blocks up.
+    let scale = mob
+        .base
+        .metadata
+        .iter()
+        .find_map(|(key, _, value)| match (key, value) {
+            (38, mc_rs_proto::packets::player::MetadataValue::Float(s)) => Some(*s),
+            _ => None,
+        })
+        .unwrap_or(1.0);
+    let height = height * scale;
     let p = mob.base.position;
     Some(
         mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
@@ -1848,10 +1852,48 @@ pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
             [p[0], p[1] + height / 2.0, p[2]],
             mob.base.actor_type.clone(),
             mob.base.entity_unique_id,
-            false,
+            mob.baby,
         )
         .encode(),
     )
+}
+
+/// `sound_interval` of `minecraft:angry`, in ticks, for the mobs whose anger comes with their target: 2 to 5 s for the
+/// hoglin, the zoglin and the piglin brute (vanilla behavior pack 1.26.70.3; BDS `sons-melee`: `angry` one tick after
+/// `mob.warning`, then 57 to 94 ticks apart).
+// shortcut: the anger ends with the target, without the `duration` of the component (10 s, 30 s for the brute); revisit
+// with a case where the player leaves the angry mob's sight.
+fn angry_sound_interval(kind: MobKind) -> Option<(u32, u32)> {
+    matches!(
+        kind,
+        MobKind::Hoglin | MobKind::Zoglin | MobKind::PiglinBrute
+    )
+    .then_some((40, 100))
+}
+
+/// Mobs that play `attack` one tick after their melee hit, blocked or not: measured on BDS 1.26.70.3 by the suite
+/// `sons-melee`, by `mobs-restes/slime-cadence` (slimes, on each contact hit) and `volants-restes/phantom-pique` (the hit of
+/// the phantom's swoop).
+// shortcut: the other melee mobs (wolf, iron golem, piglin, zombified piglin, polar bear, bee, warden…) play no sound;
+// add them when a case of `sons-melee` measures them
+pub fn plays_attack_sound(kind: MobKind) -> bool {
+    kind == MobKind::Phantom
+        || crate::ai::slime::moves_by_jumps(kind)
+        || matches!(
+            kind,
+            MobKind::Zombie
+                | MobKind::Husk
+                | MobKind::Drowned
+                | MobKind::ZombieVillager
+                | MobKind::Spider
+                | MobKind::Endermite
+                | MobKind::WitherSkeleton
+                | MobKind::Vindicator
+                | MobKind::Ravager
+                | MobKind::Hoglin
+                | MobKind::Zoglin
+                | MobKind::PiglinBrute
+        )
 }
 
 #[derive(Clone)]
@@ -1928,6 +1970,10 @@ pub struct MobEntity {
     pub wither: crate::mob_wither::WitherState,
     /// Cible prise au tick précédent : son `mob.warning` à envoyer à ce tick.
     pub(crate) warning_due: bool,
+    /// `attack` sound to send on the next tick, after a melee hit ([`plays_attack_sound`]).
+    pub(crate) attack_sound_due: bool,
+    /// Ticks before the next `angry` sound of `minecraft:angry` ([`angry_sound_interval`]), while the mob has a target.
+    angry_sound_in: Option<u32>,
 }
 
 impl MobEntity {
@@ -2008,6 +2054,8 @@ impl MobEntity {
             spell: Default::default(),
             wither: Default::default(),
             warning_due: false,
+            attack_sound_due: false,
+            angry_sound_in: None,
         };
         if kind.is_slime() {
             // `minecraft:entity_spawned` : petite, moyenne ou grande, une chance sur trois chacune.
@@ -4137,6 +4185,31 @@ impl MobEntityManager {
                 }
                 // Son `mob.warning` un tick après la prise de cible (BDS 1.26.66.1 : 265 cas sur 274
                 // relevés, aucun quand la cible est perdue).
+                if let Some(ticks) = entity.angry_sound_in {
+                    entity.angry_sound_in = Some(ticks.saturating_sub(1));
+                    if ticks <= 1 {
+                        if let Some((min, max)) = angry_sound_interval(entity.kind) {
+                            entity.angry_sound_in =
+                                Some(rand::Rng::gen_range(&mut rand::thread_rng(), min..=max));
+                        }
+                        sounds.push((
+                            entity.base.dimension,
+                            mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                                mc_rs_proto::packets::world::LevelSoundEvent::ANGRY,
+                                entity.kind.sound_position(entity.base.position),
+                                entity.kind.actor_type(),
+                                entity.base.entity_unique_id,
+                                entity.baby,
+                            )
+                            .encode(),
+                        ));
+                    }
+                }
+                if std::mem::take(&mut entity.attack_sound_due) {
+                    if let Some(sound) = melee_attack_sound(entity) {
+                        sounds.push((entity.base.dimension, sound));
+                    }
+                }
                 if std::mem::take(&mut entity.warning_due) {
                     sounds.push((
                         entity.base.dimension,
@@ -4163,6 +4236,14 @@ impl MobEntityManager {
                 }
                 let after = target_key(&entity.base);
                 entity.warning_due = after != before && after != 0;
+                if angry_sound_interval(entity.kind).is_some() {
+                    if after == 0 {
+                        entity.angry_sound_in = None;
+                    } else if entity.warning_due {
+                        // First `angry` one tick after `mob.warning` (BDS 1.26.70.3, `sons-melee`).
+                        entity.angry_sound_in = Some(2);
+                    }
+                }
                 // Blaze et ghast : CHARGED et son `warn` pendant la charge, sans `warn` quand la charge part avec la
                 // prise de cible et son `mob.warning` (BDS 1.26.70.3, `ai::charged_shot`).
                 if crate::ai::charged_shot::charges(entity.kind) {

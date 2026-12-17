@@ -1746,20 +1746,14 @@ async fn main() {
                                             &swing,
                                         );
                                     }
-                                    // Le zombie joue `attack` à mi-hauteur de sa boîte, coup paré ou non (BDS
-                                    // 1.26.70.3 : `bouclier/pare-zombie`, `zombie-de-dos`,
-                                    // `survie-combat/zombie-attaque` ; le zombie-villageois ne le joue pas).
-                                    if let Some(sound) = mob_entities
-                                        .get(attacker_runtime_id)
-                                        .and_then(crate::mob_entities::melee_attack_sound)
+                                    // `attack` at mid-height of the mob's box on the next tick, blocked or not
+                                    // (BDS 1.26.70.3: `bouclier/pare-zombie`, `zombie-de-dos`, `sons-melee`).
+                                    if let Some(mob) =
+                                        mob_entities.get_mut(attacker_runtime_id).filter(|m| {
+                                            crate::mob_entities::plays_attack_sound(m.kind)
+                                        })
                                     {
-                                        broadcast_packet_dim(
-                                            &mut connections,
-                                            &mut raknet,
-                                            tick_dim,
-                                            packet_id::LEVEL_SOUND_EVENT,
-                                            &sound,
-                                        );
+                                        mob.attack_sound_due = true;
                                     }
                                 }
                                 // Cible qui est un mob (villageois visé par un zombie) : coup porté au mob.

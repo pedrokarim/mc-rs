@@ -642,7 +642,31 @@ Coups du zombie : BDS frappe à 1,44 bloc du centre du joueur, ce que donne la 
 `melee_box_attack` (demi-largeur 0,3 plus `horizontal_reach` 0,8, plus la demi-largeur du joueur), et
 frappe toutes les 20 ticks. Le zombie se met en marche de 250 à 600 ms après son apparition ; mc-rs cherche
 sa cible toutes les `scan_interval` ticks (10 par défaut), avec une phase tirée au hasard. Le harnais
-`zombie-attaque` est réussi (événements et santé du joueur).
+`zombie-attaque` est réussi (événements et santé du joueur). Le délai entre deux coups est le `cooldown_time` de
+`melee_attack` ou `melee_box_attack`, une seconde par défaut : le hoglin adulte, à 2 s, frappe toutes les 40 ticks chez
+BDS comme chez mc-rs (`sons-melee/hoglin`).
+
+Sons de mêlée (suite `sons-melee`, [`inventaire/banc-sons-melee.md`](inventaire/banc-sons-melee.md) : un mob invoqué à
+deux blocs du joueur, blessé par lui avec `/damage` pour qu'il le prenne pour cible sans tirage) : le zombie, le husk,
+le noyé, le zombie-villageois, l'araignée, l'endermite, le wither squelette, le vindicateur, le ravageur, le hoglin, le
+zoglin et le piglin barbare jouent `attack` au tick qui suit chacun de leurs coups, à mi-hauteur de leur boîte (hauteur
+de la clé 54 multipliée par l'échelle de la clé 38 : 1,21 bloc pour le wither squelette), avec `BabyMob` pour un petit.
+Le slime (`mobs-restes/slime-cadence`) et le phantom (`volants-restes/phantom-pique`) suivent la même règle, un tick après
+le coup. Le hoglin, le zoglin et le piglin barbare jouent aussi `angry` (`angry_sound` de `minecraft:angry`) un tick après
+`mob.warning`, puis toutes les 2 à 5 s (`sound_interval`) tant qu'ils ont une cible. Un mob invoqué avec un événement
+autre que `minecraft:entity_spawned` (`as_adult`, `spawn_adult`, `spawn_skilled_adult`) ne joue pas `spawn`.
+
+Restent :
+
+- l'attaque retardée du ravageur (`delayed_attack`) : chez BDS, `attack.strong` à ses pieds six ticks avant chaque
+  coup, un coup toutes les 31 ticks ; mc-rs frappe comme un mob de mêlée ordinaire (écart connu de
+  `sons-melee/ravager`) ;
+- les autres mobs de mêlée (loup, golem de fer, piglin, piglin zombifié, ours polaire, abeille, warden…), sans son
+  `attack` faute de relevé ;
+- la colère qui dure après la perte de la cible (`duration` de `minecraft:angry`, 10 s, 30 s pour le piglin barbare) ;
+- le poisson d'argent et l'araignée venimeuse : blessés par le joueur, ils ne l'ont pas frappé en 6 s chez BDS, alors
+  que ceux de mc-rs le frappent ; le poisson d'argent de BDS ne l'a même pas pris pour cible (`attack_interval` de
+  10 s dans sa définition).
 
 Tir du squelette : il marche vers le joueur tant qu'il ne le voit pas depuis `target_in_sight_time`
 (1 s par défaut, environ 1,1 s de marche relevée), puis s'arrête et tire ; première flèche 3,0 s après la prise

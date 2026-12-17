@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 62,
-   "fait": 68,
+   "vérifié": 68,
+   "fait": 62,
    "partiel": 1,
    "à évaluer": 0,
    "absent": 0
@@ -2843,9 +2843,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:endermite",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/endermite"
   },
   {
    "domain": "Entités",
@@ -2941,9 +2941,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:hoglin",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/hoglin"
   },
   {
    "domain": "Entités",
@@ -2962,9 +2962,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:husk",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/husk"
   },
   {
    "domain": "Entités",
@@ -3109,9 +3109,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:piglin_brute",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/piglin-brute"
   },
   {
    "domain": "Entités",
@@ -3403,9 +3403,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:wither_skeleton",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/wither-skeleton"
   },
   {
    "domain": "Entités",
@@ -3445,9 +3445,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:zoglin",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : sons-melee/zoglin"
   },
   {
    "domain": "Entités",
@@ -35884,8 +35884,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Combat des monstres",
    "status": "vérifié",
-   "detail": "coups du zombie, squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; charges à la lance du cavalier du cheval zombie par la machine de BDS (repli au sud de la cible, utilisation de 238 ticks), coups en série ou replis selon la vitesse du cheval, zombie à pied ; bloqué contre le joueur après une utilisation, le zombie à pied de mc-rs le contourne et celui de BDS attend",
-   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul, monstres/cavalier, cavalier/serie, cavalier/long, cavalier/a-pied-ouest, cavalier/a-pied-nord ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs, Charge du cheval zombie)"
+   "detail": "coups du zombie, son attack un tick après le coup de douze mobs de mêlée et angry du hoglin, du zoglin et du piglin barbare (suite sons-melee, sauf l'attaque retardée du ravageur), squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; charges à la lance du cavalier du cheval zombie par la machine de BDS (repli au sud de la cible, utilisation de 238 ticks), coups en série ou replis selon la vitesse du cheval, zombie à pied ; bloqué contre le joueur après une utilisation, le zombie à pied de mc-rs le contourne et celui de BDS attend",
+   "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul, monstres/cavalier, cavalier/serie, cavalier/long, cavalier/a-pied-ouest, cavalier/a-pied-nord, sons-melee/zombie, sons-melee/husk, sons-melee/drowned, sons-melee/hoglin ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs, Charge du cheval zombie)"
   },
   {
    "domain": "Mécaniques : Mobs",

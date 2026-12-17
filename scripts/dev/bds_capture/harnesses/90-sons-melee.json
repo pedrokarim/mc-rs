@@ -1,0 +1,660 @@
+{
+ "suite": "sons-melee",
+ "description": "Son `attack` des mobs de mêlée qui frappent le joueur, mesuré contre BDS : un mob invoqué près du joueur, ses sons et ses coups.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -8 199 -8 8 199 8 stone"
+  },
+  {
+   "command": "/fill -8 200 -8 8 205 8 air"
+  },
+  {
+   "command": "/fill -9 200 -9 9 201 -9 glass"
+  },
+  {
+   "command": "/fill -9 200 9 9 201 9 glass"
+  },
+  {
+   "command": "/fill -9 200 -8 -9 201 8 glass"
+  },
+  {
+   "command": "/fill 9 200 -8 9 201 8 glass"
+  },
+  {
+   "command": "/tp @s 0.5 200 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/time set 18000"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/give @s iron_sword"
+  },
+  {
+   "command": "/give @s iron_chestplate"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "zombie",
+   "domain": "combat",
+   "description": "Un zombie invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon zombie 2.5 200 0.5 0 0 minecraft:as_adult"
+    },
+    {
+     "command": "/damage @e[type=zombie] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:zombie"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "husk",
+   "domain": "combat",
+   "description": "Un husk invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon husk 2.5 200 0.5 0 0 minecraft:as_adult"
+    },
+    {
+     "command": "/damage @e[type=husk] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:husk"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "drowned",
+   "domain": "combat",
+   "description": "Un noyé invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon drowned 2.5 200 0.5 0 0 minecraft:as_adult"
+    },
+    {
+     "command": "/damage @e[type=drowned] 1 entity_attack entity @s"
+    },
+    {
+     "command": "/replaceitem entity @e[type=drowned] slot.weapon.mainhand 0 air"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:drowned"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "zombie-villager",
+   "domain": "combat",
+   "description": "Un zombie-villageois invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon zombie_villager 2.5 200 0.5 0 0 minecraft:spawn_skilled_adult"
+    },
+    {
+     "command": "/damage @e[type=zombie_villager] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:zombie_villager_v2"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "wither-skeleton",
+   "domain": "combat",
+   "description": "Un wither squelette invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon wither_skeleton 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=wither_skeleton] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:wither_skeleton"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "vindicator",
+   "domain": "combat",
+   "description": "Un vindicateur invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon vindicator 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=vindicator] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:vindicator"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "spider",
+   "domain": "combat",
+   "description": "Un araignée invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon spider 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=spider] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:spider"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "piglin-brute",
+   "domain": "combat",
+   "description": "Un piglin barbare invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon piglin_brute 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=piglin_brute] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:piglin_brute"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "hoglin",
+   "domain": "combat",
+   "description": "Un hoglin invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon hoglin 2.5 200 0.5 0 0 spawn_adult"
+    },
+    {
+     "command": "/damage @e[type=hoglin] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:hoglin"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "zoglin",
+   "domain": "combat",
+   "description": "Un zoglin invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon zoglin 2.5 200 0.5 0 0 minecraft:as_adult"
+    },
+    {
+     "command": "/damage @e[type=zoglin] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:zoglin"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "endermite",
+   "domain": "combat",
+   "description": "Un endermite invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon endermite 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=endermite] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:endermite"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "ravager",
+   "domain": "combat",
+   "description": "Un ravageur invoqué à deux blocs du joueur et blessé par lui (`/damage`, pour qu'il le prenne pour cible sans tirage), sous Résistance IV, pendant 6 s : ensemble des sons du mob (`attack` à chaque coup).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 30 3 true"
+    },
+    {
+     "command": "/summon ravager 2.5 200 0.5"
+    },
+    {
+     "command": "/damage @e[type=ravager] 1 entity_attack entity @s"
+    },
+    {
+     "wait": "6s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "sons du mob",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "where": {
+      "EntityType": "minecraft:ravager"
+     },
+     "fields": [
+      "SoundType"
+     ],
+     "order": "set"
+    }
+   ],
+   "known": "Attaque retardée (`delayed_attack` : 0,75 s, coup à mi-course) : BDS joue `attack.strong` aux pieds du ravageur six ticks avant chaque coup, toutes les 31 ticks ; mc-rs frappe comme un mob de mêlée ordinaire, sans ce son."
+  }
+ ]
+}

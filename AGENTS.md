@@ -233,8 +233,9 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 - Mobs : mouvement, apparition, disparition et combat mesurés contre BDS 1.26.66.1 (scénarios
   `bds-capture`), plus le framework `crates/mc-rs-server/src/ai/` (capteurs, comportements, navigation A\*).
   Combat comme BDS : armure des mobs, 10 ticks d'invulnérabilité avec recul, séquence de mort et orbe d'XP,
-  zombie (portée, un coup par seconde), squelette (tir toutes les 3 s), mèche du creeper, sorcière, pillard,
-  araignée, slime, enderman, eau, reproduction, inventaire des montures, poussée entre entités,
+  zombie (portée, un coup par seconde), son `attack` de douze mobs de mêlée et `angry` du hoglin, du zoglin et du
+  piglin barbare (suite `sons-melee`, 11 harnais sur 12), squelette (tir toutes les 3 s), mèche du creeper,
+  sorcière, pillard, araignée, slime, enderman, eau, reproduction, inventaire des montures, poussée entre entités,
   villageois (lits, postes, rassemblement, frontières et migration entre villages, zombification et guérison),
   chauve-souris, abeille, perroquet (vols, épaule), vex et allay (réserve, bloc musical). Wither (construction, charge,
   explosions, mi-vie, mort, crânes noirs et bleus), crachat du lama, charges du cavalier zombie, délai de visée de
