@@ -14,8 +14,9 @@
 //!   coin du bloc.
 
 use super::{notify_source, MAX_POWER};
-use crate::block::behavior::Behavior;
+use crate::block::behavior::{Behavior, PlaceContext, Transaction};
 use crate::block::facing::Facing;
+use crate::block::families::{oriented, player_facing};
 use crate::block::state;
 use crate::block::world::BlockWorld;
 
@@ -139,6 +140,19 @@ fn corner(pos: [i32; 3]) -> [f32; 3] {
 }
 
 impl Behavior for SculkSensor {
+    /// Capteur calibré posé par un joueur : tourné dans la direction de son regard, comme vanilla
+    /// `CalibratedSculkSensorBlock` (BDS 1.26.70.3, `blocs-masse/sculk` : nord pour un regard au lacet 146°).
+    fn place(&self, _w: &BlockWorld, ctx: &PlaceContext, tx: &mut Transaction) -> bool {
+        let mut id = ctx.block;
+        if calibrated(id) {
+            if let Some(facing) = player_facing(ctx) {
+                id = oriented::write_horizontal(id, facing).unwrap_or(id);
+            }
+        }
+        tx.add(ctx.replace_pos, id);
+        true
+    }
+
     fn on_scheduled_update(&self, w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         match phase(id) {
             INACTIVE => {

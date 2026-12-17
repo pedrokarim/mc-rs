@@ -66,6 +66,9 @@ pub fn faces_opposite_player(short: &str) -> bool {
     ) || short.ends_with("_glazed_terracotta")
         // Statue du golem de cuivre : tournée vers le joueur chez BDS 1.26.70.3 (`blocs-masse/cuivre-*`).
         || short.ends_with("copper_golem_statue")
+        // Citrouille et ghast séché : tournés vers le joueur chez BDS 1.26.70.3 (`blocs-masse/vegetaux-2`,
+        // `divers-1` : ouest pour un regard vers l'est).
+        || matches!(short, "pumpkin" | "dried_ghast")
 }
 
 /// PMMP `FacesOppositePlacingPlayerTrait::place`.
