@@ -57314,7 +57314,7 @@
           }
         }
       ],
-      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."
+      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière : 88 événements de fissure chez mc-rs, 86 chez BDS, à relever."
     },
     {
       "name": "epreuves",

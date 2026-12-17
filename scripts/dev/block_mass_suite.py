@@ -195,7 +195,8 @@ KNOWN_GAPS = {
     "commandes": (
         "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les "
         "casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation "
-        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."),
+        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière : 88 événements de fissure "
+        "chez mc-rs, 86 chez BDS, à relever."),
     "epreuves": (
         "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), "
         "mc-rs non. À reprendre avec les blocs des chambres d'épreuve."),
@@ -585,7 +586,8 @@ def build_tiles(everything=False):
 
 def report(folder):
     """Verdict de chaque bloc, avec la réussite de son harnais : écarts dont le libellé commence par son nom ;
-    une réponse de commande en écart va au bloc nommé dans la ligne, sinon à tous les blocs du harnais."""
+    une réponse de commande en écart va au bloc que pose la commande de même rang, sinon au bloc nommé dans la
+    ligne, sinon à tous les blocs du harnais."""
     suite = json.loads(HARNESS.read_text(encoding="utf-8"))
     results = {r["Name"]: r for r in json.loads((folder / "verdicts.json").read_text(encoding="utf-8"))}
     out = {}
@@ -597,11 +599,19 @@ def report(folder):
                 out[b] = {"harness": h["name"], "harness_passed": False, "status": "non joué", "diffs": []}
             continue
         per = {b: [] for b in blocks}
+        # Une réponse par commande, dans l'ordre des étapes : la commande de rang i pose son bloc par `/setblock`.
+        commands = [st["command"] for st in h["steps"] if "command" in st]
         for d in (r.get("Diffs") or []) + ([r["Error"]] if r.get("Error") else []):
             owner = d.split(" : ")[0]
             if owner in per:
                 per[owner].append(d[len(owner) + 3:])
                 continue
+            rank = re.match(r"réponses des commandes : \[(\d+)\]", d)
+            if rank and int(rank.group(1)) < len(commands):
+                placed = commands[int(rank.group(1))].split()
+                if placed[0] == "/setblock" and placed[-1] in per:
+                    per[placed[-1]].append(d)
+                    continue
             named = [b for b in blocks if re.search(rf"\b{re.escape(b)}\b", d)]
             for b in named or blocks:
                 per[b].append(d)
