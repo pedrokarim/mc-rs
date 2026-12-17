@@ -59,7 +59,8 @@ impl Explosion {
             radius: source.default_radius(),
             break_blocks: true,
             fire_chance: match source {
-                ExplosionSource::Ghast | ExplosionSource::Wither => 1.0 / 3.0,
+                // `causes_fire` de `fireball.json` ; faux pour les crânes du wither (`wither_skull*.json`).
+                ExplosionSource::Ghast => 1.0 / 3.0,
                 _ => 0.0,
             },
         }

@@ -5,7 +5,7 @@ use super::behavior::{AlwaysEvaluator, Behavior, ClosureEvaluator, FnEvaluator};
 use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
     AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor,
-    DragonExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, FlyShootExecutor,
+    DragonExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor,
     GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
     RangedSpec, RoutineExecutor, TemptExecutor,
 };
@@ -169,10 +169,6 @@ fn idle_look(kind: MobKind) -> Vec<Behavior> {
 
 /// Rayon d'errance des volants (blocs).
 const FLY_ROAM_RANGE: i32 = 10;
-/// Boules de feu : vitesse en blocs par tick serveur (les projectiles avancent au tick serveur,
-/// 0,8 bloc par tick de jeu × 0,2) et cooldown en ticks de jeu.
-const FIREBALL_SPEED: f32 = 0.8 * 0.2;
-const FIREBALL_COOLDOWN: u32 = 40;
 /// Ticks moyens entre deux recherches de cible d'une araignée hostile (`attack_interval` de 5 s).
 const SPIDER_TARGET_INTERVAL: u32 = 100;
 /// Guardian : distance de tir et durée de charge du rayon, en ticks de jeu.
@@ -509,34 +505,17 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
             let controllers: Vec<Box<dyn Controller>> = vec![Box::new(FlyController::new())];
             BehaviorGroup::new(vec![], normal, sensors, controllers, false)
         }
-        AiProfile::FlyingShooter => {
-            // Vol + tir de boules de feu (ghast = grosse portée, blaze = courte).
-            let (fireball, dmg, range) = match kind {
-                MobKind::Ghast => ("minecraft:fireball", 6.0, 32.0),
-                _ => ("minecraft:small_fireball", 5.0, 14.0),
-            };
-            let shooter = FlyShootExecutor::new(
-                speed,
-                kind.sight_range().max(range + 4.0),
-                range,
-                FIREBALL_SPEED,
-                dmg,
-                FIREBALL_COOLDOWN,
-                fireball,
-            );
-            let combat = combat_behavior(Box::new(shooter));
-            let normal = vec![
-                combat,
-                Behavior::new(
-                    Box::new(AlwaysEvaluator),
-                    Box::new(FlyRoamExecutor::new(speed, FLY_ROAM_RANGE)),
-                    PRIO_ROAM,
-                    1,
-                ),
-            ];
-            let controllers: Vec<Box<dyn Controller>> = vec![Box::new(FlyController::new())];
-            BehaviorGroup::new(vec![], normal, sensors, controllers, false)
-        }
+        // Blaze au sol et ghast en vol libre, relevés sur BDS 1.26.70.3 (`ai/blaze.rs`, `ai/ghast.rs`).
+        AiProfile::FlyingShooter if kind == MobKind::Ghast => super::ghast::behavior_group(sensors),
+        AiProfile::FlyingShooter => super::blaze::behavior_group(
+            sensors,
+            Box::new(FlatRandomRoamExecutor::new(
+                beh_speed(kind, &["random_stroll"]),
+                ROAM_RANGE,
+            )),
+            PRIO_ROAM,
+            standard_controllers(),
+        ),
         AiProfile::Passive => {
             // Fuit après un coup (prio haute), suit la nourriture (tempt), sinon erre.
             let mut normal = vec![Behavior::new(
@@ -602,6 +581,10 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
                 standard_controllers(),
                 true,
             )
+        }
+        // Phantom : cercles, piqués et vol plané relevés sur BDS 1.26.70.3 (`ai/phantom.rs`).
+        AiProfile::FlyingMelee if kind == MobKind::Phantom => {
+            super::phantom::behavior_group(sensors)
         }
         AiProfile::FlyingMelee => {
             // Vol + fonce sur le joueur (frappe au contact), sinon erre en vol.

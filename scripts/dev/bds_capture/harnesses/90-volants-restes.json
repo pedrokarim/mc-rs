@@ -1,0 +1,655 @@
+{
+ "suite": "volants-restes",
+ "description": "Mobs volants restant à mesurer contre BDS : tirs et vol du blaze, du ghast, vol et attaques en piqué du phantom. Plateforme de pierre de 49 blocs, de nuit, butin coupé, feu sans propagation ; joueur en survie sous Régénération V, Résistance III et Résistance au feu. Chaque harnais vide les deux couches au-dessus du sol (feu laissé par les boules de feu).",
+ "world": {
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -24 199 -24 24 199 24 stone"
+  },
+  {
+   "command": "/fill -24 200 -24 24 230 0 air"
+  },
+  {
+   "command": "/fill -24 200 1 24 230 24 air"
+  },
+  {
+   "command": "/tp @s 0.5 200 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/time set 18000"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "blaze-tirs",
+   "domain": "mobs",
+   "description": "Blaze invoqué à 10 blocs du joueur : salves de boules de feu (trois tirs, 0,3 s entre eux, 3 à 5 s entre les salves) et vol pendant 20 s. Hauteur et angle des tirs hors comparaison : le blaze monte selon un écart tiré au hasard toutes les 5 s. Délai de prise de cible hors comparaison : de 0 à 0,16 s chez BDS, de 0,01 à 0,5 s chez mc-rs, dont le premier balayage tombe au hasard dans les 10 premiers ticks ; un écart relatif près de zéro n'a pas de sens.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon blaze 10.5 200 0.5"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "boules de feu",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:small_fireball"
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "label": "sons du blaze",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:blaze"
+     },
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "blaze-haut",
+   "domain": "mobs",
+   "description": "Joueur sur un bloc de verre 6 blocs au-dessus du sol, blaze invoqué au sol à 10 blocs : monte-t-il vers lui ? Tirs et hauteur pendant 20 s. Angle des tirs et hauteur moyenne hors comparaison : ils dépendent de l'écart de hauteur tiré au hasard (de -6,4 à 7,4 blocs), 0° chez BDS sur un relevé, 18° sur un autre ; le sommet atteint reste comparé.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/setblock 0 205 0 glass"
+    },
+    {
+     "command": "/tp @s 0.5 206 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon blaze 10.5 200 0.5"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/setblock 0 205 0 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "boules de feu",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:small_fireball"
+     },
+     "order": "count",
+     "tolerance": 0.3
+    },
+    {
+     "label": "sons du blaze",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:blaze"
+     },
+     "order": "set"
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:blaze",
+      "stat": "peak"
+     },
+     "tolerance": 0.5
+    }
+   ]
+  },
+  {
+   "name": "blaze-feu",
+   "domain": "mobs",
+   "description": "Joueur sous Régénération V, sans Résistance ni Résistance au feu, blaze invoqué à 10 blocs : coups des petites boules de feu (cause projectile, 0 à 3 par salve selon la dispersion) et coups du feu sur le joueur pendant 14 s.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon blaze 10.5 200 0.5"
+    },
+    {
+     "wait": "14s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups des boules de feu",
+     "packets": [
+      "ActorEvent"
+     ],
+     "fields": [
+      "EventType"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2,
+      "EventData": 3
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "label": "coups du feu",
+     "packets": [
+      "ActorEvent"
+     ],
+     "fields": [
+      "EventData"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2,
+      "EventData": 7
+     },
+     "order": "first"
+    }
+   ]
+  },
+  {
+   "name": "blaze-sans-cible",
+   "domain": "mobs",
+   "description": "Joueur en créatif, blaze invoqué à 6 blocs : vol sans cible pendant 15 s. Promenade au hasard (`random_stroll`) : écart toléré de 3 blocs. Hauteur hors comparaison : BDS soulève parfois le blaze de 0,1 à 0,2 bloc et un écart relatif n'a pas de sens près de zéro ; l'écart horizontal reste comparé.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/summon blaze 6.5 200 0.5"
+    },
+    {
+     "wait": "15s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:blaze",
+      "stat": "spread"
+     },
+     "tolerance": 3
+    }
+   ]
+  },
+  {
+   "name": "ghast-tirs",
+   "domain": "mobs",
+   "description": "Ghast invoqué à 16 blocs du joueur, 6 blocs plus haut : boules de feu et vol pendant 20 s. Le ghast erre au hasard et perd le joueur au-delà de 28 blocs : nombre de tirs à quatre près (BDS en a tiré de 1 à 4 selon le temps passé à portée, mc-rs 5 quand le ghast reste à portée), trajectoire hors comparaison. Délai de prise de cible hors comparaison : de 0 à 0,16 s chez BDS, de 0,01 à 0,5 s chez mc-rs, dont le premier balayage tombe au hasard dans les 10 premiers ticks ; un écart relatif près de zéro n'a pas de sens.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon ghast 16.5 206 0.5"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "boules de feu",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:fireball"
+     },
+     "order": "count",
+     "tolerance": 4
+    },
+    {
+     "label": "sons du ghast",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:ghast"
+     },
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "ghast-sans-cible",
+   "domain": "mobs",
+   "description": "Joueur en créatif, ghast invoqué à 10 blocs, 6 blocs plus haut : ni cible ni tir pendant 20 s. Errance au hasard (`float_wander`) hors comparaison : sa hauteur moyenne va de -3 à +9 blocs et son écart horizontal de 5 à 27 blocs d'un relevé à l'autre ; la loi de vol est relevée à part (`ai/float_wander.rs`).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/gamemode creative @s"
+    },
+    {
+     "command": "/summon ghast 10.5 206 0.5"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/gamemode survival @s"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "boules de feu",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:fireball"
+     },
+     "order": "count"
+    },
+    {
+     "label": "sons du ghast",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:ghast"
+     },
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "phantom-pique",
+   "domain": "mobs",
+   "description": "Phantom invoqué 20 blocs au-dessus du joueur : cercles et attaques en piqué pendant 25 s. Hauteur du cercle hors comparaison : elle est tirée entre 20 et 40 blocs au-dessus du joueur, plus un écart de -4 à 5 (`circle_around_anchor`), et la moyenne d'un seul phantom varie de -6 à +15 blocs d'une partie à l'autre ; l'écart horizontal garde la trace d'un phantom qui s'en irait. Écart horizontal en fin de fenêtre tiré au cercle (5 à 15 blocs autour du point d'ancrage) : tolérance de 0,9, qui garde la trace d'un phantom parti au loin (35 blocs avant ce chantier).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 60 4 true"
+    },
+    {
+     "command": "/effect @s resistance 60 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 60 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon phantom 0.5 220 0.5"
+    },
+    {
+     "wait": "25s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "fields": [
+      "EventType"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2
+     },
+     "order": "count",
+     "tolerance": 1
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:phantom",
+      "stat": "spread"
+     },
+     "tolerance": 0.9
+    },
+    {
+     "label": "sons du phantom",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:phantom"
+     },
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "phantom-cadence",
+   "domain": "mobs",
+   "description": "Phantom invoqué 20 blocs au-dessus du joueur pendant 60 s : nombre et cadence des piqués.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -24 200 -24 24 201 24 air"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s regeneration 90 4 true"
+    },
+    {
+     "command": "/effect @s resistance 90 2 true"
+    },
+    {
+     "command": "/effect @s fire_resistance 90 0 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon phantom 0.5 220 0.5"
+    },
+    {
+     "wait": "60s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "fields": [
+      "EventType"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self",
+      "EventType": 2
+     },
+     "order": "count",
+     "tolerance": 1
+    },
+    {
+     "label": "sons du phantom",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType"
+     ],
+     "where": {
+      "EntityType": "minecraft:phantom"
+     },
+     "order": "set"
+    }
+   ]
+  }
+ ]
+}

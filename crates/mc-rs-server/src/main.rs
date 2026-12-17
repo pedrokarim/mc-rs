@@ -2237,7 +2237,7 @@ async fn main() {
                 };
                 projectiles.tick(&worlds, &mut world, &world_state, &mut lightning);
                 world.flush();
-                for (dimension, center, owner) in projectiles.take_skull_explosions() {
+                for (dimension, explosion, owner) in projectiles.take_charge_explosions() {
                     apply_explosion(
                         &mut connections,
                         &mut raknet,
@@ -2245,13 +2245,7 @@ async fn main() {
                         &mut passive_entities,
                         &mut mob_entities,
                         &worlds.arc(dimension),
-                        crate::explosion::Explosion {
-                            radius: crate::mob_wither::SKULL_EXPLOSION_POWER,
-                            ..crate::explosion::Explosion::new(
-                                crate::explosion::ExplosionSource::Wither,
-                                center,
-                            )
-                        },
+                        explosion,
                         owner.unwrap_or(u64::MAX),
                     );
                 }
@@ -3087,6 +3081,7 @@ fn apply_explosion(
                 source,
                 crate::explosion::ExplosionSource::Creeper
                     | crate::explosion::ExplosionSource::Wither
+                    | crate::explosion::ExplosionSource::Ghast
             ));
     // Objets lâchés : une fois sur `rayon` par bloc cassé (BDS 1.26.70.3, creeper : 9 objets pour 24 blocs ;
     // harnais `survie-regles/creeper-decroissance`).
@@ -3105,6 +3100,12 @@ fn apply_explosion(
             true,
             &mut drops,
         );
+        // Boule de feu du ghast (`causes_fire`) : feu sur un tiers des places touchées, là où l'air repose sur un
+        // bloc (BDS 1.26.70.3, `volants-restes/ghast-tirs` : feu au ras du sol autour de l'explosion).
+        let mut w = crate::block::world::BlockWorld::new(&mut cache);
+        for &pos in &result.fire_positions {
+            crate::block::families::fire::set_fire(&mut w, pos);
+        }
         result.blocks_destroyed
     } else {
         Vec::new()
@@ -3190,11 +3191,13 @@ fn apply_explosion(
         );
     }
 
-    // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity. Le wither qui explose reste.
-    let wither = mob_entities
-        .get(attacker_runtime_id)
-        .is_some_and(|m| m.kind == crate::mob_entities::MobKind::Wither);
-    let removed = if wither {
+    // 4) Le creeper meurt dans l'explosion : retrait + broadcast RemoveEntity. Le wither qui explose reste, comme le
+    // ghast dont la boule de feu explose loin de lui.
+    let stays = source == crate::explosion::ExplosionSource::Ghast
+        || mob_entities
+            .get(attacker_runtime_id)
+            .is_some_and(|m| m.kind == crate::mob_entities::MobKind::Wither);
+    let removed = if stays {
         None
     } else {
         mob_entities.remove(attacker_runtime_id)

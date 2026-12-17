@@ -34,6 +34,8 @@ pub struct Rules {
     pub respawn_blocks_explode: bool,
     /// Règle `projectilesCanBreakBlocks` : un projectile casse le pot décoré et la fleur de chorus qu'il touche.
     pub projectiles_can_break_blocks: bool,
+    /// Règle `mobGriefing` : les projectiles des mobs (petite boule de feu du blaze) allument le bloc touché.
+    pub mob_griefing: bool,
     /// Baisse de la lumière du ciel selon l'heure (PMMP `World::getSkyLightReduction`, 0 à 11).
     pub sky_light_reduction: u8,
     /// Angle du soleil en radians (vanilla `Level::getSunAngle`, 0 à midi ; capteur de lumière).
@@ -58,6 +60,7 @@ impl Default for Rules {
             tnt_explosion_drop_decay: false,
             respawn_blocks_explode: true,
             projectiles_can_break_blocks: true,
+            mob_griefing: true,
             sky_light_reduction: 0,
             sun_angle: 0.0,
             raining: false,

@@ -135,6 +135,9 @@ impl ProjectileKind {
     fn size(self) -> (f64, f64) {
         match self {
             Self::Trident => (0.25, 0.35),
+            // `collision_box` de `small_fireball.json` et de `fireball.json`.
+            Self::Charge(SMALL_FIREBALL) => (0.31, 0.31),
+            Self::Charge(GHAST_FIREBALL) => (1.0, 1.0),
             _ => (0.25, 0.25),
         }
     }
@@ -250,6 +253,8 @@ pub struct Projectile {
     send_motion: bool,
     /// Cible poursuivie par une charge à tête chercheuse (balle du shulker).
     homing: Option<u64>,
+    /// Ticks avant l'explosion de la boule de feu du ghast qui a touché quelque chose.
+    fuse: Option<u8>,
     /// Son `reappeared` deux ticks après le tir : flèches d'arc et d'arbalète, trident du joueur, flèches et
     /// potions des mobs.
     pub reappears: bool,
@@ -325,6 +330,10 @@ impl Target {
 
 /// Crachat du lama (`ai::llama`).
 pub const LLAMA_SPIT: &str = "minecraft:llama_spit";
+/// Petite boule de feu du blaze (`small_fireball.json`).
+pub const SMALL_FIREBALL: &str = "minecraft:small_fireball";
+/// Boule de feu du ghast (`fireball.json`).
+pub const GHAST_FIREBALL: &str = "minecraft:fireball";
 
 /// Ce que le tick d'un projectile demande au reste du monde.
 #[derive(Debug, Clone)]
@@ -345,8 +354,12 @@ enum Event {
         is_trident: bool,
         on_fire: bool,
         punch: f64,
-        /// Faux pour le crachat du lama (`knockback` faux dans son `impact_damage`).
+        /// Faux pour le crachat du lama et la boule de feu du ghast (`knockback` faux dans leur `impact_damage`).
         knockback: bool,
+        /// Impact qui met le feu (`catch_fire` de la petite boule de feu du blaze) : une cible protégée du feu
+        /// l'ignore entièrement (BDS 1.26.70.3, `volants-restes/blaze-tirs` : ni coup, ni recul, ni feu sur un
+        /// joueur sous Résistance au feu ; `blaze-feu` : sans elle, coup de cause projectile et joueur en feu).
+        incendiary: bool,
     },
     StrikeLightning {
         dimension: i32,
@@ -403,6 +416,13 @@ enum Event {
         center: [f32; 3],
         owner: Option<u64>,
         hit: Option<Target>,
+    },
+    /// Explosion d'une charge (boule de feu du ghast), gardée pour la boucle principale
+    /// ([`ProjectileManager::take_charge_explosions`]).
+    ChargeExplosion {
+        dimension: i32,
+        explosion: crate::explosion::Explosion,
+        owner: Option<u64>,
     },
     /// Évènement appliqué après la diffusion des projectiles (retraits compris).
     AfterSync(Box<Event>),
@@ -485,6 +505,7 @@ impl Projectile {
             send_move: false,
             send_motion: false,
             homing: None,
+            fuse: None,
             reappears: kind == ProjectileKind::Arrow,
             hidden_until_moved: false,
             bow_shot: false,
@@ -622,7 +643,7 @@ impl Projectile {
             kind,
             ProjectileKind::Arrow
                 | ProjectileKind::SplashPotion
-                | ProjectileKind::Charge(LLAMA_SPIT)
+                | ProjectileKind::Charge(LLAMA_SPIT | SMALL_FIREBALL | GHAST_FIREBALL)
         );
         projectile
     }
@@ -910,6 +931,21 @@ impl Projectile {
         }
         self.update_movement();
         self.base_tick(cache);
+        if let Some(fuse) = self.fuse.as_mut() {
+            if *fuse == 0 {
+                self.despawn = true;
+                events.push(Event::ChargeExplosion {
+                    dimension: self.dimension,
+                    explosion: crate::explosion::Explosion::new(
+                        crate::explosion::ExplosionSource::Ghast,
+                        to_f32(self.position),
+                    ),
+                    owner: self.owner,
+                });
+            } else {
+                *fuse -= 1;
+            }
+        }
         // Flèches d'arc et d'arbalète : `reappeared` deux ticks après le tir (BDS 1.26.70.3, `fleches/tir-arc`,
         // `armes/arbalete-charge`).
         if self.reappears && self.ticks_lived == ARROW_REAPPEARED_TICKS {
@@ -1263,12 +1299,16 @@ impl Projectile {
                     },
                 });
             }
-            // Crachat du lama : `undefined` au type du crachat, au point d'arrivée (BDS 1.26.70.3, `monstres/lama`).
-            ProjectileKind::Charge(LLAMA_SPIT) => {
+            // Crachat du lama et boules de feu : `undefined` au type du projectile, au point d'arrivée (BDS 1.26.70.3,
+            // `monstres/lama`, `volants-restes/blaze-tirs` et `ghast-tirs`).
+            // La boule du ghast qui a déjà touché ne rejoue pas son impact.
+            ProjectileKind::Charge(LLAMA_SPIT | SMALL_FIREBALL | GHAST_FIREBALL)
+                if self.fuse.is_none() =>
+            {
                 let payload = LevelSoundEvent::actor_sound(
                     LevelSoundEvent::UNDEFINED,
                     to_f32(self.position),
-                    LLAMA_SPIT,
+                    self.actor_type(),
                     -1,
                     false,
                 )
@@ -1370,7 +1410,11 @@ impl Projectile {
         let is_trident = self.kind == ProjectileKind::Trident;
         // Cible déjà traversée, retouchée au tick suivant : BDS 1.26.70.3 joue `bow.hit` sans blesser ni user la
         // perforation (`armes/arbalete-perforation` : 7 contacts pour 5 zombies blessés en Perforation IV).
-        if self.kind == ProjectileKind::Arrow && self.pierced.contains(&target.runtime_id) {
+        if matches!(
+            self.kind,
+            ProjectileKind::Arrow | ProjectileKind::Charge(GHAST_FIREBALL)
+        ) && self.pierced.contains(&target.runtime_id)
+        {
             return true;
         }
         let mut damage = self.result_damage(&mut rand::thread_rng());
@@ -1396,14 +1440,25 @@ impl Projectile {
                 damage,
                 motion: self.motion,
                 is_trident,
-                on_fire: self.fire_ticks > 0,
+                on_fire: self.fire_ticks > 0 || self.kind == ProjectileKind::Charge(SMALL_FIREBALL),
                 punch: if self.kind == ProjectileKind::Arrow {
                     self.punch
                 } else {
                     0.0
                 },
-                knockback: self.kind != ProjectileKind::Charge(LLAMA_SPIT),
+                knockback: !matches!(
+                    self.kind,
+                    ProjectileKind::Charge(LLAMA_SPIT | GHAST_FIREBALL)
+                ),
+                incendiary: self.kind == ProjectileKind::Charge(SMALL_FIREBALL),
             });
+            // Boule de feu du ghast : elle poursuit sa course et explose au tick suivant (BDS 1.26.70.3,
+            // `volants-restes/ghast-tirs` : explosion 1,4 à 2 blocs derrière le joueur touché).
+            if self.kind == ProjectileKind::Charge(GHAST_FIREBALL) {
+                self.fuse.get_or_insert(1);
+                self.pierced.push(target.runtime_id);
+                return true;
+            }
         }
         if self.kind == ProjectileKind::Arrow && self.piercing_passes < self.piercing_level {
             self.piercing_passes += 1;
@@ -1489,6 +1544,23 @@ impl Projectile {
                 self.can_collide = true;
                 self.sound(events, LevelSoundEvent::ITEM_TRIDENT_HIT_GROUND);
                 self.try_start_returning(events);
+            }
+            // Boule du ghast : arrêtée au bloc, explosion au tick suivant (BDS 1.26.70.3, `volants-restes/ghast-tirs`).
+            ProjectileKind::Charge(GHAST_FIREBALL) => {
+                self.fuse.get_or_insert(1);
+            }
+            // Petite boule de feu : feu dans l'air devant la face touchée si `mobGriefing` le permet
+            // (`fire_affected_by_griefing` de `small_fireball.json` ; BDS 1.26.70.3, `volants-restes/blaze-tirs` : feu
+            // au sol là où les boules retombent).
+            ProjectileKind::Charge(SMALL_FIREBALL) => {
+                if let Some(face) = crate::block::facing::Facing::from_index(i32::from(result.face))
+                {
+                    let mut w = crate::block::world::BlockWorld::new(cache);
+                    if w.rules().mob_griefing {
+                        crate::block::families::fire::place(&mut w, face.side(block));
+                    }
+                }
+                self.despawn = true;
             }
             kind if kind.is_throwable() => self.despawn = true,
             _ => {}
@@ -1589,8 +1661,9 @@ pub struct ProjectileManager {
     summoned: Vec<Projectile>,
     summoned_fireworks: Vec<Firework>,
     accumulator: u32,
-    /// Crânes du wither arrivés (dimension, centre, tireur), à faire exploser par la boucle principale.
-    skull_explosions: Vec<(i32, [f32; 3], Option<u64>)>,
+    /// Charges arrivées (crânes du wither, boule de feu du ghast) : dimension, explosion, tireur, à faire exploser
+    /// par la boucle principale.
+    charge_explosions: Vec<(i32, crate::explosion::Explosion, Option<u64>)>,
 }
 
 impl ProjectileManager {
@@ -1598,9 +1671,11 @@ impl ProjectileManager {
         Self::default()
     }
 
-    /// Explosions des crânes du wither arrivés depuis le dernier appel.
-    pub fn take_skull_explosions(&mut self) -> Vec<(i32, [f32; 3], Option<u64>)> {
-        std::mem::take(&mut self.skull_explosions)
+    /// Explosions des charges arrivées depuis le dernier appel.
+    pub fn take_charge_explosions(
+        &mut self,
+    ) -> Vec<(i32, crate::explosion::Explosion, Option<u64>)> {
+        std::mem::take(&mut self.charge_explosions)
     }
 
     /// Projectile tiré par un mob ou un distributeur.
@@ -1916,8 +1991,20 @@ impl ProjectileManager {
                     if let Some(target) = hit {
                         wither_effect(world, target);
                     }
-                    self.skull_explosions.push((dimension, center, owner));
+                    let explosion = crate::explosion::Explosion {
+                        radius: crate::mob_wither::SKULL_EXPLOSION_POWER,
+                        ..crate::explosion::Explosion::new(
+                            crate::explosion::ExplosionSource::Wither,
+                            center,
+                        )
+                    };
+                    self.charge_explosions.push((dimension, explosion, owner));
                 }
+                Event::ChargeExplosion {
+                    dimension,
+                    explosion,
+                    owner,
+                } => self.charge_explosions.push((dimension, explosion, owner)),
                 event => apply(world, lightning, event),
             }
         }
@@ -1937,6 +2024,7 @@ impl ProjectileManager {
                 false,
                 0.0,
                 true,
+                false,
             );
         }
         if !after_sync.is_empty() {
@@ -2260,8 +2348,9 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
             on_fire,
             punch,
             knockback,
+            incendiary,
         } => apply_damage(
-            world, owner, target, damage, motion, is_trident, on_fire, punch, knockback,
+            world, owner, target, damage, motion, is_trident, on_fire, punch, knockback, incendiary,
         ),
         Event::StrikeLightning {
             dimension,
@@ -2392,7 +2481,7 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
                 }
             }
         }
-        Event::Cloud(_) | Event::WitherSkull { .. } => {}
+        Event::Cloud(_) | Event::WitherSkull { .. } | Event::ChargeExplosion { .. } => {}
         Event::AfterSync(event) => apply(world, lightning, *event),
         Event::GiveTrident {
             owner,
@@ -2470,6 +2559,24 @@ fn drop_item(world: &mut World, dimension: i32, position: [f32; 3], item: ItemSt
     );
 }
 
+/// Cible sous Résistance au feu, que l'impact d'une petite boule de feu ne touche pas.
+// shortcut: seule la Résistance au feu protège, pas le `minecraft:fire_immune` des mobs (blaze, ghast, wither…) ; à reprendre avec un blaze touché par la boule d'un autre.
+fn fire_protected(world: &World, target: &Target) -> bool {
+    use crate::effects::EffectKind;
+    if target.is_player {
+        world
+            .connections
+            .values()
+            .find(|c| c.entity_runtime_id == target.runtime_id)
+            .is_some_and(|c| c.player.effects.has(EffectKind::FireResistance))
+    } else {
+        world
+            .mob_entities
+            .get(target.runtime_id)
+            .is_some_and(|m| m.effects.has(EffectKind::FireResistance))
+    }
+}
+
 /// `Projectile::onHitEntity` : `EntityDamageByChildEntityEvent`, le feu du projectile, puis le
 /// recul de Frappe (`Arrow::onHitEntity`).
 #[allow(clippy::too_many_arguments)]
@@ -2483,7 +2590,11 @@ fn apply_damage(
     on_fire: bool,
     punch: f64,
     knockback: bool,
+    incendiary: bool,
 ) {
+    if incendiary && fire_protected(world, &target) {
+        return;
+    }
     let owner_conn = owner.and_then(|o| {
         world
             .connections

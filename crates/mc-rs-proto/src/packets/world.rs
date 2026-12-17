@@ -1624,6 +1624,8 @@ impl LevelSoundEvent {
     pub const MOB_WARNING: &'static str = "mob.warning";
     /// Lama en colère prêt à cracher, une seconde avant le crachat (relevé sur BDS 1.26.70.3).
     pub const WARN: &'static str = "warn";
+    /// Phantom qui pique sur sa cible (relevé sur BDS 1.26.70.3).
+    pub const SWOOP: &'static str = "swoop";
     pub const SHOOT: &'static str = "shoot";
     /// Feu éteint (gophertunnel `SoundEventExtinguishFire`).
     pub const EXTINGUISH_FIRE: &'static str = "extinguish.fire";

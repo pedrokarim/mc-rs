@@ -51,6 +51,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
 | Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible, cible prise après un délai tiré (`attack_interval` de 5 s) | `mob_entities.rs`, `ai/` |
 | Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) ; vie des trois difficultés, marche sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus des têtes latérales, blocs cassés après un coup (suite `wither-restes`, 18-MOB-AI) | `mob_wither.rs`, `ai/wither.rs` |
+| Blaze, ghast et phantom | salves de trois petites boules du blaze et boule du ghast après leur charge (CHARGED, `warn`), sons du tir, feu au sol, explosion de la boule du ghast ; montée du blaze vers sa cible ; errance du ghast et cible perdue à 28 blocs ; piqué du phantom, coup, cercle au-dessus du joueur et piqué suivant 44,4 s plus tard (suite `volants-restes`, 18-MOB-AI) | `ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs` |
 | Lama | colère de 80 ticks quand le joueur le frappe (ANGRY), `warn` et CHARGED, un crachat `llama_spit` d'un point sans recul (`monstres/lama`) | `ai/llama.rs`, `mob_entities.rs` |
 | Cavalier zombie | après un coup, le cheval s'écarte et revient charger sans relâcher la lance : 3 à 5 coups en 12 s, 4 à 6 chez BDS (`monstres/cavalier`) | `ai/kinetic.rs` |
 | Coup porté par le joueur | tout l'inventaire renvoyé au tick suivant, usure de l'arme comprise, comme BDS (format de l'inventaire initial) | `main.rs` |
@@ -683,7 +684,7 @@ squelette, caravane du lama de marchand.
 
 ## Présent dans le code, non mesuré
 
-- Mobs volants autres que la chauve-souris, l’abeille, le perroquet, le vex et l’allay (phantom, ghast, blaze), glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
+- Corps à corps du blaze, piqué du phantom interrompu par un coup ou un mur, glace et blocs collants, mobs plus larges qu'un bloc, entrée dans l'eau, poissons hors de
   l'eau.
 - Comportements : tir des autres
   espèces qui ont `ranged_attack` (vagabond, piglin…), lu dans leur définition comme pour le

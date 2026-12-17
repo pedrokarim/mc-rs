@@ -2,9 +2,8 @@
 
 use mc_rs_proto::packets::player::entity_flags;
 use rand::Rng;
-use serde::Deserialize;
 
-use super::controller::{face_flight, flight_offset};
+use super::float_wander::FloatFlight;
 use super::{BehaviorGroup, ControlCtx, Controller};
 use crate::mob_entities::MobKind;
 use crate::projectile::ray::collision_boxes;
@@ -12,34 +11,18 @@ use crate::projectile::ray::collision_boxes;
 /// BDS Windows (0x14667b3ac et 0x1415f0f20) compare la distance au carré.
 const WAKE_DISTANCE_SQ: f32 = 16.0;
 
-#[derive(Deserialize)]
-struct FloatWander {
-    float_duration: [f32; 2],
-    xz_dist: f64,
-    y_dist: f64,
-    y_offset: f64,
-}
-
 struct BatFlight {
-    wander: FloatWander,
-    acceleration: f32,
-    ticks_left: u32,
+    flight: FloatFlight,
 }
 
 pub(super) fn behavior_group() -> BehaviorGroup {
-    let kind = MobKind::Bat;
-    let definition =
-        crate::mob_definitions::get(kind.actor_type()).expect("Définition de la chauve-souris");
-    let wander = serde_json::from_value(definition.behaviors["float_wander"].clone())
-        .expect("Paramètres de vol de la chauve-souris");
     BehaviorGroup::new(
         vec![],
         vec![],
         vec![],
+        // Traînée déduite des positions consécutives sans contact dans cx-bat-room-bds.
         vec![Box::new(BatFlight {
-            wander,
-            acceleration: kind.movement_speed(),
-            ticks_left: 0,
+            flight: FloatFlight::new(MobKind::Bat, [0.91, 0.546, 0.91]),
         })],
         false,
     )
@@ -52,7 +35,7 @@ impl Controller for BatFlight {
         let hurt = ctx.memory.panic.take().is_some();
         let [x, y, z] = base.position.map(|value| value.floor() as i32);
         let mut rng = rand::thread_rng();
-        let (width, height) = ctx.kind.size();
+        let (_, height) = ctx.kind.size();
 
         // BDS consulte le bloc au-dessus des pieds. Le tirage en vol précède la lecture du bloc.
         if resting || rng.gen_ratio(1, 100) {
@@ -87,68 +70,12 @@ impl Controller for BatFlight {
                 base.on_ground = hang || base.on_ground;
                 base.velocity = [0.0; 3];
                 ctx.memory.move_target = None;
-                self.ticks_left = 0;
+                self.flight.reset();
                 return;
             }
         }
 
-        let target = if let Some(target) = ctx.memory.move_target.filter(|_| self.ticks_left > 0) {
-            target
-        } else {
-            let FloatWander {
-                float_duration,
-                xz_dist,
-                y_dist,
-                y_offset,
-            } = self.wander;
-            // shortcut: durée tirée en ticks entiers, à ajuster si le tirage natif et ses ticks sans accélération sont identifiés.
-            let [min, max] = float_duration.map(|seconds| (seconds * 20.0).round() as u32);
-            self.ticks_left = rng.gen_range(min..=max);
-            let [x, y, z] = base.position.map(f64::from);
-            let target = [
-                x + rng.gen_range(-xz_dist..xz_dist),
-                y + rng.gen_range(-y_dist..y_dist) + y_offset,
-                z + rng.gen_range(-xz_dist..xz_dist),
-            ];
-            ctx.memory.move_target = Some(target);
-            target
-        };
-        self.ticks_left -= 1;
-        let offset = flight_offset(base, target);
-        let length = offset[0].hypot(offset[1]).hypot(offset[2]);
-        if length > f64::EPSILON {
-            let force = f64::from(self.acceleration) / length;
-            for (velocity, delta) in base.velocity.iter_mut().zip(offset) {
-                *velocity += (delta * force) as f32;
-            }
-        }
-        if base.velocity[0] != 0.0 || base.velocity[2] != 0.0 {
-            face_flight(
-                base,
-                f64::from(base.velocity[0]),
-                f64::from(base.velocity[2]),
-            );
-        }
-
-        let wanted = base.velocity.map(f64::from);
-        let result = crate::mob_physics::fly_with_collisions(
-            ctx.chunk_cache,
-            base.position.map(f64::from),
-            f64::from(width),
-            f64::from(height),
-            wanted,
-        );
-        base.position = result.position.map(|value| value as f32);
-        base.on_ground = result.on_ground;
-        base.set_entity_flag(entity_flags::MOVING, result.moved != [0.0; 3]);
-        // Traînée déduite des positions consécutives sans contact dans cx-bat-room-bds.
-        for (axis, retention) in [0.91, 0.546, 0.91].into_iter().enumerate() {
-            base.velocity[axis] = if result.moved[axis] == wanted[axis] {
-                base.velocity[axis] * retention
-            } else {
-                0.0
-            };
-        }
+        self.flight.fly(ctx);
     }
 }
 

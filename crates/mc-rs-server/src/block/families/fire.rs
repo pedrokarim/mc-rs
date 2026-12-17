@@ -72,6 +72,24 @@ pub fn light(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
     true
 }
 
+/// Feu posé sans briquet, sans son : bloc d'air au-dessus d'un bloc qui le porte (explosion de la boule de feu du
+/// ghast, Java `Explosion::finalizeExplosion`) ou bloc touché par la petite boule de feu du blaze. `false` si la place
+/// n'est pas libre ou rien ne porte le feu.
+pub fn set_fire(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
+    Fire::can_be_supported_by(w.get([pos[0], pos[1] - 1, pos[2]])) && place(w, pos)
+}
+
+/// Feu à la place de l'air, sans son ni condition d'appui (Java `SmallFireball::onHitBlock`). `false` si la place
+/// n'est pas libre.
+pub fn place(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
+    if w.get(pos) != BLOCKS.air {
+        return false;
+    }
+    let fire = with_connections(w, pos, BLOCKS.get("minecraft:fire"));
+    w.set(pos, fire);
+    true
+}
+
 /// Feu (`age` 0 à 15).
 pub struct Fire;
 

@@ -45,6 +45,7 @@ pub fn rules(
         tnt_explosion_drop_decay: game_rules.bool("tntExplosionDropDecay"),
         respawn_blocks_explode: game_rules.bool("respawnBlocksExplode"),
         projectiles_can_break_blocks: game_rules.bool("projectilesCanBreakBlocks"),
+        mob_griefing: game_rules.bool("mobGriefing"),
         sky_light_reduction: sky_light_reduction(time, weather.rain_level, weather.lightning_level),
         sun_angle: (sun_angle_percentage(time) * std::f64::consts::TAU) as f32,
         raining: weather.is_raining,

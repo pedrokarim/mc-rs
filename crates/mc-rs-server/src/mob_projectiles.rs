@@ -104,8 +104,25 @@ pub fn launch(
             mobs.get(shooter_runtime_id)
                 .map(|shooter| {
                     let feet = shooter.base.position;
+                    let heights = match shooter.kind {
+                        crate::mob_entities::MobKind::Blaze => {
+                            Some(crate::ai::blaze::SHOT_SOUND_HEIGHTS)
+                        }
+                        crate::mob_entities::MobKind::Ghast => {
+                            Some(crate::ai::ghast::SHOT_SOUND_HEIGHTS)
+                        }
+                        _ => None,
+                    };
                     if shooter.kind == crate::mob_entities::MobKind::Wither {
                         crate::mob_wither::shot_sounds(shooter, actor_type)
+                    } else if let Some((start, at)) = heights {
+                        // Blaze et ghast (BDS 1.26.70.3, `volants-restes`) : sons à l'aplomb du tireur.
+                        shot_sounds_at(
+                            actor_type,
+                            [feet[0], feet[1] + start, feet[2]],
+                            shooter.kind.actor_type(),
+                            [feet[0], feet[1] + at, feet[2]],
+                        )
                     } else if actor_type == crate::projectile::LLAMA_SPIT {
                         // BDS 1.26.70.3 (`monstres/lama`) : `disappeared` à 0,5 bloc au-dessus des pieds du lama, les
                         // deux autres à 0,935.

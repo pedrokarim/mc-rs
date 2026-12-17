@@ -720,7 +720,8 @@ Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Atta
 | `PanicExecutor` | `panic` | Passive | oui, voir « Fuite, nourriture et reproduction » |
 | `TemptExecutor` | `tempt` | Passive | vache, même section |
 | `BreedExecutor` | `breed` | Passive | vache et mouton, même section |
-| `FlyRoamExecutor`, `FlyShootExecutor`, `FlyAttackExecutor` | `float_wander`, tirs de ghast et blaze, phantom et vex | Flying… | non |
+| `FlyRoamExecutor`, `FlyShootExecutor`, `FlyAttackExecutor` | `float_wander`, tirs du wither, vex | Flying… | non |
+| `ChargedShotExecutor`, `FloatFlight`, vol du phantom | tirs du blaze et du ghast, `float_wander` du ghast et de la chauve-souris, `circle_around_anchor` et `swoop_attack` | FlyingShooter, FlyingMelee | oui, voir « Blaze, ghast et phantom » |
 | `CreakingExecutor` | creaking | Creaking | non |
 | `DragonExecutor` | ender dragon | Dragon | non |
 | `GuardianLaserExecutor` | `guardian_attack` | GuardianLaser | non |
@@ -937,6 +938,57 @@ dans l'arène de la suite `wither`, joueur en créatif à 35 blocs.
   1,5 bloc au-dessus de ses pieds ; rien si `mobGriefing` est faux.
 - Reste : des ruées horizontales d'environ 0,85 bloc par tick pendant une seconde, à la fin de la charge puis à
   peu près toutes les 6 s, dans une direction qui n'est pas celle de la cible.
+
+## Blaze, ghast et phantom (`ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs`)
+
+Relevé sur BDS 1.26.70.3 par la suite `volants-restes` (`scripts/dev/bds_capture/harnesses/90-volants-restes.json`) :
+plateforme de pierre en y = 199, de nuit, joueur sous Régénération et souvent sous Résistance et Résistance au feu.
+Rapport : [`inventaire/banc-volants-restes.md`](inventaire/banc-volants-restes.md).
+
+Le blaze et le ghast tirent par `ChargedShotExecutor`, une charge suivie d'une salve :
+
+- Blaze : charge dès la prise de cible (drapeau CHARGED, sans son `warn` puisque `mob.warning` part dans le même tick),
+  CHARGED baissé 79 ticks plus tard, trois tirs à 81, 87 et 93 ticks, puis `warn` et nouvelle charge 80 ticks après
+  le dernier tir. La petite boule part à 1 bloc vers la cible, 0,5 au-dessus du milieu du blaze, à 1,3 bloc par
+  tick avec une dispersion gaussienne de 0,075 × 10. Sons : `disappeared` aux pieds + 0,156 au type
+  `small_fireball`, puis `undefined` et `shoot` au milieu du blaze ; `reappeared` deux ticks après le tir,
+  `undefined` à l'impact.
+- La petite boule blesse de 5 avec la cause projectile (3) et met le joueur en feu ; sous Résistance au feu, ni coup
+  ni recul ni feu. Elle pose du feu là où elle touche le sol, sauf si `mobGriefing` est faux.
+- Le blaze marche au sol sans cible (`random_stroll`). Avec une cible, il monte ou descend d'exactement 0,1 bloc par
+  tick et tient sa hauteur sans tomber : ses yeux visent ceux de la cible moins un écart tiré toutes les 100 ticks
+  entre −6,4 et 7,4 blocs (triangle de Java autour de 0,5). Joueur 6 blocs plus haut : sommet de 7,2 blocs chez BDS,
+  7,7 chez mc-rs.
+- Ghast : `warn` et CHARGED 19 ticks après la prise de cible, CHARGED baissé 19 ticks plus tard, tir 2 ticks après,
+  `warn` suivant 60 ticks après le tir. La boule part 1,5 bloc sous le milieu du ghast, à 1 bloc vers la cible, à 1,6
+  bloc par tick sans dispersion. Elle blesse de 6 sans recul, traverse la cible, explose un tick plus tard là où
+  elle est arrivée (feu au sol une fois sur trois, `fireball.json`), et le ghast qui l'a tirée reste en vie.
+- Le ghast erre en l'air (`float_wander`, avec ou sans cible), regarde sa cible et la perd au-delà de 28 blocs ;
+  une charge commencée s'arrête alors sans tir. Sur 20 s, BDS a tiré de 1 à 4 boules selon le temps passé à
+  portée, mc-rs 5 quand le ghast reste à portée.
+- Phantom : prise de cible et piqué dans le même tick (`mob.warning` et `swoop`). Le piqué part dans le sens où il
+  volait : il s'éloigne du joueur en descendant, freine à sa hauteur, fait demi-tour et le frappe en rase-mottes
+  vers 5,8 s (5,4 à 5,95 s chez mc-rs), avec ActorEvent 4, un coup de 6 et le son `attack` à mi-hauteur de sa
+  boîte. Il remonte ensuite tourner entre 20 et 40 blocs au-dessus du joueur et repique 44,4 s après le coup
+  (`phantom-cadence`). Les paramètres de `phantom.json` sont ceux du phantom de Java : sa loi de vol (cap tourné
+  de 4° par tick, vitesse qui monte vers 1,8 tant que le cap tient, 0,2 en virage, écart vertical retranché de la
+  distance horizontale) retrouve la trajectoire relevée à un bloc près en moyenne, avec un rattrapage d'un quart
+  de l'écart de vitesse par tick ajusté sur le relevé.
+
+Plusieurs mesures du banc dépendent d'un tirage au hasard et ne se comparent pas sur un individu : angle des tirs et
+hauteur moyenne du blaze, errance du ghast (écart horizontal de 5 à 27 blocs d'un relevé à l'autre), altitude du
+cercle du phantom, délai de prise de cible (0 à 0,16 s chez BDS). Les harnais les gardent hors comparaison et le
+disent dans leur description.
+
+Restent :
+
+- le corps à corps du blaze (`melee_mode`) : invoqué à 4 blocs, le blaze de BDS est venu frapper une fois par seconde
+  sur un relevé et a tiré sur un autre ;
+- le piqué qui s'arrête sur un coup reçu ou une collision horizontale, et le relèvement du point du cercle sous un
+  plafond ;
+- l'intervalle entre deux piqués, tenu fixe à 44,4 s sur un seul relevé ;
+- la vitesse verticale du blaze resté en l'air quand il perd sa cible ;
+- la protection contre le feu des mobs (`fire_immune`) face à une petite boule de feu.
 
 ## Fuite, nourriture et reproduction
 

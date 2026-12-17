@@ -1549,7 +1549,13 @@ impl MobKind {
     pub fn flies_itself(self) -> bool {
         matches!(
             self,
-            Self::Allay | Self::Bat | Self::Bee | Self::Parrot | Self::Vex
+            Self::Allay
+                | Self::Bat
+                | Self::Bee
+                | Self::Ghast
+                | Self::Parrot
+                | Self::Phantom
+                | Self::Vex
         )
     }
 
@@ -1696,7 +1702,13 @@ impl MobKind {
     /// Distance de détection d'un joueur (blocs).
     pub fn sight_range(self) -> f64 {
         match self {
-            Self::Ghast | Self::EnderDragon => 48.0, // détectent de loin
+            Self::EnderDragon => 48.0, // détecte de loin
+            // `max_dist` de `nearest_attackable_target` (`blaze.json`, `ghast.json`) ; BDS 1.26.70.3
+            // (`volants-restes/ghast-tirs`) : le ghast perd le joueur au-delà de 28 blocs et le reprend en deçà.
+            Self::Blaze => 48.0,
+            Self::Ghast => 28.0,
+            // `within_radius` et `max_dist` de `nearest_attackable_target` (`phantom.json`).
+            Self::Phantom => 64.0,
             Self::Wither => 40.0,
             Self::Enderman => 32.0,
             _ => 16.0,
@@ -1807,12 +1819,16 @@ impl MobKind {
 }
 
 /// Son `attack` d'un mob qui porte un coup de mêlée, au type du mob et à mi-hauteur de sa boîte (`BabyMob` faux même
-/// pour un bébé). Relevé sur BDS 1.26.70.3 pour le zombie seul.
-// shortcut: seul le zombie est relevé (le zombie-villageois n'en joue pas) ; ajouter les autres mobs de mêlée quand un
-// harnais les mesurera
+/// pour un bébé). Relevé sur BDS 1.26.70.3 pour le zombie et le phantom.
+// shortcut: seuls le zombie et le phantom sont relevés (le zombie-villageois n'en joue pas) ; ajouter les autres mobs de
+// mêlée quand un harnais les mesurera
 pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
-    // Le slime le joue aussi à chaque coup au contact (BDS 1.26.70.3, `mobs-restes/slime-cadence`).
-    if mob.base.actor_type != "minecraft:zombie" && !crate::ai::slime::moves_by_jumps(mob.kind) {
+    // Le slime le joue aussi à chaque coup au contact (BDS 1.26.70.3, `mobs-restes/slime-cadence`), le phantom au coup
+    // de son piqué (`volants-restes/phantom-pique`).
+    if mob.base.actor_type != "minecraft:zombie"
+        && mob.kind != MobKind::Phantom
+        && !crate::ai::slime::moves_by_jumps(mob.kind)
+    {
         return None;
     }
     let height = mob
@@ -3970,6 +3986,21 @@ impl MobEntityManager {
                         FlightRequest::Perish => {
                             damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
                         }
+                        FlightRequest::Sound(sound) => {
+                            let (_, height) = entity.kind.size();
+                            let p = entity.base.position;
+                            sounds.push((
+                                entity.base.dimension,
+                                mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                                    sound,
+                                    [p[0], p[1] + height / 2.0, p[2]],
+                                    entity.kind.actor_type(),
+                                    entity.base.entity_unique_id,
+                                    entity.baby,
+                                )
+                                .encode(),
+                            ));
+                        }
                         other => bee_requests.push((entity_id, other)),
                     }
                 }
@@ -3993,7 +4024,9 @@ impl MobEntityManager {
                             entity.base.metadata_delta_packet(&[0]),
                         ));
                     }
-                } else if !crate::ai::llama::spits(entity.kind) {
+                } else if !crate::ai::llama::spits(entity.kind)
+                    && !crate::ai::charged_shot::charges(entity.kind)
+                {
                     let crossbow = crate::mob_crossbow::sync(
                         &mut entity.base,
                         &mut entity.equipment,
@@ -4043,6 +4076,33 @@ impl MobEntityManager {
                 }
                 let after = target_key(&entity.base);
                 entity.warning_due = after != before && after != 0;
+                // Blaze et ghast : CHARGED et son `warn` pendant la charge, sans `warn` quand la charge part avec la
+                // prise de cible et son `mob.warning` (BDS 1.26.70.3, `ai::charged_shot`).
+                if crate::ai::charged_shot::charges(entity.kind) {
+                    let charging = ai.memory.charged;
+                    let warn = charging
+                        && !entity.warning_due
+                        && !entity.base.has_entity_flag(entity_flags::CHARGED);
+                    if entity.base.set_entity_flag(entity_flags::CHARGED, charging) {
+                        metadata_updates.push((
+                            entity.base.entity_unique_id,
+                            entity.base.metadata_delta_packet(&[0]),
+                        ));
+                    }
+                    if warn {
+                        sounds.push((
+                            entity.base.dimension,
+                            mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                                mc_rs_proto::packets::world::LevelSoundEvent::WARN,
+                                entity.kind.sound_position(entity.base.position),
+                                entity.kind.actor_type(),
+                                entity.base.entity_unique_id,
+                                entity.baby,
+                            )
+                            .encode(),
+                        ));
+                    }
+                }
                 // Lama : ANGRY avec la clé 6, CHARGED et son `warn` avant le crachat (`ai::llama`).
                 if crate::ai::llama::spits(entity.kind) {
                     let angry = ai.memory.aggro_target.is_some();
@@ -4128,6 +4188,7 @@ impl MobEntityManager {
             if entity.kind.is_flying()
                 && !entity.kind.flies_itself()
                 && !crate::ai::wither::walks(entity.kind)
+                && !crate::ai::blaze::walks(entity.kind)
             {
                 for i in 0..3 {
                     entity.base.position[i] += entity.base.velocity[i];

@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 56,
-   "fait": 72,
+   "vérifié": 57,
+   "fait": 71,
    "partiel": 2,
    "à évaluer": 0,
    "absent": 1
@@ -130,9 +130,9 @@
    "absent": 0
   },
   "Mécaniques : Mobs": {
-   "vérifié": 3,
+   "vérifié": 2,
    "fait": 7,
-   "partiel": 4,
+   "partiel": 5,
    "à évaluer": 0,
    "absent": 0
   },
@@ -3088,9 +3088,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:phantom",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « FlyingMelee »",
-   "evidence": ""
+   "evidence": "banc : volants-restes/phantom-pique"
   },
   {
    "domain": "Entités",
@@ -34904,7 +34904,7 @@
    "domain": "Effets",
    "id": "minecraft:fire_resistance",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health.rs, projectile/mod.rs",
    "evidence": ""
   },
   {
@@ -35030,7 +35030,7 @@
    "domain": "Effets",
    "id": "minecraft:resistance",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, station/beacon.rs",
+   "detail": "appliqué dans connection/health.rs, mob_entities.rs, station/beacon.rs",
    "evidence": ""
   },
   {
@@ -35883,8 +35883,8 @@
   {
    "domain": "Mécaniques : Mobs",
    "id": "Combat des monstres",
-   "status": "vérifié",
-   "detail": "coups du zombie, squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement)",
+   "status": "partiel",
+   "detail": "coups du zombie, squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; reste la suite de coups du cavalier du cheval zombie : BDS frappe jusqu'à cinq fois à 0,6 s d'écart sans relâcher la lance, mc-rs se repositionne après chaque coup (monstres/cavalier, 3 ou 4 coups contre 6 ou 7)",
    "evidence": "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs)"
   },
   {
@@ -35905,8 +35905,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Mobs volants",
    "status": "partiel",
-   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical) comme BDS ; restent le chemin du perroquet qui suit son maître, phantom, ghast et blaze",
-   "evidence": "banc : volants (7 harnais, 15 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay"
+   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent le chemin du perroquet qui suit son maître, le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur",
+   "evidence": "banc : volants (7 harnais, 15 décembre), volants-restes (8 harnais, 17 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay, Blaze, ghast et phantom"
   },
   {
    "domain": "Mécaniques : Mobs",
@@ -35947,8 +35947,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Wither",
    "status": "partiel",
-   "detail": "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS (10 harnais) ; restent le vol (BDS monte de 5 à 10 blocs), les tirs sans cible des têtes latérales, les blocs cassés sous lui après un coup, la vie en facile et en difficile",
-   "evidence": "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque ; dev-docs/38-PARITE-BDS.md (Wither, monstres, effets et enchantements)"
+   "detail": "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes) ; restent les ruées horizontales (0,85 bloc par tick pendant une seconde, toutes les 6 s environ)",
+   "evidence": "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque, wither-restes/vie-facile, wither-restes/vie-difficile, wither-restes/vol, wither-restes/sans-cible-long, wither-restes/blocs-casses ; dev-docs/18-MOB-AI.md (Wither)"
   },
   {
    "domain": "Mécaniques : Mobs",
