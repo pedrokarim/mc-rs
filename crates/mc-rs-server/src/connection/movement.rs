@@ -12,10 +12,6 @@ use super::Connection;
 
 impl Connection {
     pub(super) fn handle_player_auth_input(&mut self, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        // Le point annoncé par ChangeDimension est provisoire jusqu'à l'arrivée dans le portail.
-        if self.pending_portal_arrival.is_some() {
-            return Vec::new();
-        }
         // PlayerAuthInput arrive à chaque tick : la première erreur de décodage
         // du processus est journalisée en warn (diagnostic de format face à un
         // client réel), les suivantes en debug.
@@ -46,6 +42,22 @@ impl Connection {
         {
             return Vec::new(); // ignore invalid position
         }
+        // The tick and position the client reported, kept even for an input ignored below: server teleports
+        // and arrivals in a dimension are corrected from them (`corrections.rs`).
+        self.last_input_tick = pkt.tick;
+        self.last_input_position = Some(pkt.position);
+        // Le point annoncé par ChangeDimension est provisoire jusqu'à l'arrivée dans le portail.
+        if self.pending_portal_arrival.is_some() {
+            return Vec::new();
+        }
+        // DimensionChangeDone can also come among the block actions of the input.
+        if pkt.block_actions.iter().any(|a| a.action_type == 14) {
+            self.on_dimension_loaded();
+        }
+        if let Some(out) = self.dimension_transit_input(pkt.tick, pkt.position) {
+            return out;
+        }
+        self.tick = pkt.tick;
         if self.stale_teleport_input(pkt.position) {
             return Vec::new();
         }
@@ -53,7 +65,9 @@ impl Connection {
         // Anti-fly: if player is moving UP by more than 1.5 blocks per tick,
         // clamp their Y to prevent fly hacking
         let dy = pkt.position[1] - self.position[1];
-        if dy > 1.5 {
+        // A dead player is not moved: the input sent from the respawn point, before the server has handled the
+        // respawn request, is not a jump.
+        if dy > 1.5 && self.is_alive() {
             // Player is rising too fast -- clamp Y to max jump height
             let clamped_y = self.position[1] + 1.5;
             self.position = [pkt.position[0], clamped_y, pkt.position[2]];
@@ -119,7 +133,6 @@ impl Connection {
         self.pitch = pkt.pitch;
         self.yaw = pkt.yaw;
         self.head_yaw = pkt.head_yaw;
-        self.tick += 1;
         // Blocs traversés et chute (`connection/health.rs`).
         self.on_player_moved(moved_dy);
         // En selle, la monture porte le joueur : pas de chute.
@@ -296,6 +309,11 @@ impl Connection {
             // STOP_SLEEPING : bouton « Quitter le lit » (PMMP `InGamePacketHandler::handlePlayerAction`).
             6 => {
                 self.stop_sleep();
+                Vec::new()
+            }
+            // DIMENSION_CHANGE_DONE: the client has loaded the new dimension (`corrections.rs`).
+            14 => {
+                self.on_dimension_loaded();
                 Vec::new()
             }
             // 5 START_SLEEPING est ignoré par PMMP ; sprint et accroupissement arrivent par PlayerAuthInput.

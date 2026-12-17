@@ -1610,6 +1610,14 @@ impl Connection {
         }
     }
 
+    /// A block other than air or a liquid right under the player's feet.
+    pub(super) fn standing_on_block(&self) -> bool {
+        let blocks = &crate::world::block_registry::BLOCKS;
+        let feet_y = self.position[1] - super::PLAYER_EYE_HEIGHT;
+        let below = self.block_at(self.position[0], feet_y - 0.01, self.position[2]);
+        below != blocks.air && below != blocks.water && below != blocks.lava
+    }
+
     /// `Entity::isInsideOfSolid`.
     fn is_inside_of_solid(&self) -> bool {
         let eye = self.position;

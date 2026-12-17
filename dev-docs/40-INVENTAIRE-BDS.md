@@ -19,7 +19,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 99 | 82 | 0 | 40 | 2 | 81 % |
+| Paquets | 223 | 100 | 82 | 0 | 40 | 1 | 82 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 68 | 62 | 1 | 0 | 0 | 99 % |
@@ -46,7 +46,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Paquets
 
-- `CorrectPlayerMovePredictionPacket (161)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 375 paquet(s), suites administration, appui, blocs et 41 autre(s))
 - `SubChunkPacket (174)` (absent) : envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 14041 paquet(s), suites administration, appui, blocs et 50 autre(s))
 
 ### Commandes

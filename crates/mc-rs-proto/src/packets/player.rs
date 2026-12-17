@@ -249,6 +249,11 @@ pub struct PlayerAuthInput {
     /// Bitset brut des PlayerAuthInputFlags — exposé pour diag côté server
     /// (ex: vérifier si PERFORM_ITEM_INTERACTION=34 est bien set au placement).
     pub input_flags: u128,
+    /// Client input tick, echoed by the server in the packets that relate to this input
+    /// (`PlayerInputTick` in the Mojang schema).
+    pub tick: u64,
+    /// Movement the client predicted for this tick (gophertunnel `Delta`).
+    pub delta: [f32; 3],
     pub block_actions: Vec<BlockAction>,
     pub item_interaction: Option<ItemInteractionData>,
     pub item_stack_request: Option<ItemStackRequest>,
@@ -871,8 +876,8 @@ impl PlayerAuthInput {
         let _interaction_model = reader.read_var_i32()?;
         let _interact_rot_x = reader.read_f32_le()?;
         let _interact_rot_y = reader.read_f32_le()?;
-        let _tick = reader.read_var_u64()?;
-        let _delta = read_vec3(reader)?;
+        let tick = reader.read_var_u64()?;
+        let delta = read_vec3(reader)?;
 
         let (tail, trailing_error) = match decode_player_auth_input_tail(reader) {
             Ok(tail) => (tail, None),
@@ -896,12 +901,83 @@ impl PlayerAuthInput {
             move_vec_z,
             head_yaw,
             input_flags,
+            tick,
+            delta,
             block_actions: tail.block_actions,
             item_interaction: tail.item_interaction,
             item_stack_request: tail.item_stack_request,
             vehicle_rotation: tail.vehicle_rotation,
             client_predicted_vehicle: tail.client_predicted_vehicle,
             trailing_error,
+        })
+    }
+}
+
+// ── CorrectPlayerMovePrediction (S→C, 161) ──
+
+/// Server correction of the movement the client predicted for one input tick
+/// (`CorrectPlayerMovePredictionPacketPayload`, Mojang schema tag `v1.26.70`). Field order from the
+/// schema ordinals and gophertunnel `correct_player_move_prediction.go`: the rotation is always
+/// written, the vehicle angular velocity is an optional (presence boolean).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CorrectPlayerMovePrediction {
+    /// `RewindType`: 0 player, 1 vehicle.
+    pub prediction_type: u8,
+    /// Corrected position (eye position for a player).
+    pub position: [f32; 3],
+    /// Corrected velocity.
+    pub delta: [f32; 3],
+    /// Corrected rotation, meaningful for a vehicle only.
+    pub rotation: [f32; 2],
+    /// Vehicle angular velocity, sent for a vehicle only.
+    pub vehicle_angular_velocity: Option<f32>,
+    pub on_ground: bool,
+    /// The `PlayerAuthInput` tick being corrected.
+    pub tick: u64,
+}
+
+impl CorrectPlayerMovePrediction {
+    pub const TYPE_PLAYER: u8 = 0;
+    pub const TYPE_VEHICLE: u8 = 1;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(48);
+        w.write_u8(self.prediction_type);
+        for v in self.position.iter().chain(self.delta.iter()) {
+            w.write_f32_le(*v);
+        }
+        w.write_f32_le(self.rotation[0]);
+        w.write_f32_le(self.rotation[1]);
+        match self.vehicle_angular_velocity {
+            Some(v) => {
+                w.write_bool(true);
+                w.write_f32_le(v);
+            }
+            None => w.write_bool(false),
+        }
+        w.write_bool(self.on_ground);
+        w.write_var_u64(self.tick);
+        w.into_bytes()
+    }
+
+    pub fn decode(reader: &mut ProtoReader) -> Result<Self, ProtoReadError> {
+        let prediction_type = reader.read_u8()?;
+        let position = read_vec3(reader)?;
+        let delta = read_vec3(reader)?;
+        let rotation = [reader.read_f32_le()?, reader.read_f32_le()?];
+        let vehicle_angular_velocity = if reader.read_bool()? {
+            Some(reader.read_f32_le()?)
+        } else {
+            None
+        };
+        Ok(Self {
+            prediction_type,
+            position,
+            delta,
+            rotation,
+            vehicle_angular_velocity,
+            on_ground: reader.read_bool()?,
+            tick: reader.read_var_u64()?,
         })
     }
 }
@@ -2465,6 +2541,26 @@ fn minimal_item_extra_data(item_id: i32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// BDS 1.26.70.3 bytes (suite `panneaux`, first `/tp`): correction of input tick 198 after a teleport.
+    #[test]
+    fn correct_player_move_prediction_round_trips_bds_bytes() {
+        let bds = [
+            0x00, 0x00, 0x00, 0x60, 0xc0, 0xb9, 0x9e, 0x49, 0x43, 0x00, 0x00, 0xa0, 0xc0, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0xc6, 0x01,
+        ];
+        let packet = CorrectPlayerMovePrediction::decode(&mut ProtoReader::new(&bds)).unwrap();
+        assert_eq!(
+            packet.prediction_type,
+            CorrectPlayerMovePrediction::TYPE_PLAYER
+        );
+        assert_eq!(packet.position, [-3.5, 201.62001, -5.0]);
+        assert_eq!(packet.vehicle_angular_velocity, None);
+        assert!(packet.on_ground);
+        assert_eq!(packet.tick, 198);
+        assert_eq!(packet.encode(), bds);
+    }
 
     /// Octets de BDS 1.26.70.3 (suite `survie-outils`, `pioche-en-fer`) : une recette nouvellement débloquée.
     #[test]

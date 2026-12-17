@@ -1,0 +1,419 @@
+{
+  "suite": "mouvement",
+  "description": "Corrections de mouvement du serveur (CorrectPlayerMovePrediction) : téléportations sur une plateforme, changements de dimension par commande, coucher et réveil dans un lit, en survie.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -8 198 -8 8 199 8 stone"
+    },
+    {
+      "command": "/fill -8 200 -8 8 205 8 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/time set 1000"
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "tp-plateforme",
+      "domain": "joueur",
+      "description": "Téléportation à 5 blocs sur la plateforme : BDS corrige l'entrée que le client envoie encore de l'ancienne position.",
+      "steps": [
+        {
+          "command": "/tp @s 3.5 200 -3.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "tp-sur-place",
+      "domain": "joueur",
+      "description": "Téléportation à la position où le joueur se tient déjà : pas de correction.",
+      "steps": [
+        {
+          "command": "/tp @s 3.5 200 -3.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "tp-tout-pres",
+      "domain": "joueur",
+      "description": "Téléportation à 0,3 bloc, sous le seuil d'acceptation de BDS (0,5) : pas de correction.",
+      "steps": [
+        {
+          "command": "/tp @s 3.8 200 -3.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "tp-un-bloc",
+      "domain": "joueur",
+      "description": "Téléportation à un bloc, au-delà du seuil : correction.",
+      "steps": [
+        {
+          "command": "/tp @s 4.8 200 -3.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "tp-retour",
+      "domain": "joueur",
+      "description": "Retour au centre de la plateforme, regard tourné : correction à la nouvelle position, rotation nulle.",
+      "steps": [
+        {
+          "look": [
+            20,
+            90
+          ]
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "nether-par-commande",
+      "domain": "joueur",
+      "description": "Passage dans le Nether par /execute, sur une plateforme d'obsidienne : BDS n'envoie pas de MovePlayer et corrige la première entrée qui suit DimensionChangeDone (le bot prend la position des pieds de ChangeDimension pour celle des yeux), avec l'élan d'un tick de gravité.",
+      "prepare": [
+        {
+          "command": "/effect @s resistance 120 255 true"
+        },
+        {
+          "command": "/effect @s fire_resistance 120 0 true"
+        },
+        {
+          "command": "/execute in nether run tp @s 0.5 100 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/fill -3 99 -3 3 99 3 obsidian"
+        },
+        {
+          "command": "/fill -3 100 -3 3 103 3 air"
+        },
+        {
+          "command": "/execute in overworld run tp @s 0.5 200 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/execute in nether run tp @s 0.5 100 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "retour-par-commande",
+      "domain": "joueur",
+      "description": "Retour dans l'Overworld par /execute, sur la plateforme : même correction après DimensionChangeDone.",
+      "steps": [
+        {
+          "command": "/execute in overworld run tp @s 0.5 200 0.5"
+        },
+        {
+          "wait_chunks": 1
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "lit",
+      "domain": "joueur",
+      "description": "Lit posé en (-2, 200, 2), nuit, joueur couché depuis (-0,5, 200, 3,5) : BDS le corrige dans le lit (yeux 0,90625 au-dessus du bloc de tête, sans élan), puis au réveil à côté du lit (pieds 0,1 au-dessus du sol, élan d'un tick de gravité), sans MovePlayer.",
+      "prepare": [
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s bed"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "place": [
+            -2,
+            199,
+            2
+          ],
+          "face": 1
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "console": "gamerule doDaylightCycle true"
+        },
+        {
+          "command": "/time set 13000"
+        },
+        {
+          "command": "/tp @s -0.5 200 3.5"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "hotbar": 8
+        },
+        {
+          "use": [
+            -2,
+            200,
+            2
+          ],
+          "face": 1
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self"
+          },
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        },
+        {
+          "position": true
+        }
+      ]
+    }
+  ]
+}

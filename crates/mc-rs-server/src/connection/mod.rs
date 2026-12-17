@@ -4,6 +4,7 @@ mod book;
 mod buckets;
 mod chat;
 mod chunks;
+mod corrections;
 mod dimension;
 mod forms;
 mod health;
@@ -213,7 +214,14 @@ pub struct Connection {
     /// Identifiant unique d'entité du joueur, gardé dans sa sauvegarde (voir
     /// [`player_registry::set_player_unique_id`]).
     pub entity_unique_id: i64,
+    /// Tick of the last `PlayerAuthInput` processed, echoed in the packets that relate to the player's movement
+    /// (`PlayerInputTick` in the Mojang schema).
     pub tick: u64,
+    /// Tick and position (eyes) of the last `PlayerAuthInput` received, processed or not.
+    pub(super) last_input_tick: u64,
+    pub(super) last_input_position: Option<[f32; 3]>,
+    /// Change of dimension under way, until the client's input is accepted again (`corrections.rs`).
+    pub(super) dimension_transit: Option<corrections::DimensionTransit>,
     pub gamemode: i32, // 0=survival, 1=creative, 2=adventure, 3=spectator
     pub(super) world_gamemode: i32,
     pub(super) current_difficulty: i32,
@@ -417,6 +425,9 @@ impl Connection {
             entity_runtime_id,
             entity_unique_id: entity_runtime_id as i64,
             tick: 0,
+            last_input_tick: 0,
+            last_input_position: None,
+            dimension_transit: None,
             gamemode: config.default_gamemode,
             world_gamemode,
             current_difficulty,

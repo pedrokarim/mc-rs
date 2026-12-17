@@ -81,6 +81,25 @@ do_daylight_cycle = true
 # Activer les changements de météo (pluie, orage) : règle doWeatherCycle
 do_weather_cycle = false
 
+[movement]
+# Server-authoritative movement: the server corrects the position the client predicts
+# (CorrectPlayerMovePrediction), as BDS does. Each case can be switched off here.
+
+# After a teleport, correct the client input still sent from the old position.
+correct_teleports = true
+
+# After a change of dimension, correct the first client input that does not start
+# from the arrival point. Off: the server places the player with a MovePlayer.
+correct_dimension_changes = true
+
+# Lying down in a bed and standing up: the server places the player by a correction.
+# Off: the client lies down by itself, and the server stands it up with a MovePlayer.
+correct_beds = true
+
+# Distance in blocks between the client's position and the server's beyond which the server
+# corrects (player-position-acceptance-threshold of BDS, 0.5 by default).
+acceptance_threshold = 0.5
+
 [logging]
 # Dossier où sont écrits les fichiers de log
 directory = "logs"
@@ -227,6 +246,8 @@ pub struct ServerConfig {
     pub world: WorldSection,
     #[serde(default)]
     pub gameplay: GameplaySection,
+    #[serde(default)]
+    pub movement: MovementSection,
     #[serde(default)]
     pub logging: LoggingSection,
     #[serde(default)]
@@ -553,6 +574,40 @@ pub struct GameplaySection {
     pub do_weather_cycle: bool,
 }
 
+/// `[movement]`: server-authoritative movement corrections (`CorrectPlayerMovePrediction`). Each case can be
+/// switched off, and is only on by default once measured against BDS (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md).
+#[derive(Debug, Clone, Deserialize)]
+pub struct MovementSection {
+    /// Correct the input the client still sends from its old position after a server teleport.
+    #[serde(default = "default_true")]
+    pub correct_teleports: bool,
+    /// After a change of dimension, correct the first input that does not start from the arrival point,
+    /// instead of placing the player with a `MovePlayer` (command).
+    #[serde(default = "default_true")]
+    pub correct_dimension_changes: bool,
+    /// Lying down in a bed and standing up by a correction, instead of a `MovePlayer` on waking.
+    #[serde(default = "default_true")]
+    pub correct_beds: bool,
+    /// `player-position-acceptance-threshold` of BDS: distance beyond which the server corrects.
+    #[serde(default = "default_acceptance_threshold")]
+    pub acceptance_threshold: f32,
+}
+
+impl Default for MovementSection {
+    fn default() -> Self {
+        Self {
+            correct_teleports: true,
+            correct_dimension_changes: true,
+            correct_beds: true,
+            acceptance_threshold: default_acceptance_threshold(),
+        }
+    }
+}
+
+fn default_acceptance_threshold() -> f32 {
+    0.5
+}
+
 /// Subset of config values needed by each Connection.
 #[derive(Debug, Clone)]
 pub struct ConnectionConfig {
@@ -572,6 +627,8 @@ pub struct ConnectionConfig {
     pub allow_cheats: bool,
     /// Liste d'autorisation, lue au `Login`.
     pub allowlist: Arc<crate::server_state::AllowListGate>,
+    /// Movement corrections (`[movement]`).
+    pub movement: MovementSection,
 }
 
 /// Dossier d'un monde : `worlds/<name>`. Tout ce qui appartient au monde y est rangé (chunks, `level.dat.json`,
@@ -648,6 +705,7 @@ impl Default for ServerConfig {
             server: default_server(),
             world: WorldSection::default(),
             gameplay: GameplaySection::default(),
+            movement: MovementSection::default(),
             logging: LoggingSection::default(),
             console: ConsoleSection::default(),
             webui: mc_rs_webui::WebUiConfig::default(),
@@ -898,6 +956,7 @@ impl ServerConfig {
             default_operator: self.server.default_operator(),
             allow_cheats: self.gameplay.allow_cheats,
             allowlist,
+            movement: self.movement.clone(),
         })
     }
 }

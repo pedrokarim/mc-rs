@@ -80,6 +80,7 @@ impl Connection {
             let text = bed_message("tile.bed.respawnSet");
             responses.push(self.encode_compressed_packet(packet_id::TEXT, &text));
         }
+        responses.extend(self.lie_down_correction(head));
 
         self.player.sleep_ticks_request = Some(crate::sleep::SLEEP_DELAY);
     }
@@ -208,8 +209,8 @@ impl Connection {
     /// libre de la liste de Java `BedBlock.findStandUpPosition` : côté du lit choisi selon le regard du joueur,
     /// puis le tour du lit. Trois réveils relevés (banc de parité, sondes du lit) tombent sur la première case de
     /// cette liste, pieds 0,1 bloc au-dessus du sol. PMMP laisse le joueur dans le lit.
-    // shortcut: ni lits superposés ni place sur le lit lui-même (les deux autres listes de Java), et la position
-    // part en MovePlayer plutôt qu'en CorrectPlayerMovePrediction, à reprendre si un réveil diffère de BDS
+    // shortcut: ni lits superposés ni place sur le lit lui-même (les deux autres listes de Java), à reprendre si
+    // un réveil diffère de BDS
     fn stand_up_beside(&mut self, head: [i32; 3]) {
         let Some(feet) = self.stand_up_position(head) else {
             return;
@@ -218,6 +219,12 @@ impl Connection {
         self.position = eyes;
         self.player.fall_distance = 0.0;
         self.player.teleport_pending = Some(eyes);
+        // BDS 1.26.70.3 places the player by a correction (`corrections.rs`); `[movement] correct_beds` off: by a
+        // MovePlayer, as before.
+        if let Some(correction) = self.stand_up_correction(eyes) {
+            self.player.out.to_self.extend(correction);
+            return;
+        }
         let move_pkt = mc_rs_proto::packets::player::MovePlayer {
             runtime_entity_id: self.entity_runtime_id,
             position: eyes,

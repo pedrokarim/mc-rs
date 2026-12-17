@@ -112,6 +112,7 @@ impl Connection {
     ) -> Vec<Vec<u8>> {
         self.position = position;
         self.on_teleported(position);
+        let (tick, correction) = self.teleport_correction(position, on_ground);
         let move_pkt = MovePlayer {
             runtime_entity_id: self.entity_runtime_id,
             position: self.position,
@@ -123,9 +124,12 @@ impl Connection {
             riding_runtime_id: 0,
             teleport_cause: cause,
             teleport_source_actor_type: source_actor_type,
-            tick: self.tick,
+            tick,
         };
-        vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &move_pkt.encode())]
+        let mut out =
+            vec![self.encode_compressed_packet(packet_id::MOVE_PLAYER, &move_pkt.encode())];
+        out.extend(correction);
+        out
     }
 
     pub fn apply_gamemode_packets(&mut self, mode: i32) -> Vec<Vec<u8>> {

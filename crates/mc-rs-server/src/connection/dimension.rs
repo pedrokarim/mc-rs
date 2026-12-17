@@ -121,6 +121,7 @@ impl Connection {
         responses.push(self.arrival_move_player(eye));
         let ack = PlayerAction::dimension_change_ack(self.entity_runtime_id);
         responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));
+        responses.extend(self.on_dimension_arrived());
         info!(
             "[{}] portail d'arrivée prêt, joueur en {:?}",
             self.addr, eye
@@ -287,6 +288,9 @@ impl Connection {
         // 6. MovePlayer (mode « reset ») à la position d'arrivée, puis l'ack (déjà envoyé pour une
         // réapparition). BDS 1.26.66.1 n'envoie ni StopSound ni PlayStatus(PlayerSpawn) au changement de
         // dimension.
+        // BDS 1.26.70.3 places a player sent by a command without `MovePlayer`: it corrects the first input
+        // after DimensionChangeDone (`corrections.rs`). Through a portal, it places the player with a reset.
+        let corrected = !respawn && self.begin_dimension_transit(arrive);
         if !arrive {
             info!(
                 "[{}] dimension change → {} at {:?}, portail d'arrivée en attente",
@@ -294,8 +298,10 @@ impl Connection {
             );
             return responses;
         }
-        let arrival = self.arrival_move_player(position);
-        responses.push(arrival);
+        if !(corrected && !portal) {
+            let arrival = self.arrival_move_player(position);
+            responses.push(arrival);
+        }
 
         if !respawn {
             responses.push(self.encode_compressed_packet(packet_id::PLAYER_ACTION, &ack.encode()));

@@ -31,12 +31,43 @@ Schéma `CorrectPlayerMovePredictionPacketPayload` : type de prédiction (0 jou
   [`07-ENTITY-SYSTEM.md`](07-ENTITY-SYSTEM.md), « Position des montures : écart avec BDS »). Les relevés de ce document n'en
   contiennent pas, le banc ne conduisant pas de bateau.
 
+Relevé du 17 décembre 2026 (75 suites) : le tick d'une correction de téléportation vaut toujours celui du `MovePlayer`
+plus un. Au moment du `/tp`, BDS a reçu une entrée qu'il n'a pas encore traitée (deux dans un cas sur six) : c'est
+elle qu'il corrige. Il ne corrige pas quand cette entrée est à moins de 0,5 bloc de la destination (0,44 laissé,
+1,0 corrigé), le seuil `player-position-acceptance-threshold` de son `server.properties`. Après un changement de
+dimension, il ignore les entrées jusqu'au `PlayerAction` 14 du client (DimensionChangeDone) et à l'arrivée du joueur,
+puis corrige la première qui s'écarte du point d'arrivée, avec l'élan d'un tick de gravité depuis le repos
+(−0,0784) ; par commande, sans `MovePlayer`. Au coucher, il corrige le joueur vers le lit (yeux au centre du bloc de
+tête, 0,90625 au-dessus de sa base, sans élan) ; au réveil, à côté du lit (pieds 0,1 au-dessus du sol, même élan
+d'un tick). Pendant une chute ou un recul que le client ne suit pas, les corrections se suivent à six ticks au moins
+(`chunks`, `armes`, `sons-melee`).
+
 ### État de mc-rs
 
 `StartGame` déclare le même réglage de mouvement que BDS (le harnais `connexion/startgame` passe ; historique de
 40 ticks gardé par le client pour les corrections). Le serveur prend ensuite la position que le client donne dans
-`PlayerAuthInput`, sans simuler le mouvement ni le vérifier, et n'envoie jamais de correction. Le client du joueur
-fait seul sa chute, ses reculs et sa nage.
+`PlayerAuthInput`, sans simuler le mouvement.
+
+Depuis le 17 décembre 2026, il corrige le client comme BDS quand le serveur déplace lui-même le joueur
+(`connection/corrections.rs`). Chaque cas se coupe dans la section `[movement]` de `server.toml` :
+
+- téléportation (`correct_teleports`) : mc-rs traite chaque entrée à son arrivée, la dernière reçue tient le rôle de
+  celle qui attend chez BDS. Le `MovePlayer` porte le tick d'avant, la correction le sien, sans élan, au-delà de
+  `acceptance_threshold` (0,5) ;
+- changement de dimension (`correct_dimension_changes`) : entrées ignorées jusqu'à DimensionChangeDone et
+  l'arrivée, puis correction de la première qui s'écarte ; par commande, plus de `MovePlayer` « reset » ;
+- lit (`correct_beds`) : corrections au coucher et au réveil, qui remplacent le `MovePlayer` du réveil.
+
+Le tick des paquets liés au mouvement du joueur est celui du dernier `PlayerAuthInput` traité, comme le demande le
+schéma (`PlayerInputTick`). Mesure : suite `mouvement`, 8 harnais sur 8 ; les harnais de chaque famille échouent
+quand son réglage est coupé. Dans `panneaux`, 102 corrections chez BDS comme chez mc-rs. L'ancienne limite de montée
+de 1,5 bloc par tick (`MovePlayer` « reset », absente de BDS) ne vaut plus pour un joueur mort : le bot qui
+réapparaît envoyait une entrée au point de réapparition avant sa demande de réapparition, et mc-rs le renvoyait au
+point de sa mort (`dimensions/mort-dans-le-nether`).
+
+Restent sans correction la chute après un `/tp` en hauteur, les reculs (balle de shulker, charge de vent,
+explosion) et les montures : ils demandent la simulation du joueur. Le client fait seul sa chute, ses reculs et sa
+nage.
 
 ### Travail à prévoir
 
@@ -45,8 +76,8 @@ fait seul sa chute, ses reculs et sa nage.
    (`mob_physics`) en couvre une partie.
 2. Comparer, au même tick, la position simulée à celle du client, et corriger au-delà d'un écart à relever sur BDS
    (tolérance, tick renvoyé, position aux yeux).
-3. Imposer côté serveur ce qui ne vient pas des touches : téléportation (corriger tant que le client n'a pas
-   rejoint la position), recul, explosion, monture (type 1).
+3. Imposer côté serveur ce qui ne vient pas des touches : recul, explosion, monture (type 1). Téléportation,
+   changement de dimension et lit : faits le 17 décembre 2026 (« État de mc-rs »).
 4. Lire `ClientMovementPredictionSync` (322), que le vrai client envoie pour décrire son état de prédiction
    (drapeaux, boîte, vitesses, santé, faim) et que le bot du banc n'envoie pas.
 5. Mesurer avec des harnais qui comparent les corrections (nombre, type, tick, position) dans les cas ci-dessus.
