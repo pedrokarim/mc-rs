@@ -58,14 +58,21 @@ const GROUNDED_TICKS: u32 = 240;
 /// Pas d'un tick sous lequel MOVING tombe (comme l'abeille).
 const MOVING_STEP: f64 = 0.02;
 
-/// Apprivoisé (`parrot_tame`) : `follow_owner` part à plus de 5 blocs et s'arrête à 1 ; `find_mount` attend
-/// 100 ticks puis monte sur l'épaule à moins de 2 blocs. Relevé `ptame` : à 2,0 blocs des yeux du joueur, pendant
-/// 12 s, le perroquet reste au sol ; le joueur téléporté à 6 blocs, il vole jusqu'à lui et monte sur son épaule
-/// 7,04 s plus tard.
+/// Tamed (`parrot_tame`): `follow_owner` starts beyond 5 blocks from the owner's eyes; `find_mount` waits 100 ticks
+/// after taming, then mounts the shoulder within 2 blocks. On BDS 1.26.70.3 (suite `perroquet-suivi`, nine flights
+/// toward an owner 6 to 19 blocks away) the follow flight ends under 5 blocks in five runs (3.4 to 4.9 blocks
+/// horizontally) and the parrot lands; the other four came within 0.5 to 2.3 blocks.
 const FOLLOW_START: f64 = 5.0;
+/// Horizontal distance at which the `find_mount` flight stops over the owner.
 const FOLLOW_STOP: f64 = 1.0;
 const MOUNT_DELAY: u32 = 100;
 const MOUNT_DISTANCE: f64 = 2.0;
+/// Landed out of mount reach, the parrot stays on the ground 6.7 to 10.4 s (seven runs of `perroquet-suivi`, 8.8 s on
+/// average) before `find_mount` flies it to the owner, within `within_radius` 16.
+// shortcut: the wait is drawn uniformly over the measured range and the flights go straight; BDS follows the nodes of
+// a fly path (about 1.9 blocks between slowdowns, climbs up to 5 blocks), to port with `navigation.fly`
+const MOUNT_WAIT_TICKS: [u32; 2] = [134, 208];
+const MOUNT_RADIUS: f64 = 16.0;
 /// Yeux du joueur au-dessus de ses pieds : sur l'épaule, BDS envoie le perroquet à la position réseau du joueur.
 const PLAYER_EYE: f64 = 1.62;
 
@@ -85,8 +92,11 @@ struct Parrot {
     falling: bool,
     /// Ticks depuis l'apprivoisement (délai de `find_mount`).
     tamed_ticks: u32,
-    /// Vol vers le propriétaire (`follow_owner`) en cours.
+    /// Flight toward the owner in progress (`follow_owner`, or `find_mount` when `seeking_mount`).
     following: bool,
+    seeking_mount: bool,
+    /// Ticks left on the ground before `find_mount` flies to the owner.
+    mount_wait: Option<u32>,
     /// Ticks passés au sol depuis l'apparition ou le dernier atterrissage, et si un vol a déjà eu lieu.
     grounded_ticks: u32,
     has_flown: bool,
@@ -106,6 +116,8 @@ pub(super) fn behavior_group() -> BehaviorGroup {
             falling: false,
             tamed_ticks: 0,
             following: false,
+            seeking_mount: false,
+            mount_wait: None,
             grounded_ticks: 0,
             has_flown: false,
             riding: false,
@@ -139,24 +151,45 @@ impl Controller for Parrot {
             }
         }
         if std::mem::take(&mut self.riding) {
-            // Descendu de l'épaule : `find_mount` repart de son délai de 100 ticks (relevé `volants_shoulder3` :
-            // remonté 7,0 s après une chute du joueur, sans que le joueur bouge).
+            // Off the shoulder: `find_mount` restarts its 100-tick delay (`volants_shoulder3`: back on the shoulder
+            // 7.0 s after the player's fall, the player standing still).
             self.tamed_ticks = 0;
         }
         let sitting = ctx.base.has_entity_flag(entity_flags::SITTING);
         if tamed {
             self.tamed_ticks = self.tamed_ticks.saturating_add(1);
         }
+        let mut owner_distance = None;
         if let (Some((runtime_id, feet)), false) = (owner, sitting) {
             let eye = [feet[0], feet[1] + PLAYER_EYE, feet[2]];
             let distance = distance(position, eye);
+            owner_distance = Some(distance);
             if self.tamed_ticks >= MOUNT_DELAY && distance < MOUNT_DISTANCE {
                 ctx.memory
                     .flight
                     .push(FlightRequest::Mount { player: runtime_id });
             }
+            let grounded = matches!(self.state, State::Perched) && ctx.base.on_ground;
+            let mut take_off = false;
             if !self.following && distance > FOLLOW_START {
+                self.seeking_mount = false;
+                take_off = true;
+            } else if !self.following
+                && grounded
+                && (MOUNT_DISTANCE..=MOUNT_RADIUS).contains(&distance)
+            {
+                let left = self.mount_wait.get_or_insert_with(|| {
+                    rng.gen_range(MOUNT_WAIT_TICKS[0]..=MOUNT_WAIT_TICKS[1])
+                });
+                *left -= 1;
+                if *left == 0 {
+                    self.seeking_mount = true;
+                    take_off = true;
+                }
+            }
+            if take_off {
                 self.following = true;
+                self.mount_wait = None;
                 if matches!(self.state, State::Perched) {
                     self.state = State::TakeOff {
                         top: position[1] + TAKEOFF_HEIGHT,
@@ -166,6 +199,7 @@ impl Controller for Parrot {
             }
         } else {
             self.following = false;
+            self.mount_wait = None;
         }
         let follow_target = owner
             .filter(|_| self.following)
@@ -181,7 +215,7 @@ impl Controller for Parrot {
                 if on_ground {
                     self.grounded_ticks = self.grounded_ticks.saturating_add(1);
                 }
-                // Apprivoisé, il perd `random_fly` (groupe `parrot_wild`).
+                // Tamed, it loses `random_fly` (group `parrot_wild`).
                 if !tamed && on_ground && self.takes_off(&mut rng) {
                     self.has_flown = true;
                     self.grounded_ticks = 0;
@@ -215,12 +249,12 @@ impl Controller for Parrot {
             State::Cruise { target, legs } => {
                 let [dx, dz] = [target[0] - position[0], target[2] - position[2]];
                 let distance = dx.hypot(dz);
-                let reached = if self.following {
-                    FOLLOW_STOP
-                } else {
-                    LEG_REACHED
+                let reached = match (self.following, self.seeking_mount) {
+                    (false, _) => distance < LEG_REACHED,
+                    (true, true) => distance < FOLLOW_STOP,
+                    (true, false) => owner_distance.is_some_and(|d| d < FOLLOW_START),
                 };
-                if distance < reached {
+                if reached {
                     if *legs == 0 {
                         self.following = false;
                         self.state = State::Perched;
@@ -243,7 +277,7 @@ impl Controller for Parrot {
         ctx.base.set_entity_flag(entity_flags::HAS_GRAVITY, !flying);
         let step = self.velocity;
         let moved = move_box(ctx.chunk_cache, ctx.base, ctx.kind, step);
-        // Collisions : vitesse annulée sur l'axe bloqué (`move_box` l'a fait sur la vitesse de l'entité).
+        // Collisions: speed cancelled on the blocked axis (`move_box` did it on the entity's velocity).
         self.velocity = ctx.base.velocity.map(f64::from);
         self.falling = !flying && !ctx.base.on_ground && self.velocity[1] < 0.0;
         ctx.base
@@ -351,6 +385,8 @@ mod tests {
             falling: false,
             tamed_ticks: 0,
             following: false,
+            seeking_mount: false,
+            mount_wait: None,
             grounded_ticks: GROUNDED_TICKS + 1,
             has_flown: true,
             riding: false,

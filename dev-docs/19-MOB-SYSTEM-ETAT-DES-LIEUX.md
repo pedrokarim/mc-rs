@@ -524,8 +524,9 @@ Le 15 décembre, suite `volants` du banc (`harnesses/68-volants.json`, 7 harnais
 - allay : réserve sauvegardée (`ChestItems`) et lâchée à la mort avec l’objet donné, `/replaceitem
   slot.inventory`, bloc musical (dépôt des objets au bloc, retour vers le bloc), un objet par lancer.
 
-Reste surtout le chemin de `follow_owner` : le perroquet de BDS suit son maître de nœud en nœud et remonte sur
-l’épaule 7 à 21 s après en être descendu, celui de mc-rs vole droit et remonte en 6 s. Restent aussi l’immunité
+Le perroquet qui suit son maître s’arrête sous 5 blocs, attend au sol, puis `find_mount` le pose sur l’épaule, comme
+chez BDS (suite `perroquet-suivi`, 6 harnais sur 6). Reste le chemin de vol lui-même : celui de BDS va de nœud en
+nœud, celui de mc-rs vole droit. Restent aussi l’immunité
 de l’allay aux coups de son propriétaire et son son `item_thrown`. L’imitation des monstres par le perroquet ne
 passe pas par le serveur.
 

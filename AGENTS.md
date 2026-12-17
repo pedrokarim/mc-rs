@@ -249,7 +249,8 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   par `/summon` et par œuf comme chez BDS (suite `entites`, 58 harnais sur 58), sans leurs comportements propres.
   Blaze, ghast et phantom mesurés par la suite `volants-restes` (8 harnais sur 8) ; vol, tirs, flammes et cristaux du dragon de
   l'Ender par la suite `dragon` (5 sur 5), nuages d'effet de la potion persistante et du dragon par la suite `nuages`
-  (1 sur 2, l'autre est un écart connu). Reste le chemin du perroquet qui suit son maître :
+  (1 sur 2, l'autre est un écart connu), perroquet qui suit son maître et monte sur son épaule par la suite
+  `perroquet-suivi` (6 sur 6). Reste le chemin de vol du perroquet, droit chez mc-rs et de nœud en nœud chez BDS :
   [`dev-docs/18-MOB-AI.md`](dev-docs/18-MOB-AI.md),
   [`dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md).
 

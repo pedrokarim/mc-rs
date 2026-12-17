@@ -284,14 +284,23 @@ l’identifiant unique est son propriétaire ; sans ce joueur, le perroquet res
 |---|---|---|
 | Liens, dans l’ordre : montée, descente après la chute de 2,5 blocs, remontée, montée au retour du joueur, retrait à la mort | 1, 0, 1, 1, 0 immédiat | identiques |
 | Chute de 1,25 bloc | reste sur l’épaule | reste sur l’épaule |
-| Remontée après la descente | 7,0 à 21,3 s sur 8 relevés (médiane 17,3 s) | 6,1 s |
+| Remontée après la descente | 7,0 à 21,3 s sur 8 relevés (médiane 17,3 s), 22,1 s le 17 décembre | 14,4 s |
 
-Reste le chemin de `follow_owner`, qui explique l’écart de la remontée. mc-rs vole droit vers le joueur. BDS va
-d’un nœud de chemin à l’autre, environ 1,9 bloc à chaque étape (0,16 bloc par tick au plus, la vitesse retombe à
-0,03 à chaque nœud). Il peut s’arrêter à 4,5 blocs du joueur et retomber au sol ; `find_mount` le fait repartir
-quelques secondes plus tard, et il ne monte sur l’épaule qu’après s’être posé à côté du joueur (relevé
-`volants/perroquet-epaule` de BDS : arrêt à 4,5 blocs, 4,1 s au sol, puis montée en 3,6 s). Le délai entre la
-téléportation du joueur et le départ du perroquet varie de 0,1 à 5 s d’un relevé à l’autre.
+Suivi du propriétaire (suite `perroquet-suivi`, [`inventaire/banc-perroquet-suivi.md`](inventaire/banc-perroquet-suivi.md) :
+perroquet apprivoisé, joueur téléporté à 6, 8, 9, 10, 12 ou 19 blocs, neuf vols relevés sur BDS) : BDS va d’un nœud
+de chemin à l’autre, environ 1,9 bloc à chaque étape (0,16 à 0,2 bloc par tick, la vitesse retombe à 0,03 à chaque
+nœud), et monte parfois jusqu’à 5 blocs au-dessus du sol. Dans cinq vols sur neuf, il s’arrête entre 3,4 et 4,9 blocs
+du joueur, sous les 5 blocs de `start_distance`, et retombe au sol en battant des ailes ; dans les quatre autres, il
+arrive à 0,5 à 2,3 blocs. Posé hors de portée de l’épaule (2 blocs des yeux), il reste au sol 6,7 à 10,4 s (8,8 s en
+moyenne sur sept relevés), puis `find_mount` le fait voler jusqu’au joueur et monter sur son épaule. BDS le pose sur
+l’épaule de 19,5 à 25,6 s après le début du cas (une fois à 11,6 s, posé d’emblée près du joueur). mc-rs termine le vol
+de `follow_owner` sous les 5 blocs, tire l’attente au sol dans l’intervalle relevé, puis vole jusqu’à l’épaule : de
+16,3 à 20,2 s. Il vole encore droit, sans les nœuds du chemin, ce qui le rend plus rapide sur les longues distances
+(5,6 s pour 19 blocs, 11,8 s chez BDS). Le banc compare l’instant de la première montée sur l’épaule à 45 % près :
+d’un relevé de BDS à l’autre, il va du simple au double.
+
+Le cas `volants/perroquet-epaule` attend désormais 30 s la première montée et 25 s la remontée : avec 15 s, le relevé
+de BDS du 17 décembre n’avait pas encore son perroquet sur l’épaule au moment des chutes.
 
 L’imitation des monstres ne passe pas par le serveur : avec un zombie à 10 blocs pendant 60 s la nuit
 (`parrot-imitate`), BDS n’envoie aucun son de perroquet, mc-rs non plus.

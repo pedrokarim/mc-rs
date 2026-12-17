@@ -479,7 +479,7 @@
           "command": "/tp @s 10.5 -60 0.5"
         },
         {
-          "wait": "15s"
+          "wait": "30s"
         },
         {
           "command": "/gamemode survival @s"
@@ -506,7 +506,7 @@
           "command": "/tp @s 20.5 -60 0.5"
         },
         {
-          "wait": "15s"
+          "wait": "25s"
         },
         {
           "restart": true

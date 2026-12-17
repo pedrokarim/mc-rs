@@ -1,0 +1,348 @@
+{
+  "suite": "perroquet-suivi",
+  "description": "Perroquet apprivoisé qui suit son propriétaire téléporté loin de lui (follow_owner, navigation.fly), puis monte sur son épaule.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "est-8",
+      "description": "Joueur téléporté à 9 blocs à l’est.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 9.5 -60 0.5"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    },
+    {
+      "name": "est-12",
+      "description": "Joueur téléporté à 13 blocs à l’est.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 13.5 -60 0.5"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    },
+    {
+      "name": "nord-8",
+      "description": "Joueur téléporté à 9 blocs au nord.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 1.5 -60 -8.5"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    },
+    {
+      "name": "ouest-10",
+      "description": "Joueur téléporté à 10 blocs à l’ouest.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s -8.5 -60 0.5"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    },
+    {
+      "name": "sud-6",
+      "description": "Joueur téléporté à 6 blocs au sud.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 1.5 -60 6.5"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    },
+    {
+      "name": "est-20",
+      "description": "Joueur téléporté à 19 blocs à l’est.",
+      "steps": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s wheat_seeds 64"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/tp @s 0.5 -60 0.5"
+        },
+        {
+          "command": "/summon parrot 1.5 -60 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "tame": "minecraft:parrot"
+        },
+        {
+          "command": "/tp @s 20.5 -60 0.5"
+        },
+        {
+          "wait": "30s"
+        },
+        {
+          "command": "/kill @e[type=parrot]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "montée sur l’épaule",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "first_link"
+          },
+          "tolerance": 0.45
+        }
+      ]
+    }
+  ]
+}
