@@ -48,8 +48,9 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
   de même graine (par défaut celle de `run/server.toml` au 2026-12-10). Un bot, connecté en NetherNet avec le
   compte Xbox du jeton (BDS 1.26.70 n'a plus de RakNet), passe trois épreuves sur chaque serveur : l'arrivée
   (vue chargée depuis la connexion), un vol en ligne droite en sprint, puis une téléportation en (20 000, y,
-  20 000), loin de tout terrain généré. Un chunk compte quand son terrain est arrivé (LevelChunk complet de
-  mc-rs, sous-chunks de BDS, que le bot demande comme le vrai client). BDS tourne depuis une copie réservée au
+  20 000), loin de tout terrain généré. Un chunk compte quand son terrain est arrivé (sous-chunks, que le bot
+  demande comme le vrai client ; LevelChunk complet de mc-rs quand `[world] sub_chunk_requests` est coupé). BDS
+  tourne depuis une copie réservée au
   banc, `run/bds-bench/`, sans génération côté client. Résultats : `run/genbench/compare-<date>.json` et
   `.html`. `/genbench`, dans mc-rs, mesure en plus le côté serveur
   ([`dev-docs/01-SERVER-CORE.md`](../../../dev-docs/01-SERVER-CORE.md)).

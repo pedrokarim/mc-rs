@@ -475,6 +475,13 @@ workers passe à attendre le terrain d'un voisin calculé par un autre. Débit m
 derniers changements : 265 chunks/s, 5,2 fois un thread ; non remesuré depuis, la machine servant à une autre
 conversation.
 
+### Sous-chunks à la demande (17 décembre)
+
+mc-rs envoie désormais ses chunks comme BDS : chaque colonne sans ses sous-chunks, que le client demande
+(`[world] sub_chunk_requests`, [`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md)). Sur trois passages
+de `genbench` de chaque mode, la vue complète arrive en 4,8 à 5,3 s (colonnes entières : 5,0 à 7,5 s), la
+téléportation se charge en 3,5 à 4,8 s (colonnes entières : 3,4 à 4,3 s), le vol reste à 99 % : pas de perte, dans le bruit de mesure.
+
 ## À reprendre
 
 Le coût du générateur. Un chunk `noise` coûte 17 ms sur un thread (section « Coût du générateur `noise` »).

@@ -728,6 +728,7 @@ impl Connection {
             | (_, packet_id::INTERACT)
             | (ConnectionState::SpawnResponse, packet_id::PLAYER_AUTH_INPUT) => Vec::new(),
             (_, packet_id::CLIENT_CACHE_STATUS) => self.handle_client_cache_status(reader),
+            (_, packet_id::SUB_CHUNK_REQUEST) => self.handle_sub_chunk_request(reader),
             (ConnectionState::InGame, packet_id::POSITION_TRACKING_DB_CLIENT_REQUEST) => {
                 self.handle_position_tracking_request(reader)
             }

@@ -203,6 +203,10 @@ pub mod packet_id {
     pub const ON_SCREEN_TEXTURE_ANIMATION: u32 = 130;
     /// Mojang `UpdateSubChunkBlocksPacket` (`[cereal:packet]` 172).
     pub const UPDATE_SUB_CHUNK_BLOCKS: u32 = 172;
+    /// Mojang `SubChunkPacket` (`[cereal:packet]` 174).
+    pub const SUB_CHUNK: u32 = 174;
+    /// Mojang `SubChunkRequestPacket` (`[cereal:packet]` 175).
+    pub const SUB_CHUNK_REQUEST: u32 = 175;
     pub const SET_DEFAULT_GAME_TYPE: u32 = 105;
     /// Mojang `CameraPresetsPacket` (`[cereal:packet]` 198).
     pub const CAMERA_PRESETS: u32 = 198;

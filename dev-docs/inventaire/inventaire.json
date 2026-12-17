@@ -5,10 +5,10 @@
  "domains": {
   "Paquets": {
    "vérifié": 100,
-   "fait": 82,
+   "fait": 84,
    "partiel": 0,
-   "à évaluer": 40,
-   "absent": 1
+   "à évaluer": 39,
+   "absent": 0
   },
   "Commandes": {
    "vérifié": 35,
@@ -1261,15 +1261,15 @@
   {
    "domain": "Paquets",
    "id": "SubChunkPacket (174)",
-   "status": "absent",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; BDS l'utilise (banc : 14041 paquet(s), suites administration, appui, blocs et 50 autre(s))",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (SUB_CHUNK)",
    "evidence": ""
   },
   {
    "domain": "Paquets",
    "id": "SubChunkRequestPacket (175)",
-   "status": "à évaluer",
-   "detail": "envoyé par le serveur ; aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
+   "status": "fait",
+   "detail": "envoyé par le serveur ; utilisé par le serveur (SUB_CHUNK_REQUEST)",
    "evidence": ""
   },
   {

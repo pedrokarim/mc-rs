@@ -124,20 +124,34 @@ volume ; il laisse le client choisir l'ordre et le moment des sous-chunks qu'il
 
 ### État de mc-rs
 
-Chaque colonne part entière dans un `LevelChunk` (24 sous-chunks, sans limite de demande), au rythme de
-`chunk_load_queue`. Le chargement est déjà au niveau de BDS
-([`40-PERFORMANCE.md`](40-PERFORMANCE.md), banc `bds-capture genbench`), et le client l'accepte : le bot du banc joue
-toutes les suites ainsi.
+Depuis le 17 décembre 2026, mc-rs envoie ses chunks comme BDS (réglage `[world] sub_chunk_requests`, en marche par
+défaut ; coupé, chaque colonne part entière dans son `LevelChunk`, au format 8 sans indice) :
 
-### Travail à prévoir
+- `LevelChunk` sans sous-chunk : biomes et octet de bordure, limite égale au nombre de sous-chunks jusqu'au plus haut
+  non vide (`connection/chunks.rs`, `request_mode_chunk`) ;
+- réponse à chaque `SubChunkRequest` par un `SubChunk`, cache de blobs coupé : sous-chunk au format 9 (avec son
+  indice) suivi du NBT réseau de ses tuiles, `SuccessAllAir` sans données pour un sous-chunk vide,
+  `IndexOutOfBounds` hors des bornes de la dimension, `LevelChunkDoesntExist` pour une colonne qui n'est pas en
+  mémoire ;
+- carte des hauteurs : un bloc au-dessus du plus haut bloc qui arrête la lumière directe du ciel (l'herbe et les
+  fleurs n'en font pas partie, l'eau oui), 16 au-dessus du sous-chunk, −1 au-dessous, « AllTooHigh » ou
+  « AllTooLow » quand toutes les colonnes le sont ; carte de rendu à part quand elle diffère, calculée à travers
+  l'eau (BDS la descend au fond), « AllCopied » sinon.
 
-1. Envoyer les `LevelChunk` à la demande, avec la limite du plus haut sous-chunk non vide de la colonne.
-2. Répondre aux `SubChunkRequest` : décalages relus autour du centre, sous-chunks lus dans le cache, résultat de
-   chaque entrée (tout air, colonne absente, dimension autre, hors des limites), carte des hauteurs.
-3. Garder le cache de blobs coupé, comme BDS dans le banc (`ClientCacheStatus` lu, `ClientCacheBlobStatus` et
-   `ClientCacheMissResponse` sans usage).
-4. Mesurer avant et après avec `bds-capture genbench` : temps de la vue complète, et ordre des paquets de la
-   connexion.
+Format vérifié sur les octets de BDS (tests de `mc-rs-proto`, `packets/chunks.rs`). Dans la suite `connexion`, le bot
+reçoit de mc-rs 113 `LevelChunk`, envoie 113 demandes et reçoit 113 `SubChunk` (BDS : 153 de chaque) ; limites de 8
+à 12 (BDS : 9 à 12), mêmes types de cartes par hauteur. Restent hors mesure : la réponse à une demande d'une autre
+dimension (`WrongDimension` pour chaque entrée, dragonfly répond par une liste vide) et la carte de rendu au-dessus de
+la lave (`shortcut:` dans le code).
 
-Ce changement touche le chemin de tous les chunks. Il ne vaut la peine que s'il apporte une parité de séquence
-voulue ou un gain mesuré au chargement.
+`bds-capture genbench` (mc-rs seul, trois passages de chaque mode en alternance, même binaire) :
+
+| Épreuve | Colonnes entières | Sous-chunks à la demande |
+|---|---|---|
+| Arrivée : vue complète après la connexion | 5,8, 7,5 et 5,0 s | 5,3, 5,0 et 4,8 s |
+| Vol en sprint : vue chargée en moyenne | 99 % | 99 % |
+| Téléportation : 100 % de la vue | 4,3, 3,4 et 3,5 s | 4,8, 3,5 et 3,5 s |
+
+Le chargement ne perd rien, d'où le réglage en marche par défaut. Non-régression : `connexion` 13 sur 13,
+`panneaux` 42 sur 42, `chunks` avec ses trois écarts connus de génération. Le banc de charge (`bds-capture load`)
+demande désormais lui aussi les sous-chunks, comme le vrai client.

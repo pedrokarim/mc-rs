@@ -100,6 +100,7 @@ impl ChunkColumn {
                 chunk_z: self.z,
                 dimension_id,
                 sub_chunk_count: self.sub_chunk_count,
+                sub_chunk_limit: None,
                 cache_enabled: false,
                 payload,
             };
@@ -1195,6 +1196,11 @@ impl ChunkCache {
     /// `World::notifyNeighbourBlockUpdate`).
     pub fn notify_neighbours(&mut self, pos: [i32; 3]) {
         self.changes.push(pos);
+    }
+
+    /// Column `(cx, cz)` if it is in memory, without loading or generating it.
+    pub fn loaded_chunk(&self, cx: i32, cz: i32) -> Option<&ChunkColumn> {
+        self.chunks.get(&(cx, cz))
     }
 
     /// Vrai si le chunk contenant la colonne est en mémoire (sans le charger ni le générer).

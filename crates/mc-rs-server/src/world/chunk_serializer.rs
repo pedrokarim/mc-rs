@@ -435,14 +435,37 @@ impl SubChunk {
 
     /// Serialize this sub-chunk to network format (seconde couche seulement si un bloc porte du liquide).
     pub fn serialize(&self) -> Vec<u8> {
+        self.serialize_with_index(None)
+    }
+
+    /// Network format 9, with the index of the sub-chunk (its y divided by 16), as BDS 1.26.70.3 sends it in a
+    /// `SubChunk` packet.
+    pub fn serialize_indexed(&self, index: i8) -> Vec<u8> {
+        self.serialize_with_index(Some(index))
+    }
+
+    /// True if both layers hold only air.
+    pub fn is_empty(&self) -> bool {
+        let air = super::block_registry::BLOCKS.air;
+        self.blocks.iter().all(|&b| b == air)
+            && self
+                .liquid
+                .as_deref()
+                .is_none_or(|layer| layer.iter().all(|&b| b == air))
+    }
+
+    fn serialize_with_index(&self, index: Option<i8>) -> Vec<u8> {
         let air = super::block_registry::BLOCKS.air;
         let liquid = self
             .liquid
             .as_deref()
             .filter(|layer| layer.iter().any(|&b| b != air));
         let mut w = ProtoWriter::with_capacity(512);
-        w.write_u8(8); // version
+        w.write_u8(if index.is_some() { 9 } else { 8 }); // version
         w.write_u8(if liquid.is_some() { 2 } else { 1 });
+        if let Some(index) = index {
+            w.write_i8(index);
+        }
         for layer in std::iter::once(&self.blocks).chain(liquid) {
             let (indices, palette) = palettize(layer);
             serialize_paletted_storage(&mut w, &indices, &palette);

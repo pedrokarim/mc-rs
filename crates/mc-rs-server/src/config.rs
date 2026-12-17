@@ -53,6 +53,10 @@ seed = 0
 # Threads de chargement et de génération des chunks (0 = automatique : cœurs moins deux, au moins un)
 generation_threads = 0
 
+# Chunks sent as BDS does: each column without its sub-chunks, which the client then requests
+# (SubChunkRequest). Off: every column is sent whole in its LevelChunk.
+sub_chunk_requests = true
+
 # Packs de comportement du monde (dossiers). Leurs règles d'apparition (spawn_rules/*.json) remplacent celles
 # du jeu de même identifiant.
 # behavior_packs = ["../behavior_packs/mon_pack"]
@@ -551,6 +555,9 @@ pub struct WorldSection {
     /// Threads de chargement et de génération des chunks ; 0 : automatique.
     #[serde(default)]
     pub generation_threads: usize,
+    /// Columns sent without their sub-chunks, which the client requests (`SubChunkRequest`), as BDS does.
+    #[serde(default = "default_true")]
+    pub sub_chunk_requests: bool,
     /// Packs de comportement du monde (dossiers, relatifs au dossier d'exécution). Leurs règles d'apparition
     /// (`spawn_rules/*.json`) remplacent celles du jeu de même identifiant, comme un pack appliqué au monde de BDS.
     #[serde(default)]
@@ -629,6 +636,8 @@ pub struct ConnectionConfig {
     pub allowlist: Arc<crate::server_state::AllowListGate>,
     /// Movement corrections (`[movement]`).
     pub movement: MovementSection,
+    /// Chunks sent in sub-chunk request mode (`[world] sub_chunk_requests`).
+    pub sub_chunk_requests: bool,
 }
 
 /// Dossier d'un monde : `worlds/<name>`. Tout ce qui appartient au monde y est rangé (chunks, `level.dat.json`,
@@ -740,6 +749,7 @@ impl Default for WorldSection {
             generator: default_generator(),
             seed: 0,
             generation_threads: 0,
+            sub_chunk_requests: true,
             behavior_packs: Vec::new(),
         }
     }
@@ -957,6 +967,7 @@ impl ServerConfig {
             allow_cheats: self.gameplay.allow_cheats,
             allowlist,
             movement: self.movement.clone(),
+            sub_chunk_requests: self.world.sub_chunk_requests,
         })
     }
 }

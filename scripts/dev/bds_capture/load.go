@@ -235,7 +235,9 @@ func runLoad(target string, sc loadScenario, bds bdsServer, mcrs mcrsServer, dur
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			b, err := dialLoadBot("raknet", addr, name, nil, false)
+			// Sub-chunks requested as the real client does: since mc-rs sends its chunks in request mode, a bot that
+			// only counted LevelChunk packets would spare the server the SubChunk answers.
+			b, err := dialLoadBot("raknet", addr, name, nil, true)
 			if err != nil {
 				dialErr.Store(fmt.Sprintf("%s : %v", name, err))
 				return
@@ -441,9 +443,9 @@ type loadBot struct {
 	// PlayerAuthInput envoyés pendant la mesure, dont depuis un chunk pas encore reçu.
 	inputs, aheadInputs int64
 
-	// requestSubChunks : le bot demande les sous-chunks d'un LevelChunk en mode requête (BDS), comme le vrai
-	// client, et ne compte le chunk comme complet qu'à leur arrivée (genbench.go). Sans cette option, le banc
-	// de charge garde son comportement : il compte les LevelChunk et ne demande rien.
+	// requestSubChunks: the bot requests the sub-chunks of a LevelChunk in request mode (BDS, and mc-rs since its
+	// [world] sub_chunk_requests setting), as the real client does, and counts the chunk as complete only when they
+	// arrive. Both benches set it; without it, the bot counts LevelChunk packets and requests nothing.
 	requestSubChunks bool
 	// Chunks dont le terrain est arrivé : LevelChunk complet (mc-rs), ou réponse SubChunk (BDS).
 	complete  map[protocol.ChunkPos]bool
