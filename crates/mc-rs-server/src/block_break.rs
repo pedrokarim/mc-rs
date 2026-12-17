@@ -424,6 +424,31 @@ impl BreakProfile {
     }
 }
 
+/// XP des blocs que PMMP ne connaît pas, relevée sur BDS 1.26.70.3 (`blocs-masse/sculk` : trois orbes de 3, 1 et 1
+/// points par bloc cassé à la houe, comme vanilla `ConstantInt.of(5)`).
+const BDS_FIXED_XP: &[(&str, u32)] = &[
+    ("sculk_catalyst", 5),
+    ("sculk_sensor", 5),
+    ("calibrated_sculk_sensor", 5),
+    ("sculk_shrieker", 5),
+];
+
+/// XP rendue par le cassage de l'état `runtime_id` : celle de PMMP, ou celle relevée sur BDS (`BDS_FIXED_XP`) pour un
+/// bloc qu'il ne connaît pas, aux mêmes conditions (ni Toucher de soie ni outil incompatible).
+pub fn xp_for(runtime_id: u32, profile: &BreakProfile, tool: &HeldTool, rng: &mut impl Rng) -> u32 {
+    if profile.xp.is_none() {
+        let short = crate::block::state::short_name(runtime_id);
+        if let Some(&(_, xp)) = BDS_FIXED_XP.iter().find(|(name, _)| *name == short) {
+            return if tool.silk_touch || !profile.is_tool_compatible(tool) {
+                0
+            } else {
+                xp
+            };
+        }
+    }
+    profile.xp_drop(tool, rng)
+}
+
 /// Usure infligée à l'outil par le cassage (PMMP `Item::onDestroyBlock`) : 1 pour pioche, hache,
 /// pelle et houe, 2 pour l'épée, sauf bloc instantané ; 1 pour les cisailles dans tous les cas.
 pub fn destroy_damage(profile: &BreakProfile, tool: &HeldTool) -> u32 {
@@ -984,5 +1009,34 @@ mod tests {
         assert_eq!(items(ore.drops(&pickaxe)), vec!["minecraft:coal_ore"]);
         let mut rng = rand::rngs::StdRng::seed_from_u64(2);
         assert_eq!(ore.xp_drop(&pickaxe, &mut rng), 0);
+    }
+
+    /// Harnais `blocs-masse/sculk` : 5 points d'XP par capteur, catalyseur ou hurleur cassé à la houe, rien au
+    /// Toucher de soie ; le sculk garde l'XP de PMMP.
+    #[test]
+    fn sculk_blocks_give_the_xp_measured_on_bds() {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(3);
+        let mut hoe = tool("minecraft:netherite_hoe");
+        for name in [
+            "minecraft:sculk_catalyst",
+            "minecraft:sculk_sensor",
+            "minecraft:calibrated_sculk_sensor",
+            "minecraft:sculk_shrieker",
+        ] {
+            let id = BLOCKS.get(name);
+            assert_eq!(
+                xp_for(id, profile(id).unwrap(), &hoe, &mut rng),
+                5,
+                "{name}"
+            );
+        }
+        let sculk = BLOCKS.get("minecraft:sculk");
+        assert_eq!(xp_for(sculk, profile(sculk).unwrap(), &hoe, &mut rng), 1);
+        hoe.silk_touch = true;
+        let catalyst = BLOCKS.get("minecraft:sculk_catalyst");
+        assert_eq!(
+            xp_for(catalyst, profile(catalyst).unwrap(), &hoe, &mut rng),
+            0
+        );
     }
 }

@@ -675,7 +675,7 @@ impl Connection {
             Vec::new()
         };
         let xp = if finite_resources {
-            profile.xp_drop(&tool, &mut rand::thread_rng())
+            crate::block_break::xp_for(target, profile, &tool, &mut rand::thread_rng())
         } else {
             0
         };
