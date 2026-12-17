@@ -1,0 +1,110 @@
+{
+  "suite": "ramassage",
+  "description": "Portée du ramassage des objets au sol (BDS 1.26.70.3) : un bloc de terre jeté devant le joueur retombe vers (0,5 ; 200 ; 3,1), puis le joueur est posé plus ou moins loin de lui, sur une plateforme de pierre en y = 199. Mesure la boîte de ramassage, celle du joueur élargie d'un bloc à l'horizontale (1,425 bloc entre le centre du joueur et celui de l'objet).",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/fill -6 200 -6 6 203 6 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"hotbar": 0}
+  ],
+  "harnesses": [
+    {
+      "name": "portee-hors",
+      "domain": "objets",
+      "description": "Le joueur posé 1,55 bloc devant l'objet retombé, hors de portée : l'objet reste au sol.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "look": [0, 0]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "drop",
+              "count": 1,
+              "src": [28, 0]
+            }
+          ]
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "steps": [
+        {"command": "/tp @s 0.5 200 1.55"},
+        {"wait": "1500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"packets": ["TakeItemActor"]},
+        {"inventory": true}
+      ]
+    },
+    {
+      "name": "portee-dans",
+      "domain": "objets",
+      "description": "Le joueur posé 1,25 bloc devant l'objet retombé, à portée : il le ramasse.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s dirt 4"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "look": [0, 0]
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "stack": [
+            {
+              "type": "drop",
+              "count": 1,
+              "src": [28, 0]
+            }
+          ]
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "steps": [
+        {"command": "/tp @s 0.5 200 1.85"},
+        {"wait": "1500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"packets": ["TakeItemActor"]},
+        {"inventory": true}
+      ]
+    }
+  ]
+}

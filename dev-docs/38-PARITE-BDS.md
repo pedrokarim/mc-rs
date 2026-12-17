@@ -540,6 +540,8 @@ Corrigé dans mc-rs :
 - `/give` joue `pop` aux yeux du joueur, écrit `Type` 0 sur la bannière et l'usure de l'armure de loup ; noms
   `Ice Ball`, `Repeater` et du disque `flurry` repris de BDS 1.26.70.3 ;
 - objets ramassés dans le même tick : dans l'ordre de leur création ;
+- portée du ramassage : la boîte du joueur élargie d'un bloc à l'horizontale, comme chez BDS (suite `ramassage`,
+  2 harnais sur 2 le 17 décembre 2026 : objet laissé à 1,55 bloc du centre du joueur, ramassé à 1,25) ;
 - nourriture : saturation et effets du composant `minecraft:food` de BDS (pomme de terre cuite, carotte, algue
   séchée, baies lumineuses, porc et saumon crus, poisson-globe, œil d'araignée, ragoût suspect au coquelicot) ;
 - lancers à la main : œufs bleu et brun lançables, boule de neige 0,1 bloc sous les yeux, sons `disappeared`,
