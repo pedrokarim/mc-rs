@@ -12,6 +12,8 @@
 //!   explose (puissance 7, 2,7 blocs au-dessus des pieds) et prend sa vitesse de 0,6.
 //! - Sous la moitié de sa vie : la clé 52 passe à 0 au coup, puis 8 ticks plus tard il explose (2 blocs
 //!   au-dessus des pieds) et invoque trois wither squelettes un bloc sous ses pieds.
+//! - Coup reçu : 20 ticks plus tard, il casse les blocs de sa boîte agrandie d'un bloc de chaque côté
+//!   (`blocs-casses` de la suite `wither-restes`).
 //! - Mort : 200 ticks pendant lesquels la clé 48 redescend de 199 à 0 et la clé 52 clignote, avec trois sons ;
 //!   puis une dernière explosion (1,7 bloc au-dessus des pieds), le retrait, l'étoile du Nether et l'XP.
 
@@ -90,6 +92,8 @@ pub struct WitherState {
     pub half: bool,
     /// Ticks avant l'explosion et les wither squelettes de la moitié de vie.
     half_delay: Option<u8>,
+    /// Ticks avant les blocs cassés qui suivent un coup.
+    break_delay: Option<u8>,
 }
 
 impl WitherState {
@@ -118,11 +122,44 @@ pub struct WitherOutput {
     pub sounds: Vec<(i32, Vec<u8>)>,
     /// Explosions : (runtime id du wither, centre).
     pub explosions: Vec<(u64, [f32; 3])>,
+    /// Blocs à casser autour des withers, avec leur dimension.
+    pub block_breaks: Vec<BlockBreak>,
 }
 
-/// Vie maximale selon la difficulté. Normale relevée (450) ; difficile vaut la `minecraft:health` de
-/// `wither.json` (600).
-// shortcut: facile (300) et difficile (600) pris dans la proportion 1/2, 3/4, 1 de la normale, sans relevé ; à mesurer par une suite `wither` jouée en facile et en difficile.
+/// Blocs qu'un wither casse après un coup : du coin `min` au coin `max`, inclus.
+#[derive(Clone, Debug)]
+pub struct BlockBreak {
+    pub dimension: i32,
+    pub min: [i32; 3],
+    pub max: [i32; 3],
+}
+
+/// Ticks entre un coup et les blocs cassés : 1 018 ms relevées sur BDS 1.26.70.3 (`wither-restes/blocs-casses`).
+const BREAK_DELAY: u8 = 20;
+/// Marge ajoutée à la boîte du wither (largeur 1, hauteur 3) : posé en (0,5 ; 200 ; 0,5) dans un cube de pierre,
+/// il casse les 4 × 4 × 6 blocs de x = −1 à 2, de y = 199 à 204 et de z = −1 à 2.
+const BREAK_MARGIN: f32 = 1.0;
+/// Son `break.block` du wither, à 1,5 bloc au-dessus de ses pieds, joué une fois.
+const BREAK_SOUND_HEIGHT: f32 = 1.5;
+
+/// Zone cassée par un wither aux pieds en `feet` : sa boîte agrandie de [`BREAK_MARGIN`], blocs touchés inclus.
+pub fn break_area(feet: [f32; 3]) -> ([i32; 3], [i32; 3]) {
+    let half = 0.5 + BREAK_MARGIN;
+    let min = [
+        (feet[0] - half).floor() as i32,
+        (feet[1] - BREAK_MARGIN).floor() as i32,
+        (feet[2] - half).floor() as i32,
+    ];
+    let max = [
+        (feet[0] + half).floor() as i32,
+        (feet[1] + BOX_HEIGHT + BREAK_MARGIN).floor() as i32,
+        (feet[2] + half).floor() as i32,
+    ];
+    (min, max)
+}
+
+/// Vie maximale selon la difficulté, relevée sur BDS 1.26.70.3 : 300 en facile, 450 en normal, 600 en difficile (la
+/// `minecraft:health` de `wither.json`) ; suites `wither` et `wither-restes` (`vie-facile`, `vie-difficile`).
 pub fn max_health(difficulty: i32) -> f32 {
     match difficulty {
         ..=1 => 300.0,
@@ -255,6 +292,27 @@ pub fn tick(mob: &mut MobEntity, out: &mut WitherOutput) {
         }
         return;
     }
+    if let Some(delay) = mob.wither.break_delay {
+        if delay <= 1 {
+            mob.wither.break_delay = None;
+            let (min, max) = break_area(mob.base.position);
+            out.block_breaks.push(BlockBreak {
+                dimension,
+                min,
+                max,
+            });
+            out.sounds.push((
+                dimension,
+                sound(
+                    "break.block",
+                    above(mob.base.position, BREAK_SOUND_HEIGHT),
+                    unique,
+                ),
+            ));
+        } else {
+            mob.wither.break_delay = Some(delay - 1);
+        }
+    }
     if let Some(delay) = mob.wither.half_delay {
         if delay <= 1 {
             mob.wither.half_delay = None;
@@ -342,11 +400,16 @@ pub fn ignores_damage(mob: &MobEntity, cause: crate::event::entity::DamageCause)
         && cause != crate::event::entity::DamageCause::Suicide
 }
 
-/// Après un coup qui laisse le wither en vie : passage sous la moitié de sa vie. Renvoie le SetActorData de la
-/// clé 52 à diffuser.
-// shortcut: blocs que le wither casse autour de lui 20 ticks après un coup non portés (BDS 1.26.70.3, `wither/mi-vie` : 16 blocs sur 4 × 4 sous lui et le son `break.block`), à reprendre avec un harnais qui frappe le wither posé dans un cube de pierre.
+/// Après un coup qui laisse le wither en vie : blocs cassés 20 ticks plus tard (un coup pendant ce délai ne le
+/// relance pas), passage sous la moitié de sa vie. Renvoie le SetActorData de la clé 52 à diffuser.
 pub fn on_hurt(mob: &mut MobEntity, health: f32) -> Option<Vec<u8>> {
-    if mob.kind != MobKind::Wither || mob.wither.half || health > mob.max_health() / 2.0 {
+    if mob.kind != MobKind::Wither {
+        return None;
+    }
+    if mob.wither.break_delay.is_none() {
+        mob.wither.break_delay = Some(BREAK_DELAY);
+    }
+    if mob.wither.half || health > mob.max_health() / 2.0 {
         return None;
     }
     mob.wither.half = true;
@@ -501,6 +564,11 @@ pub fn on_player_placed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn break_area_is_the_box_grown_by_one_block() {
+        assert_eq!(break_area([0.5, 200.0, 0.5]), ([-1, 199, -1], [2, 204, 2]));
+    }
 
     #[test]
     fn charge_heals_three_per_tick_and_explodes_at_zero() {

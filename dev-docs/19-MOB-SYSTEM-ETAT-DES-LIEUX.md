@@ -50,7 +50,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Apparition par `/summon` et par un œuf | ActorEvent 67 au joueur (origine 2 ou 1), AddActor, son « spawn » ; œuf : centre du bloc voisin de la face, regard au hasard, consommé en survie seulement | `mob_network.rs`, `entity_interact/eggs.rs` |
 | Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
 | Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible, cible prise après un délai tiré (`attack_interval` de 5 s) | `mob_entities.rs`, `ai/` |
-| Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) | `mob_wither.rs`, `ai/executor.rs` |
+| Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) ; vie des trois difficultés, marche sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus des têtes latérales, blocs cassés après un coup (suite `wither-restes`, 18-MOB-AI) | `mob_wither.rs`, `ai/wither.rs` |
 | Lama | colère de 80 ticks quand le joueur le frappe (ANGRY), `warn` et CHARGED, un crachat `llama_spit` d'un point sans recul (`monstres/lama`) | `ai/llama.rs`, `mob_entities.rs` |
 | Cavalier zombie | après un coup, le cheval s'écarte et revient charger sans relâcher la lance : 3 à 5 coups en 12 s, 4 à 6 chez BDS (`monstres/cavalier`) | `ai/kinetic.rs` |
 | Coup porté par le joueur | tout l'inventaire renvoyé au tick suivant, usure de l'arme comprise, comme BDS (format de l'inventaire initial) | `main.rs` |
@@ -702,8 +702,7 @@ squelette, caravane du lama de marchand.
   18-MOB-AI).
 - Caravane du lama de marchand ; objet d’une cage
   d’épreuve sinistre (`ominous_item_spawner`), avec les cages d’épreuve.
-- PNJ sans dialogue ; coussin sans siège ni couleurs ; tirs sans cible des têtes latérales du wither, vol du wither, blocs
-  qu'il casse sous lui après un coup.
+- PNJ sans dialogue ; coussin sans siège ni couleurs ; ruées horizontales du wither.
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
   seulement le joueur),
   `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,

@@ -175,15 +175,6 @@ const FIREBALL_SPEED: f32 = 0.8 * 0.2;
 const FIREBALL_COOLDOWN: u32 = 40;
 /// Ticks moyens entre deux recherches de cible d'une araignée hostile (`attack_interval` de 5 s).
 const SPIDER_TARGET_INTERVAL: u32 = 100;
-/// Ticks entre deux crânes du wither, et avant le premier (BDS 1.26.70.3, `wither/attaque`).
-const WITHER_SKULL_COOLDOWN: u32 = 20;
-const WITHER_FIRST_SKULL: u32 = 10;
-/// Pause après le crâne bleu : 100 ticks dans deux relevés, 80 dans deux autres.
-// shortcut: pause fixe de 100 ticks, alors que BDS en fait 80 ou 100 d'un relevé à l'autre ; à reprendre avec une dizaine de pauses relevées pour en tirer la loi.
-const WITHER_SKULL_PAUSE: u32 = 100;
-const WITHER_SKULL_HEIGHT: f32 = 2.6;
-/// `power` du crâne noir (1,2 bloc par tick de jeu), ramené au tick serveur comme `FIREBALL_SPEED`.
-const WITHER_SKULL_SPEED: f32 = 1.2 / 5.0;
 /// Guardian : distance de tir et durée de charge du rayon, en ticks de jeu.
 const GUARDIAN_HOLD_RANGE: f64 = 10.0;
 const GUARDIAN_CHARGE_TICKS: u32 = 60;
@@ -215,7 +206,7 @@ fn standard_controllers() -> Vec<Box<dyn Controller>> {
 
 /// Behavior de combat (lançable si une cible est en mémoire : joueur visible OU
 /// agresseur à riposter via `hurt_by_target`).
-fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
+pub(super) fn combat_behavior(executor: Box<dyn super::behavior::Executor>) -> Behavior {
     Behavior::new(
         Box::new(FnEvaluator(|m, _, _| m.target().is_some())),
         executor,
@@ -365,6 +356,19 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
     if super::slime::moves_by_jumps(kind) {
         return super::slime::behavior_group(sensors);
     }
+    if super::wither::walks(kind) {
+        return super::wither::behavior_group(
+            sensors,
+            speed,
+            kind.sight_range(),
+            Box::new(FlatRandomRoamExecutor::new(
+                beh_speed(kind, &["random_stroll"]),
+                ROAM_RANGE,
+            )),
+            PRIO_ROAM,
+            standard_controllers(),
+        );
+    }
     let roam = || -> Behavior {
         Behavior::new(
             Box::new(AlwaysEvaluator),
@@ -509,44 +513,17 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
             // Vol + tir de boules de feu (ghast = grosse portée, blaze = courte).
             let (fireball, dmg, range) = match kind {
                 MobKind::Ghast => ("minecraft:fireball", 6.0, 32.0),
-                // BDS 1.26.70.3 (`entites/source-wither_skull`) : le tir sur la cible part en crâne noir.
-                // shortcut: tirs des têtes latérales sans cible (`wither_random_attack_pos_goal`) non portés, crâne parti du centre du wither (têtes latérales à 1 bloc chez BDS) et wither en vol stationnaire (BDS monte de 5 à 10 blocs au-dessus de la cible), à reprendre avec un relevé du wither sans cible et de sa trajectoire.
-                MobKind::Wither => ("minecraft:wither_skull", 8.0, 24.0),
                 _ => ("minecraft:small_fireball", 5.0, 14.0),
             };
-            let wither = kind == MobKind::Wither;
-            let mut shooter = FlyShootExecutor::new(
+            let shooter = FlyShootExecutor::new(
                 speed,
                 kind.sight_range().max(range + 4.0),
                 range,
-                if wither {
-                    WITHER_SKULL_SPEED
-                } else {
-                    FIREBALL_SPEED
-                },
+                FIREBALL_SPEED,
                 dmg,
-                if wither {
-                    WITHER_SKULL_COOLDOWN
-                } else {
-                    FIREBALL_COOLDOWN
-                },
+                FIREBALL_COOLDOWN,
                 fireball,
             );
-            if wither {
-                // BDS 1.26.70.3 (`wither/attaque`) : premier crâne 10 ticks après la prise de cible, puis un toutes
-                // les 20 ; le quatrième de chaque série est bleu, lancé à la moitié de la vitesse (`power` 0,6 contre
-                // 1,2 dans `wither_skull_dangerous.json` et `wither_skull.json`), suivi de 100 ticks sans tir, que la
-                // cible meure ou non. Le crâne part à 2,6 blocs au-dessus des pieds.
-                shooter = shooter
-                    .with_first_shot(WITHER_FIRST_SKULL)
-                    .with_muzzle_height(WITHER_SKULL_HEIGHT)
-                    .with_alternate(super::executor::AlternateShot {
-                        every: 4,
-                        projectile: "minecraft:wither_skull_dangerous",
-                        speed_factor: 0.5,
-                        pause: WITHER_SKULL_PAUSE,
-                    });
-            }
             let combat = combat_behavior(Box::new(shooter));
             let normal = vec![
                 combat,

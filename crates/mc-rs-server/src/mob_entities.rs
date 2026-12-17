@@ -2326,6 +2326,8 @@ pub struct TickResult {
     pub fang_hits: Vec<crate::mob_spells::FangHit>,
     /// Explosions des withers (fin de charge, moitié de vie) : (runtime id, centre).
     pub wither_explosions: Vec<(u64, [f32; 3])>,
+    /// Blocs cassés par les withers après un coup.
+    pub wither_block_breaks: Vec<crate::mob_wither::BlockBreak>,
 }
 
 /// Disparition des mobs du spawner naturel (règles Bedrock, distance de simulation 4) : au-delà de
@@ -3291,6 +3293,13 @@ impl MobEntityManager {
         } else {
             damage
         };
+        // Résistance : BDS 1.26.70.3 (`wither-restes/vol`), la vache sous Résistance 255 survit aux crânes.
+        let damage = damage
+            * (1.0
+                - crate::player::damage::resistance_share(
+                    entity.effects.level(crate::effects::EffectKind::Resistance),
+                    cause,
+                ));
         // `/kill` (`CAUSE_SUICIDE` de PMMP) passe outre le délai d'invulnérabilité.
         let damage = if cause == DamageCause::Suicide {
             Some(damage)
@@ -4116,7 +4125,10 @@ impl MobEntityManager {
 
             // --- Vol : intégration 3D directe (vélocité posée par FlyController),
             // pas de gravité ni de collision sol. ---
-            if entity.kind.is_flying() && !entity.kind.flies_itself() {
+            if entity.kind.is_flying()
+                && !entity.kind.flies_itself()
+                && !crate::ai::wither::walks(entity.kind)
+            {
                 for i in 0..3 {
                     entity.base.position[i] += entity.base.velocity[i];
                     entity.base.velocity[i] *= 0.9; // légère traînée
@@ -4451,6 +4463,7 @@ impl MobEntityManager {
             dimension_packets: spells.packets,
             fang_hits: spells.hits,
             wither_explosions: withers.explosions,
+            wither_block_breaks: withers.block_breaks,
         }
     }
 

@@ -913,6 +913,31 @@ crânes et les balles, sans gravité ni traînée).
 Le même scénario rejoué sur mc-rs donne les mêmes paquets, dans le même ordre, à un tick près. Écarts : voir
 19-MOB-SYSTEM-ETAT-DES-LIEUX.
 
+## Wither (`ai/wither.rs`, `mob_wither.rs`)
+
+Relevé sur BDS 1.26.70.3 par la suite `wither-restes` (`scripts/dev/bds_capture/harnesses/90-wither-restes.json`),
+dans l'arène de la suite `wither`, joueur en créatif à 35 blocs.
+
+- Vie : 300 en facile, 450 en normal, 600 en difficile.
+- Sans cible, le wither reste au sol et s'y promène (`random_stroll`) : à moins de 6 blocs de son point d'apparition
+  en 70 s. mc-rs le faisait voler jusqu'à 17 blocs de haut ; il marche maintenant avec la gravité.
+- Avec une cible (une vache à 8 ou à 16 blocs), il monte jusqu'à 5 blocs au-dessus d'elle et s'y tient, sans
+  s'approcher à l'horizontale. La montée suit `WitherBoss.aiStep` de Java : vitesse verticale multipliée par 0,6
+  à chaque tick, puis, sous la cible plus 5 (sous la cible seule une fois sous la moitié de sa vie), ramenée à 0 au
+  moins et augmentée de 0,3 − 0,6 × v, avant la gravité et le frottement de l'air. Vitesse établie : 0,368 bloc
+  par tick en montée (BDS : 1,10 bloc tous les 3 ticks), 0,114 en chute (BDS : 0,11). Plus haut point : 7,2 et
+  7,9 blocs chez BDS, 6,7 et 6,6 chez mc-rs.
+- Sans cible, une tête latérale tire un crâne bleu vers un point tiré au hasard à 10 blocs autour de lui (5 en
+  hauteur) : intervalles de 242 à 254 ticks sur quatre relevés, à 0,6 bloc par tick, départ à 2,6 blocs au-dessus
+  des pieds et à 1,3 bloc sur le côté, avec les sons du tir sur une cible. mc-rs compte 17 mises à jour de la tête
+  de 10 à 19 ticks (246,5 ticks en moyenne).
+- Un coup reçu fait casser, 20 ticks plus tard, les blocs de sa boîte agrandie d'un bloc de chaque côté : posé en
+  (0,5 ; 200 ; 0,5) dans un cube de pierre, il casse les 4 × 4 × 6 blocs de x = −1 à 2, de y = 199 à 204 et de
+  z = −1 à 2. Chaque bloc lâche son objet, sans regroupement (93 pierres, 93 objets), un seul son `break.block` à
+  1,5 bloc au-dessus de ses pieds ; rien si `mobGriefing` est faux.
+- Reste : des ruées horizontales d'environ 0,85 bloc par tick pendant une seconde, à la fin de la charge puis à
+  peu près toutes les 6 s, dans une direction qui n'est pas celle de la cible.
+
 ## Fuite, nourriture et reproduction
 
 Fuite (`panic.json` : vache, cochon, poule et mouton frappés une fois au poing) : après le recul, l'animal

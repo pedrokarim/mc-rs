@@ -1912,6 +1912,14 @@ async fn main() {
                     for (unique, id, bytes) in tick_result.viewer_packets {
                         broadcast_entity_packet_culled(&mut connections, &mut raknet, unique, id, &bytes);
                     }
+                    apply_wither_block_breaks(
+                        &mut connections,
+                        &mut raknet,
+                        &mut item_entities,
+                        &dim_cache_arc,
+                        mob_entities.mob_griefing,
+                        tick_result.wither_block_breaks,
+                    );
                     // Explosions des withers : fin de charge, moitié de vie (avec ses wither squelettes).
                     for (runtime_id, center) in tick_result.wither_explosions {
                         let half = mob_entities
@@ -2970,6 +2978,88 @@ fn apply_mob_explosion(
     );
 }
 
+/// Blocs mis à l'air (UpdateBlock à chaque joueur de la dimension), puis objets lâchés : fin d'une explosion ou des
+/// blocs cassés par un wither.
+fn broadcast_destroyed_blocks(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    item_entities: &mut ItemEntityManager,
+    dimension: i32,
+    destroyed: &[[i32; 3]],
+    drops: Vec<([f32; 3], mc_rs_proto::packets::player::ItemStack)>,
+) {
+    let air = crate::world::block_registry::BLOCKS.air;
+    for b in destroyed {
+        let payload = mc_rs_proto::packets::world::UpdateBlock {
+            position: *b,
+            runtime_id: air,
+            flags: 3, // FLAG_NEIGHBORS | FLAG_NETWORK
+            layer: 0,
+        }
+        .encode();
+        for (addr, conn) in connections.iter_mut() {
+            if conn.is_in_game() && conn.current_dimension == dimension {
+                let pkt = conn.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload);
+                let prep = conn.prepare_for_send(pkt);
+                raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
+            }
+        }
+    }
+    for (position, item) in drops {
+        spawn_and_broadcast_item_entity(
+            "explosion",
+            connections,
+            raknet,
+            item_entities,
+            PendingItemEntitySpawn::with_scatter(item, position).with_dimension(dimension),
+        );
+    }
+}
+
+/// Blocs cassés par un wither 20 ticks après un coup (`mob_wither::BlockBreak`) : tout bloc cassable de la zone,
+/// chacun lâchant ses objets comme sous une explosion, sans regroupement (BDS 1.26.70.3 : 93 pierres cassées,
+/// 93 objets). Rien si `mobGriefing` est faux.
+fn apply_wither_block_breaks(
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    item_entities: &mut ItemEntityManager,
+    chunk_cache: &std::sync::Arc<std::sync::Mutex<ChunkCache>>,
+    mob_griefing: bool,
+    breaks: Vec<crate::mob_wither::BlockBreak>,
+) {
+    if !mob_griefing {
+        return;
+    }
+    for area in breaks {
+        let mut drops = Vec::new();
+        let destroyed = {
+            let Ok(mut cache) = chunk_cache.lock() else {
+                return;
+            };
+            let mut blocks = Vec::new();
+            for x in area.min[0]..=area.max[0] {
+                for y in area.min[1]..=area.max[1] {
+                    for z in area.min[2]..=area.max[2] {
+                        if crate::explosion::breaks(cache.get_block(x, y, z)) {
+                            blocks.push([x, y, z]);
+                        }
+                    }
+                }
+            }
+            crate::explosion::destroy_blocks(&mut cache, &blocks, 1.0, false, &mut drops);
+            blocks
+        };
+        broadcast_destroyed_blocks(
+            connections,
+            raknet,
+            item_entities,
+            area.dimension,
+            &destroyed,
+            drops,
+        );
+    }
+}
+
 /// Explosion `explosion` venue de l'entité `attacker_runtime_id` (retirée du monde si c'est un mob) : particule,
 /// son, blocs cassés si `break_blocks`, dégâts aux joueurs.
 #[allow(clippy::too_many_arguments)]
@@ -2983,11 +3073,9 @@ fn apply_explosion(
     explosion: crate::explosion::Explosion,
     attacker_runtime_id: u64,
 ) {
-    use crate::world::block_registry::BLOCKS;
     use mc_rs_proto::packets::world::{LevelEvent, LevelSoundEvent};
     let source = explosion.source;
     let center = explosion.center;
-    let air = BLOCKS.air;
 
     let dimension = chunk_cache.lock().map_or(0, |c| c.dimension());
 
@@ -3010,23 +3098,13 @@ fn apply_explosion(
         result
             .blocks_destroyed
             .retain(|b| crate::explosion::breaks(cache.get_block(b[0], b[1], b[2])));
-        let do_tile_drops = cache.block_updates.rules.do_tile_drops;
-        let mut rng = rand::thread_rng();
-        for b in &result.blocks_destroyed {
-            let id = cache.get_block(b[0], b[1], b[2]);
-            if do_tile_drops && rand::Rng::gen::<f32>(&mut rng) < 1.0 / explosion.radius {
-                let tool = crate::block::entities::explosion_tool(id);
-                let stacks =
-                    crate::block::tiles::drop_stacks(cache.block_entity(*b), id, &tool, &mut rng);
-                for item in stacks {
-                    crate::explosion::merge_drop(&mut drops, crate::block::world::center(*b), item);
-                }
-            }
-            // PMMP `Explosion::explodeB` : `Tile::onBlockDestroyed` (contenu des conteneurs) avant que le bloc parte.
-            let mut w = crate::block::world::BlockWorld::new(&mut cache);
-            crate::block::behavior::on_tile_destroyed(&mut w, *b, id);
-            cache.set_block(b[0], b[1], b[2], air);
-        }
+        crate::explosion::destroy_blocks(
+            &mut cache,
+            &result.blocks_destroyed,
+            1.0 / explosion.radius,
+            true,
+            &mut drops,
+        );
         result.blocks_destroyed
     } else {
         Vec::new()
@@ -3075,33 +3153,15 @@ fn apply_explosion(
         &boom,
     );
 
-    // 2) Broadcast UpdateBlock pour chaque bloc détruit.
-    for b in &destroyed {
-        let payload = mc_rs_proto::packets::world::UpdateBlock {
-            position: *b,
-            runtime_id: air,
-            flags: 3, // FLAG_NEIGHBORS | FLAG_NETWORK
-            layer: 0,
-        }
-        .encode();
-        for (addr, conn) in connections.iter_mut() {
-            if conn.is_in_game() && conn.current_dimension == dimension {
-                let pkt = conn.encode_compressed_packet(packet_id::UPDATE_BLOCK, &payload);
-                let prep = conn.prepare_for_send(pkt);
-                raknet.send_to_session(addr, prep, Reliability::ReliableOrdered, true);
-            }
-        }
-    }
-
-    for (position, item) in drops {
-        spawn_and_broadcast_item_entity(
-            "explosion",
-            connections,
-            raknet,
-            item_entities,
-            PendingItemEntitySpawn::with_scatter(item, position).with_dimension(dimension),
-        );
-    }
+    // 2) Broadcast UpdateBlock pour chaque bloc détruit, puis les objets lâchés.
+    broadcast_destroyed_blocks(
+        connections,
+        raknet,
+        item_entities,
+        dimension,
+        &destroyed,
+        drops,
+    );
 
     // 3) Dégâts radiaux aux joueurs de la dimension (knockback depuis le centre de l'explosion).
     let targets: Vec<(u64, f32)> = connections

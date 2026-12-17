@@ -1,0 +1,557 @@
+{
+ "suite": "wither-restes",
+ "description": "Ce qui manquait au wither : vie en facile et en difficile, vol au-dessus de sa cible, tirs des têtes latérales sans cible, blocs cassés autour de lui après un coup. Même arène que la suite wither, joueur en créatif à 35 blocs.",
+ "world": {
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/time set 6000"
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/gamemode creative @s"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "vie-facile",
+   "domain": "mobs",
+   "description": "Difficulté facile : wither invoqué, sa charge passée, blessé de 60 points par /damage : vie maximale et vie restante.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "console": "difficulty easy"
+    },
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/damage @e[type=wither] 60"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "console": "difficulty normal"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "vie maximale",
+     "packets": [
+      "UpdateAttributes"
+     ],
+     "actor_type": "minecraft:wither",
+     "each": "Attributes",
+     "fields": [
+      "AttributeValue.Name",
+      "AttributeValue.Max"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "vie-difficile",
+   "domain": "mobs",
+   "description": "Difficulté difficile : wither invoqué, sa charge passée, blessé de 60 points par /damage : vie maximale et vie restante.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "console": "difficulty hard"
+    },
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "command": "/damage @e[type=wither] 60"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "console": "difficulty normal"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "vie maximale",
+     "packets": [
+      "UpdateAttributes"
+     ],
+     "actor_type": "minecraft:wither",
+     "each": "Attributes",
+     "fields": [
+      "AttributeValue.Name",
+      "AttributeValue.Max"
+     ],
+     "order": "set"
+    }
+   ]
+  },
+  {
+   "name": "vol",
+   "domain": "mobs",
+   "description": "Wither invoqué, sa charge passée, une vache figée et protégée (Lenteur et Résistance 255) à 8 blocs : hauteur de son vol au-dessus de la vache pendant 20 s.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/summon cow 8.5 200 0.5"
+    },
+    {
+     "command": "/effect @e[type=cow] slowness 60 255 true"
+    },
+    {
+     "command": "/effect @e[type=cow] resistance 60 255 true"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "command": "/kill @e[type=cow]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "crânes tirés",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:wither_skull"
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "peak"
+     },
+     "tolerance": 0.4
+    }
+   ],
+   "known": "Ruées horizontales du wither (environ 0,85 bloc par tick pendant une seconde, toutes les 6 s environ) non portées ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
+  },
+  {
+   "name": "vol-loin",
+   "domain": "mobs",
+   "description": "Comme vol, vache à 16 blocs : le wither s'approche-t-il d'elle à l'horizontale ?",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 20 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 20 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/summon cow 16.5 200 0.5"
+    },
+    {
+     "command": "/effect @e[type=cow] slowness 60 255 true"
+    },
+    {
+     "command": "/effect @e[type=cow] resistance 60 255 true"
+    },
+    {
+     "wait": "20s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "command": "/kill @e[type=cow]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "crânes tirés",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:wither_skull"
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "peak"
+     },
+     "tolerance": 0.4
+    }
+   ],
+   "known": "Ruées horizontales du wither (environ 0,85 bloc par tick pendant une seconde, toutes les 6 s environ) non portées ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
+  },
+  {
+   "name": "sans-cible",
+   "domain": "mobs",
+   "description": "Wither invoqué seul, joueur en créatif : crânes tirés sans cible par les têtes latérales pendant 25 s après la charge.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "36s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "crânes tirés",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:wither_skull"
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "rise"
+     },
+     "tolerance": 0.3
+    }
+   ]
+  },
+  {
+   "name": "sans-cible-long",
+   "domain": "mobs",
+   "description": "Wither invoqué seul, joueur en créatif : crânes tirés sans cible pendant 70 s après la charge (cadence des tirs au hasard), marche au sol. La hauteur moyenne dépend de la profondeur du cratère de la fin de charge ; un wither qui vole donnerait plus de 3 blocs.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "80s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "crânes tirés",
+     "packets": [
+      "AddActor"
+     ],
+     "fields": [
+      "EntityType"
+     ],
+     "where": {
+      "EntityType": "minecraft:wither_skull"
+     },
+     "order": "count",
+     "tolerance": 3
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "rise"
+     },
+     "tolerance": 1.0
+    }
+   ]
+  },
+  {
+   "name": "blocs-casses",
+   "domain": "mobs",
+   "description": "Wither invoqué, sa charge passée, écarté le temps de remplir un cube de pierre de 9 blocs (vide à sa place), ramené en (0,5 ; 200 ; 0,5), puis blessé de 10 points : blocs cassés autour de lui. mobGriefing coupé avant sa mort, pour que l'explosion finale ne casse rien. Couche y = 198 et sons des crânes hors comparaison : un crâne tiré au hasard par une tête latérale peut exploser dans la cage.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 12 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 12 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/tp @e[type=wither] 8.5 200 8.5"
+    },
+    {
+     "command": "/fill -4 196 -4 4 206 4 stone"
+    },
+    {
+     "command": "/fill 0 200 0 0 203 0 air"
+    },
+    {
+     "command": "/tp @e[type=wither] 0.5 200 0.5"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/damage @e[type=wither] 10"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "gamerule mobGriefing false"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    },
+    {
+     "console": "gamerule mobGriefing true"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "blocs",
+     "blocks": {
+      "from": [
+       -4,
+       199,
+       -4
+      ],
+      "to": [
+       4,
+       206,
+       4
+      ]
+     }
+    },
+    {
+     "label": "son des blocs cassés",
+     "packets": [
+      "LevelSoundEvent"
+     ],
+     "fields": [
+      "SoundType",
+      "Position"
+     ],
+     "where": {
+      "SoundType": "break.block"
+     },
+     "tolerance": 0.01
+    }
+   ]
+  }
+ ]
+}

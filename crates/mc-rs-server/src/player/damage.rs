@@ -291,6 +291,15 @@ pub fn armor_epf(
         .sum()
 }
 
+/// Part des dégâts retirée par l'effet Résistance de niveau `level` (PMMP `Living::applyDamageModifiers` : 20 % par
+/// niveau, tout à partir du niveau 5), sauf pour le vide et `/kill`. Vaut pour les joueurs comme pour les mobs.
+pub fn resistance_share(level: u32, cause: DamageCause) -> f32 {
+    if level == 0 || cause == DamageCause::Void || cause == DamageCause::Suicide {
+        return 0.0;
+    }
+    (0.2 * level as f32).min(1.0)
+}
+
 /// Ce que `applyDamageModifiers` lit sur la cible.
 #[derive(Debug, Clone, Default)]
 pub struct DefenseState {
@@ -338,8 +347,9 @@ pub fn apply_damage_modifiers(source: &mut DamageSource, target: &DefenseState, 
         source.set_modifier(DamageModifier::Armor, reduced - damage);
     }
     let cause = source.cause;
-    if target.resistance_level > 0 && cause != DamageCause::Void && cause != DamageCause::Suicide {
-        let v = -source.final_damage() * (0.2 * target.resistance_level as f32).min(1.0);
+    let share = resistance_share(target.resistance_level, cause);
+    if share > 0.0 {
+        let v = -source.final_damage() * share;
         source.set_modifier(DamageModifier::Resistance, v);
     }
 

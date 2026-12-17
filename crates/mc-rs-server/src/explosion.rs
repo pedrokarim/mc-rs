@@ -172,6 +172,40 @@ pub fn breaks(id: u32) -> bool {
         && crate::block_break::profile(id).is_some_and(|p| p.is_breakable())
 }
 
+/// Casse `blocks` (déjà triés par [`breaks`]) : contenu des conteneurs vidé, objets du bloc ajoutés à `drops` avec
+/// la probabilité `drop_chance` (outil d'une explosion), regroupés par [`merge_drop`] si `merge`, puis bloc mis à
+/// l'air. Sert aux explosions et aux blocs que le wither casse après un coup.
+pub fn destroy_blocks(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    blocks: &[[i32; 3]],
+    drop_chance: f32,
+    merge: bool,
+    drops: &mut Vec<([f32; 3], mc_rs_proto::packets::player::ItemStack)>,
+) {
+    let do_tile_drops = cache.block_updates.rules.do_tile_drops;
+    let mut rng = rand::thread_rng();
+    for b in blocks {
+        let id = cache.get_block(b[0], b[1], b[2]);
+        if do_tile_drops && rand::Rng::gen::<f32>(&mut rng) < drop_chance {
+            let tool = crate::block::entities::explosion_tool(id);
+            let stacks =
+                crate::block::tiles::drop_stacks(cache.block_entity(*b), id, &tool, &mut rng);
+            for item in stacks {
+                let position = crate::block::world::center(*b);
+                if merge {
+                    merge_drop(drops, position, item);
+                } else {
+                    drops.push((position, item));
+                }
+            }
+        }
+        // PMMP `Explosion::explodeB` : `Tile::onBlockDestroyed` (contenu des conteneurs) avant que le bloc parte.
+        let mut w = crate::block::world::BlockWorld::new(cache);
+        crate::block::behavior::on_tile_destroyed(&mut w, *b, id);
+        cache.set_block(b[0], b[1], b[2], crate::world::block_registry::BLOCKS.air);
+    }
+}
+
 /// Plus grande pile d'objets lâchés par une explosion.
 const DROP_STACK_LIMIT: u16 = 16;
 

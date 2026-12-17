@@ -25,9 +25,15 @@ type motionSpec struct {
 	//   - "first_target" : secondes moyennes entre l'AddActor de chaque entité du type et sa première cible
 	//     (métadonnée 6, TARGET_EID, non nulle) ; une entité sans cible compte jusqu'à la fin de la fenêtre ;
 	//   - "launch_pitch" : angle moyen, en degrés au-dessus de l'horizontale, de la vitesse de départ des
-	//     entités du type (AddActor) : tir d'un projectile.
+	//     entités du type (AddActor) : tir d'un projectile ;
+	//   - "rise" : hauteur moyenne des entités du type au-dessus de leur point d'apparition pendant la fenêtre,
+	//     pondérée par le temps ; la trajectoire (hauteur, puis écart sur x et z) part au journal ;
+	//   - "peak" : plus grande hauteur moyenne atteinte au-dessus du point d'apparition par les entités du type
+	//     apparues dans la fenêtre.
 	Stat   string  `json:"stat"`
 	Radius float64 `json:"radius"`
+	// Step : pas de la trajectoire écrite au journal par "rise", en millisecondes (1000 par défaut).
+	Step uint64 `json:"step"`
 }
 
 type motionPoint struct {
@@ -175,6 +181,66 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		}
 		v := far / math.Max(span, 1)
 		return v, fmt.Sprintf("%.0f %% du temps à plus de %.0f blocs du point d'apparition (%d entités)", 100*v, m.Radius, len(ids))
+	case "rise":
+		step := m.Step
+		if step == 0 {
+			step = 1000
+		}
+		var sum, span float64
+		var trace []string
+		n := 0
+		for _, id := range ids {
+			seq := tracks[id]
+			// Seules les entités apparues dans la fenêtre comptent, jusqu'à leur dernier paquet de mouvement.
+			if seq[0].ms < from {
+				continue
+			}
+			n++
+			origin := seq[0].pos
+			next := seq[0].ms
+			last := seq[len(seq)-1].ms
+			for i, q := range seq {
+				end := last
+				if i+1 < len(seq) {
+					end = seq[i+1].ms
+				}
+				for next < end && next <= to {
+					if next >= q.ms {
+						trace = append(trace, fmt.Sprintf("%.2fs:%.2f/%.2f,%.2f", float64(next-seq[0].ms)/1000, q.pos[1]-origin[1], q.pos[0]-origin[0], q.pos[2]-origin[2]))
+					}
+					next += step
+				}
+				start := max(q.ms, from)
+				if end <= start {
+					continue
+				}
+				d := float64(end - start)
+				span += d
+				sum += d * float64(q.pos[1]-origin[1])
+			}
+		}
+		v := sum / math.Max(span, 1)
+		return v, fmt.Sprintf("%.2f blocs au-dessus de l'apparition en moyenne (%d entités ; hauteur/écart horizontal : %v)", v, n, trace)
+	case "peak":
+		var sum float64
+		var peaks []string
+		for _, id := range ids {
+			seq := tracks[id]
+			if seq[0].ms < from {
+				continue
+			}
+			top := float32(0)
+			for _, q := range seq {
+				top = max(top, q.pos[1]-seq[0].pos[1])
+			}
+			sum += float64(top)
+			peaks = append(peaks, fmt.Sprintf("%.2f", top))
+		}
+		if len(peaks) == 0 {
+			return 0, "aucune entité"
+		}
+		v := sum / float64(len(peaks))
+		return v, fmt.Sprintf("%.2f blocs au plus haut en moyenne (%v)", v, peaks)
 	case "spread":
 		var sum float64
 		for _, id := range ids {

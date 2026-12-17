@@ -565,8 +565,8 @@ evidence = "dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; crates/mc-rs-s
 group = "Mobs"
 name = "Wither"
 status = "partiel"
-detail = "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS (10 harnais) ; restent le vol (BDS monte de 5 à 10 blocs), les tirs sans cible des têtes latérales, les blocs cassés sous lui après un coup, la vie en facile et en difficile"
-evidence = "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque ; dev-docs/38-PARITE-BDS.md (Wither, monstres, effets et enchantements)"
+detail = "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes) ; restent les ruées horizontales (0,85 bloc par tick pendant une seconde, toutes les 6 s environ)"
+evidence = "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque, wither-restes/vie-facile, wither-restes/vie-difficile, wither-restes/vol, wither-restes/sans-cible-long, wither-restes/blocs-casses ; dev-docs/18-MOB-AI.md (Wither)"
 
 [[mechanic]]
 group = "Mobs"

@@ -31,6 +31,7 @@ pub mod slime;
 pub mod species;
 mod vex;
 pub mod witch;
+pub mod wither;
 
 use crate::entity::EntityBase;
 use crate::mob_entities::MobKind;
