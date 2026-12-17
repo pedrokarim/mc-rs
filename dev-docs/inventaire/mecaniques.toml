@@ -501,9 +501,9 @@ evidence = "banc : mobs/cochons-errants"
 [[mechanic]]
 group = "Mobs"
 name = "Combat des monstres"
-status = "partiel"
-detail = "coups du zombie et tir du squelette, mèche du creeper, potions de la sorcière, arbalète du pillard, délai de visée de l'araignée, crocs de l'évocateur et coups du vex réussis au banc ; restent le squelette au corps à corps (survie-combat/squelette échoué : les coups d'épée du bot le tuent chez mc-rs, pas chez BDS), la cadence du slime, le délai de l'araignée des cavernes (2 à 5 s chez BDS, non relevé au banc) et l'angle de tir de la sorcière"
-evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Écarts mesurés qui restent)"
+status = "vérifié"
+detail = "coups du zombie, squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement)"
+evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs)"
 
 [[mechanic]]
 group = "Mobs"

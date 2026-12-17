@@ -1811,7 +1811,8 @@ impl MobKind {
 // shortcut: seul le zombie est relevé (le zombie-villageois n'en joue pas) ; ajouter les autres mobs de mêlée quand un
 // harnais les mesurera
 pub fn melee_attack_sound(mob: &MobEntity) -> Option<Vec<u8>> {
-    if mob.base.actor_type != "minecraft:zombie" {
+    // Le slime le joue aussi à chaque coup au contact (BDS 1.26.70.3, `mobs-restes/slime-cadence`).
+    if mob.base.actor_type != "minecraft:zombie" && !crate::ai::slime::moves_by_jumps(mob.kind) {
         return None;
     }
     let height = mob
@@ -2219,7 +2220,7 @@ impl MobEntity {
 
     /// Applique la taille d'un slime, comme BDS 1.26.66.1 (`special.json`) : VARIANT (clé 2) = taille,
     /// échelle 1, boîte (53, 54), vie et vitesse du groupe de la taille.
-    fn apply_slime_size(&mut self, size: u8) {
+    pub(crate) fn apply_slime_size(&mut self, size: u8) {
         use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
         self.slime_size = size;
         if self.kind == MobKind::SulfurCube {
@@ -2892,6 +2893,17 @@ impl MobEntityManager {
         let entity = MobEntity::spawn_baby(kind, position);
         self.insert_with_ai(entity.clone());
         entity
+    }
+
+    /// Taille donnée par un événement d'apparition du slime ou du cube de magma (`spawn_small`, `spawn_medium`,
+    /// `spawn_large` de `slime.json` et `magma_cube.json`), par exemple dans `/summon`.
+    pub fn slime_size_for_event(event: Option<&str>) -> Option<u8> {
+        match event?.trim_start_matches("minecraft:") {
+            "spawn_small" => Some(1),
+            "spawn_medium" => Some(2),
+            "spawn_large" => Some(4),
+            _ => None,
+        }
     }
 
     /// Spawn d'un slime/magma cube de taille donnée (1/2/4).
@@ -4177,6 +4189,10 @@ impl MobEntityManager {
             } else {
                 let was_on_ground = entity.base.on_ground;
                 let slow_falling = entity.effects.has(crate::effects::EffectKind::SlowFalling);
+                // Le slime bondit à vitesse pleine dès le saut (BDS 1.26.70.3, `ai/slime.rs`).
+                if crate::ai::slime::moves_by_jumps(entity.kind) {
+                    entity.motion.walk_speed = walk.map_or(0.0, |w| w.speed);
+                }
                 crate::mob_physics::travel(
                     chunk_cache,
                     &mut entity.base.position,

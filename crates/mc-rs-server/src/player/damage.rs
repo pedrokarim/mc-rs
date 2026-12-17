@@ -109,6 +109,9 @@ pub struct DamageSource {
     pub attack_cooldown: i32,
     pub attacker: Option<Attacker>,
     pub child: Option<ChildProjectile>,
+    /// Point d'où vient un coup sans attaquant ni projectile (impact d'une potion jetée) : le recul part à
+    /// l'opposé.
+    pub knockback_from: Option<[f32; 3]>,
     /// Bloc responsable (`EntityDamageByBlockEvent`), nom `minecraft:…`.
     pub block: Option<&'static str>,
     /// Bloc tombé (`FallingBlock`) : vrai pour une enclume.
@@ -134,6 +137,7 @@ impl DamageSource {
             attack_cooldown: DEFAULT_ATTACK_COOLDOWN,
             attacker: None,
             child: None,
+            knockback_from: None,
             block: None,
             falling_anvil: false,
             disables_shield: false,

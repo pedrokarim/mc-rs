@@ -473,6 +473,11 @@ impl BowAttackExecutor {
         let vx = dx / dist * self.arrow_speed;
         let vz = dz / dist * self.arrow_speed;
         let vy = dy / dist * self.arrow_speed + 0.5 * ARROW_GRAVITY_COMP * flight_ticks;
+        let [vx, vy, vz] = if self.thrown == Some("minecraft:splash_potion") {
+            super::witch::potion_velocity(feet, tpos, self.arrow_speed)
+        } else {
+            [vx, vy, vz]
+        };
         match self.thrown {
             Some(actor_type) => {
                 // Le bullet du shulker poursuit sa cible (tête chercheuse).

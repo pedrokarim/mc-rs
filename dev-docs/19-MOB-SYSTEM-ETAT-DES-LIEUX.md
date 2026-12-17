@@ -662,22 +662,24 @@ squelette, caravane du lama de marchand.
   d'apparition, que le générateur de mc-rs ne pose pas.
 - Sous le feu d'un zombie, le joueur de mc-rs prend un point de feu au tick de chaque coup ; BDS applique le
   coup avant le tick de feu du joueur et l'absorbe dans le délai d'invulnérabilité.
-- Chez BDS, les coups d'épée du bot de `survie-combat/squelette` ne touchent pas le squelette ; chez mc-rs ils
-  le tuent, pour une raison qui reste à trouver.
+- `survie-combat/squelette` échoue quand le squelette de l'un des deux serveurs a reçu une armure à l'apparition
+  (tirage de l'équipement) : il survit alors au troisième coup d'épée et tire avant de mourir.
 
 - Flèche du squelette à arc simple (`skeldmg.json`, 20 tirs) : 4 points en facile, 3 ou 4 en normal, 4 ou 5
   en difficile chez BDS (`difficulty_randomization` de `minecraft:mob_arrow`, loi non établie) ; mc-rs
   calcule les dégâts d'après la vitesse de la flèche, 4 à cette distance. Les 6 à 7 points relevés plus tôt
   venaient d'un arc enchanté (Puissance II) : mc-rs applique maintenant les enchantements de l'arc tenu
   par le mob, mais ne tire pas encore l'équipement enchanté au hasard.
-- Potion de la sorcière : BDS lève le tir de 3 à 19° selon la distance, mc-rs vise droit en compensant la chute.
-  Le poison d'une potion jetable dure 900 ticks et l'éclaboussure (LevelEvent 2002) prend les couleurs
+- Potion de la sorcière : visée de BDS reprise (voir 18-MOB-AI, « Tirs des mobs ») ; reste le tir sur un joueur à
+  moins de 1,5 bloc (−23,0° chez BDS, −21,2° chez mc-rs). Le poison d'une potion jetable dure 900 ticks et l'éclaboussure (LevelEvent 2002) prend les couleurs
   d'effets de Bedrock, comme chez BDS (corrigé : mc-rs appliquait les trois quarts de PMMP et les couleurs
   de Java).
-- Slime : chez BDS, les coups suivent ses sauts (0,5 à 1,3 s d'écart) ; chez mc-rs, un coup par seconde.
-- Araignée des cavernes : chez BDS, elle prend le joueur pour cible 2 à 5 s après son apparition ; chez mc-rs,
-  comme l'araignée, après un délai tiré (une chance sur 100 par tick, 5 s en moyenne). Un coup qui suit de près un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs
-  (délai d'invulnérabilité du joueur).
+- Slime : bonds et coups au contact comme chez BDS (18-MOB-AI, « Mobs spéciaux ») ; contre un joueur adossé à un
+  mur, 6 coups en 12 s chez BDS et 9 chez mc-rs, parce que BDS fait reculer le joueur lui-même après chaque coup
+  (chantier mouvement).
+- Araignée et araignée des cavernes : délai avant la cible tiré une chance sur 100 par tick chez les deux, vérifié
+  sur 48 apparitions chez BDS (`mobs-restes/araignees-cible`, `araignees-cavernes-cible`). Un coup qui suit de près
+  un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs (délai d'invulnérabilité du joueur).
 
 ## Présent dans le code, non mesuré
 

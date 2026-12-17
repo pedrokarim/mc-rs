@@ -27,8 +27,10 @@ pub mod memory;
 mod parrot;
 pub mod route;
 pub mod sensor;
+pub mod slime;
 pub mod species;
 mod vex;
+pub mod witch;
 
 use crate::entity::EntityBase;
 use crate::mob_entities::MobKind;

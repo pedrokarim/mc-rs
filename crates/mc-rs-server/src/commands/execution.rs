@@ -2060,6 +2060,13 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
         crate::raid::captain::apply_spawn_event(&mut entity, event, self.current_difficulty());
         entity.roll_health();
+        let slime_size = kind
+            .is_slime()
+            .then(|| crate::mob_entities::MobEntityManager::slime_size_for_event(event))
+            .flatten();
+        if let Some(size) = slime_size {
+            entity.apply_slime_size(size);
+        }
         entity.base.yaw = rotation[0];
         entity.base.head_yaw = rotation[0];
         entity.base.body_yaw = rotation[0];
@@ -2072,6 +2079,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             stored.base = entity.base.clone();
             stored.equipment = entity.equipment.clone();
             stored.state = entity.state.clone();
+            if let Some(size) = slime_size {
+                stored.apply_slime_size(size);
+            }
         }
         use crate::entity_interact::mob_riding;
         let mounted = if kind == MobKind::ZombieHorse && event == Some(mob_riding::SPAWN_WITH_RIDER)

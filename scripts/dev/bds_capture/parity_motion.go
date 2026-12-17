@@ -21,7 +21,11 @@ type motionSpec struct {
 	//     silence entre deux paquets compris) ;
 	//   - "far" : part du temps passé à plus de `radius` blocs (horizontalement) du point d'apparition ;
 	//   - "spread" : distance horizontale moyenne au point d'apparition en fin de fenêtre ;
-	//   - "first_link" : secondes entre le début de la fenêtre et le premier SetActorLink d'une entité du type.
+	//   - "first_link" : secondes entre le début de la fenêtre et le premier SetActorLink d'une entité du type ;
+	//   - "first_target" : secondes moyennes entre l'AddActor de chaque entité du type et sa première cible
+	//     (métadonnée 6, TARGET_EID, non nulle) ; une entité sans cible compte jusqu'à la fin de la fenêtre ;
+	//   - "launch_pitch" : angle moyen, en degrés au-dessus de l'horizontale, de la vitesse de départ des
+	//     entités du type (AddActor) : tir d'un projectile.
 	Stat   string  `json:"stat"`
 	Radius float64 `json:"radius"`
 }
@@ -123,6 +127,12 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		s := float64(to-from) / 1000
 		return s, fmt.Sprintf("aucun lien en %.0f s", s)
 	}
+	switch m.Stat {
+	case "first_target":
+		return firstTarget(m.ActorType, pks, from, to)
+	case "launch_pitch":
+		return launchPitch(m.ActorType, pks, from, to)
+	}
 	tracks := motionTracks(m.ActorType, pks, to)
 	ids := make([]uint64, 0, len(tracks))
 	for id := range tracks {
@@ -175,6 +185,82 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		return v, fmt.Sprintf("%.1f blocs en moyenne du point d'apparition (%d entités)", v, len(ids))
 	}
 	return 0, "statistique inconnue : " + m.Stat
+}
+
+// firstTarget : délai moyen avant la première cible des entités du type apparues dans la fenêtre.
+func firstTarget(actorType string, pks []decodedPacket, from, to uint64) (float64, string) {
+	born := map[uint64]uint64{}
+	got := map[uint64]uint64{}
+	var order []uint64
+	targets := func(id uint64, meta map[uint32]any, ms uint64) {
+		if _, ok := got[id]; ok {
+			return
+		}
+		if v, ok := meta[6].(int64); ok && v != 0 {
+			got[id] = ms
+		}
+	}
+	for _, p := range pks {
+		if p.ms < from || p.ms > to {
+			continue
+		}
+		switch a := p.raw.(type) {
+		case *packet.AddActor:
+			if a.EntityType == actorType {
+				born[a.EntityRuntimeID] = p.ms
+				order = append(order, a.EntityRuntimeID)
+				targets(a.EntityRuntimeID, a.EntityMetadata, p.ms)
+			}
+		case *packet.SetActorData:
+			if _, ok := born[a.EntityRuntimeID]; ok {
+				targets(a.EntityRuntimeID, a.EntityMetadata, p.ms)
+			}
+		}
+	}
+	if len(order) == 0 {
+		return 0, "aucune entité"
+	}
+	var sum float64
+	delays := make([]string, 0, len(order))
+	for _, id := range order {
+		end, ok := got[id]
+		if !ok {
+			end = to
+		}
+		s := float64(end-born[id]) / 1000
+		sum += s
+		if ok {
+			delays = append(delays, fmt.Sprintf("%.2f", s))
+		} else {
+			delays = append(delays, fmt.Sprintf(">%.2f", s))
+		}
+	}
+	v := sum / float64(len(order))
+	return v, fmt.Sprintf("cible prise en %.2f s en moyenne (%d entités : %v)", v, len(order), delays)
+}
+
+// launchPitch : angle moyen de la vitesse de départ des entités du type apparues dans la fenêtre.
+func launchPitch(actorType string, pks []decodedPacket, from, to uint64) (float64, string) {
+	var sum float64
+	var angles []string
+	for _, p := range pks {
+		if p.ms < from || p.ms > to {
+			continue
+		}
+		a, ok := p.raw.(*packet.AddActor)
+		if !ok || a.EntityType != actorType {
+			continue
+		}
+		v := a.Velocity
+		deg := math.Atan2(float64(v[1]), math.Hypot(float64(v[0]), float64(v[2]))) * 180 / math.Pi
+		sum += deg
+		angles = append(angles, fmt.Sprintf("%.1f", deg))
+	}
+	if len(angles) == 0 {
+		return 0, "aucun tir"
+	}
+	v := sum / float64(len(angles))
+	return v, fmt.Sprintf("%.1f° en moyenne (%d tirs : %v)", v, len(angles), angles)
 }
 
 // linksType : le lien porte-t-il une entité du type, d'après les identifiants uniques des AddActor ?

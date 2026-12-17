@@ -1638,19 +1638,25 @@ async fn main() {
                             } => {
                                 // Coup de mêlée : ActorEvent 4 (`ARM_SWING`), comme BDS 1.26.66.1
                                 // (suite survie-combat), et pas un Animate.
+                                // Le coup au contact du slime (`area_attack`) n'a pas d'ARM_SWING chez BDS.
+                                let contact = mob_entities
+                                    .get(attacker_runtime_id)
+                                    .is_some_and(|m| crate::ai::slime::moves_by_jumps(m.kind));
                                 if kinetic.is_none() {
-                                    let swing = crate::combat_packets::encode_actor_event(
-                                        attacker_runtime_id,
-                                        crate::combat_packets::actor_event::ARM_SWING,
-                                        0,
-                                    );
-                                    broadcast_packet_dim(
-                                        &mut connections,
-                                        &mut raknet,
-                                        tick_dim,
-                                        packet_id::ACTOR_EVENT,
-                                        &swing,
-                                    );
+                                    if !contact {
+                                        let swing = crate::combat_packets::encode_actor_event(
+                                            attacker_runtime_id,
+                                            crate::combat_packets::actor_event::ARM_SWING,
+                                            0,
+                                        );
+                                        broadcast_packet_dim(
+                                            &mut connections,
+                                            &mut raknet,
+                                            tick_dim,
+                                            packet_id::ACTOR_EVENT,
+                                            &swing,
+                                        );
+                                    }
                                     // Le zombie joue `attack` à mi-hauteur de sa boîte, coup paré ou non (BDS
                                     // 1.26.70.3 : `bouclier/pare-zombie`, `zombie-de-dos`,
                                     // `survie-combat/zombie-attaque` ; le zombie-villageois ne le joue pas).

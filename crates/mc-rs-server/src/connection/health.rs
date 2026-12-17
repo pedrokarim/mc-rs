@@ -420,7 +420,9 @@ impl Connection {
                     feet[0] - attacker.position[0],
                     feet[2] - attacker.position[2],
                 )),
-                _ => None,
+                (None, None) => source
+                    .knockback_from
+                    .map(|origin| (feet[0] - origin[0], feet[2] - origin[2])),
             };
             if let Some((dx, dz)) = direction.filter(|_| source.knockback != 0.0) {
                 self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
@@ -1294,8 +1296,15 @@ impl Connection {
     }
 
     /// Effets instantanés d'une potion (`Effect::applyEffect` avec une puissance, PMMP
-    /// `SplashPotion::onHit` et `Living::addEffect` d'un effet instantané).
-    pub fn apply_instant_effect(&mut self, effect: &EffectInstance, potency: f32) {
+    /// `SplashPotion::onHit` et `Living::addEffect` d'un effet instantané). `splash` : point d'impact d'une
+    /// potion jetée, d'où part le recul des dégâts instantanés (BDS 1.26.70.3, `mobs-restes/sorciere-angle-*` :
+    /// potion de dégâts d'une sorcière, SetActorMotion de 0,4 vers l'arrière et 0,4 vers le haut).
+    pub fn apply_instant_effect(
+        &mut self,
+        effect: &EffectInstance,
+        potency: f32,
+        splash: Option<[f32; 3]>,
+    ) {
         let mut actions = Vec::new();
         crate::effects::apply_effect(
             effect,
@@ -1305,7 +1314,14 @@ impl Connection {
             &mut actions,
         );
         for action in actions {
-            self.apply_effect_action(action);
+            match (action, splash) {
+                (EffectAction::Damage { amount, .. }, Some(origin)) => {
+                    let mut source = DamageSource::new(DamageCause::Magic, amount);
+                    source.knockback_from = Some(origin);
+                    self.attack(&mut source);
+                }
+                (action, _) => self.apply_effect_action(action),
+            }
         }
     }
 

@@ -276,6 +276,24 @@ pub fn mob_target(kind: MobKind) -> Option<(f64, bool)> {
     (kind == MobKind::Wither).then_some((70.0, true))
 }
 
+/// `max_dist` de l'entrée « joueur » de `nearest_prioritized_attackable_target` dans la définition vanilla.
+fn player_search_range(kind: MobKind) -> Option<f64> {
+    let behavior = crate::mob_definitions::get(kind.actor_type())?
+        .behaviors
+        .get("nearest_prioritized_attackable_target")?;
+    behavior
+        .get("entity_types")?
+        .as_array()?
+        .iter()
+        .find(|entry| {
+            entry
+                .get("filters")
+                .is_some_and(|f| f.to_string().contains("\"player\""))
+        })?
+        .get("max_dist")?
+        .as_f64()
+}
+
 /// Construit le groupe de behaviors adapté à l'espèce, dispatché par profil d'IA. Les illageois des raids marchent
 /// en plus vers le village (`move_to_village`, posé par `crate::raid::raids`).
 pub fn build_behavior_group(kind: MobKind) -> BehaviorGroup {
@@ -315,10 +333,10 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
     let mut sensor =
         NearestPlayerSensor::new(target_kind.sight_range(), 0.0, scan_interval(target_kind));
     if let Some(limit) = kind.hostile_below_brightness() {
-        // Araignées hostiles : `attack_interval` de 5 s dans `minecraft:spider_hostile`. BDS 1.26.70.3
-        // (`monstres/araignee`, de nuit à 2 blocs) : cible prise 75, 78, 79 et 90 ticks après l'apparition, une fois
-        // pas en 200 ticks ; 28 ticks sur 1.26.66.1. Un tirage à chaque tick, une chance sur 100.
-        // shortcut: loi du délai supposée (tirage d'une chance sur 100 par tick) ; quatre relevés sur cinq tombent entre 75 et 90 ticks, ce qui irait mieux avec un délai presque fixe : à reprendre avec une vingtaine d'apparitions relevées.
+        // Araignées hostiles : `attack_interval` de 5 s dans `minecraft:spider_hostile`. Un tirage à chaque tick, une
+        // chance sur 100 : sur 48 araignées et araignées des cavernes invoquées de nuit chez BDS 1.26.70.3
+        // (`mobs-restes/araignees-cible`, `araignees-cavernes-cible`), 19 % ont pris leur cible avant 1 s, 33 % avant
+        // 2 s et 63 % avant 5 s (loi exponentielle de moyenne 5 s : 18, 33 et 63 %).
         sensor = sensor
             .with_brightness_limit(limit)
             .with_random_interval(SPIDER_TARGET_INTERVAL);
@@ -335,7 +353,18 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
             .with_follow_range(target_kind.sight_range());
         return super::vex::behavior_group(vec![Box::new(sensor)]);
     }
+    if kind == MobKind::Witch {
+        // `max_dist` de 10 blocs pour le joueur dans `nearest_prioritized_attackable_target` : chez BDS 1.26.70.3
+        // (`mobs-restes/sorciere-angle-11`), la sorcière invoquée à 11 blocs ne prend sa cible qu'à 9,4 blocs.
+        if let Some(search) = player_search_range(kind) {
+            sensor = NearestPlayerSensor::new(search, 0.0, scan_interval(target_kind))
+                .with_follow_range(target_kind.sight_range());
+        }
+    }
     let sensors: Vec<Box<dyn Sensor>> = vec![Box::new(sensor)];
+    if super::slime::moves_by_jumps(kind) {
+        return super::slime::behavior_group(sensors);
+    }
     let roam = || -> Behavior {
         Behavior::new(
             Box::new(AlwaysEvaluator),
@@ -720,5 +749,10 @@ mod tests {
         assert_eq!(spec.sight_ticks, 20);
         let witch = ranged_spec(MobKind::Witch).expect("ranged_attack de la sorcière");
         assert_eq!((witch.min_ticks, witch.radius), (60.0, 10.0));
+    }
+
+    #[test]
+    fn witch_searches_players_within_ten_blocks() {
+        assert_eq!(player_search_range(MobKind::Witch), Some(10.0));
     }
 }

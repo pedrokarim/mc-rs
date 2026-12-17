@@ -2381,7 +2381,11 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
                 };
                 for effect in scaled {
                     if effect.kind.is_instant() {
-                        conn.apply_instant_effect(&effect, multiplier as f32);
+                        conn.apply_instant_effect(
+                            &effect,
+                            multiplier as f32,
+                            Some(position.map(|v| v as f32)),
+                        );
                     } else {
                         conn.add_effect(effect);
                     }
@@ -2586,7 +2590,7 @@ fn apply_cloud_effects(
     };
     for effect in effects {
         if effect.kind.is_instant() {
-            conn.apply_instant_effect(effect, 0.5);
+            conn.apply_instant_effect(effect, 0.5, None);
         } else {
             let mut effect = effect.clone();
             effect.duration_ticks = (f64::from(effect.duration_ticks) / 4.0).round() as i32;

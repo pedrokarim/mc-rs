@@ -858,7 +858,17 @@ Régénération 255.
   reste 1 et la boîte vaut 0,52 bloc par taille ; vie, vitesse et dégâts (0, 2, 4) sont ceux du groupe de la taille
   (`sizes`). À sa mort, rien ne naît tout de suite : au retrait du corps, 20 ticks plus tard, 2 à 4 enfants de la
   taille moitié apparaissent ensemble au centre du bloc de la mort, hauteur comprise (4 enfants d'un grand slime ;
-  3, 3, 2 et 2 de quatre moyens). Seul le petit slime lâche des boules de slime. mc-rs suit ces règles.
+  3, 3, 2 et 2 de quatre moyens). Seul le petit slime lâche des boules de slime. mc-rs suit ces règles. Les
+  événements `spawn_small`, `spawn_medium` et `spawn_large` de `/summon` fixent la taille.
+- Déplacement et coups du slime (`ai/slime.rs`, BDS 1.26.70.3, `mobs-restes/slime-cadence`) : le slime se tourne vers
+  sa cible de 30° par tick au plus, attend au sol un délai tiré dans `jump_delay` (0,16 à 0,5 s une fois la cible prise,
+  0,5 à 1,5 s au calme ; 0,667 à 2 s et 2 à 6 s pour le cube de magma), puis bondit : 0,42 vers le haut et 0,157 bloc
+  vers l'avant au tick du saut (vitesse de marche pleine, 0,4 pour le moyen, sans montée progressive), puis l'élan de
+  l'air, 0,093 à 0,090 bloc par tick. Sans cible, il change de direction toutes les 2 à 5 s. Les coups viennent de
+  `minecraft:area_attack` : quand la boîte du joueur passe à 0,15 bloc de la sienne, au plus un toutes les 0,5 s
+  (2 points pour le moyen, 4 pour le grand, rien pour le petit ; 3, 4 et 6 pour le cube de magma), avec le son
+  `attack` au milieu de sa boîte et sans ActorEvent ARM_SWING. Contre un joueur adossé à un mur, BDS a mis 6 coups
+  en 12 s et mc-rs 9 : après chaque coup, BDS fait reculer le joueur lui-même et le slime est repoussé plus tôt.
 - Enderman : il n'attaque pas le joueur qui ne le regarde pas (aucune cible en 20 s de jour, 13 s de nuit). Il se
   téléporte seul : douze fois en 20 s de jour à découvert, deux fois en 13 s la nuit. Chaque saut part dans un
   MoveActorDelta à ForceMove avec deux LevelEvent 1018, au départ puis à l'arrivée, vers un point tiré dans un
@@ -892,6 +902,13 @@ crânes et les balles, sans gravité ni traînée).
   ou moins, sinon Dégâts instantanés (BDS : poison, dégâts, dégâts, lenteur, dégâts). La sorcière, à moins de
   4 blocs de l'impact, prend aussi l'effet de sa propre potion : la potion jetable touche maintenant les
   mobs comme les joueurs.
+- Visée de la sorcière (`ai/witch.rs`, BDS 1.26.70.3, `mobs-restes/sorciere-angle-*`) : la potion suit la trajectoire
+  balistique basse qui, à 0,75 bloc par tick, sans frottement et avec une gravité de 0,05, atteint un point 0,568 bloc
+  sous son départ, à la distance horizontale entre le centre de la sorcière et celui du joueur : −8,4°, −1,5°, 7,4°,
+  11,2° et 14,9° de 2,3 à 7,3 blocs, retrouvés à 0,2° près. À 1,3 bloc, BDS tire à −23,0° et 0,718 bloc par tick,
+  mc-rs à −21,2° et 0,75. La sorcière ne prend un joueur pour cible qu'à moins de 10 blocs (`max_dist`), puis le suit
+  jusqu'à 16. La potion de dégâts repousse le joueur touché de 0,4 à l'opposé de l'impact et de 0,4 vers le haut
+  (`sorciere-recul`).
 
 Le même scénario rejoué sur mc-rs donne les mêmes paquets, dans le même ordre, à un tick près. Écarts : voir
 19-MOB-SYSTEM-ETAT-DES-LIEUX.
