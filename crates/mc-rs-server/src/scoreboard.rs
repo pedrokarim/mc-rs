@@ -174,6 +174,13 @@ impl Scoreboard {
         }
     }
 
+    /// Remplace la liste des joueurs connectés (nom, identifiant unique). Sans elle, le score d'un joueur ne part
+    /// pas : BDS 1.26.70.3 envoie un `SetScore` « changeplayer » pour `/scoreboard players set @s`
+    /// (`paquets-a-evaluer/tableau-des-scores`).
+    pub fn sync_online(&mut self, players: impl IntoIterator<Item = (String, i64)>) {
+        self.online = players.into_iter().collect();
+    }
+
     pub fn add_objective(
         &mut self,
         name: &str,

@@ -1,0 +1,553 @@
+{
+  "suite": "paquets-a-evaluer",
+  "description": "Paquets que l'inventaire classe « à évaluer » (jamais vus dans les relevés de BDS) : commandes vanilla qui pourraient les provoquer, et paquets du client envoyés à BDS pour voir ce qu'il répond. Suite de relevé de l'étape 3 du chantier « Paquets restants ».",
+  "world": {
+    "transport": "raknet",
+    "max_players": 10
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -3 199 -3 6 199 6 stone"
+    },
+    {
+      "wait": "500ms"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "wsserver",
+      "domain": "réseau",
+      "description": "Commande /wsserver vers une adresse fermée : le serveur demande au client de se connecter à un serveur websocket (AutomationClientConnect ?).",
+      "steps": [
+        {
+          "command": "/wsserver ws://127.0.0.1:1"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "AutomationClientConnect",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "tableau-des-scores",
+      "domain": "réseau",
+      "description": "Objectif de tableau des scores affiché sur le côté, score du joueur puis d'un nom sans joueur (SetScoreboardIdentity ?).",
+      "steps": [
+        {
+          "command": "/scoreboard objectives add banc dummy"
+        },
+        {
+          "command": "/scoreboard objectives setdisplay sidebar banc"
+        },
+        {
+          "command": "/scoreboard players set @s banc 3"
+        },
+        {
+          "command": "/scoreboard players set fantome banc 2"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "SetDisplayObjective",
+            "SetScore",
+            "SetScoreboardIdentity",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "zone-de-tick",
+      "domain": "réseau",
+      "description": "Zone de tick ajoutée avec préchargement (TickingAreasLoadStatus ?).",
+      "steps": [
+        {
+          "command": "/tickingarea add 0 0 0 31 0 31 banc true"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "TickingAreasLoadStatus",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "presages",
+      "domain": "réseau",
+      "description": "Effets Mauvais présage, Présage d'épreuve et Présage de raid donnés au joueur (OnScreenTextureAnimation ?).",
+      "steps": [
+        {
+          "command": "/effect @s bad_omen 30 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s trial_omen 30 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s raid_omen 30 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "OnScreenTextureAnimation",
+            "MobEffect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "dialogue",
+      "domain": "réseau",
+      "description": "PNJ invoqué, puis son dialogue ouvert pour le joueur (NPCDialogue).",
+      "steps": [
+        {
+          "command": "/summon npc 2 200 2"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/dialogue open @e[type=npc,c=1] @s"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "NPCDialogue",
+            "AddActor",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "assistance-de-visee",
+      "domain": "réseau",
+      "description": "Assistance de visée activée par /aimassist (CameraAimAssist, CameraAimAssistActorPriority ?).",
+      "steps": [
+        {
+          "command": "/aimassist @s set"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "CameraAimAssist",
+            "CameraAimAssistActorPriority",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "musique",
+      "domain": "réseau",
+      "description": "Morceau lancé par /music. Les paquets 359 (ClientboundPlayAudioContent) et 363, que gophertunnel ne nomme pas encore, se lisent par leur identifiant dans le relevé.",
+      "steps": [
+        {
+          "command": "/music play music.game"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "PlaySound",
+            "StopSound",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "bloc-de-commande",
+      "domain": "réseau",
+      "description": "Bloc de commande posé, puis sa commande changée comme le fait l'écran du bloc (CommandBlockUpdate).",
+      "steps": [
+        {
+          "command": "/setblock 2 200 2 command_block"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "send": {
+            "packet": "CommandBlockUpdate",
+            "fields": {
+              "Block": true,
+              "Position": [
+                2,
+                200,
+                2
+              ],
+              "Mode": 0,
+              "NeedsRedstone": true,
+              "Conditional": false,
+              "Command": "say banc",
+              "LastOutput": "",
+              "Name": "",
+              "FilteredName": "",
+              "ShouldTrackOutput": true,
+              "TickDelay": 0,
+              "ExecuteOnFirstTick": false
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "BlockActorData",
+            "UpdateBlock",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "modele-de-structure",
+      "domain": "réseau",
+      "description": "Structure enregistrée par /structure, puis son aperçu demandé comme le fait l'écran du bloc de structure (StructureTemplateDataRequest).",
+      "steps": [
+        {
+          "command": "/structure save banc 0 199 0 1 200 1"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "send": {
+            "packet": "StructureTemplateDataRequest",
+            "fields": {
+              "StructureName": "mystructure:banc",
+              "Position": [
+                0,
+                199,
+                0
+              ],
+              "Settings": {
+                "PaletteName": "default",
+                "IgnoreEntities": true,
+                "IgnoreBlocks": false,
+                "AllowNonTickingChunks": false,
+                "Size": [
+                  2,
+                  2,
+                  2
+                ],
+                "Offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "LastEditingPlayerUniqueID": -1,
+                "Rotation": 0,
+                "Mirror": 0,
+                "AnimationMode": 0,
+                "AnimationDuration": 0,
+                "Integrity": 100,
+                "Seed": 0,
+                "Pivot": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "RequestType": 1
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "StructureTemplateDataResponse",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "mode-par-defaut",
+      "domain": "réseau",
+      "description": "Mode de jeu par défaut changé depuis l'écran des réglages (SetDefaultGameType).",
+      "steps": [
+        {
+          "send": {
+            "packet": "SetDefaultGameType",
+            "fields": {
+              "GameType": 1
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "SetDefaultGameType",
+            "GameRulesChanged",
+            "SetPlayerGameType",
+            "UpdatePlayerGameType",
+            "Text"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "options-du-client",
+      "domain": "réseau",
+      "description": "Options du client envoyées (UpdateClientOptions).",
+      "steps": [
+        {
+          "send": {
+            "packet": "UpdateClientOptions"
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "visee-du-client",
+      "domain": "réseau",
+      "description": "Assistance de visée activée par le client (ClientCameraAimAssist).",
+      "steps": [
+        {
+          "send": {
+            "packet": "ClientCameraAimAssist",
+            "fields": {
+              "PresetID": "minecraft:aim_assist_default",
+              "Action": 0,
+              "AllowAimAssist": true
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "CameraAimAssist",
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "reglages-multijoueur",
+      "domain": "réseau",
+      "description": "Réglages multijoueur envoyés par le client (MultiPlayerSettings).",
+      "steps": [
+        {
+          "send": {
+            "packet": "MultiPlayerSettings",
+            "fields": {
+              "ActionType": 0
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "evenement-simple",
+      "domain": "réseau",
+      "description": "Événement simple du client, commandes activées (SimpleEvent 1).",
+      "steps": [
+        {
+          "send": {
+            "packet": "SimpleEvent",
+            "fields": {
+              "EventType": 1
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "SimpleEvent",
+            "SetCommandsEnabled",
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "copie-de-carte",
+      "domain": "réseau",
+      "description": "Copie verrouillée d'une carte demandée par l'ancien paquet du client (MapCreateLockedCopy).",
+      "steps": [
+        {
+          "send": {
+            "packet": "MapCreateLockedCopy",
+            "fields": {
+              "OriginalMapID": 1,
+              "NewMapID": 2
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "ClientBoundMapItemData",
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    },
+    {
+      "name": "alerte-de-paquet",
+      "domain": "réseau",
+      "description": "Alerte d'un paquet mal formé envoyée par le client (PacketViolationWarning).",
+      "steps": [
+        {
+          "send": {
+            "packet": "PacketViolationWarning",
+            "fields": {
+              "Type": 0,
+              "Severity": 0,
+              "PacketID": 1,
+              "ViolationContext": "banc"
+            }
+          }
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "paquets reçus",
+          "packets": [
+            "Text",
+            "Disconnect"
+          ],
+          "names": true
+        }
+      ]
+    }
+  ]
+}

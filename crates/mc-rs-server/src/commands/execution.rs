@@ -62,6 +62,12 @@ impl ExecutionContext<'_> {
         chunk_cache: &'a Arc<Mutex<ChunkCache>>,
         should_stop: &'a mut bool,
     ) -> ExecutionContext<'a> {
+        server_state.scoreboard.sync_online(
+            registry
+                .players
+                .values()
+                .map(|player| (player.name.clone(), player.entity_id)),
+        );
         ExecutionContext {
             source,
             command_system,
