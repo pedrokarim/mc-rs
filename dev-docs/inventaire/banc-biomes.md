@@ -6,13 +6,11 @@ dans `biomes-bds.json`, que `scripts/dev/inventory/build_inventory.py` lit avec 
 l'inventaire. Méthode : [`14-WORLD-GENERATION.md`](../14-WORLD-GENERATION.md), « Parité avec BDS ».
 
 Le 17 décembre 2026, la suite a tourné en deux passes (les 90 harnais `locate-*`, puis les 57 `colonne-*`, chacune
-sous 10 minutes), fusionnées ici dans l'ordre de la suite. La paire `locate-jungle_edge`, `locate-jungle_edge_mutated`
-est reprise d'une relance : dans la passe complète, la réponse immédiate de mc-rs au harnais suivant tombait à la fin
-de la fenêtre de `locate-jungle_edge`.
+sous 10 minutes), fusionnées ici dans l'ordre de la suite.
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**147 harnais, 135 réussis, 12 échoués.**
+**147 harnais, 141 réussis, 6 échoués.**
 
 ### Suite `biomes`
 
@@ -35,7 +33,7 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `locate-cold_taiga_hills` | biomes | réussi |  |
 | `locate-cold_taiga_mutated` | biomes | réussi |  |
 | `locate-crimson_forest` | biomes | réussi |  |
-| `locate-dappled_forest` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail" (3 écarts) |
+| `locate-dappled_forest` | biomes | réussi |  |
 | `locate-deep_cold_ocean` | biomes | réussi |  |
 | `locate-deep_dark` | biomes | réussi |  |
 | `locate-deep_frozen_ocean` | biomes | réussi |  |
@@ -59,7 +57,7 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `locate-frozen_river` | biomes | réussi |  |
 | `locate-grove` | biomes | réussi |  |
 | `locate-hell` | biomes | réussi |  |
-| `locate-ice_caves` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail" (3 écarts) |
+| `locate-ice_caves` | biomes | réussi |  |
 | `locate-ice_mountains` | biomes | réussi |  |
 | `locate-ice_plains` | biomes | réussi |  |
 | `locate-ice_plains_spikes` | biomes | réussi |  |
@@ -100,7 +98,7 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `locate-soulsand_valley` | biomes | réussi |  |
 | `locate-stone_beach` | biomes | réussi |  |
 | `locate-stony_peaks` | biomes | réussi |  |
-| `locate-sulfur_caves` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail" (3 écarts) |
+| `locate-sulfur_caves` | biomes | réussi |  |
 | `locate-sunflower_plains` | biomes | réussi |  |
 | `locate-swampland` | biomes | réussi |  |
 | `locate-swampland_mutated` | biomes | réussi |  |
@@ -118,7 +116,7 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `colonne-cold_beach` | biomes | réussi |  |
 | `colonne-cold_ocean` | biomes | réussi |  |
 | `colonne-cold_taiga` | biomes | réussi |  |
-| `colonne-dappled_forest` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). biomes [-3368 63 -2024] → [-3352 63 -2008] : [0] : BDS = "-3368 63 -2024 195", mc-rs = "-3368 63 -2024 1" (9 écarts) |
+| `colonne-dappled_forest` | biomes | réussi |  |
 | `colonne-deep_cold_ocean` | biomes | réussi |  |
 | `colonne-deep_dark` | biomes | **échoué** | Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-1752 -59 728] → [-1736 -59 744] : [4] : BDS = "-1744 -59 736 190", mc-rs = "-1744 -59 736 186" |
 | `colonne-deep_frozen_ocean` | biomes | réussi |  |
@@ -135,7 +133,7 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `colonne-frozen_peaks` | biomes | réussi |  |
 | `colonne-frozen_river` | biomes | **échoué** | Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [152 63 2008] → [168 63 2024] : [4] : BDS = "160 63 2016 11", mc-rs = "160 63 2016 7" |
 | `colonne-grove` | biomes | réussi |  |
-| `colonne-ice_caves` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). biomes [-2920 5 -2728] → [-2904 5 -2712] : [1] : BDS = "-2920 5 -2720 196", mc-rs = "-2920 5 -2720 5" (5 écarts) |
+| `colonne-ice_caves` | biomes | réussi |  |
 | `colonne-ice_plains` | biomes | réussi |  |
 | `colonne-ice_plains_spikes` | biomes | réussi |  |
 | `colonne-jagged_peaks` | biomes | réussi |  |
@@ -162,43 +160,13 @@ Biomes demandés par /locate biome depuis (0, 120, 0), graine 481774759538416934
 | `colonne-snowy_slopes` | biomes | réussi |  |
 | `colonne-stone_beach` | biomes | réussi |  |
 | `colonne-stony_peaks` | biomes | réussi |  |
-| `colonne-sulfur_caves` | biomes | **échoué** | Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21). biomes [-88 9 -102] → [-72 9 -86] : [0] : BDS = "-88 9 -102 194", mc-rs = "-88 9 -102 35" (9 écarts) |
+| `colonne-sulfur_caves` | biomes | réussi |  |
 | `colonne-sunflower_plains` | biomes | réussi |  |
 | `colonne-swampland` | biomes | réussi |  |
 | `colonne-taiga` | biomes | réussi |  |
 | `colonne-warm_ocean` | biomes | **échoué** | Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-104 63 -1128] → [-88 63 -1112] : [5] : BDS = "-96 63 -1112 42", mc-rs = "-96 63 -1112 40" (2 écarts) |
 
 ### Détail des écarts
-
-#### `biomes/locate-dappled_forest`
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail"
-CommandOutput : [0].OutputMessages[0].Success : BDS = true, mc-rs = false
-CommandOutput : [0].SuccessCount : BDS = 1, mc-rs = 0
-```
-
-#### `biomes/locate-ice_caves`
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail"
-CommandOutput : [0].OutputMessages[0].Success : BDS = true, mc-rs = false
-CommandOutput : [0].SuccessCount : BDS = 1, mc-rs = 0
-```
-
-#### `biomes/locate-sulfur_caves`
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-CommandOutput : [0].OutputMessages[0].Message : BDS = "commands.locate.biome.success", mc-rs = "commands.locate.biome.fail"
-CommandOutput : [0].OutputMessages[0].Success : BDS = true, mc-rs = false
-CommandOutput : [0].SuccessCount : BDS = 1, mc-rs = 0
-```
 
 #### `biomes/colonne-cherry_grove`
 
@@ -208,24 +176,6 @@ Biomes autour du point où BDS trouve minecraft:cherry_grove (-544, 106, 544).
 
 ```text
 biomes [-552 106 536] → [-536 106 552] : [0] : BDS = "-552 106 536 192", mc-rs = "-552 106 536 36"
-```
-
-#### `biomes/colonne-dappled_forest`
-
-Biomes autour du point où BDS trouve minecraft:dappled_forest (-3360, 63, -2016).
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [0] : BDS = "-3368 63 -2024 195", mc-rs = "-3368 63 -2024 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [1] : BDS = "-3368 63 -2016 195", mc-rs = "-3368 63 -2016 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [2] : BDS = "-3368 63 -2008 195", mc-rs = "-3368 63 -2008 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [3] : BDS = "-3360 63 -2024 195", mc-rs = "-3360 63 -2024 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [4] : BDS = "-3360 63 -2016 195", mc-rs = "-3360 63 -2016 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [5] : BDS = "-3360 63 -2008 195", mc-rs = "-3360 63 -2008 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [6] : BDS = "-3352 63 -2024 195", mc-rs = "-3352 63 -2024 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [7] : BDS = "-3352 63 -2016 195", mc-rs = "-3352 63 -2016 1"
-biomes [-3368 63 -2024] → [-3352 63 -2008] : [8] : BDS = "-3352 63 -2008 195", mc-rs = "-3352 63 -2008 1"
 ```
 
 #### `biomes/colonne-deep_dark`
@@ -258,20 +208,6 @@ Biomes autour du point où BDS trouve minecraft:frozen_river (160, 63, 2016).
 biomes [152 63 2008] → [168 63 2024] : [4] : BDS = "160 63 2016 11", mc-rs = "160 63 2016 7"
 ```
 
-#### `biomes/colonne-ice_caves`
-
-Biomes autour du point où BDS trouve minecraft:ice_caves (-2912, 5, -2720).
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-biomes [-2920 5 -2728] → [-2904 5 -2712] : [1] : BDS = "-2920 5 -2720 196", mc-rs = "-2920 5 -2720 5"
-biomes [-2920 5 -2728] → [-2904 5 -2712] : [2] : BDS = "-2920 5 -2712 196", mc-rs = "-2920 5 -2712 5"
-biomes [-2920 5 -2728] → [-2904 5 -2712] : [4] : BDS = "-2912 5 -2720 196", mc-rs = "-2912 5 -2720 5"
-biomes [-2920 5 -2728] → [-2904 5 -2712] : [5] : BDS = "-2912 5 -2712 196", mc-rs = "-2912 5 -2712 5"
-biomes [-2920 5 -2728] → [-2904 5 -2712] : [8] : BDS = "-2904 5 -2712 196", mc-rs = "-2904 5 -2712 5"
-```
-
 #### `biomes/colonne-mesa_bryce`
 
 Biomes autour du point où BDS trouve minecraft:mesa_bryce (-224, 67, -2464).
@@ -280,24 +216,6 @@ Biomes autour du point où BDS trouve minecraft:mesa_bryce (-224, 67, -2464).
 
 ```text
 biomes [-232 67 -2472] → [-216 67 -2456] : [8] : BDS = "-216 67 -2456 2", mc-rs = "-216 67 -2456 165"
-```
-
-#### `biomes/colonne-sulfur_caves`
-
-Biomes autour du point où BDS trouve minecraft:sulfur_caves (-80, 9, -94).
-
-Écart connu : Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21).
-
-```text
-biomes [-88 9 -102] → [-72 9 -86] : [0] : BDS = "-88 9 -102 194", mc-rs = "-88 9 -102 35"
-biomes [-88 9 -102] → [-72 9 -86] : [1] : BDS = "-88 9 -94 194", mc-rs = "-88 9 -94 35"
-biomes [-88 9 -102] → [-72 9 -86] : [2] : BDS = "-88 9 -86 194", mc-rs = "-88 9 -86 35"
-biomes [-88 9 -102] → [-72 9 -86] : [3] : BDS = "-80 9 -102 194", mc-rs = "-80 9 -102 35"
-biomes [-88 9 -102] → [-72 9 -86] : [4] : BDS = "-80 9 -94 194", mc-rs = "-80 9 -94 35"
-biomes [-88 9 -102] → [-72 9 -86] : [5] : BDS = "-80 9 -86 194", mc-rs = "-80 9 -86 35"
-biomes [-88 9 -102] → [-72 9 -86] : [6] : BDS = "-72 9 -102 194", mc-rs = "-72 9 -102 35"
-biomes [-88 9 -102] → [-72 9 -86] : [7] : BDS = "-72 9 -94 194", mc-rs = "-72 9 -94 35"
-biomes [-88 9 -102] → [-72 9 -86] : [8] : BDS = "-72 9 -86 194", mc-rs = "-72 9 -86 35"
 ```
 
 #### `biomes/colonne-warm_ocean`

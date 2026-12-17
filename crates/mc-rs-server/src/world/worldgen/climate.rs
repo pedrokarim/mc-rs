@@ -8,7 +8,7 @@
 //!
 //! La recherche utilise un arbre spatial (`RNode`, split médian) en
 //! branch-and-bound : résultat exact (identique à une recherche linéaire), mais
-//! en O(log n) au lieu de O(7593) — indispensable vu le nombre d'échantillons
+//! en O(log n) au lieu de O(7595) — indispensable vu le nombre d'échantillons
 //! de biome par chunk.
 //!
 //! Le `Sampler` mappe les fonctions du router comme vanilla : humidity ←
@@ -331,7 +331,9 @@ fn read_param(v: &Value) -> Param {
 }
 
 /// Charge le param list multi-noise overworld résolu et vendoré
-/// (`data/worldgen/biome_parameters/overworld.json`).
+/// (`data/worldgen/biome_parameters/overworld.json`) : rapport `biome_parameters` du générateur de données du
+/// serveur Java 26.4 (`--reports`), sorti le même jour que BDS 1.26.70.3 et qui place les mêmes biomes
+/// (`dappled_forest`, `sulfur_caves`, `ice_caves`).
 pub fn load_overworld() -> OverworldBiomes {
     load_biomes("overworld")
 }
@@ -528,8 +530,8 @@ mod tests {
     #[test]
     fn loads_overworld_param_list() {
         let ow = load_overworld();
-        // 54 biomes distincts, ~7593 points de paramètres.
-        assert_eq!(ow.names.len(), 54, "nombre de biomes inattendu");
+        // Java 26.4 : 57 biomes distincts, 7595 points de paramètres.
+        assert_eq!(ow.names.len(), 57, "nombre de biomes inattendu");
         // find renvoie un index valide pour une cible donnée.
         let target = TargetPoint {
             temperature: 0.0,

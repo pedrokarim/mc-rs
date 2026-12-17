@@ -842,6 +842,17 @@ def spawn_rules(dump, harnesses=()):
     return out
 
 
+# Ce qu'un biome placé comme chez BDS attend encore d'autres chantiers (surface, décor, minerais).
+BIOME_LINKS = {
+    "minecraft:dappled_forest": "reste au décor : terre grossière de surface et arbres",
+    "minecraft:ice_caves": (
+        "reste au décor : parois de calcite et de glace (surface noise_gradient) ; minerais : règles intrusive_* "
+        "de 1.26.70 absentes de la passe souterraine"
+    ),
+    "minecraft:sulfur_caves": "reste au décor : parois de soufre et de cinabre (surface noise_gradient)",
+}
+
+
 def biomes(dump, harnesses):
     """Biomes : produits par un générateur de mc-rs (`generated_biomes` du relevé), et générés ou non par BDS d'après
     la suite `biomes` du banc (`/locate biome` sur une graine fixe, réponses de BDS dans
@@ -881,6 +892,8 @@ def biomes(dump, harnesses):
             out.append(item("Biomes", name, "fait", f"généré par mc-rs et par BDS (/locate){gap}", proof(locate)))
         else:
             out.append(item("Biomes", name, "fait", "généré par mc-rs et par BDS"))
+        if name in BIOME_LINKS:
+            out[-1]["detail"] += f" ; {BIOME_LINKS[name]}"
     return out
 
 

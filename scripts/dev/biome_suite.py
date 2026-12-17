@@ -32,18 +32,11 @@ NETHER = {"hell", "soulsand_valley", "crimson_forest", "warped_forest", "basalt_
 # depuis le point où mc-rs les trouve.
 SEARCH_FROM = {"mushroom_island": (4288, 70, 3536), "frozen_peaks": (-976, 70, -3872)}
 # Écarts connus, d'après la passe du 2026-12-17.
-NOT_GENERATED = "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
 BORDER = (
     "Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, "
     "comme les 3 % de frontières de la doc 14."
 )
 KNOWN = {
-    "locate-dappled_forest": NOT_GENERATED,
-    "locate-ice_caves": NOT_GENERATED,
-    "locate-sulfur_caves": NOT_GENERATED,
-    "colonne-dappled_forest": NOT_GENERATED,
-    "colonne-ice_caves": NOT_GENERATED,
-    "colonne-sulfur_caves": NOT_GENERATED,
     "colonne-cherry_grove": BORDER,
     "colonne-deep_dark": BORDER,
     "colonne-dripstone_caves": BORDER,

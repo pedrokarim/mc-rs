@@ -29,7 +29,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Tables de butin | 338 | 232 | 96 | 10 | 0 | 0 | 97 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
-| Biomes | 90 | 48 | 39 | 0 | 0 | 3 | 97 % |
+| Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
 | Effets | 38 | 2 | 35 | 1 | 0 | 0 | 97 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
@@ -175,12 +175,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `chests/shipwreck` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 300 sur 300 (p = 9.8e-91)
 - `chests/underwater_ruin_big` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 142 sur 300 (p = 3.6e-43)
 - `chests/underwater_ruin_small` (partiel) : écart avec BDS : NBT minecraft:filled_map:5 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 108 sur 300 (p = 6.2e-33)
-
-### Biomes
-
-- `minecraft:dappled_forest` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
-- `minecraft:ice_caves` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
-- `minecraft:sulfur_caves` (absent) : BDS 1.26.70.3 le génère hors expérience, mc-rs non
 
 ### Effets
 

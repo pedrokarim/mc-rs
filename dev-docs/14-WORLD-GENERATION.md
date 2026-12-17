@@ -31,6 +31,11 @@ Le générateur se choisit par `[world] generator` dans `server.toml`.
   passe souterraine (minerais et roches), placement et génération des structures. Les règles de la passe souterraine
   viennent des packs vanilla de BDS (`data/worldgen/bedrock/underground_pass.json`).
 - Biomes : noms Java convertis en identifiants Bedrock par la table de Geyser (`java_to_bedrock.json`).
+- Liste de paramètres des biomes (`biome_parameters/overworld.json`) : rapport `biome_parameters` du générateur de
+  données du serveur Java 26.4, sorti le même jour que BDS 1.26.70.3 (`java -DbundlerMainClass=net.minecraft.data.Main
+  -jar server.jar --reports`, puis `reports/biome_parameters/minecraft/overworld.json`, tableau `biomes` réécrit
+  sans espaces). Les autres données de Java restent celles de 1.21.9 : 26.4 a déplacé ses fonctions de densité et
+  code sa règle de surface en dur (`material_rule`).
 - Gabarits de structure : fichiers `.nbt` de Java livrés avec BDS (`data/structures/`), convertis par
   `java_blocks.json` (huit états Bedrock par état Java : rotations et miroir).
 
@@ -144,9 +149,10 @@ chaque point que BDS trouve dans l'Overworld.
   biomes (`*_hills`, la plupart des `*_mutated`, `*_edge` sauf `jungle_edge`, `legacy_frozen_ocean`,
   `mushroom_island_shore`, `deep_warm_ocean`, absent même de l'énumération de `/locate`) : mc-rs ne les génère pas
   non plus.
-- mc-rs génère 60 des 63 : il manque `dappled_forest`, `ice_caves` et `sulfur_caves`, que BDS génère hors
-  expérience et que la liste de paramètres de Java 1.21 ne contient pas.
-- 48 des 54 biomes de l'Overworld que les deux génèrent ont les mêmes 9 colonnes au point trouvé par BDS. Les six
+- mc-rs génère les 63, avec la liste de paramètres de Java 26.4 : elle ajoute `dappled_forest` (à la place des
+  plaines froides et sèches), `sulfur_caves` et `ice_caves` (pris aux grottes de spéléothèmes), et agrandit
+  `pale_garden` aux dépens de `dark_forest`. La liste de Java 1.21 n'avait pas les trois premiers.
+- 51 des 57 biomes de l'Overworld que les deux génèrent ont les mêmes 9 colonnes au point trouvé par BDS. Les six
   autres diffèrent d'une colonne : `/locate` renvoie le premier point touché par sa recherche, donc le bord du biome
   le plus proche de l'origine, où se trouvent les écarts de frontière ci-dessus.
 - BDS cherche moins loin que mc-rs (6 400 blocs) : depuis l'origine, il ne trouve ni `mushroom_island` ni
@@ -807,8 +813,11 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 - Bastions : test de biome du départ lu dans le code de BDS, barbe sur le relief du Nether si un relevé la montre.
 - Canyons sous-marins.
 - Filons de minerai du générateur de bruit ; blocs hors du chunk dans le tirage d'abandon des filons.
-- Biomes `dappled_forest`, `ice_caves` et `sulfur_caves`, que BDS 1.26.70.3 génère (liste de paramètres de Java
-  plus récente que 1.21).
+- Surfaces des biomes de 1.26.70 (`surface_builder` de Bedrock) : parois de soufre et de cinabre de
+  `sulfur_caves`, de calcite et de glace de `ice_caves` (`noise_gradient`), terre grossière de `dappled_forest`
+  (`surface_material_adjustments`), et le décor de ces trois biomes.
+- Passe souterraine de 1.26.70 : règles `intrusive_*` (étiquettes `hosted_ores`, `intrusive_deposits`), que
+  `build_underground_pass.py` refuse tant que son ordre relevé ne les contient pas.
 - Recherche de `/locate biome` de BDS (pas, rayon, altitude renvoyée).
 - Frontières de biomes de Bedrock.
 - Décoration à partir des features et des graines de BDS.

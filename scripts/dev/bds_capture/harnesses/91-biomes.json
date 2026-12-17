@@ -375,8 +375,7 @@
             "OutputMessages.*.Success"
           ]
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "locate-deep_cold_ocean",
@@ -904,8 +903,7 @@
             "OutputMessages.*.Success"
           ]
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "locate-ice_mountains",
@@ -1807,8 +1805,7 @@
             "OutputMessages.*.Success"
           ]
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "locate-sunflower_plains",
@@ -2304,8 +2301,7 @@
             "step": 8
           }
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "colonne-deep_cold_ocean",
@@ -2869,8 +2865,7 @@
             "step": 8
           }
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "colonne-ice_plains",
@@ -3762,8 +3757,7 @@
             "step": 8
           }
         }
-      ],
-      "known": "Biome de BDS 1.26.70.3 absent du générateur de mc-rs (liste de paramètres de Java 1.21)."
+      ]
     },
     {
       "name": "colonne-sunflower_plains",
