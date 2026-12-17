@@ -18,8 +18,8 @@
 </p>
 
 MC-RS reprend la logique de PocketMine-MP et la vérifie contre BDS 1.26.70.3, le serveur dédié de Mojang : un
-bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Au 17 décembre 2026, 922 harnais du
-banc sur 944 donnent les mêmes paquets, dans les 48 suites dont le dépôt garde un rapport complet. Le but suivant
+bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Au 17 décembre 2026, 931 harnais du
+banc sur 951 donnent les mêmes paquets, dans les 49 suites dont le dépôt garde un rapport complet. Le but suivant
 est une plateforme de plugins qui ajoutent objets, blocs, entités et interfaces sans que le joueur installe quoi
 que ce soit.
 

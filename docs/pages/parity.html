@@ -271,9 +271,9 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Où en est MC-RS</h2>
 
-<p>Le banc compte 87 suites. 48 ont un rapport de lancement complet dans le dépôt :
-922 harnais sur 944 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
-le dernier lancement complet et le date du jour où son rapport a été écrit. Les 39 autres ont été
+<p>Le banc compte 89 suites. 49 ont un rapport de lancement complet dans le dépôt :
+931 harnais sur 951 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
+le dernier lancement complet et le date du jour où son rapport a été écrit. Les 40 autres ont été
 lancées pendant leur chantier, mais leur résultat n'est écrit qu'en texte, dans <code>dev-docs/38-PARITE-BDS.md</code> :
 elles sont listées sans chiffre.</p>
 
@@ -337,7 +337,7 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Inventaire, objets et postes<span class="cfg-count">383 harnais identiques sur 387</span></summary>
+<summary>Inventaire, objets et postes<span class="cfg-count">385 harnais identiques sur 387</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
@@ -346,7 +346,7 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>demandes-de-pile</code></td><td class="num"><span class="state state--ok">10 / 10</span></td><td>16 décembre</td></tr>
 <tr><td><code>postes</code></td><td class="num"><span class="state state--warn">19 / 20</span></td><td>16 décembre<ul class="bench__gaps"><li><code>meule</code> : Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 60, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée…</li></ul></td></tr>
 <tr><td><code>objets-au-sol</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>17 décembre</td></tr>
-<tr><td><code>objets</code></td><td class="num"><span class="state state--warn">332 / 335</span></td><td>16 décembre<ul class="bench__gaps"><li><code>outil-brush</code> : blocs [1 198 -1] à [3 202 1] : [22] : BDS = &quot;2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]&quot;, mc-rs = &quot;2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]&quot; (3 écarts)</li><li><code>sur-bloc-ominous_trial_key</code> : blocs [1 198 -1] à [3 202 1] : [22] : BDS = &quot;2 200 0 minecraft:vault[minecraft:cardinal_direction=\&quot;south\&quot;,ominous=1,vault_state=\&quot;active\&quot;]&quot;, mc-rs = &quot;2 200 0 minecraft:vault[minecraft:cardinal_direction=\&quot;south\&quot;,omin… (3 écarts)</li><li><code>sur-bloc-trial_key</code> : blocs [1 198 -1] à [3 202 1] : [22] : BDS = &quot;2 200 0 minecraft:vault[minecraft:cardinal_direction=\&quot;south\&quot;,ominous=0,vault_state=\&quot;ejecting\&quot;]&quot;, mc-rs = &quot;2 200 0 minecraft:vault[minecraft:cardinal_direction=\&quot;south\&quot;,om… (6 écarts)</li></ul></td></tr>
+<tr><td><code>objets</code></td><td class="num"><span class="state state--warn">334 / 335</span></td><td>17 décembre<ul class="bench__gaps"><li><code>outil-brush</code> : blocs [1 198 -1] à [3 202 1] : [22] : BDS = &quot;2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]&quot;, mc-rs = &quot;2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]&quot; (3 écarts)</li></ul></td></tr>
 <tr class="bench__none"><td><code>juke-box</code></td><td class="num">26 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>alambic</code></td><td class="num"><span class="state state--ok">14 / 14</span></td><td>16 décembre</td></tr>
 <tr class="bench__none"><td><code>cartes</code></td><td class="num">32 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
@@ -444,6 +444,18 @@ elles sont listées sans chiffre.</p>
 </table>
 </div>
 </details>
+<details class="cfg-section bench">
+<summary>Autres suites<span class="cfg-count">7 harnais identiques sur 7</span></summary>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
+<tbody>
+<tr class="bench__none"><td><code>structures</code></td><td class="num">16 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>chambres-epreuve</code></td><td class="num"><span class="state state--ok">7 / 7</span></td><td>17 décembre</td></tr>
+</tbody>
+</table>
+</div>
+</details>
 
 <p>Certains écarts sont voulus. MC-RS garde les commandes qu'il a en plus de BDS (<code>/ban</code>,
 <code>/menu</code>, <code>/timings</code>…) : le harnais du catalogue des commandes les note comme ajouts. Là où
@@ -455,7 +467,7 @@ noté comme choix assumé.</p>
 <p>Trois relevés comparent chaque élément d'une liste de Mojang plutôt qu'un scénario :</p>
 
 <ul>
-  <li>les blocs sans comportement propre, posés par <code>/setblock</code> et par le joueur puis cassés : 588
+  <li>les blocs sans comportement propre, posés par <code>/setblock</code> et par le joueur puis cassés : 589
   sur 599 ont toutes leurs comparaisons identiques (<code>dev-docs/inventaire/blocs-masse.json</code>) ;</li>
   <li>les tables de butin hors blocs, tirées 300 fois chacune par <code>/loot</code> et comparées en fréquence :
   211 sur 212 ;</li>
