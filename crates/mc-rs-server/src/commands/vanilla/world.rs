@@ -362,10 +362,12 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         };
         let seed = env.rt.world_seed();
         // Dimension de la structure : BDS 1.26.70.3 ne trouve ni bastion, ni forteresse, ni cité de l'End depuis
-        // l'Overworld (suite `cartes`, harnais `locate`).
+        // l'Overworld (suite `cartes`, harnais `locate`) ; les portails en ruine sont dans l'Overworld et le Nether
+        // (suite `structures`, harnais `locate-nether-grille`).
         let dimension = match name {
             "fortress" | "bastion_remnant" => 1,
             "end_city" => 2,
+            "ruined_portal" if cx.origin.dimension == 1 => 1,
             _ => 0,
         };
         if dimension != cx.origin.dimension {
@@ -391,6 +393,10 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             "end_city" => crate::world::end_city::locate(seed, ox, oz).map(|p| ("end_city", p)),
             "bastion_remnant" => crate::world::worldgen::structures::bastion::locate(seed, ox, oz)
                 .map(|p| ("bastion_remnant", p)),
+            "ruined_portal" if dimension == 1 => {
+                crate::world::worldgen::structures::ruined_portal::locate_nether(seed, ox, oz)
+                    .map(|p| ("ruined_portal", p))
+            }
             _ => GridStructure::from_locate_name(name).and_then(|kind| {
                 locate_where(seed, kind, ox, oz, &accept)
                     .map(|(x, _, z)| (kind.locate_name(), (x, z)))

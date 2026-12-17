@@ -92,6 +92,13 @@ fn build_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> BuiltChunk {
                 &mut entities,
                 &mut source_mobs,
             );
+            super::worldgen::structures::ruined_portal::place_in_nether_chunk(
+                area.grid_mut(sx, sz),
+                sx,
+                sz,
+                seed,
+                &mut entities,
+            );
             if (sx, sz) == (chunk_x, chunk_z) {
                 block_entities = entities;
                 mobs = source_mobs;
@@ -147,7 +154,7 @@ fn build_base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> DimGrid {
 }
 
 /// Terrain brut d'un chunk, depuis le cache ou construit.
-fn base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> Arc<DimGrid> {
+pub(crate) fn base_chunk(seed: u64, chunk_x: i32, chunk_z: i32) -> Arc<DimGrid> {
     type Cache = (
         HashMap<(u64, i32, i32), Arc<DimGrid>>,
         VecDeque<(u64, i32, i32)>,

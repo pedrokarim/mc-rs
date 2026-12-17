@@ -43,6 +43,11 @@ impl Spread {
         }
     }
 
+    /// Répartition linéaire tirée par le MT19937 de Bedrock.
+    pub(crate) const fn linear(spacing: i32, separation: i32, salt: i32) -> Self {
+        Self::new(spacing, separation, salt, false)
+    }
+
     /// Placement `minecraft:random_spread` linéaire tiré par `java.util.Random`.
     const fn java(spacing: i32, separation: i32, salt: i32) -> Self {
         Self {

@@ -21,7 +21,7 @@ mod outpost;
 mod piece;
 pub(crate) mod place;
 pub mod placement;
-mod ruined_portal;
+pub(crate) mod ruined_portal;
 pub(crate) mod shapes;
 mod shipwreck;
 pub mod stronghold;
@@ -255,7 +255,7 @@ pub fn structure_in_region(
 }
 
 /// Anneaux de régions parcourus au plus par `/locate structure`.
-const LOCATE_MAX_RING: i32 = 100;
+pub(super) const LOCATE_MAX_RING: i32 = 100;
 
 /// `/locate structure` : position (`x`, `z`, au centre du chunk comme BDS) de la structure `kind`. Les
 /// régions sont parcourues par anneaux autour de celle de l'origine ; dans le premier anneau qui a un candidat

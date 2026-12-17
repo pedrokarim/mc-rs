@@ -315,7 +315,8 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Trésor enfoui | 12 sur 15 au bon endroit ; les 3 autres décalés par le terrain (l'algorithme rejoué sur le terrain de BDS retrouve les 15) | |
 | Ruines sous-marines | 6 relevées : gabarit, rotation et origine exacts ; 3 identiques ; les 3 autres décalées en hauteur d'un ou deux blocs (92,6 %, 95,0 % et 41,2 % une fois le décalage retiré) | noyés, coffre non inondé, butin des blocs suspects |
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
-| Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres | portails du Nether, forme des murets |
+| Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres. Suite `structures`, 8 portails : 2 identiques, 5 de 88,7 à 99,8 % des blocs du portail, le dernier à 64,7 % ; les écarts viennent du terrain (herbe, épaisseur de terre), qui déplace les tirages du netherrack, et du décor (colonnes de bulles, herbiers, coraux, spéléothèmes) | forme des murets |
+| Portail en ruine (Nether) | Suite `structures`, 6 portails : 3 identiques sur toutes les cases du portail, 99,9 % (2 blocs de sable des âmes du terrain), 87,6 % (un bloc flottant du relief de mc-rs déplace l'étalement du netherrack) et 64,9 % ; grille et `/locate` : 55 réponses de BDS sur 55 | portail posé dans la mer de lave du chunk (9, 1) |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
@@ -798,6 +799,17 @@ Densité calculée à chaque bloc pour les grottes en nouilles (2026-12-06) : m
 alternant les deux calculs sur 32 chunks (surface, remplissage), elle passe de 6,6 à 10,4 ms par chunk. Sans les
 bornes par cellule, elle montait à 11,9 ms contre 5,4. Le chunk complet (77,96 ms avant le changement) n'a pas pu
 être remesuré proprement : trois passes donnent 90, 121 et 137 ms sur une machine chargée par d'autres agents.
+
+Portails en ruine du Nether (pièce 0x14835d070 de BDS 1.26.52.3 Windows, branches de la dimension 1, mesurées sur
+la suite `structures`). Grille de 25 chunks, écart 10, sel 40552231 comme dans l'Overworld, sans test de biome. La
+hauteur vaut `nextInt(85) + 15` ; il n'y a pas de poche d'air sous le niveau de la mer (32), et ce cas ne tire rien ;
+la mousse vaut 0. Le vieillissement remplace la pierre par de la pierre noire polie ou son escalier (`nextInt(2)`),
+les briques sculptées par la pierre noire polie sculptée, les autres blocs pleins par des briques de pierre noire
+polie, leur version fissurée ou leur escalier (`nextInt(3)`), l'escalier de briques de pierre par une dalle
+(`nextFloat() >= 0,5`) ou l'escalier de briques de pierre noire polie de même orientation, les dalles et murets par
+ceux de briques de pierre noire polie, les barreaux de fer par une chaîne. Pour l'étalement du netherrack, la hauteur
+d'une colonne se lit sous le plafond : le plafond plein est passé, puis la recherche descend jusqu'au premier bloc
+plein (la lave ne compte pas). Cette règle a rendu identiques les portails des chunks (0, −46) et (37, 3).
 
 Le portail en ruine régénère 4 × 4 chunks pour être calculé (BDS lit et écrit les chunks voisins) ; il est gardé en
 cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.

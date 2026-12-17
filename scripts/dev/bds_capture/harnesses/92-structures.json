@@ -1,0 +1,239 @@
+{
+  "suite": "structures",
+  "description": "Blocs des structures générées, graine 4817747595384169343, générateur « noise » de mc-rs : emprise de chaque structure relevée chez BDS et chez mc-rs, états compris.",
+  "setup": [
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/gamemode creative"}
+  ],
+  "harnesses": [
+    {
+      "name": "locate-nether-grille",
+      "domain": "génération",
+      "description": "/locate structure ruined_portal dans le Nether depuis 49 origines (pas de 500 blocs, de -1500 à 1500) : grille des portails en ruine du Nether.",
+      "steps": [
+        {"command": "/execute in nether positioned -1500 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1500 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -1000 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1000 64 1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 -1500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 -1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 -500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 1000 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 1500 64 1500 run locate structure ruined_portal"},
+        {"wait": "2s"}
+      ],
+      "compare": [{"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages"]}]
+    },
+    {
+      "name": "locate-nether",
+      "domain": "génération",
+      "description": "/locate structure dans le Nether depuis (0, 0) et depuis (500, 500) : portail en ruine, forteresse, vestige de bastion.",
+      "steps": [
+        {"command": "/execute in nether positioned 0 64 0 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 500 64 500 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned -500 64 300 run locate structure ruined_portal"},
+        {"command": "/execute in nether positioned 0 64 0 run locate structure fortress"},
+        {"command": "/execute in nether positioned 0 64 0 run locate structure bastion_remnant"},
+        {"command": "/execute in the_end positioned 0 64 0 run locate structure ruined_portal"},
+        {"wait": "1s"}
+      ],
+      "compare": [{"label": "réponses", "packets": ["CommandOutput"], "fields": ["OutputMessages"]}]
+    },
+    {
+      "name": "portail-19-6",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [297, 56, 91] à [322, 73, 114], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s 309.5 320 102.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [296, 55, 90], "to": [323, 74, 115]}}]
+    },
+    {
+      "name": "portail-42-8",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [656, 56, 113] à [678, 71, 136], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s 667.5 320 124.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [655, 55, 112], "to": [679, 72, 137]}}]
+    },
+    {
+      "name": "portail-16-m23",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [250, 60, -385] à [272, 74, -363], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s 261.5 320 -374.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [249, 59, -386], "to": [273, 75, -362]}}]
+    },
+    {
+      "name": "portail-6-49",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [90, 54, 776] à [114, 68, 800], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s 102.5 320 788.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [89, 53, 775], "to": [115, 69, 801]}}]
+    },
+    {
+      "name": "portail-m18-44",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [-300, 53, 699] à [-284, 68, 715], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s -292.5 320 707.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [-301, 52, 698], "to": [-283, 69, 716]}}]
+    },
+    {
+      "name": "portail-m30-13",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [-486, -25, 193] à [-463, -5, 215], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s -475.5 320 204.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [-487, -26, 192], "to": [-462, -4, 216]}}]
+    },
+    {
+      "name": "portail-m32-m27",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [-523, -31, -442] à [-508, -17, -425], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s -516.5 320 -434.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [-524, -32, -443], "to": [-507, -16, -424]}}]
+    },
+    {
+      "name": "portail-15-m71",
+      "domain": "génération",
+      "description": "Portail en ruine dont la boîte de mc-rs va de [233, 27, -1143] à [254, 42, -1120], avec un bloc de marge.",
+      "steps": [
+        {"command": "/tp @s 243.5 320 -1132.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [232, 26, -1144], "to": [255, 43, -1119]}}]
+    },
+    {
+      "name": "portail-nether-9-1",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [128, 13, 0] à [144, 37, 16], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 136.5 130 8.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [127, 12, -1], "to": [145, 38, 17]}}]
+    },
+    {
+      "name": "portail-nether-25-36",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [396, 76, 559] à [420, 98, 583], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 408.5 130 571.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [395, 75, 558], "to": [421, 99, 584]}}]
+    },
+    {
+      "name": "portail-nether-6-29",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [96, 52, 464] à [102, 67, 470], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 99.5 130 467.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [95, 51, 463], "to": [103, 68, 471]}}]
+    },
+    {
+      "name": "portail-nether-0-m46",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [0, 27, -736] à [6, 41, -730], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 3.5 130 -733.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [-1, 26, -737], "to": [7, 42, -729]}}]
+    },
+    {
+      "name": "portail-nether-36-m38",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [559, 30, -614] à [581, 46, -592], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 570.5 130 -603.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [558, 29, -615], "to": [582, 47, -591]}}]
+    },
+    {
+      "name": "portail-nether-37-3",
+      "domain": "génération",
+      "description": "Portail en ruine du Nether dont la boîte de mc-rs va de [577, 15, 43] à [599, 32, 65], avec un bloc de marge.",
+      "steps": [
+        {"command": "/execute in nether run tp @s 588.5 130 54.5"},
+        {"wait_chunks": 3},
+        {"wait": "4s"}
+      ],
+      "compare": [{"blocks": {"from": [576, 14, 42], "to": [600, 33, 66]}}]
+    }
+  ]
+}

@@ -38,6 +38,7 @@ use crate::block::physics;
 use crate::block_entities::{BlockEntity, BlockEntityKind};
 use crate::world::block_registry::BLOCKS;
 use crate::world::block_state_lookup;
+use crate::world::dimension_grid::DimGrid;
 use crate::world::worldgen::bedrock_random::{BedrockRandom, ChunkSeeds};
 use crate::world::worldgen::noise_chunk::{grid_index, BiomeProbe, MAX_Y, MIN_Y};
 
@@ -104,6 +105,15 @@ const WALLS: [&str; 14] = [
     "red_nether_brick_wall",
 ];
 
+/// Briques des blocs pleins vieillis dans le Nether, autres que la pierre et les briques sculptées (champs `+0x78`
+/// et `+0x80` de la pièce de BDS, tirés par `nextInt(3)` avec les escaliers de briques de pierre noire polie). Ordre
+/// mesuré : sur le portail du chunk (37, 3) de la suite `structures`, les trois issues tombent aux mêmes cases que
+/// chez BDS.
+const NETHER_BRICKS: [&str; 2] = [
+    "polished_blackstone_bricks",
+    "cracked_polished_blackstone_bricks",
+];
+
 /// Étiquettes de biome de Bedrock lues par le portail (entrées 0, 2, 3, 5, 8, 17 et 18 de la table des
 /// étiquettes connues de BDS, dans l'ordre de leur création en 0xc8b5274 : `ocean`, `desert`, `jungle`,
 /// `extreme_hills`, `swamp`, `ice`, `mountain`), d'après les biomes de `bedrock-samples`.
@@ -138,51 +148,107 @@ thread_local! {
     static IN_VIEW: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Dimension d'un portail. BDS 1.26.52.3 (Windows, pièce 0x14835d070) suit le même code dans les deux, avec des
+/// branches pour la dimension 1 : hauteur, poche d'air, mousse et blocs vieillis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Dimension {
+    Overworld,
+    Nether,
+}
+
+impl Dimension {
+    /// Hauteurs du monde de la dimension (borne basse incluse, borne haute exclue).
+    fn heights(self) -> (i32, i32) {
+        match self {
+            Self::Overworld => (MIN_Y, MAX_Y),
+            Self::Nether => (0, crate::world::nether_terrain::HEIGHT),
+        }
+    }
+}
+
+/// Chunk du monde lu par un portail.
+enum Terrain {
+    Overworld(Box<[u32]>),
+    Nether(DimGrid),
+}
+
+impl Terrain {
+    fn get(&self, x: i32, y: i32, z: i32) -> u32 {
+        match self {
+            Self::Overworld(g) => g[grid_index((x & 15) as usize, y, (z & 15) as usize)],
+            Self::Nether(g) => g.get_world(x, y, z),
+        }
+    }
+}
+
 /// Blocs du monde lus et écrits par un portail : chunks régénérés à la demande.
 struct View {
     seed: u64,
-    chunks: HashMap<(i32, i32), Box<[u32]>>,
+    dimension: Dimension,
+    chunks: HashMap<(i32, i32), Terrain>,
     /// Blocs posés par le portail, dans l'ordre de pose (une même case peut revenir).
     placed: Vec<((i32, i32, i32), u32)>,
     block_entities: Vec<BlockEntity>,
 }
 
 impl View {
-    fn new(seed: u64) -> Self {
+    fn new(seed: u64, dimension: Dimension) -> Self {
         Self {
             seed,
+            dimension,
             chunks: HashMap::new(),
             placed: Vec::new(),
             block_entities: Vec::new(),
         }
     }
 
-    fn grid(&mut self, cx: i32, cz: i32) -> &mut Box<[u32]> {
-        let seed = self.seed;
-        self.chunks.entry((cx, cz)).or_insert_with(|| {
-            let was = IN_VIEW.with(|v| v.replace(true));
-            let mut grid = super::super::noise_chunk::generate_chunk_grid(cx, cz, seed).0;
-            IN_VIEW.with(|v| v.set(was));
-            let mut known: HashMap<u32, u32> = HashMap::new();
-            for b in grid.iter_mut() {
-                *b = *known.entry(*b).or_insert_with(|| undecorated(*b));
-            }
-            grid
-        })
+    fn terrain(&mut self, cx: i32, cz: i32) -> &mut Terrain {
+        let (seed, dimension) = (self.seed, self.dimension);
+        self.chunks
+            .entry((cx, cz))
+            .or_insert_with(|| match dimension {
+                Dimension::Overworld => {
+                    let was = IN_VIEW.with(|v| v.replace(true));
+                    let mut grid = super::super::noise_chunk::generate_chunk_grid(cx, cz, seed).0;
+                    IN_VIEW.with(|v| v.set(was));
+                    let mut known: HashMap<u32, u32> = HashMap::new();
+                    for b in grid.iter_mut() {
+                        *b = *known.entry(*b).or_insert_with(|| undecorated(*b));
+                    }
+                    Terrain::Overworld(grid)
+                }
+                // shortcut: terrain brut du Nether (relief, surfaces, grottes), sans forteresses, bastions ni
+                // décoration. Sur le portail du chunk (9, 1) de la suite `structures` (65 % des blocs), BDS ne pose
+                // pas le netherrack sur le fond de la mer de lave là où mc-rs le pose, cause non relevée (sans
+                // doute la décoration du plafond des chunks voisins, déjà posée chez BDS, qui change la hauteur
+                // lue) ; à reprendre en relevant ces colonnes entières sur BDS.
+                Dimension::Nether => Terrain::Nether(
+                    crate::world::nether_generator::base_chunk(seed, cx, cz)
+                        .as_ref()
+                        .clone(),
+                ),
+            })
     }
 
     fn get(&mut self, x: i32, y: i32, z: i32) -> u32 {
-        if !(MIN_Y..MAX_Y).contains(&y) {
+        let (lo, hi) = self.dimension.heights();
+        if !(lo..hi).contains(&y) {
             return BLOCKS.air;
         }
-        self.grid(x >> 4, z >> 4)[grid_index((x & 15) as usize, y, (z & 15) as usize)]
+        self.terrain(x >> 4, z >> 4).get(x, y, z)
     }
 
     fn set(&mut self, x: i32, y: i32, z: i32, block: u32) {
-        if !(MIN_Y..MAX_Y).contains(&y) {
+        let (lo, hi) = self.dimension.heights();
+        if !(lo..hi).contains(&y) {
             return;
         }
-        self.grid(x >> 4, z >> 4)[grid_index((x & 15) as usize, y, (z & 15) as usize)] = block;
+        match self.terrain(x >> 4, z >> 4) {
+            Terrain::Overworld(g) => {
+                g[grid_index((x & 15) as usize, y, (z & 15) as usize)] = block;
+            }
+            Terrain::Nether(g) => g.set(x, y, z, block),
+        }
         self.placed.push(((x, y, z), block));
         self.block_entities.retain(|b| b.position != [x, y, z]);
     }
@@ -190,15 +256,23 @@ impl View {
     /// Case au-dessus du plus haut bloc solide de la colonne, feuillages ignorés, eau comptée si
     /// `with_water` (`BlockSource` vtable + 0x168, appelée par la pièce avec « hors océan et marais »).
     fn height(&mut self, x: i32, z: i32, with_water: bool) -> i32 {
-        let grid = self.grid(x >> 4, z >> 4);
-        let (lx, lz) = ((x & 15) as usize, (z & 15) as usize);
-        for y in (MIN_Y..MAX_Y).rev() {
-            let b = grid[grid_index(lx, y, lz)];
+        let (lo, hi) = self.dimension.heights();
+        let terrain = self.terrain(x >> 4, z >> 4);
+        // Le plafond plein du Nether est passé avant de chercher le sol : sur les portails du Nether relevés sur
+        // BDS, le netherrack se pose sous la poche d'air la plus haute de la colonne. La lave ne compte pas comme
+        // l'eau. Dans l'Overworld, le haut du monde est de l'air et la boucle ne fait rien.
+        let mut y = hi - 1;
+        while y >= lo && opaque(terrain.get(x, y, z)) {
+            y -= 1;
+        }
+        while y >= lo {
+            let b = terrain.get(x, y, z);
             if (with_water && b == BLOCKS.water) || opaque(b) {
                 return y + 1;
             }
+            y -= 1;
         }
-        MIN_Y
+        lo
     }
 }
 
@@ -240,15 +314,84 @@ struct Built {
     block_entities: Vec<BlockEntity>,
 }
 
-type PortalCache = HashMap<(u64, i32, i32), Arc<Built>>;
+type PortalCache = HashMap<(u64, Dimension, i32, i32), Arc<Built>>;
 static CACHE: LazyLock<Mutex<PortalCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Pose dans le `canvas` la part du portail dont le chunk candidat est `(cx, cz)`.
 pub(super) fn build(canvas: &mut Canvas, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32) {
+    build_in(canvas, Some(probe), seeds, cx, cz);
+}
+
+/// Grille des portails du Nether : 25 chunks, écart 10, même sel que l'Overworld et tirage linéaire du MT19937
+/// de Bedrock. Relevé sur les réponses de `/execute in nether … locate structure ruined_portal` de BDS 1.26.70.3
+/// (49 origines de -1500 à 1500, graine 4817747595384169343) : les 49 chunks rendus sont le candidat de leur
+/// région, sans test de biome.
+pub(crate) const NETHER_SPREAD: super::placement::Spread =
+    super::placement::Spread::linear(25, 10, 40_552_231);
+
+/// Centre du chunk du portail du Nether le plus proche de `(x, z)` par anneaux de régions, comme `/execute in
+/// nether … locate structure ruined_portal` de BDS : chaque région a son portail, sans condition de biome.
+pub(crate) fn locate_nether(seed: u64, x: i32, z: i32) -> Option<(i32, i32)> {
+    let s = NETHER_SPREAD;
+    let (orx, orz) = (s.region_of(x >> 4), s.region_of(z >> 4));
+    for ring in 0..=super::LOCATE_MAX_RING {
+        for rx in orx - ring..=orx + ring {
+            for rz in orz - ring..=orz + ring {
+                if (rx - orx).abs() != ring && (rz - orz).abs() != ring {
+                    continue;
+                }
+                let (cx, cz) = s.candidate(seed, rx, rz);
+                return Some((cx * 16 + 8, cz * 16 + 8));
+            }
+        }
+    }
+    None
+}
+
+/// Pose dans la grille d'un chunk du Nether la part des portails dont le chunk candidat est à moins de [`REACH`]
+/// chunks.
+pub(crate) fn place_in_nether_chunk(
+    grid: &mut DimGrid,
+    cx: i32,
+    cz: i32,
+    seed: u64,
+    block_entities: &mut Vec<BlockEntity>,
+) {
+    let seeds = ChunkSeeds::new(seed);
+    let mut starts = Vec::new();
+    let s = NETHER_SPREAD;
+    for rx in s.region_of(cx - REACH)..=s.region_of(cx + REACH) {
+        for rz in s.region_of(cz - REACH)..=s.region_of(cz + REACH) {
+            let (sx, sz) = s.candidate(seed, rx, rz);
+            if (sx - cx).abs() <= REACH && (sz - cz).abs() <= REACH {
+                starts.push((sx, sz));
+            }
+        }
+    }
+    if starts.is_empty() {
+        return;
+    }
+    let (cells, min_y, height) = grid.cells_mut();
+    let mut canvas = Canvas::nether(cells, seed, cx, cz, min_y, height);
+    for (sx, sz) in starts {
+        build_in(&mut canvas, None, &seeds, sx, sz);
+    }
+    canvas.finish_shapes();
+    block_entities.append(&mut canvas.block_entities);
+}
+
+/// Pose dans le `canvas` la part du portail dont le chunk candidat est `(cx, cz)` ; sans `probe`, portail du
+/// Nether.
+fn build_in(canvas: &mut Canvas, probe: Option<&BiomeProbe>, seeds: &ChunkSeeds, cx: i32, cz: i32) {
     if IN_VIEW.with(|v| v.get()) {
         return;
     }
-    let key = (canvas.seed, cx, cz);
+    let dimension = if probe.is_some() {
+        Dimension::Overworld
+    } else {
+        Dimension::Nether
+    };
+    let key = (canvas.seed, dimension, cx, cz);
     let cached = CACHE.lock().unwrap().get(&key).cloned();
     let built = match cached {
         Some(b) => b,
@@ -304,10 +447,21 @@ fn half(n: i32) -> i32 {
 }
 
 /// Construit le portail du chunk candidat `(cx, cz)` sur les chunks régénérés autour.
-fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32) -> Built {
-    let mut view = View::new(seed);
+fn generate(seed: u64, probe: Option<&BiomeProbe>, seeds: &ChunkSeeds, cx: i32, cz: i32) -> Built {
+    let nether = probe.is_none();
+    let mut view = View::new(
+        seed,
+        if nether {
+            Dimension::Nether
+        } else {
+            Dimension::Overworld
+        },
+    );
     let (x0, z0) = (cx * 16, cz * 16);
-    let start = tags(probe.name(x0 + 8, probe.surface_y(x0, z0), z0 + 8));
+    // Les biomes du Nether ne portent aucune des étiquettes lues par le portail.
+    let start = probe.map_or(Tags::default(), |p| {
+        tags(p.name(x0 + 8, p.surface_y(x0, z0), z0 + 8))
+    });
     // Océan ou marais : sol sous l'eau (`bVar8` de BDS).
     let floor = start.ocean || start.swamp;
     let with_water = !floor;
@@ -349,7 +503,10 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
     };
     let h = view.height(bb.x0 + half(dx.abs()), bb.z0 + half(dz.abs()), with_water);
     let mut y = h - 1;
-    if !underground {
+    if nether {
+        // Dimension 1 : `nextInt(85)` au-dessus de la hauteur minimale + 15.
+        y = rng.next_int(85) + view.dimension.heights().0 + 15;
+    } else if !underground {
         if start.desert {
             y = bb.y0 + rng.next_int(6) + (h - bb.y1);
         }
@@ -359,11 +516,8 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
             bb.y0 + half(bb.y1 - bb.y0),
             bb.z0 + half(bb.z1 - bb.z0),
         );
-        let lo = if tags(probe.name(c.0, c.1, c.2)).mountain {
-            SEA_LEVEL + 7
-        } else {
-            MIN_Y + 15
-        };
+        let mountain = probe.is_some_and(|p| tags(p.name(c.0, c.1, c.2)).mountain);
+        let lo = if mountain { SEA_LEVEL + 7 } else { MIN_Y + 15 };
         y = y - (bb.y1 - bb.y0) - 1;
         if y > lo {
             y = rng.next_int(y - lo + 1) + lo;
@@ -373,7 +527,8 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
     bb.y0 = y;
     // Descente tant que moins de trois coins du bas reposent sur un bloc solide (l'eau compte hors océan).
     let ground = |b: u32| opaque(b) || (with_water && b == BLOCKS.water);
-    while MIN_Y + 15 < bb.y0 {
+    let floor_y = view.dimension.heights().0;
+    while floor_y + 15 < bb.y0 {
         let n = [
             (bb.x0, bb.z0),
             (bb.x0, bb.z1),
@@ -414,7 +569,11 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
         }
     }
 
-    let air_pocket = underground || (!start.desert && rng.next_float() < 0.5);
+    // Sans poche d'air : dans le Nether sous le niveau de la mer (32), sans tirage ; sinon en surface, dans le
+    // désert ou si `nextFloat() >= 0,5`.
+    let no_pocket = (nether && bb.y0 < crate::world::nether_surface::SEA_LEVEL)
+        || (!underground && (start.desert || rng.next_float() >= 0.5));
+    let air_pocket = !no_pocket;
 
     // Coins de la boîte dans l'eau : le portail est noyé (mousse à 0,8).
     let mut drowned = false;
@@ -425,7 +584,9 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
             }
         }
     }
-    let mossiness = if drowned {
+    let mossiness = if nether {
+        0.0
+    } else if drowned {
         0.8
     } else if start.desert {
         0.0
@@ -462,7 +623,9 @@ fn generate(seed: u64, probe: &BiomeProbe, seeds: &ChunkSeeds, cx: i32, cz: i32)
         }
     }
 
-    age(&mut view, &mut rng, &bb, mossiness, floor, start.ice);
+    age(
+        &mut view, &mut rng, &bb, mossiness, floor, start.ice, nether,
+    );
     // shortcut: la dernière boucle de 0x4e88070 (mise à jour des blocs de la boîte qui portent un trait, sans
     // doute la forme des murets) n'est pas portée, `Canvas::finish_shapes` ne refait que escaliers, barrières
     // et vitres ; à reprendre si un muret relevé sur BDS n'a pas la même forme.
@@ -595,6 +758,7 @@ fn age(
     mossiness: f32,
     floor: bool,
     cold: bool,
+    nether: bool,
 ) {
     let lava = BLOCKS.lava;
     let is_lava = |b: u32| matches!(short_name(b), "lava" | "flowing_lava");
@@ -603,7 +767,41 @@ fn age(
             for z in bb.z0..=bb.z1 {
                 let current = view.get(x, y, z);
                 let name = short_name(current);
-                let new = if FULL_STONE.contains(&name) {
+                let new = if nether && FULL_STONE.contains(&name) {
+                    // Pierre noire polie à la place de la pierre, sans le tirage à 0,5 de l'Overworld.
+                    if name == "stone" {
+                        let options = [
+                            block("polished_blackstone"),
+                            random_stairs(rng, "polished_blackstone_stairs"),
+                        ];
+                        options[rng.next_int(2) as usize]
+                    } else if name == "chiseled_stone_bricks" {
+                        block("chiseled_polished_blackstone")
+                    } else {
+                        let options = [
+                            block(NETHER_BRICKS[0]),
+                            block(NETHER_BRICKS[1]),
+                            random_stairs(rng, "polished_blackstone_brick_stairs"),
+                        ];
+                        options[rng.next_int(3) as usize]
+                    }
+                } else if nether && name == "stone_brick_stairs" {
+                    let direction =
+                        block_state_lookup::state_int(current, "weirdo_direction").unwrap_or(0);
+                    let upside_down =
+                        block_state_lookup::state_int(current, "upside_down_bit") == Some(1);
+                    if rng.next_float() >= 0.5 {
+                        block("polished_blackstone_brick_slab")
+                    } else {
+                        stairs("polished_blackstone_brick_stairs", direction, upside_down)
+                    }
+                } else if nether && SLABS.contains(&name) {
+                    block("polished_blackstone_brick_slab")
+                } else if nether && WALLS.contains(&name) {
+                    block("polished_blackstone_brick_wall")
+                } else if nether && name == "iron_bars" {
+                    block("iron_chain")
+                } else if FULL_STONE.contains(&name) {
                     if rng.next_float() < 0.5 {
                         continue;
                     }
@@ -791,6 +989,68 @@ mod tests {
             name
         } else {
             format!("{name}[{}]", states.join(","))
+        }
+    }
+
+    /// Chunks rendus par `/execute in nether positioned X 64 Z run locate structure ruined_portal` de BDS 1.26.70.3,
+    /// pour X et Z de -1500 à 1500 par pas de 500 (suite `structures`, harnais `locate-nether-grille`).
+    #[test]
+    fn nether_grid_matches_bds() {
+        let seed: u64 = 4_817_747_595_384_169_343;
+        let bds = [
+            (-98, -94),
+            (-95, -62),
+            (-92, -41),
+            (-88, 14),
+            (-88, 28),
+            (-88, 51),
+            (-88, 82),
+            (-74, 83),
+            (-73, -39),
+            (-71, 4),
+            (-69, 62),
+            (-64, -73),
+            (-63, 39),
+            (-61, -94),
+            (-50, 8),
+            (-48, 80),
+            (-44, -95),
+            (-44, -50),
+            (-44, 39),
+            (-41, -73),
+            (-40, 63),
+            (0, -46),
+            (2, 78),
+            (4, 60),
+            (6, 29),
+            (9, 1),
+            (11, -93),
+            (13, -68),
+            (25, 36),
+            (25, 86),
+            (29, -62),
+            (35, 61),
+            (36, -38),
+            (37, -90),
+            (37, 3),
+            (50, 26),
+            (51, 5),
+            (51, 79),
+            (56, -72),
+            (60, 58),
+            (62, -39),
+            (63, -92),
+            (79, -65),
+            (79, 5),
+            (79, 86),
+            (80, 54),
+            (83, -50),
+            (86, 29),
+            (89, -95),
+        ];
+        let s = NETHER_SPREAD;
+        for (x, z) in bds {
+            assert_eq!(s.candidate(seed, s.region_of(x), s.region_of(z)), (x, z));
         }
     }
 
