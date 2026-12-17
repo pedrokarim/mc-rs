@@ -96,8 +96,8 @@ evidence = "world.html#end"
 group = "Monde"
 name = "Structures générées"
 status = "partiel"
-detail = "8 familles sur 12 comme BDS ; villages, cités antiques et portails en ruine encore approchés"
-evidence = "world.html#structures"
+detail = "8 familles sur 12 comme BDS ; villages (33,5 à 98,6 % des blocs des pièces rigides selon le biome, restent le décor, la neige et le relief du désert), cités antiques (94,1 % des blocs des pièces avec le sculk, coffres de BDS ; les faces des veines sont tirées au hasard par BDS) et portails en ruine encore approchés"
+evidence = "dev-docs/14-WORLD-GENERATION.md (Parité avec BDS, Cités antiques) ; banc : structures"
 
 [[mechanic]]
 group = "Monde"
