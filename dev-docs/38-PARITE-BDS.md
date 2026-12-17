@@ -603,12 +603,33 @@ par numéro pendant que le serveur tourne, et sous la forme rangée dans la sauv
 identifiant de pile (`AddItemActor`), que BDS n'envoie jamais. Le banc gardait dans le relevé de BDS les numéros du
 joueur d'avant une reconnexion, si bien qu'au rejeu le joueur reconnecté n'était plus reconnu (`parity_cache.go`).
 
+Pinceau (suite `pinceau`, `98-pinceau.json`, 8 harnais, 8 réussis le 18 décembre 2026, rapport
+[`banc-pinceau.md`](inventaire/banc-pinceau.md)) : coups à 50, 100, 250 et 500 ms sur du sable et du gravier suspects
+posés par `/setblock`, retour en arrière, autre face, sable ordinaire. Ce que fait BDS 1.26.70.3, dans l'ordre de Java
+(`BrushableBlockEntity`) :
+
+- chaque usage du pinceau sur un bloc, quel qu'il soit, joue `brush` au centre du bloc ; sur un bloc suspect, le coup
+  ne compte qu'une fois par 10 ticks, et un coup trop tôt repousse seulement le retour en arrière ;
+- `brushed_progress` passe à 1 au premier coup compté, à 2 au troisième, à 3 au sixième ; BDS envoie alors le bloc
+  et la tuile `BrushableBlock` (`brush_count`, `brush_direction` à la face du premier coup, `type`, sans `LootTable`
+  après le premier coup ni `isMovable`), et rien quand la progression ne change pas ;
+- au dixième coup compté, `LevelEvent` 2021 avec l'état brossé, le bloc devient du sable ou du gravier, les blocs du
+  clic sont renvoyés (bloc cliqué, voisin côté face, et le dessus et le dessous de chacun), le pinceau perd un point,
+  puis `brush_completed` part au tick suivant ;
+- 40 ticks après le dernier coup, le compte perd 2, puis 2 de plus tous les 4 ticks jusqu'à 0, et le bloc et la tuile
+  suivent la progression.
+
+mc-rs fait de même (`block/brushable.rs`, branché dans `connection/block_use.rs`) : la tuile naît avec le bloc, avec
+la table de butin vide de BDS, et ses compteurs sont sauvegardés ; les deux échéances restent en mémoire, comme
+chez Java. BDS renvoie aussi l'inventaire entier après chaque usage et termine l'usage du pinceau au bout de
+200 ticks (`CompletedUsingItem`) : le banc ne les compare pas et mc-rs ne les envoie pas. Aucun relevé n'a de vrai
+butin (les blocs posés par commande ont la table vide, ceux des structures de mc-rs n'ont pas encore de tuile) : la
+table est retirée au premier coup sans être tirée.
+
 Écarts restants (objets « partiel » dans l'inventaire) :
 
 - sac jeté dans le feu ou la lave : BDS le brûle et son contenu tombe au sol ; mc-rs ne brûle aucun objet au sol,
   le sac reste entier (`sacs/bruler`, écart connu) ;
-- pinceau : BDS joue `brush`, puis passe le sable suspect à `brushed_progress` 1 avec une tuile `BrushableBlock` ;
-  rien chez mc-rs ;
 - clés des épreuves : BDS ouvre le coffre-fort (`unlocking`, puis `ejecting`) ou refuse la clé sinistre
   (`vault.insert_item_fail`) ; rien chez mc-rs ;
 - la charge de vent n'a ni imprécision de tir ni souffle à l'impact ; l'impact de la boule de glace et de la charge

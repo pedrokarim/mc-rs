@@ -39,9 +39,9 @@
    "absent": 0
   },
   "Objets": {
-   "vérifié": 335,
+   "vérifié": 336,
    "fait": 188,
-   "partiel": 2,
+   "partiel": 1,
    "à évaluer": 0,
    "absent": 0
   },
@@ -12595,14 +12595,14 @@
    "domain": "Blocs",
    "id": "minecraft:suspicious_gravel",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:suspicious_sand",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/vegetaux-2"
   },
   {
@@ -14358,9 +14358,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:brush",
-   "status": "partiel",
-   "detail": "outil, écart avec BDS (outil-brush : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]\", mc-rs = \"2 200 0 minecraft:suspicious_sand[brushe)",
-   "evidence": "banc : objets/outil-brush"
+   "status": "vérifié",
+   "detail": "outil : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-05, banc : objets/outil-brush"
   },
   {
    "domain": "Objets",

@@ -1,0 +1,1669 @@
+{
+  "suite": "pinceau",
+  "description": "Pinceau (BDS 1.26.70.3) : coups répétés sur le sable et le gravier suspects, progression de la tuile BrushableBlock, fin du brossage, retour en arrière.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "deux-coups",
+      "domain": "objets",
+      "description": "Deux coups de pinceau à 100 ms sur du sable suspect.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "100ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "cinq-coups-rapides",
+      "domain": "objets",
+      "description": "Cinq coups à 50 ms : le serveur compte-t-il chaque coup ?",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "50ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "50ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "50ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "50ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "cinq-coups-lents",
+      "domain": "objets",
+      "description": "Cinq coups à 500 ms.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "jusqu-au-bout",
+      "domain": "objets",
+      "description": "Vingt coups à 250 ms : sable suspect brossé jusqu'au bout (bloc, butin, usure du pinceau).",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position",
+            "EventData"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "gravier",
+      "domain": "objets",
+      "description": "Vingt coups à 250 ms sur du gravier suspect.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_gravel"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "fields": [
+            "EventType",
+            "Position",
+            "EventData"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "3s"
+    },
+    {
+      "name": "retour",
+      "domain": "objets",
+      "description": "Quatre coups à 250 ms puis 8 s sans brosser : le sable revient-il en arrière ?",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "autre-face",
+      "domain": "objets",
+      "description": "Un coup sur la face du dessus (1) : direction gardée dans la tuile.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 suspicious_sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 1
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "sable-ordinaire",
+      "domain": "objets",
+      "description": "Pinceau sur du sable ordinaire.",
+      "prepare": [
+        {
+          "command": "/gamemode survival @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/fill 1 198 -1 3 199 1 stone"
+        },
+        {
+          "command": "/fill 1 200 -1 3 202 1 air"
+        },
+        {
+          "command": "/setblock 2 200 0 sand"
+        },
+        {
+          "command": "/give @s brush 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "steps": [
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        },
+        {
+          "wait": "250ms"
+        },
+        {
+          "use": [
+            2,
+            200,
+            0
+          ],
+          "face": 4
+        }
+      ],
+      "compare": [
+        {
+          "blocks": {
+            "from": [
+              1,
+              198,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              1
+            ]
+          }
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType",
+            "Position"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "UpdateBlock"
+          ],
+          "fields": [
+            "Position",
+            "NewBlockRuntimeID",
+            "Flags",
+            "Layer"
+          ],
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "packets": [
+            "BlockActorData"
+          ]
+        },
+        {
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    }
+  ]
+}

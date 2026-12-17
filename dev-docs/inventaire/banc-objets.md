@@ -14,9 +14,12 @@ la relance de la paire ne reproduit pas), et les trois harnais `sur-entite-*` ap
 Le 17 décembre 2026, `sur-bloc-trial_key`, `sur-bloc-ominous_trial_key` et `dans-le-vide-ominous_bottle` ont été
 rejoués après le portage du coffre-fort (chantier des chambres d'épreuve) ; leurs lignes remplacent celles du 16.
 
+Le 18 décembre 2026, `outil-brush` a été rejoué avec la suite `pinceau` après le portage du brossage (chantier des
+restes du joueur) ; sa ligne remplace celle du 16.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**335 harnais, 334 réussis, 1 échoués.**
+**335 harnais, 335 réussis, 0 échoués.**
 
 ### Suite `objets`
 
@@ -178,7 +181,7 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `equipement-de-monture-white_harness` | objets | réussi |  |
 | `equipement-de-monture-wolf_armor` | objets | réussi |  |
 | `equipement-de-monture-yellow_harness` | objets | réussi |  |
-| `outil-brush` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]" (3 écarts) |
+| `outil-brush` | objets | réussi |  |
 | `outil-copper_axe` | objets | réussi |  |
 | `outil-copper_hoe` | objets | réussi |  |
 | `outil-copper_pickaxe` | objets | réussi |  |
@@ -359,17 +362,5 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `dans-le-vide-potion` | objets | réussi |  |
 | `dans-le-vide-spyglass` | objets | réussi |  |
 | `dans-le-vide-totem_of_undying` | objets | réussi |  |
-
-### Détail des écarts
-
-#### `objets/outil-brush`
-
-Pinceau passé une fois sur du sable suspect.
-
-```text
-blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]"
-LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"brush"}
-```
 
 <!-- parity:fin -->

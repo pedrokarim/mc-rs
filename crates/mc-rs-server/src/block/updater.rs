@@ -250,6 +250,7 @@ fn state_changes(cache: &mut ChunkCache) {
         crate::block::sign::on_state_change(&mut world, pos, old);
         crate::block::shelf::on_state_change(&mut world, pos, old);
         crate::block::vault::on_state_change(&mut world, pos, old);
+        crate::block::brushable::on_state_change(&mut world, pos, old);
         crate::block::trial_spawner::on_state_change(&mut world, pos, old);
     }
 }

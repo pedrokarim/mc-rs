@@ -64,6 +64,8 @@ pub enum BlockEntityKind {
     ChiseledBookshelf,
     /// Étagère : trois cases (`block::shelf`).
     Shelf,
+    /// Suspicious sand or gravel: brush count and direction (`block::brushable`, tags kept in `extra_nbt`).
+    BrushableBlock,
 }
 
 impl BlockEntityKind {
@@ -117,6 +119,7 @@ impl BlockEntityKind {
             Self::Beehive => "Beehive",
             Self::ChiseledBookshelf => "ChiseledBookshelf",
             Self::Shelf => "Shelf",
+            Self::BrushableBlock => "BrushableBlock",
         }
     }
 
@@ -189,6 +192,8 @@ pub struct BlockEntity {
     pub vault: Option<Box<crate::block::vault::Shared>>,
     /// Générateur d'épreuve : changement décidé, appliqué au tick suivant (non sauvegardé).
     pub trial_spawner: Option<Box<crate::block::trial_spawner::Runtime>>,
+    /// Brushable block: cooldown and reset deadlines (not saved).
+    pub brushing: crate::block::brushable::Timers,
 }
 
 impl BlockEntity {
@@ -214,6 +219,7 @@ impl BlockEntity {
             loot: None,
             vault: None,
             trial_spawner: None,
+            brushing: Default::default(),
         }
     }
 
@@ -257,12 +263,15 @@ impl BlockEntity {
         c.insert("x".into(), NbtTag::Int(self.position[0]));
         c.insert("y".into(), NbtTag::Int(self.position[1]));
         c.insert("z".into(), NbtTag::Int(self.position[2]));
-        // BDS n'envoie pas `isMovable` pour un panneau, une étagère ni un cadre (suites `panneaux`, `etageres` et
-        // `cartes`).
+        // BDS sends no `isMovable` for a sign, a shelf, an item frame, a jukebox or a brushable block (suites
+        // `panneaux`, `etageres`, `cartes`, `juke-box` and `pinceau`).
         if !self.kind.is_sign()
             && !matches!(
                 self.kind,
-                BlockEntityKind::Shelf | BlockEntityKind::ItemFrame | BlockEntityKind::Jukebox
+                BlockEntityKind::Shelf
+                    | BlockEntityKind::ItemFrame
+                    | BlockEntityKind::Jukebox
+                    | BlockEntityKind::BrushableBlock
             )
         {
             c.insert("isMovable".into(), NbtTag::Byte(1));
@@ -514,6 +523,7 @@ impl BlockEntity {
                 | BlockEntityKind::FlowerPot
                 | BlockEntityKind::TrialSpawner
                 | BlockEntityKind::Vault
+                | BlockEntityKind::BrushableBlock
                 | BlockEntityKind::DecoratedPot
                 | BlockEntityKind::Beehive
                 | BlockEntityKind::Sign
@@ -670,6 +680,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "Skull" => BlockEntityKind::Skull,
         "TrialSpawner" => BlockEntityKind::TrialSpawner,
         "Vault" => BlockEntityKind::Vault,
+        "BrushableBlock" => BlockEntityKind::BrushableBlock,
         "DecoratedPot" => BlockEntityKind::DecoratedPot,
         "Beehive" => BlockEntityKind::Beehive,
         "ChiseledBookshelf" => BlockEntityKind::ChiseledBookshelf,

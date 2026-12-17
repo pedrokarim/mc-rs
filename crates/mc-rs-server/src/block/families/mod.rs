@@ -108,6 +108,9 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
     if short == "vault" {
         return Some(&super::vault::VaultBehavior);
     }
+    if matches!(short, "suspicious_sand" | "suspicious_gravel") {
+        return Some(&super::brushable::BrushableBehavior);
+    }
     if short == "trial_spawner" {
         return Some(&super::trial_spawner::TrialSpawnerBehavior);
     }

@@ -132,11 +132,12 @@ impl Connection {
                 self.link_compass_to_lodestone(clicked, slot, responses);
                 return;
             }
+            "minecraft:brush" => {
+                self.brush_block(clicked, interaction.face, responses);
+                return;
+            }
             _ => {}
         }
-        // shortcut: pinceau sans effet sur le sable et le gravier suspects (BDS 1.26.70.3, `objets/outil-brush` : son
-        // `brush`, puis `brushed_progress` et tuile `BrushableBlock` avec `brush_count` et `brush_direction`), à faire
-        // avec la tuile, son butin et le retour en arrière quand le joueur arrête de brosser.
         if self.try_use_bucket(interaction, responses) || self.try_fill_bottle(interaction) {
             return;
         }
@@ -464,6 +465,29 @@ impl Connection {
             let feet = [self.position[0], self.position[1] - 1.0, self.position[2]];
             self.pending_item_spawns
                 .push(PendingItemEntitySpawn::with_scatter(item, feet));
+        }
+    }
+
+    /// Brush stroke on the clicked block, as BDS 1.26.70.3 answers each use of a brush (suite `pinceau`): sound
+    /// `brush` at the block centre whatever the block, then a stroke on suspicious sand or gravel
+    /// (`block::brushable`). The stroke that ends the brushing sends back the blocks of the click and wears the
+    /// brush by one point.
+    // shortcut: BDS also sends the whole inventory after each use and ends the brush's use after 200 ticks
+    // (`CompletedUsingItem`), which the bench doesn't compare; the strokes come from the bot's clicks, never checked
+    // with a real client holding the button. To do with the item use of the real client.
+    fn brush_block(&mut self, clicked: [i32; 3], face: i32, responses: &mut Vec<Vec<u8>>) {
+        let completed = {
+            let Ok(mut cache) = self.chunk_cache.lock() else {
+                return;
+            };
+            let mut world = BlockWorld::new(&mut cache);
+            let id = world.get(clicked);
+            world.world_sound_with_data("brush", crate::block::world::center(clicked), id as i32);
+            crate::block::brushable::brush(&mut world, clicked, face)
+        };
+        if completed {
+            self.sync_used_blocks(clicked, face, responses);
+            self.damage_held_item(1);
         }
     }
 }
