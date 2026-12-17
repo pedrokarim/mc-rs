@@ -1016,7 +1016,23 @@ async fn main() {
                         item_entities.all(),
                         projectiles.positions(),
                     );
-                    crate::block::server::tick(&worlds, &rules, &players, &entities);
+                    let tick_players: Vec<(i32, crate::block::world::TickPlayer)> = connections
+                        .values()
+                        .filter(|c| c.is_in_game())
+                        .map(|c| {
+                            (
+                                c.current_dimension,
+                                crate::block::world::TickPlayer {
+                                    runtime_id: c.entity_runtime_id,
+                                    unique_id: c.entity_unique_id,
+                                    eyes: c.position,
+                                    creative: c.gamemode == 1,
+                                    spectator: c.gamemode == 3,
+                                },
+                            )
+                        })
+                        .collect();
+                    crate::block::server::tick(&worlds, &rules, &players, &tick_players, &entities);
                 }
                 drop(phase);
                 let phase = crate::timings::phase("block_effects");

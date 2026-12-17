@@ -32,16 +32,16 @@
    "absent": 1
   },
   "Blocs": {
-   "vérifié": 578,
-   "fait": 904,
-   "partiel": 11,
+   "vérifié": 580,
+   "fait": 903,
+   "partiel": 10,
    "à évaluer": 0,
    "absent": 0
   },
   "Objets": {
-   "vérifié": 317,
+   "vérifié": 319,
    "fait": 188,
-   "partiel": 20,
+   "partiel": 18,
    "à évaluer": 0,
    "absent": 0
   },
@@ -12685,7 +12685,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:trial_spawner",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/epreuves"
   },
@@ -12867,8 +12867,8 @@
   {
    "domain": "Blocs",
    "id": "minecraft:vault",
-   "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 70 élément(s) chez BDS, 13 chez mc-rs",
+   "status": "vérifié",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/epreuves"
   },
   {
@@ -16388,9 +16388,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:ominous_trial_key",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-ominous_trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=1,vault_state=\\\"active\\\"]\", mc-rs = \"2 200 0)",
-   "evidence": "banc : objets/sur-bloc-ominous_trial_key"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-26, banc : objets/sur-bloc-ominous_trial_key"
   },
   {
    "domain": "Objets",
@@ -17284,9 +17284,9 @@
   {
    "domain": "Objets",
    "id": "minecraft:trial_key",
-   "status": "partiel",
-   "detail": "objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = \"2 200 0 minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"ejecting\\\"]\", mc-rs = \"2 200)",
-   "evidence": "banc : objets/sur-bloc-trial_key"
+   "status": "vérifié",
+   "detail": "objet qu'on utilise sur un bloc : pile et usage identiques à BDS",
+   "evidence": "banc : objets/pile-34, banc : objets/sur-bloc-trial_key"
   },
   {
    "domain": "Objets",

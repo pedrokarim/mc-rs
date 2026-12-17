@@ -74,9 +74,10 @@ impl Connection {
                 self.mark_predicted(&[clicked, other]);
             }
             // Livre posé sur un pupitre : BDS renvoie les blocs du clic (`capteurs/pupitre-livre`), comme pour un
-            // disque posé dans un juke-box (`juke-box/pose-*`), pas pour un disque qui en sort (`retrait`).
+            // disque posé dans un juke-box (`juke-box/pose-*`), pas pour un disque qui en sort (`retrait`), et pour
+            // la clé qui ouvre un coffre-fort (`chambres-epreuve`).
             let short = crate::block::state::short_name(clicked_id);
-            if matches!(short, "lectern" | "jukebox")
+            if matches!(short, "lectern" | "jukebox" | "vault")
                 && matches!(outcome.ctx.item_change, ItemChange::Consume(_))
             {
                 self.sync_used_blocks(clicked, interaction.face, responses);
@@ -84,7 +85,9 @@ impl Connection {
             self.apply_interaction(clicked, outcome.ctx, responses);
             return;
         }
-        if item.is_air() {
+        if item.is_air() || crate::block::state::short_name(clicked_id) == "vault" {
+            // Objet tenu sur un coffre-fort qui ne le prend pas (inactif, joueur déjà récompensé) : BDS 1.26.70.3
+            // renvoie les blocs du clic (`chambres-epreuve/coffre-recompense`).
             // Clic de la main vide sur un bloc sans interaction : BDS 1.26.70.3 renvoie les blocs du clic, comme
             // après une pose refusée (`blocs-masse/coraux-*`, objet d'éventail mural refusé par `/replaceitem`).
             self.sync_used_blocks(clicked, interaction.face, responses);
@@ -134,9 +137,6 @@ impl Connection {
         // shortcut: pinceau sans effet sur le sable et le gravier suspects (BDS 1.26.70.3, `objets/outil-brush` : son
         // `brush`, puis `brushed_progress` et tuile `BrushableBlock` avec `brush_count` et `brush_direction`), à faire
         // avec la tuile, son butin et le retour en arrière quand le joueur arrête de brosser.
-        // shortcut: clés des épreuves sans effet sur le coffre-fort (BDS : `vault_state` « unlocking » puis
-        // « ejecting », tuile avec `display_item` et `connected_players`, sons `vault.insert_item` et
-        // `vault.open_shutter`, `objets/sur-bloc-trial_key`), à faire avec la tuile du coffre-fort et son butin.
         if self.try_use_bucket(interaction, responses) || self.try_fill_bottle(interaction) {
             return;
         }
@@ -323,6 +323,7 @@ impl Connection {
                 .must_get(crate::attribute::ids::HUNGER)
                 .current_value
                 < 20.0,
+            unique_id: self.entity_unique_id,
         }
     }
 

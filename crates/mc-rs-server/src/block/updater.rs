@@ -57,6 +57,8 @@ pub struct BlockUpdates {
     pub redstone: crate::block::redstone::RedstoneState,
     pub effects: Effects,
     pub rules: Rules,
+    /// Joueurs de la dimension au début du tick (`block::server::tick`).
+    pub players: Vec<super::world::TickPlayer>,
     /// Gestionnaire d'événements du serveur (croissance, propagation, formation, feu), branché au démarrage.
     pub events: Option<std::sync::Arc<std::sync::Mutex<crate::event::EventManager>>>,
 }
@@ -170,6 +172,9 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
     }
     // Fours, alambics, balises (PMMP `World::tick` : `Tile::onUpdate` après les blocs).
     crate::station::tick(cache, players);
+    // Coffres-forts des chambres d'épreuve (`vault`).
+    let chunks = crate::block::redstone::ticking_chunks(cache, players);
+    crate::block::vault::tick(cache, &chunks);
     neighbour_updates(cache);
     // Un bloc posé par commande que le circuit de redstone prévient lui-même (levier, répéteur) garde jusqu'à la
     // fin du tick la provenance « commande » de ses propres mises à jour.
@@ -242,6 +247,7 @@ fn state_changes(cache: &mut ChunkCache) {
         crate::block::container::on_state_change(&mut world, pos, old);
         crate::block::sign::on_state_change(&mut world, pos, old);
         crate::block::shelf::on_state_change(&mut world, pos, old);
+        crate::block::vault::on_state_change(&mut world, pos, old);
     }
 }
 

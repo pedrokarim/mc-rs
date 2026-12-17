@@ -24,6 +24,7 @@ pub mod state;
 pub mod support;
 pub mod tiles;
 pub mod updater;
+pub mod vault;
 pub mod world;
 
 #[cfg(test)]

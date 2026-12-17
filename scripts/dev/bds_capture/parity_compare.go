@@ -151,6 +151,16 @@ func (n *normalizer) tree(key string, v any) any {
 				out[k] = n.nbtEntityID(e)
 				continue
 			}
+			// Coffre-fort (BDS 1.26.70.3) : joueurs reliés par identifiant d'exécution, et objet montré tiré au
+			// hasard dans la table du butin, comparé présent ou absent.
+			if k == "connected_players" {
+				out[k] = n.nbtRuntimeIDs(e)
+				continue
+			}
+			if k == "display_item" {
+				out[k] = displayedItem(e)
+				continue
+			}
 			// Sons de bloc (pose, casse, coup, clic) : ExtraData porte l'état du bloc, en index de palette chez mc-rs et
 			// en empreinte chez BDS.
 			if k == "ExtraData" && blockSound(x["SoundType"]) && e != int64(-1) {
@@ -207,6 +217,43 @@ func (n *normalizer) nbtEntityID(v any) any {
 		}
 	}
 	return out
+}
+
+// nbtRuntimeIDs normalise une liste NBT d'identifiants d'exécution (`{"list": [{"long": id}]}`).
+func (n *normalizer) nbtRuntimeIDs(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	list, ok := m["list"].([]any)
+	if !ok {
+		return v
+	}
+	ids := make([]any, len(list))
+	for i, e := range list {
+		if t, ok := e.(map[string]any); ok {
+			if x, ok := t["long"].(int64); ok {
+				ids[i] = map[string]any{"long": n.value("ActorRuntimeID", uint64(x))}
+				continue
+			}
+		}
+		ids[i] = e
+	}
+	return map[string]any{"list": ids}
+}
+
+// displayedItem : « $item » pour un objet montré, « $empty » pour l'objet vide (nom vide).
+func displayedItem(v any) any {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	c, _ := m["compound"].(map[string]any)
+	name, _ := c["Name"].(map[string]any)
+	if s, _ := name["string"].(string); s != "" {
+		return "$item"
+	}
+	return "$empty"
 }
 
 // pathParts : « a.b.*.c » → ["a", "b", "*", "c"].

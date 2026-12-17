@@ -23,8 +23,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Commandes | 82 | 30 | 46 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 57 | 71 | 2 | 0 | 1 | 98 % |
-| Blocs | 1493 | 578 | 904 | 11 | 0 | 0 | 99 % |
-| Objets | 525 | 317 | 188 | 20 | 0 | 0 | 96 % |
+| Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
+| Objets | 525 | 319 | 188 | 18 | 0 | 0 | 97 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 248 | 89 | 1 | 0 | 0 | 100 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
@@ -82,7 +82,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:jigsaw` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [2].Block : BDS = "minecraft:jigsaw[facing_direction=2,rotation=0]", mc-rs = "minecraft:jigsaw[facing_direction=0,rotation=0]"
 - `minecraft:repeating_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:structure_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 14 élément(s) chez BDS, 15 chez mc-rs
-- `minecraft:vault` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 70 élément(s) chez BDS, 13 chez mc-rs
 
 ### Objets
 
@@ -98,12 +97,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `minecraft:light_gray_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:lime_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:magenta_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:ominous_trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-ominous_trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0)
 - `minecraft:orange_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:pink_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:purple_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:red_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
-- `minecraft:trial_key` (partiel) : objet qu'on utilise sur un bloc, écart avec BDS (sur-bloc-trial_key : blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200)
 - `minecraft:white_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 - `minecraft:yellow_bundle` (partiel) : sac : pile identique à BDS, usage non mesuré (pile)
 

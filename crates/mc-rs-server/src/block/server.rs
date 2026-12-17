@@ -109,11 +109,13 @@ pub fn entity_boxes<'a>(
 }
 
 /// Un tick de jeu des blocs de chaque dimension. `players` : (dimension, chunk x, chunk z) de chaque joueur ;
-/// `entities` : boîtes des entités ([`entity_boxes`]).
+/// `tick_players` : dimension et état de chaque joueur (coffre-fort, générateur d'épreuve) ; `entities` : boîtes des
+/// entités ([`entity_boxes`]).
 pub fn tick(
     worlds: &Worlds,
     rules: &Rules,
     players: &[(i32, i32, i32)],
+    tick_players: &[(i32, super::world::TickPlayer)],
     entities: &[(i32, EntityBox)],
 ) {
     for dim in 0..3 {
@@ -132,6 +134,11 @@ pub fn tick(
             .iter()
             .filter(|e| e.0 == dim)
             .map(|e| e.1.clone())
+            .collect();
+        cache.block_updates.players = tick_players
+            .iter()
+            .filter(|p| p.0 == dim)
+            .map(|p| p.1.clone())
             .collect();
         super::updater::tick(&mut cache, &chunks);
     }
@@ -209,15 +216,21 @@ fn outgoing(
                     for &(_, addr) in effects.predicted.iter().filter(|(p, _)| *p == pos) {
                         skip.push((packets.len(), addr));
                     }
-                    packets.push(update_block(pos, runtime_id, 0));
+                    packets.push(update_block(pos, runtime_id, 0, 3));
                 }
                 continue;
             }
             let origin = [pos[0] & !15, pos[1] & !15, pos[2] & !15];
+            let flags = if effects.network_only.contains(&index) {
+                2
+            } else {
+                3
+            };
             let write = BlockWrite {
                 pos,
                 runtime_id,
                 synced,
+                flags,
             };
             match groups.iter_mut().find(|(o, _)| *o == origin) {
                 Some((_, writes)) => {
@@ -237,7 +250,7 @@ fn outgoing(
                     Some((entity, transition)) => {
                         update_block_synced(write.pos, write.runtime_id, entity, transition)
                     }
-                    None => update_block(write.pos, write.runtime_id, 0),
+                    None => update_block(write.pos, write.runtime_id, 0, write.flags),
                 });
             } else {
                 packets.push(sub_chunk_blocks(origin, &writes));
@@ -249,7 +262,7 @@ fn outgoing(
                 let runtime_id = cache
                     .peek_liquid(pos[0], pos[1], pos[2])
                     .unwrap_or(BLOCKS.air);
-                packets.push(update_block(pos, runtime_id, 1));
+                packets.push(update_block(pos, runtime_id, 1, 3));
             }
         }
         packets.extend(effects.packets);
@@ -271,6 +284,8 @@ struct BlockWrite {
     pos: [i32; 3],
     runtime_id: u32,
     synced: Option<(u64, u64)>,
+    /// Drapeaux de l'écriture : 3, ou 2 pour un renvoi réseau seul (`BlockWorld::resend_network`).
+    flags: u32,
 }
 
 fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
@@ -279,7 +294,7 @@ fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
         .map(|write| mc_rs_proto::packets::world::SubChunkBlockChange {
             position: write.pos,
             runtime_id: write.runtime_id,
-            flags: 3,
+            flags: write.flags,
             synced_entity_unique_id: write
                 .synced
                 .map_or(mc_rs_proto::packets::world::NO_SYNCED_ENTITY, |(e, _)| e),
@@ -319,11 +334,11 @@ fn update_block_synced(
     )
 }
 
-fn update_block(position: [i32; 3], runtime_id: u32, layer: u32) -> (u32, Vec<u8>) {
+fn update_block(position: [i32; 3], runtime_id: u32, layer: u32, flags: u32) -> (u32, Vec<u8>) {
     let payload = UpdateBlock {
         position,
         runtime_id,
-        flags: 3,
+        flags,
         layer,
     }
     .encode();

@@ -3275,7 +3275,7 @@
  },
  "trial_spawner": {
   "harness": "epreuves",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -3323,18 +3323,9 @@
  },
  "vault": {
   "harness": "epreuves",
-  "harness_passed": false,
-  "status": "écart",
-  "diffs": [
-   "changements : (liste) : 70 élément(s) chez BDS, 13 chez mc-rs",
-   "changements : [1].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"inactive\\\"]\"",
-   "changements : [1].Tick : BDS = 1, mc-rs = 159",
-   "changements : [2].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:air\"",
-   "changements : [2].Tick : BDS = 1, mc-rs = 542",
-   "changements : [3].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:air\"",
-   "changements : [3].Tick : BDS = 15, mc-rs = 159",
-   "changements : [4].Block : BDS = \"minecraft:vault[minecraft:cardinal_direction=\\\"south\\\",ominous=0,vault_state=\\\"active\\\"]\", mc-rs = \"minecraft:dirt\""
-  ]
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
  },
  "warped_nylium": {
   "harness": "pierres-du-nether-2",

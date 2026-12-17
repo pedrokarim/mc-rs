@@ -1099,6 +1099,39 @@ Effets et enchantements, ce que BDS envoie au joueur :
 ne sont pas envoyés par mc-rs ; un œuf utilisé en créatif sur un générateur d'épreuve fait apparaître le mob
 chez mc-rs, alors que BDS règle le générateur (`spawn_data`, état 1).
 
+### Chambres d'épreuve
+
+Suite `chambres-epreuve` (`93-chambres-epreuve.json`), jouée contre BDS 1.26.70.3 : le coffre-fort, en 7 harnais, 7
+réussis le 17 décembre 2026. Le comportement est dans `crates/mc-rs-server/src/block/vault.rs`.
+
+Relevés de BDS repris par mc-rs pour le coffre-fort (`vault`) :
+- l'état avance à l'échéance `state_updating_resumes_at` de la tuile, toutes les 20 ticks ; BDS envoie l'événement
+  d'un changement un tick avant le changement (activation 9811, désactivation 9812, éjection 9813, donnée 0 même
+  pour le coffre sinistre), puis le bloc, la tuile et le son au tick suivant ;
+- un joueur est relié quand ses yeux sont à 4 blocs au plus du centre du bloc, et le reste jusqu'à 4,5 ; un joueur
+  récompensé ne l'est plus jamais. La tuile réseau ne porte que `connected_particle_range` (4,5),
+  `connected_players` (identifiants d'exécution) et `display_item` ; la tuile sauvegardée garde `config` et `data`
+  (`rewarded_players` en identifiants uniques, `items_to_eject`, échéance) ;
+- l'objet montré change quand le temps de jeu est multiple de 20 ticks, tiré dans la table du butin ; chaque
+  changement de la tuile renvoie le bloc aux drapeaux 2 avec elle ;
+- la clé valide renvoie les blocs du clic, passe le coffre en `unlocking` avec le son `vault.insert_item` et le
+  premier objet montré ; 14 ticks plus tard `ejecting` et `vault.open_shutter` ; un objet sort toutes les 20 ticks
+  à partir du 34e, à 1,2 bloc au-dessus du bas du coffre, avec `vault.eject_item` dont la donnée est la progression
+  de l'éjection (× 1 000) ; après le dernier, le coffre se referme (`vault.close_shutter`) ;
+- un coffre sinistre posé par `/setblock` attend la clé d'épreuve ordinaire et tire la table ordinaire. Une clé qui
+  n'est pas la sienne donne `vault.insert_item_fail`, un autre objet est refusé sans son, et un objet tenu sur un
+  coffre qui ne le prend pas (inactif, joueur récompensé) renvoie les blocs du clic ;
+- après un redémarrage, le joueur récompensé reste inscrit et le coffre ne s'active plus pour lui.
+
+Le banc ne compte plus parmi les changements de blocs un renvoi aux drapeaux 2 de l'état déjà envoyé à la même
+position, ramène l'objet montré à « présent » ou « absent » et normalise les joueurs reliés. Les tuiles du coffre se
+comparent par valeurs distinctes : leur nombre suit l'horloge de chaque monde. `blocs-masse` compare aussi les
+événements du générateur d'épreuve, du coffre-fort et de l'ardoise renforcée par valeurs distinctes et leur nombre à
+2 près, comme pour les blocs incassables : le joueur les frappe 120 ticks sans les casser.
+
+Restent, sans harnais : le son `vault.reject_rewarded_player` quand un joueur récompensé présente une clé à un coffre
+que d'autres gardent actif, et le délai de 15 ticks entre deux sons d'échec que Java impose.
+
 ### Redémarrage du serveur
 
 Suite `redemarrage` (`72-redemarrage.json`, 7 harnais, relevés du 15 décembre 2026 sur BDS 1.26.70.3) : règles de

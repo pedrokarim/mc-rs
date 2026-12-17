@@ -71,6 +71,19 @@ impl Default for Rules {
     }
 }
 
+/// Joueur en jeu vu par les blocs d'une dimension au début du tick : coffre-fort et générateur d'épreuve.
+#[derive(Debug, Clone, Default)]
+pub struct TickPlayer {
+    /// Identifiant d'exécution, celui que BDS met dans `connected_players` du coffre-fort.
+    pub runtime_id: u64,
+    /// Identifiant unique, celui que BDS garde dans `rewarded_players` et `registered_players`.
+    pub unique_id: i64,
+    /// Position des yeux.
+    pub eyes: [f32; 3],
+    pub creative: bool,
+    pub spectator: bool,
+}
+
 /// Entité demandée par un bloc (créée par la boucle principale).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntityRequest {
@@ -128,6 +141,9 @@ pub struct Effects {
     /// Indices de `changed` envoyés même s'ils répètent l'écriture qui précède à cette position : BDS renvoie
     /// l'état d'un échafaudage dans le tick où il le calcule (`Self::resend`).
     pub repeated: Vec<usize>,
+    /// Indices de `changed` envoyés aux drapeaux 2 (réseau seul), comme le renvoi d'un bloc dont la tuile a changé
+    /// (coffre-fort de BDS 1.26.70.3).
+    pub network_only: Vec<usize>,
     /// Positions dont le liquide de la seconde couche a changé.
     pub liquid_changed: Vec<[i32; 3]>,
     /// Paquets à diffuser tels quels (sons, particules) : identifiant et charge utile.
@@ -282,6 +298,20 @@ impl<'a> BlockWorld<'a> {
         if let Some((entity, transition)) = synced {
             effects.synced.push((index, entity, transition));
         }
+    }
+
+    /// Renvoie l'état actuel du bloc aux drapeaux 2 (réseau seul), même s'il vient de partir dans ce tick : BDS
+    /// renvoie ainsi le coffre-fort dont la tuile a changé (`sendBlockUpdated`).
+    pub fn resend_network(&mut self, pos: [i32; 3]) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        let id = self.get(pos);
+        let effects = &mut self.updates().effects;
+        let index = effects.changed.len();
+        effects.changed.push((pos, id));
+        effects.repeated.push(index);
+        effects.network_only.push(index);
     }
 
     /// PMMP `World::setBlock($pos, $block, update: false)` : écrit le bloc et l'envoie aux joueurs sans mettre à

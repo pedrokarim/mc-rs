@@ -26,3 +26,18 @@ func TestAllPresentNeedsEveryKeptField(t *testing.T) {
 		t.Fatal("paquet avec la clé 3 écarté")
 	}
 }
+
+// Coffre-fort : objet montré comparé présent ou absent, joueurs reliés par identifiant d'exécution normalisé.
+func TestVaultTileFieldsAreNormalized(t *testing.T) {
+	item := map[string]any{"compound": map[string]any{"Name": map[string]any{"string": "minecraft:arrow"}}}
+	empty := map[string]any{"compound": map[string]any{"Name": map[string]any{"string": ""}}}
+	if displayedItem(item) != "$item" || displayedItem(empty) != "$empty" {
+		t.Fatalf("objet montré mal normalisé")
+	}
+	n := &normalizer{selfRuntime: 7, bot: &botSession{}}
+	got := n.nbtRuntimeIDs(map[string]any{"list": []any{map[string]any{"long": int64(7)}}})
+	want := map[string]any{"list": []any{map[string]any{"long": "$self"}}}
+	if canonical(got) != canonical(want) {
+		t.Fatalf("joueurs reliés : %v, %v attendu", got, want)
+	}
+}

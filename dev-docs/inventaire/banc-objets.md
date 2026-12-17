@@ -11,9 +11,12 @@ sous 10 minutes), fusionnées ici dans l'ordre de la suite. Deux passes sont rep
 `pose-d-entite-painting` puis `pose-d-entite-pale_oak_boat` (échec isolé, un tableau ramassé après le `/clear`, que
 la relance de la paire ne reproduit pas), et les trois harnais `sur-entite-*` après l'invocation forcée d'un adulte.
 
+Le 17 décembre 2026, `sur-bloc-trial_key`, `sur-bloc-ominous_trial_key` et `dans-le-vide-ominous_bottle` ont été
+rejoués après le portage du coffre-fort (chantier des chambres d'épreuve) ; leurs lignes remplacent celles du 16.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**335 harnais, 332 réussis, 3 échoués.**
+**335 harnais, 334 réussis, 1 échoués.**
 
 ### Suite `objets`
 
@@ -347,8 +350,8 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `sur-bloc-glow_ink_sac` | objets | réussi |  |
 | `sur-bloc-honeycomb` | objets | réussi |  |
 | `sur-bloc-ink_sac` | objets | réussi |  |
-| `sur-bloc-ominous_trial_key` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",omin… (3 écarts) |
-| `sur-bloc-trial_key` | objets | **échoué** | blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",om… (6 écarts) |
+| `sur-bloc-ominous_trial_key` | objets | réussi |  |
+| `sur-bloc-trial_key` | objets | réussi |  |
 | `dans-le-vide-empty_map` | objets | réussi |  |
 | `dans-le-vide-fishing_rod` | objets | réussi |  |
 | `dans-le-vide-goat_horn` | objets | réussi |  |
@@ -367,29 +370,6 @@ Pinceau passé une fois sur du sable suspect.
 blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:suspicious_sand[brushed_progress=1,hanging=1]", mc-rs = "2 200 0 minecraft:suspicious_sand[brushed_progress=0,hanging=1]"
 LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
 LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"brush"}
-```
-
-#### `objets/sur-bloc-ominous_trial_key`
-
-ominous_trial_key insérée dans un coffre-fort (vault ["ominous"=true]). Blocs, sons et inventaire comparés.
-
-```text
-blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"active\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=1,vault_state=\"inactive\"]"
-LevelSoundEvent : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
-LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"vault.insert_item_fail"}
-```
-
-#### `objets/sur-bloc-trial_key`
-
-trial_key insérée dans un coffre-fort (vault). Blocs, sons et inventaire comparés.
-
-```text
-blocs [1 198 -1] → [3 202 1] : [22] : BDS = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"ejecting\"]", mc-rs = "2 200 0 minecraft:vault[minecraft:cardinal_direction=\"south\",ominous=0,vault_state=\"inactive\"]"
-LevelSoundEvent : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs
-LevelSoundEvent : [0] : seulement chez BDS : {"SoundType":"vault.insert_item"}
-LevelSoundEvent : [1] : seulement chez BDS : {"SoundType":"vault.open_shutter"}
-inventaire : (liste) : 0 élément(s) chez BDS, 1 chez mc-rs
-inventaire : [0] : seulement chez mc-rs : "fenêtre 0, slot 0 : minecraft:trial_key x1"
 ```
 
 <!-- parity:fin -->

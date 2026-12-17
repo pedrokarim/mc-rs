@@ -43,6 +43,7 @@ pub fn player(yaw: f32) -> super::behavior::PlayerView {
         position: [0.5, 100.0 - crate::player::EYE_HEIGHT, 0.5],
         sneaking: false,
         creative: false,
+        unique_id: -4_294_967_295,
     }
 }
 

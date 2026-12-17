@@ -1,0 +1,194 @@
+{
+  "suite": "chambres-epreuve",
+  "description": "Blocs des chambres d'épreuve (BDS 1.26.70.3) : coffre-fort (activation à l'approche, clé, éjection du butin, refus, joueurs récompensés gardés au redémarrage). Le coffre est en (2, 200, 0), le joueur en survie sur un sol de pierre. L'objet montré par un coffre actif change quand le temps de jeu est multiple de 20 ticks, selon l'horloge de chaque monde : ses tuiles se comparent par valeurs distinctes, et les renvois du bloc aux drapeaux 2 ne comptent pas parmi les changements.",
+  "setup": [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "time set 6000"},
+    {"command": "/fill -12 199 -12 12 199 12 stone"},
+    {"command": "/fill -12 200 -12 12 210 12 air"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+    {"command": "/gamemode survival"},
+    {"command": "/clear @s"},
+    {"command": "/effect @s resistance 99999 255 true"}
+  ],
+  "harnesses": [
+    {
+      "name": "coffre-ouverture",
+      "domain": "blocs",
+      "description": "Coffre posé à deux blocs du joueur : il s'active au tick suivant. La clé l'ouvre (unlocking), 14 ticks plus tard il s'ouvre (ejecting), et le premier objet sort 20 ticks après. Coffre retiré avant la fin de l'éjection, dont la durée dépend du butin tiré.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 vault"},
+        {"command": "/give @s trial_key"},
+        {"hotbar": 0},
+        {"wait": "1500ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "2600ms"},
+        {"command": "/setblock 2 200 0 air"},
+        {"command": "/kill @e[type=item]"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3},
+        {"label": "tuiles", "packets": ["BlockActorData"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "order": "set"},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["SoundType", "Position"]},
+        {"label": "objet éjecté", "packets": ["AddItemActor"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "order": "count"},
+        {"label": "inventaire", "inventory": true}
+      ]
+    },
+    {
+      "name": "coffre-cycle",
+      "domain": "blocs",
+      "description": "Éjection complète : un objet toutes les 20 ticks, puis le coffre se referme et redevient inactif, le joueur étant récompensé. Le nombre d'objets dépend du butin tiré : événements et sons se comparent par valeurs distinctes.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 vault"},
+        {"command": "/give @s trial_key"},
+        {"hotbar": 0},
+        {"wait": "1500ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "9s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "état final", "blocks": {"from": [2, 200, 0], "to": [2, 200, 0]}},
+        {"label": "dernière tuile", "packets": ["BlockActorData"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "order": "last"},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"], "order": "set"},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["SoundType"], "order": "set"}
+      ]
+    },
+    {
+      "name": "coffre-recompense",
+      "domain": "blocs",
+      "description": "Suite du cycle : le joueur récompensé s'éloigne puis revient avec une seconde clé. Le coffre reste inactif, la clé n'est pas prise et le clic renvoie les blocs voisins.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 -10.5"},
+        {"wait": "1500ms"},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/give @s trial_key"},
+        {"hotbar": 0},
+        {"wait": "1500ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "1s"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["SoundType", "Position"]},
+        {"label": "inventaire", "inventory": true}
+      ]
+    },
+    {
+      "name": "coffre-redemarrage",
+      "domain": "blocs",
+      "description": "Redémarrage du serveur : le joueur récompensé reste inscrit dans la tuile sauvegardée, le coffre ne s'active pas à son retour.",
+      "steps": [
+        {"restart": true},
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"wait": "3s"},
+        {"command": "/setblock 2 200 0 air"},
+        {"command": "/clear @s"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3}
+      ]
+    },
+    {
+      "name": "coffre-sinistre",
+      "domain": "blocs",
+      "description": "Coffre sinistre posé par /setblock : BDS lui donne la clé d'épreuve ordinaire et la table de butin ordinaire. La clé d'épreuve l'ouvre ; événements du coffre sinistre avec la donnée 0.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 vault [\"ominous\"=true]"},
+        {"command": "/give @s trial_key"},
+        {"hotbar": 0},
+        {"wait": "1500ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "2600ms"},
+        {"command": "/setblock 2 200 0 air"},
+        {"command": "/kill @e[type=item]"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3},
+        {"label": "tuiles", "packets": ["BlockActorData"], "within": {"from": [2, 200, 0], "to": [2, 200, 0]}, "order": "set"},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["SoundType", "Position"]},
+        {"label": "inventaire", "inventory": true}
+      ]
+    },
+    {
+      "name": "coffre-refus",
+      "domain": "blocs",
+      "description": "Coffre actif : un bloc de terre en main est refusé sans son, la clé sinistre (qui n'est pas celle du coffre) donne le son d'échec, la main vide renvoie les blocs du clic. Aucun objet n'est pris.",
+      "steps": [
+        {"command": "/tp @s 0.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"command": "/setblock 2 200 0 vault"},
+        {"command": "/give @s dirt"},
+        {"command": "/replaceitem entity @s slot.hotbar 1 ominous_trial_key"},
+        {"hotbar": 0},
+        {"wait": "1500ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "500ms"},
+        {"hotbar": 1},
+        {"wait": "300ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "500ms"},
+        {"hotbar": 2},
+        {"wait": "300ms"},
+        {"use": [2, 200, 0], "face": 4},
+        {"wait": "500ms"},
+        {"command": "/setblock 2 200 0 air"},
+        {"command": "/clear @s"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [1, 199, -1], "to": [3, 201, 1]}, "tolerance": 3},
+        {"label": "sons", "packets": ["LevelSoundEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["SoundType", "Position"]},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]},
+        {"label": "inventaire", "inventory": true}
+      ]
+    },
+    {
+      "name": "coffre-portee",
+      "domain": "blocs",
+      "description": "Portées du coffre, mesurées des yeux du joueur au centre du bloc : à 4,15 blocs il reste inactif, à 3,87 il s'active, à 4,44 il reste actif (désactivation au-delà de 4,5), à 4,83 il se désactive.",
+      "steps": [
+        {"command": "/tp @s -1.5 200 0.5"},
+        {"command": "/clear @s"},
+        {"wait": "500ms"},
+        {"command": "/setblock 2 200 0 vault"},
+        {"wait": "1500ms"},
+        {"command": "/tp @s -1.2 200 0.5"},
+        {"wait": "1500ms"},
+        {"command": "/tp @s -1.8 200 0.5"},
+        {"wait": "1500ms"},
+        {"command": "/tp @s -2.2 200 0.5"},
+        {"wait": "1500ms"},
+        {"command": "/setblock 2 200 0 air"},
+        {"wait": "500ms"}
+      ],
+      "settle": "500ms",
+      "compare": [
+        {"label": "changements", "changes": {"from": [2, 200, 0], "to": [2, 200, 0]}, "tolerance": 3},
+        {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [2, 200, 0], "to": [2, 201, 0]}, "fields": ["EventType", "EventData", "Position"]}
+      ]
+    }
+  ]
+}

@@ -185,6 +185,8 @@ pub struct BlockEntity {
     pub extra_nbt: NbtCompound,
     /// Butin pas encore tiré (coffre, tonneau, distributeur ou pot décoré d'une structure).
     pub loot: Option<PendingLoot>,
+    /// Coffre-fort : joueurs reliés et objet montré, gardés en mémoire seulement comme chez BDS.
+    pub vault: Option<Box<crate::block::vault::Shared>>,
 }
 
 impl BlockEntity {
@@ -208,6 +210,7 @@ impl BlockEntity {
             exit_check_pending: false,
             extra_nbt: NbtCompound::new(),
             loot: None,
+            vault: None,
         }
     }
 
@@ -233,8 +236,13 @@ impl BlockEntity {
 
     /// NBT réseau de ce block entity, tel que l'envoie `BlockActorData`.
     pub fn network_nbt(&self) -> Vec<u8> {
+        let compound = match self.kind {
+            // BDS 1.26.70.3 envoie au coffre-fort sa seule part réseau, sans identifiant ni position.
+            BlockEntityKind::Vault => crate::block::vault::network_compound(self),
+            _ => self.to_compound(),
+        };
         let mut buf = Vec::new();
-        mc_rs_nbt::write_nbt_network(&mut buf, &NbtRoot::new("", self.to_compound()));
+        mc_rs_nbt::write_nbt_network(&mut buf, &NbtRoot::new("", compound));
         buf
     }
 

@@ -16,16 +16,19 @@ import (
 // d'envoi d'un tick entre positions, qui n'est pas fixé, ne compte pas. Les états d'une même position au même tick
 // gardent leur ordre de réception : ils se suivent (échafaudage : `bottom`, puis stabilité 7, puis air), et un
 // changement que l'un des serveurs envoie un tick plus tôt reste à sa place (`echafaudage/chute-appui`).
+// Un renvoi réseau seul (drapeaux 2) de l'état déjà envoyé à la même position ne change pas le bloc et ne compte
+// pas : BDS renvoie ainsi le coffre-fort dont la tuile a changé, à un tick qui suit l'horloge de son monde.
 
 type blockChange struct {
 	ms    uint64
 	pos   [3]int32
 	block string
+	flags float64
 }
 
 func changeObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *normalizer) []any {
 	var changes []blockChange
-	add := func(ms uint64, pos any, block any) {
+	add := func(ms uint64, pos any, block any, flags any) {
 		list, ok := pos.([]any)
 		if !ok || len(list) != 3 {
 			return
@@ -41,7 +44,8 @@ func changeObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 				return
 			}
 		}
-		changes = append(changes, blockChange{ms: ms, pos: p, block: fmt.Sprint(block)})
+		f, _ := number(flags)
+		changes = append(changes, blockChange{ms: ms, pos: p, block: fmt.Sprint(block), flags: f})
 	}
 	for _, p := range pks {
 		if p.ms < from || p.ms > to || p.raw == nil {
@@ -57,7 +61,8 @@ func changeObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			}
 			pos, _ := lookup(t, pathParts("Position"))
 			block, _ := lookup(t, pathParts("NewBlockRuntimeID"))
-			add(p.ms, pos, block)
+			flags, _ := lookup(t, pathParts("Flags"))
+			add(p.ms, pos, block, flags)
 		case "UpdateSubChunkBlocks":
 			t := n.tree("", typedTree(reflect.ValueOf(p.raw)))
 			blocks, _ := lookup(t, pathParts("Blocks"))
@@ -65,11 +70,26 @@ func changeObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			for _, e := range list {
 				pos, _ := lookup(e, pathParts("BlockPos"))
 				block, _ := lookup(e, pathParts("BlockRuntimeID"))
-				add(p.ms, pos, block)
+				flags, _ := lookup(e, pathParts("Flags"))
+				add(p.ms, pos, block, flags)
 			}
 		}
 	}
-	return orderChanges(changes)
+	return orderChanges(dropRefreshes(changes))
+}
+
+// dropRefreshes retire les renvois réseau seul (drapeaux 2) de l'état déjà envoyé à la même position.
+func dropRefreshes(changes []blockChange) []blockChange {
+	last := map[[3]int32]string{}
+	out := changes[:0:0]
+	for _, ch := range changes {
+		if prev, ok := last[ch.pos]; ok && ch.flags == 2 && prev == ch.block {
+			continue
+		}
+		last[ch.pos] = ch.block
+		out = append(out, ch)
+	}
+	return out
 }
 
 // orderChanges : tick de chaque changement depuis le premier, puis rangement par position et par tick, l'ordre de

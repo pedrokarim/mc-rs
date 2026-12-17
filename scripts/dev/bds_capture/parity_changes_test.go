@@ -22,3 +22,23 @@ func TestOrderChangesKeepsReceptionOrderWithinTick(t *testing.T) {
 		}
 	}
 }
+
+// Un renvoi aux drapeaux 2 du même état est retiré ; un état neuf aux drapeaux 2, ou un renvoi aux drapeaux 3, reste.
+func TestDropRefreshesKeepsRealChanges(t *testing.T) {
+	pos := [3]int32{0, 200, 0}
+	got := dropRefreshes([]blockChange{
+		{ms: 0, pos: pos, block: "active", flags: 3},
+		{ms: 0, pos: pos, block: "active", flags: 2},
+		{ms: 1000, pos: pos, block: "active", flags: 3},
+		{ms: 1050, pos: pos, block: "inactive", flags: 2},
+	})
+	want := []float64{3, 3, 2}
+	if len(got) != len(want) {
+		t.Fatalf("%d changements gardés, %d attendus", len(got), len(want))
+	}
+	for i, w := range want {
+		if got[i].flags != w {
+			t.Errorf("[%d] drapeaux %v, %v attendus", i, got[i].flags, w)
+		}
+	}
+}

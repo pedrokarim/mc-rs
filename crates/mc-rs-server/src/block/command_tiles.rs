@@ -119,7 +119,7 @@ pub fn packets(pos: [i32; 3], id: u32) -> Option<CommandTile> {
 
 /// Blocs dont BDS 1.26.70.3 envoie la tuile quand un joueur les pose, comme après un `/setblock` : têtes et statues
 /// (`blocs-masse/tetes`, `cuivre-*`), chaudron, conduit, juke-box, magnétite, générateurs (`divers-1`, `divers-2`),
-/// sable et gravier suspects (`vegetaux-2`).
+/// sable et gravier suspects (`vegetaux-2`), coffre-fort (`epreuves`).
 // shortcut: liste des blocs relevés par la suite blocs-masse ; les autres blocs de la table (coffres, tonneaux,
 // fours…) gardent leur propre envoi, à relever par une suite qui les pose au clic avant de les ajouter.
 fn sends_tile_when_placed(short: &str) -> bool {
@@ -133,6 +133,7 @@ fn sends_tile_when_placed(short: &str) -> bool {
                 | "lodestone"
                 | "mob_spawner"
                 | "trial_spawner"
+                | "vault"
                 | "suspicious_sand"
                 | "suspicious_gravel"
         )

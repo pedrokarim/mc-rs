@@ -57983,7 +57983,7 @@
           ]
         },
         {
-          "label": "trial_spawner : événements",
+          "label": "trial_spawner : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -58003,7 +58003,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "trial_spawner : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "trial_spawner : objets lâchés",
@@ -58052,7 +58073,8 @@
               202,
               -3
             ]
-          }
+          },
+          "order": "set"
         },
         {
           "label": "vault : sons",
@@ -58078,7 +58100,7 @@
           ]
         },
         {
-          "label": "vault : événements",
+          "label": "vault : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -58098,7 +58120,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "vault : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "vault : objets lâchés",
@@ -58115,8 +58158,7 @@
             ]
           }
         }
-      ],
-      "known": "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), mc-rs non. À reprendre avec les blocs des chambres d'épreuve."
+      ]
     },
     {
       "name": "ardoises",
@@ -59291,7 +59333,7 @@
           ]
         },
         {
-          "label": "reinforced_deepslate : événements",
+          "label": "reinforced_deepslate : événements (valeurs distinctes)",
           "packets": [
             "LevelEvent"
           ],
@@ -59311,7 +59353,28 @@
             "EventType",
             "EventData",
             "Position"
-          ]
+          ],
+          "order": "set"
+        },
+        {
+          "label": "reinforced_deepslate : nombre d'événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              0,
+              199,
+              3
+            ],
+            "to": [
+              1,
+              202,
+              3
+            ]
+          },
+          "order": "count",
+          "tolerance": 2
         },
         {
           "label": "reinforced_deepslate : objets lâchés",

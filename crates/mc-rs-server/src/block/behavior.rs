@@ -35,6 +35,8 @@ pub struct PlayerView {
     pub creative: bool,
     /// Faim pas au maximum (PMMP `HungerManager::isHungry`).
     pub hungry: bool,
+    /// Identifiant unique du joueur (joueurs récompensés du coffre-fort).
+    pub unique_id: i64,
 }
 
 /// Contexte d'une pose (PMMP `Block::place` : item, bloc remplacé, bloc cliqué, face, point cliqué, joueur).

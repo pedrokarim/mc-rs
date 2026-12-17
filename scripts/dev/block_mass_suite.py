@@ -196,9 +196,6 @@ KNOWN_GAPS = {
         "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les "
         "casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation "
         "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."),
-    "epreuves": (
-        "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), "
-        "mc-rs non. À reprendre avec les blocs des chambres d'épreuve."),
     "minerais-2": (
         "Minerai de redstone cassé par le joueur, selon la phase du tick de BDS : quand BDS traite le début et la "
         "fin de la casse dans le même tick, il envoie l'état allumé au tick suivant, dans le même "
@@ -268,6 +265,15 @@ def tool_and_ticks(profile, efficiency=True):
     harvestable = not profile["requires_correct_tool"] or tool is not None
     ticks = math.ceil(hardness * (30 if harvestable else 100) / (speed * HASTE_II))
     return tool, min(MAX_TICKS, ticks + 2)
+
+
+def unbroken(profile):
+    """Bloc que le joueur ne casse pas dans le temps de frappe : incassable en survie, ou plus long à casser que
+    `MAX_TICKS` (générateur d'épreuve et coffre-fort, dureté 50 sans outil adapté)."""
+    if profile["hardness"] < 0:
+        return True
+    tool, ticks = tool_and_ticks(profile)
+    return ticks >= MAX_TICKS
 
 
 def face_toward_player(x, z):
@@ -343,8 +349,13 @@ def block_compares(block, cells, setblock_only, random, unbreakable):
         {"label": f"{block} : événements", "packets": ["LevelEvent"], "within": box,
          "fields": ["EventType", "EventData", "Position"]},
     ]
+    if block == "vault":
+        # L'objet montré par le coffre-fort actif change quand le temps de jeu est multiple de 20 ticks (BDS
+        # 1.26.70.3) : le nombre de tuiles envoyées dépend de l'horloge de chaque monde. Les tuiles se comparent par
+        # valeurs distinctes.
+        out[1] = dict(out[1], order="set")
     if unbreakable and not setblock_only:
-        # Le joueur frappe un bloc incassable en survie jusqu'au `/fill` qui le retire ; chaque tick de frappe donne
+        # Le joueur frappe un bloc incassable en survie, ou trop long à casser, jusqu'au `/fill` qui le retire ; chaque tick de frappe donne
         # une particule de coup et une vitesse de casse (3602). Le nombre de ticks dépend du tick où tombe le
         # `/fill` : trois passes du 2026-12-17 sur les blocs de lumière ont donné deux événements de plus chez mc-rs,
         # puis deux de plus chez BDS. Les événements se comparent donc par valeurs distinctes (types, données,
@@ -404,7 +415,7 @@ def build():
                 cells = RING[start + 2 * k:start + 2 * k + 2]
                 profile = data["profiles"][data["states"][first[block]]]
                 steps += block_steps(block, cells, profile, block in items, setblock_only, held)
-                compares += block_compares(block, cells, setblock_only, block in random, profile["hardness"] < 0)
+                compares += block_compares(block, cells, setblock_only, block in random, unbroken(profile))
             if setblock_only:
                 compares.append({"label": "réponses des commandes", "packets": ["CommandOutput"],
                                  "fields": ["OutputMessages", "SuccessCount"]})

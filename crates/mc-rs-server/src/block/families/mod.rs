@@ -105,6 +105,9 @@ static CHORUS_PLANT: connections::ChorusPlant = connections::ChorusPlant;
 
 /// Comportement d'un état (`short` : nom sans `minecraft:`).
 pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
+    if short == "vault" {
+        return Some(&super::vault::VaultBehavior);
+    }
     if let Some(b) = super::sign::behavior_for(short) {
         return Some(b);
     }
