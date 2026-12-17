@@ -50980,8 +50980,7 @@
             "names_only": true
           }
         }
-      ],
-      "known": "Minerai de redstone cassé par le joueur : mc-rs envoie l'état allumé dès le début de la casse, BDS n'envoie l'état allumé qu'au moment de la casse, dans le même UpdateSubChunkBlocks que l'air."
+      ]
     },
     {
       "name": "metaux",
@@ -55197,8 +55196,7 @@
             ]
           }
         }
-      ],
-      "known": "Bloc incassable (fissures à vitesse 0 sans fin) : mc-rs exécute les commandes après les paquets du même lot, le PlayerAuthInput arrivé avec le /fill qui vide la case avance encore la casse, d'où une fissure de plus par bloc. BDS exécute la commande d'abord."
+      ]
     },
     {
       "name": "blocs-de-lumiere-2",
@@ -55812,8 +55810,7 @@
             ]
           }
         }
-      ],
-      "known": "Bloc incassable (fissures à vitesse 0 sans fin) : mc-rs exécute les commandes après les paquets du même lot, le PlayerAuthInput arrivé avec le /fill qui vide la case avance encore la casse, d'où une fissure de plus par bloc. BDS exécute la commande d'abord."
+      ]
     },
     {
       "name": "commandes",
@@ -57316,7 +57313,326 @@
           }
         }
       ],
-      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière et bedrock incassables, une fissure de plus chez mc-rs à la fin d'une casse sans fin (voir `blocs-de-lumiere`)."
+      "known": "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation (jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."
+    },
+    {
+      "name": "epreuves",
+      "domain": "blocs",
+      "description": "trial_spawner, vault : posés par /setblock et par le joueur, puis cassés en survie.",
+      "steps": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/kill @e[type=xp_orb]"
+        },
+        {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/setblock -3 200 -3 trial_spawner"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 trial_spawner"
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "place": [
+            -2,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "break": [
+            -3,
+            200,
+            -3
+          ],
+          "face": 5,
+          "ticks": 120
+        },
+        {
+          "wait": "6300ms"
+        },
+        {
+          "break": [
+            -2,
+            200,
+            -3
+          ],
+          "face": 3,
+          "ticks": 120
+        },
+        {
+          "wait": "6300ms"
+        },
+        {
+          "command": "/fill -3 200 -3 -2 202 -3 air"
+        },
+        {
+          "command": "/setblock -1 200 -3 vault"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 vault"
+        },
+        {
+          "wait": "150ms"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "place": [
+            0,
+            199,
+            -3
+          ],
+          "face": 1
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "break": [
+            -1,
+            200,
+            -3
+          ],
+          "face": 3,
+          "ticks": 120
+        },
+        {
+          "wait": "6300ms"
+        },
+        {
+          "break": [
+            0,
+            200,
+            -3
+          ],
+          "face": 3,
+          "ticks": 120
+        },
+        {
+          "wait": "6300ms"
+        },
+        {
+          "command": "/fill -1 200 -3 0 202 -3 air"
+        }
+      ],
+      "settle": "1500ms",
+      "compare": [
+        {
+          "label": "trial_spawner : changements",
+          "changes": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "trial_spawner : tuiles",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "trial_spawner : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "trial_spawner : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "trial_spawner : objets lâchés",
+          "drops": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "vault : changements",
+          "changes": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "tolerance": 5
+        },
+        {
+          "label": "vault : tuiles",
+          "packets": [
+            "BlockActorData"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          }
+        },
+        {
+          "label": "vault : sons",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ]
+        },
+        {
+          "label": "vault : événements",
+          "packets": [
+            "LevelEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "EventType",
+            "EventData",
+            "Position"
+          ]
+        },
+        {
+          "label": "vault : objets lâchés",
+          "drops": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          }
+        }
+      ],
+      "known": "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), mc-rs non. À reprendre avec les blocs des chambres d'épreuve."
     },
     {
       "name": "ardoises",
@@ -58528,8 +58844,7 @@
             ]
           }
         }
-      ],
-      "known": "Ardoise renforcée, incassable : une fissure de plus chez mc-rs à la fin d'une casse sans fin (voir `blocs-de-lumiere`)."
+      ]
     },
     {
       "name": "pierres-du-nether-1",
@@ -71864,8 +72179,7 @@
             "Position"
           ]
         }
-      ],
-      "known": "XP du sculk et du catalyseur (BDS la lâche en plusieurs orbes, mc-rs en une ou aucune), capteurs de sculk normal et calibré (orientation de la pose, phases) : à reprendre avec le comportement du sculk."
+      ]
     },
     {
       "name": "plantes-1",
@@ -73675,8 +73989,7 @@
             ]
           }
         }
-      ],
-      "known": "Pose par le joueur sur le dessus de la terre : BDS refuse le frai de grenouille hors de l'eau, le champignon d'étagère et la mousse pâle suspendue ; mc-rs les pose."
+      ]
     },
     {
       "name": "plantes-2",
@@ -75066,22 +75379,6 @@
           ]
         },
         {
-          "label": "brown_mushroom_block : objets lâchés (tirés au hasard)",
-          "drops": {
-            "from": [
-              3,
-              199,
-              -3
-            ],
-            "to": [
-              3,
-              202,
-              -2
-            ],
-            "names_only": true
-          }
-        },
-        {
           "label": "budding_amethyst : changements",
           "changes": {
             "from": [
@@ -75843,8 +76140,7 @@
             "names_only": true
           }
         }
-      ],
-      "known": "Bloc de miel : BDS joue le son `land` d'un objet lâché qui retombe sur le bloc, mc-rs non ; blocs de champignon : 0 à 2 champignons tirés au hasard, présents d'un côté seulement selon le tirage."
+      ]
     },
     {
       "name": "vegetaux-2",
@@ -77100,22 +77396,6 @@
           ]
         },
         {
-          "label": "red_mushroom_block : objets lâchés (tirés au hasard)",
-          "drops": {
-            "from": [
-              3,
-              199,
-              1
-            ],
-            "to": [
-              3,
-              202,
-              2
-            ],
-            "names_only": true
-          }
-        },
-        {
           "label": "resin_block : changements",
           "changes": {
             "from": [
@@ -77686,8 +77966,7 @@
             ]
           }
         }
-      ],
-      "known": "Bloc orienté posé par le joueur sur la case du coin (3, -3), que le bot regarde sur la diagonale exacte : BDS le tourne vers l'ouest, mc-rs vers le sud (lacet de 225° arrondi d'un côté ou de l'autre). Bloc à tuile posé par le joueur : BDS renvoie sa tuile avec le bloc au tick suivant, mc-rs le bloc seul (sable et gravier suspects)."
+      ]
     },
     {
       "name": "vegetaux-3",
@@ -79715,13 +79994,12 @@
             ]
           }
         }
-      ],
-      "known": "Bloc à tuile posé par le joueur : BDS renvoie sa tuile avec le bloc au tick suivant, mc-rs le bloc seul (chaudron, juke-box, conduit, magnétite, générateur de monstres). Bloc orienté posé par le joueur sur la case du coin (3, -3), que le bot regarde sur la diagonale exacte : BDS le tourne vers l'ouest, mc-rs vers le sud (lacet de 225° arrondi d'un côté ou de l'autre). Dans la passe complète, BDS casse aussi la bibliothèque posée par le joueur dans le lot de la pose, ce qu'il ne fait pas quand le harnais est joué seul."
+      ]
     },
     {
       "name": "divers-2",
       "domain": "blocs",
-      "description": "trial_spawner, turtle_egg, vault : posés par /setblock et par le joueur, puis cassés en survie.",
+      "description": "turtle_egg : posés par /setblock et par le joueur, puis cassés en survie.",
       "steps": [
         {
           "command": "/kill @e[type=item]"
@@ -79736,10 +80014,10 @@
           "command": "/clear @s"
         },
         {
-          "command": "/setblock -3 200 -3 trial_spawner"
+          "command": "/setblock -3 200 -3 turtle_egg"
         },
         {
-          "command": "/replaceitem entity @s slot.hotbar 1 trial_spawner"
+          "command": "/replaceitem entity @s slot.hotbar 1 turtle_egg"
         },
         {
           "wait": "150ms"
@@ -79768,10 +80046,10 @@
             -3
           ],
           "face": 5,
-          "ticks": 120
+          "ticks": 13
         },
         {
-          "wait": "6300ms"
+          "wait": "950ms"
         },
         {
           "break": [
@@ -79780,228 +80058,27 @@
             -3
           ],
           "face": 3,
-          "ticks": 120
+          "ticks": 13
         },
         {
-          "wait": "6300ms"
+          "wait": "950ms"
         },
         {
           "command": "/fill -3 200 -3 -2 202 -3 air"
-        },
-        {
-          "command": "/setblock -1 200 -3 turtle_egg"
-        },
-        {
-          "command": "/replaceitem entity @s slot.hotbar 1 turtle_egg"
-        },
-        {
-          "wait": "150ms"
-        },
-        {
-          "hotbar": 1
-        },
-        {
-          "place": [
-            0,
-            199,
-            -3
-          ],
-          "face": 1
-        },
-        {
-          "wait": "300ms"
-        },
-        {
-          "hotbar": 2
-        },
-        {
-          "break": [
-            -1,
-            200,
-            -3
-          ],
-          "face": 3,
-          "ticks": 13
-        },
-        {
-          "wait": "950ms"
-        },
-        {
-          "break": [
-            0,
-            200,
-            -3
-          ],
-          "face": 3,
-          "ticks": 13
-        },
-        {
-          "wait": "950ms"
-        },
-        {
-          "command": "/fill -1 200 -3 0 202 -3 air"
-        },
-        {
-          "command": "/setblock 1 200 -3 vault"
-        },
-        {
-          "command": "/replaceitem entity @s slot.hotbar 1 vault"
-        },
-        {
-          "wait": "150ms"
-        },
-        {
-          "hotbar": 1
-        },
-        {
-          "place": [
-            2,
-            199,
-            -3
-          ],
-          "face": 1
-        },
-        {
-          "wait": "300ms"
-        },
-        {
-          "hotbar": 2
-        },
-        {
-          "break": [
-            1,
-            200,
-            -3
-          ],
-          "face": 3,
-          "ticks": 120
-        },
-        {
-          "wait": "6300ms"
-        },
-        {
-          "break": [
-            2,
-            200,
-            -3
-          ],
-          "face": 3,
-          "ticks": 120
-        },
-        {
-          "wait": "6300ms"
-        },
-        {
-          "command": "/fill 1 200 -3 2 202 -3 air"
         }
       ],
       "settle": "1500ms",
       "compare": [
         {
-          "label": "trial_spawner : changements",
-          "changes": {
-            "from": [
-              -3,
-              199,
-              -3
-            ],
-            "to": [
-              -2,
-              202,
-              -3
-            ]
-          },
-          "tolerance": 5
-        },
-        {
-          "label": "trial_spawner : tuiles",
-          "packets": [
-            "BlockActorData"
-          ],
-          "within": {
-            "from": [
-              -3,
-              199,
-              -3
-            ],
-            "to": [
-              -2,
-              202,
-              -3
-            ]
-          }
-        },
-        {
-          "label": "trial_spawner : sons",
-          "packets": [
-            "LevelSoundEvent"
-          ],
-          "within": {
-            "from": [
-              -3,
-              199,
-              -3
-            ],
-            "to": [
-              -2,
-              202,
-              -3
-            ]
-          },
-          "fields": [
-            "SoundType",
-            "ExtraData",
-            "Position"
-          ]
-        },
-        {
-          "label": "trial_spawner : événements",
-          "packets": [
-            "LevelEvent"
-          ],
-          "within": {
-            "from": [
-              -3,
-              199,
-              -3
-            ],
-            "to": [
-              -2,
-              202,
-              -3
-            ]
-          },
-          "fields": [
-            "EventType",
-            "EventData",
-            "Position"
-          ]
-        },
-        {
-          "label": "trial_spawner : objets lâchés",
-          "drops": {
-            "from": [
-              -3,
-              199,
-              -3
-            ],
-            "to": [
-              -2,
-              202,
-              -3
-            ]
-          }
-        },
-        {
           "label": "turtle_egg : changements",
           "changes": {
             "from": [
-              -1,
+              -3,
               199,
               -3
             ],
             "to": [
-              0,
+              -2,
               202,
               -3
             ]
@@ -80015,12 +80092,12 @@
           ],
           "within": {
             "from": [
-              -1,
+              -3,
               199,
               -3
             ],
             "to": [
-              0,
+              -2,
               202,
               -3
             ]
@@ -80033,12 +80110,12 @@
           ],
           "within": {
             "from": [
-              -1,
+              -3,
               199,
               -3
             ],
             "to": [
-              0,
+              -2,
               202,
               -3
             ]
@@ -80056,12 +80133,12 @@
           ],
           "within": {
             "from": [
-              -1,
+              -3,
               199,
               -3
             ],
             "to": [
-              0,
+              -2,
               202,
               -3
             ]
@@ -80076,114 +80153,18 @@
           "label": "turtle_egg : objets lâchés",
           "drops": {
             "from": [
-              -1,
+              -3,
               199,
               -3
             ],
             "to": [
-              0,
-              202,
-              -3
-            ]
-          }
-        },
-        {
-          "label": "vault : changements",
-          "changes": {
-            "from": [
-              1,
-              199,
-              -3
-            ],
-            "to": [
-              2,
-              202,
-              -3
-            ]
-          },
-          "tolerance": 5
-        },
-        {
-          "label": "vault : tuiles",
-          "packets": [
-            "BlockActorData"
-          ],
-          "within": {
-            "from": [
-              1,
-              199,
-              -3
-            ],
-            "to": [
-              2,
-              202,
-              -3
-            ]
-          }
-        },
-        {
-          "label": "vault : sons",
-          "packets": [
-            "LevelSoundEvent"
-          ],
-          "within": {
-            "from": [
-              1,
-              199,
-              -3
-            ],
-            "to": [
-              2,
-              202,
-              -3
-            ]
-          },
-          "fields": [
-            "SoundType",
-            "ExtraData",
-            "Position"
-          ]
-        },
-        {
-          "label": "vault : événements",
-          "packets": [
-            "LevelEvent"
-          ],
-          "within": {
-            "from": [
-              1,
-              199,
-              -3
-            ],
-            "to": [
-              2,
-              202,
-              -3
-            ]
-          },
-          "fields": [
-            "EventType",
-            "EventData",
-            "Position"
-          ]
-        },
-        {
-          "label": "vault : objets lâchés",
-          "drops": {
-            "from": [
-              1,
-              199,
-              -3
-            ],
-            "to": [
-              2,
+              -2,
               202,
               -3
             ]
           }
         }
-      ],
-      "known": "Générateur d'épreuve : tuile vide de plus chez BDS et une fissure de plus chez mc-rs à la fin d'une casse sans fin (voir `blocs-de-lumiere`) ; coffre-fort : états animés envoyés par BDS ; œuf de tortue : sons de la casse. À reprendre avec les blocs des chambres d'épreuve et l'œuf de tortue."
+      ]
     },
     {
       "name": "infestes",
@@ -80582,7 +80563,7 @@
           }
         },
         {
-          "label": "infested_chiseled_stone_bricks : sons",
+          "label": "infested_chiseled_stone_bricks : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -80602,7 +80583,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_chiseled_stone_bricks : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -3,
+              199,
+              -3
+            ],
+            "to": [
+              -2,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_chiseled_stone_bricks : événements",
@@ -80677,7 +80687,7 @@
           }
         },
         {
-          "label": "infested_cobblestone : sons",
+          "label": "infested_cobblestone : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -80697,7 +80707,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_cobblestone : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              -1,
+              199,
+              -3
+            ],
+            "to": [
+              0,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_cobblestone : événements",
@@ -80772,7 +80811,7 @@
           }
         },
         {
-          "label": "infested_cracked_stone_bricks : sons",
+          "label": "infested_cracked_stone_bricks : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -80792,7 +80831,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_cracked_stone_bricks : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              1,
+              199,
+              -3
+            ],
+            "to": [
+              2,
+              202,
+              -3
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_cracked_stone_bricks : événements",
@@ -80867,7 +80935,7 @@
           }
         },
         {
-          "label": "infested_mossy_stone_bricks : sons",
+          "label": "infested_mossy_stone_bricks : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -80887,7 +80955,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_mossy_stone_bricks : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -3
+            ],
+            "to": [
+              3,
+              202,
+              -2
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_mossy_stone_bricks : événements",
@@ -80962,7 +81059,7 @@
           }
         },
         {
-          "label": "infested_stone : sons",
+          "label": "infested_stone : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -80982,7 +81079,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_stone : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              -1
+            ],
+            "to": [
+              3,
+              202,
+              0
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_stone : événements",
@@ -81057,7 +81183,7 @@
           }
         },
         {
-          "label": "infested_stone_bricks : sons",
+          "label": "infested_stone_bricks : sons du bloc",
           "packets": [
             "LevelSoundEvent"
           ],
@@ -81077,7 +81203,36 @@
             "SoundType",
             "ExtraData",
             "Position"
-          ]
+          ],
+          "where": {
+            "EntityType": ""
+          }
+        },
+        {
+          "label": "infested_stone_bricks : apparition du poisson d'argent",
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "within": {
+            "from": [
+              3,
+              199,
+              1
+            ],
+            "to": [
+              3,
+              202,
+              2
+            ]
+          },
+          "fields": [
+            "SoundType",
+            "ExtraData",
+            "Position"
+          ],
+          "where": {
+            "SoundType": "spawn"
+          }
         },
         {
           "label": "infested_stone_bricks : événements",
@@ -81117,8 +81272,7 @@
             ]
           }
         }
-      ],
-      "known": "Poisson d'argent qui sort du bloc infesté cassé : BDS joue ses sons d'apparition et d'alerte, mc-rs ne fait sortir aucun poisson d'argent."
+      ]
     },
     {
       "name": "techniques",

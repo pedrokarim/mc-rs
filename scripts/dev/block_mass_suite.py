@@ -153,6 +153,9 @@ FAMILIES = [
     ("blocs-de-lumiere", lambda b: b.startswith("light_block_")),
     ("commandes", lambda b: b in ("command_block", "chain_command_block", "repeating_command_block", "jigsaw",
                                   "structure_block", "structure_void", "barrier", "allow", "deny", "bedrock")),
+    # Blocs des chambres d'épreuve, à part : la casse inachevée du générateur raccourcit chez BDS celle du bloc
+    # suivant (œuf de tortue cassé en 5 ticks au lieu de 10, passe du 2026-12-17).
+    ("epreuves", lambda b: b in ("trial_spawner", "vault")),
     ("infestes", lambda b: b.startswith("infested_")),
     ("ardoises", lambda b: "deepslate" in b),
     ("pierres-du-nether", lambda b: "nether" in b or "blackstone" in b or b in (
@@ -187,50 +190,15 @@ SEEN_GAP = (
     "la particule.")
 
 # Écarts connus, par famille ou par harnais : le harnais reste joué, son échec est nommé. Relevés sur la passe du
-# 2026-12-15 (BDS 1.26.70.3).
-UNBREAKABLE = (
-    "Bloc incassable (fissures à vitesse 0 sans fin) : mc-rs exécute les commandes après les paquets du même lot, "
-    "le PlayerAuthInput arrivé avec le /fill qui vide la case avance encore la casse, d'où une fissure de plus "
-    "par bloc. BDS exécute la commande d'abord.")
-# Même écart, renvoyé depuis les autres harnais.
-EXTRA_CRACK = "une fissure de plus chez mc-rs à la fin d'une casse sans fin (voir `blocs-de-lumiere`)"
-DIAGONAL = (
-    "Bloc orienté posé par le joueur sur la case du coin (3, -3), que le bot regarde sur la diagonale exacte : BDS "
-    "le tourne vers l'ouest, mc-rs vers le sud (lacet de 225° arrondi d'un côté ou de l'autre).")
-PLAYER_TILE = ("Bloc à tuile posé par le joueur : BDS renvoie sa tuile avec le bloc au tick suivant, mc-rs le "
-               "bloc seul")
+# 2026-12-15 (BDS 1.26.70.3), revus le 2026-12-17.
 KNOWN_GAPS = {
-    "blocs-de-lumiere": UNBREAKABLE,
-    "ardoises": "Ardoise renforcée, incassable : " + EXTRA_CRACK + ".",
     "commandes": (
         "Blocs réservés aux opérateurs : BDS refuse la pose d'allow et de deny par un joueur en survie et ne les "
         "casse pas, mc-rs les pose et les casse ; blocs de commande, de structure et jigsaw : pose, orientation "
-        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever ; barrière et bedrock incassables, "
-        + EXTRA_CRACK + "."),
-    "infestes": (
-        "Poisson d'argent qui sort du bloc infesté cassé : BDS joue ses sons d'apparition et d'alerte, mc-rs ne "
-        "fait sortir aucun poisson d'argent."),
-    "sculk": (
-        "XP du sculk et du catalyseur (BDS la lâche en plusieurs orbes, mc-rs en une ou aucune), capteurs de sculk "
-        "normal et calibré (orientation de la pose, phases) : à reprendre avec le comportement du sculk."),
-    "plantes-1": (
-        "Pose par le joueur sur le dessus de la terre : BDS refuse le frai de grenouille hors de l'eau, le "
-        "champignon d'étagère et la mousse pâle suspendue ; mc-rs les pose."),
-    "vegetaux-1": (
-        "Bloc de miel : BDS joue le son `land` d'un objet lâché qui retombe sur le bloc, mc-rs non ; blocs de "
-        "champignon : 0 à 2 champignons tirés au hasard, présents d'un côté seulement selon le tirage."),
-    "divers-1": (
-        PLAYER_TILE + " (chaudron, juke-box, conduit, magnétite, générateur de monstres). " + DIAGONAL + " Dans la passe "
-        "complète, BDS casse aussi la bibliothèque posée par le joueur dans le lot de la pose, ce qu'il ne fait "
-        "pas quand le harnais est joué seul."),
-    "vegetaux-2": DIAGONAL + " " + PLAYER_TILE + " (sable et gravier suspects).",
-    "divers-2": (
-        "Générateur d'épreuve : tuile vide de plus chez BDS et " + EXTRA_CRACK + " ; coffre-fort : états animés "
-        "envoyés par BDS ; œuf de tortue : sons de la casse. À reprendre avec les blocs des chambres d'épreuve et "
-        "l'œuf de tortue."),
-    "minerais-2": (
-        "Minerai de redstone cassé par le joueur : mc-rs envoie l'état allumé dès le début de la casse, BDS "
-        "n'envoie l'état allumé qu'au moment de la casse, dans le même UpdateSubChunkBlocks que l'air."),
+        "(jigsaw tourné vers le haut chez mc-rs) et tuiles à relever."),
+    "epreuves": (
+        "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), "
+        "mc-rs non. À reprendre avec les blocs des chambres d'épreuve."),
     "techniques": (
         "Liquides et colonne de bulles posés par `/setblock` : BDS pose la source immobile pour `flowing_*` puis "
         "l'écoule, change la colonne de bulles sans eau en air et répond `noChange` quand le bloc est déjà là."),
@@ -252,6 +220,10 @@ NETHERITE_SPEED, EFFICIENCY_V, HASTE_II = 9.0, 26.0, 1.4
 MAX_TICKS = 120
 
 
+# Blocs dont les objets lâchés à la main peuvent manquer (rempli par `load`).
+MAYBE_EMPTY = set()
+
+
 def load():
     data = json.loads(DATA.read_text(encoding="utf-8"))
     src = REGISTRY.read_text(encoding="utf-8").split("BLOCK_NAME_TO_FIRST_RUNTIME_ID")[1]
@@ -264,6 +236,12 @@ def load():
         index = drops["states"][runtime] if runtime < len(drops["states"]) else -1
         if index >= 0 and any(len(outcomes) > 1 for outcomes in drops["tables"][index].values()):
             random.add(name)
+            # À la main, tantôt rien, tantôt des objets (blocs de champignon : rien 3 fois sur 4) : la présence
+            # d'un objet dans une case est tirée au hasard, elle ne se compare pas d'un serveur à l'autre. Les
+            # fréquences sont celles du relevé de BDS (`block_drops_bds.json`), que mc-rs tire telles quelles.
+            hand = drops["tables"][index].get("main", [])
+            if any(not o["items"] for o in hand) and any(o["items"] for o in hand):
+                MAYBE_EMPTY.add(name)
     return data, first, {k.removeprefix("minecraft:") for k in items}, random
 
 
@@ -354,7 +332,15 @@ def block_compares(block, cells, setblock_only, random):
         {"label": f"{block} : événements", "packets": ["LevelEvent"], "within": box,
          "fields": ["EventType", "EventData", "Position"]},
     ]
-    if not setblock_only:
+    if block.startswith("infested_"):
+        # Poisson d'argent sorti du bloc : son apparition se compare ; sa prise de cible (`mob.warning`, absente
+        # pour certains poissons chez BDS) relève de l'IA du poisson d'argent, pas du bloc.
+        sounds = out[2]
+        sounds["label"] = f"{block} : sons du bloc"
+        sounds["where"] = {"EntityType": ""}
+        out.insert(3, dict(sounds, label=f"{block} : apparition du poisson d'argent",
+                           where={"SoundType": "spawn"}))
+    if not setblock_only and block not in MAYBE_EMPTY:
         names_only = random or block in NAMES_ONLY
         why = " (tirés au hasard)" if random else NAMES_ONLY.get(block, "")
         drops = dict(box, names_only=True) if names_only else box
