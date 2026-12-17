@@ -199,6 +199,11 @@ KNOWN_GAPS = {
     "epreuves": (
         "Coffre-fort : BDS l'active à l'approche du joueur (vault_state, objet montré, sons et particules), "
         "mc-rs non. À reprendre avec les blocs des chambres d'épreuve."),
+    "minerais-2": (
+        "Minerai de redstone cassé par le joueur, selon la phase du tick de BDS : quand BDS traite le début et la "
+        "fin de la casse dans le même tick, il envoie l'état allumé au tick suivant, dans le même "
+        "UpdateSubChunkBlocks que l'air ; sinon il l'envoie seul avant la casse, comme mc-rs (relevés du "
+        "2026-12-17, l'un échoue, l'autre réussit)."),
     "techniques": (
         "Liquides et colonne de bulles posés par `/setblock` : BDS pose la source immobile pour `flowing_*` puis "
         "l'écoule, change la colonne de bulles sans eau en air et répond `noChange` quand le bloc est déjà là."),
@@ -309,13 +314,19 @@ def block_steps(block, cells, profile, placeable, setblock_only, held):
     for x, z in cells if (placeable or double) else cells[:1]:
         steps += [{"break": [x, Y, z], "face": face_toward_player(x, z), "ticks": ticks},
                   {"wait": f"{(ticks + 6) * 50}ms"}]
+        if block == "calibrated_sculk_sensor":
+            # La casse du premier capteur active le second (10 ticks actif, 10 de recharge) ; cassé sans attente,
+            # le second tombe au tick où sa recharge finit, et BDS comme mc-rs le cassent d'un côté ou de l'autre
+            # de cette limite selon la passe (2026-12-17). Une seconde de plus le laisse revenu au repos.
+            steps.append({"wait": "1000ms"})
+        if block.startswith("infested_"):
+            # Le poisson d'argent sorti du bloc est tué dès l'attente finie : chez mc-rs, il mord le joueur moins de
+            # deux secondes après sa sortie (BDS non, passe du 2026-12-17), et le joueur blessé tombe ensuite à la
+            # mort dans le harnais suivant.
+            steps.append({"command": "/kill @e[type=silverfish]"})
     # Un bloc que le joueur ne casse pas en survie (lumière, barrière, commande) resterait sur l'anneau pour les
     # harnais suivants : les deux cases sont vidées, sans effet si elles le sont déjà.
     steps.append({"command": f"/fill {min(ax, bx)} {Y} {min(az, bz)} {max(ax, bx)} {Y + 2} {max(az, bz)} air"})
-    if block.startswith("infested_"):
-        # Le poisson d'argent sorti du bloc tue le joueur chez BDS : mort, il ne pose ni ne casse plus rien dans les
-        # harnais suivants.
-        steps.append({"command": "/kill @e[type=silverfish]"})
     return steps
 
 
@@ -374,8 +385,13 @@ def build():
                      {"command": "/kill @e[type=silverfish]"}, {"command": "/clear @s"}]
             compares = []
             held = [None]
+            # Un harnais d'un seul bloc finit sur une casse en (-2, -3), où le harnais suivant pose son premier bloc ;
+            # BDS y casse aussitôt le bloc posé, comme s'il poursuivait la casse précédente (passe du 2026-12-17,
+            # bibliothèque de `divers-1`, premier bloc infesté). Ce bloc seul prend les cases du milieu de l'anneau, où
+            # ne finit ni ne commence aucun autre harnais.
+            start = PER_HARNESS if len(chunk) == 1 and not setblock_only else 0
             for k, block in enumerate(chunk):
-                cells = RING[2 * k:2 * k + 2]
+                cells = RING[start + 2 * k:start + 2 * k + 2]
                 profile = data["profiles"][data["states"][first[block]]]
                 steps += block_steps(block, cells, profile, block in items, setblock_only, held)
                 compares += block_compares(block, cells, setblock_only, block in random)

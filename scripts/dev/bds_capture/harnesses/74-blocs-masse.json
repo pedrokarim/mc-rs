@@ -6055,7 +6055,7 @@
           "command": "/clear @s"
         },
         {
-          "command": "/setblock -3 200 -3 yellow_wool_double_slab"
+          "command": "/setblock 3 200 3 yellow_wool_double_slab"
         },
         {
           "command": "/replaceitem entity @s slot.hotbar 1 yellow_wool_slab 2"
@@ -6068,9 +6068,9 @@
         },
         {
           "place": [
-            -2,
+            2,
             199,
-            -3
+            3
           ],
           "face": 1
         },
@@ -6079,9 +6079,9 @@
         },
         {
           "place": [
-            -2,
+            2,
             200,
-            -3
+            3
           ],
           "face": 1
         },
@@ -6099,11 +6099,11 @@
         },
         {
           "break": [
-            -3,
+            3,
             200,
-            -3
+            3
           ],
-          "face": 5,
+          "face": 4,
           "ticks": 3
         },
         {
@@ -6111,18 +6111,18 @@
         },
         {
           "break": [
-            -2,
+            2,
             200,
-            -3
+            3
           ],
-          "face": 3,
+          "face": 2,
           "ticks": 3
         },
         {
           "wait": "450ms"
         },
         {
-          "command": "/fill -3 200 -3 -2 202 -3 air"
+          "command": "/fill 2 200 3 3 202 3 air"
         }
       ],
       "settle": "1500ms",
@@ -6131,14 +6131,14 @@
           "label": "yellow_wool_double_slab : changements",
           "changes": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "tolerance": 5
@@ -6150,14 +6150,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         },
@@ -6168,14 +6168,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -6191,14 +6191,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -6211,14 +6211,14 @@
           "label": "yellow_wool_double_slab : objets lâchés",
           "drops": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         }
@@ -50980,7 +50980,8 @@
             "names_only": true
           }
         }
-      ]
+      ],
+      "known": "Minerai de redstone cassé par le joueur, selon la phase du tick de BDS : quand BDS traite le début et la fin de la casse dans le même tick, il envoie l'état allumé au tick suivant, dans le même UpdateSubChunkBlocks que l'air ; sinon il l'envoie seul avant la casse, comme mc-rs (relevés du 2026-12-17, l'un échoue, l'autre réussit)."
     },
     {
       "name": "metaux",
@@ -71350,6 +71351,9 @@
           "wait": "450ms"
         },
         {
+          "wait": "1000ms"
+        },
+        {
           "break": [
             -2,
             200,
@@ -71360,6 +71364,9 @@
         },
         {
           "wait": "450ms"
+        },
+        {
+          "wait": "1000ms"
         },
         {
           "command": "/fill -3 200 -3 -2 202 -3 air"
@@ -77986,7 +77993,7 @@
           "command": "/clear @s"
         },
         {
-          "command": "/setblock -3 200 -3 wet_sponge"
+          "command": "/setblock 3 200 3 wet_sponge"
         },
         {
           "command": "/replaceitem entity @s slot.hotbar 1 wet_sponge"
@@ -77999,9 +78006,9 @@
         },
         {
           "place": [
-            -2,
+            2,
             199,
-            -3
+            3
           ],
           "face": 1
         },
@@ -78019,11 +78026,11 @@
         },
         {
           "break": [
-            -3,
+            3,
             200,
-            -3
+            3
           ],
-          "face": 5,
+          "face": 4,
           "ticks": 3
         },
         {
@@ -78031,18 +78038,18 @@
         },
         {
           "break": [
-            -2,
+            2,
             200,
-            -3
+            3
           ],
-          "face": 3,
+          "face": 2,
           "ticks": 3
         },
         {
           "wait": "450ms"
         },
         {
-          "command": "/fill -3 200 -3 -2 202 -3 air"
+          "command": "/fill 2 200 3 3 202 3 air"
         }
       ],
       "settle": "1500ms",
@@ -78051,14 +78058,14 @@
           "label": "wet_sponge : changements",
           "changes": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "tolerance": 5
@@ -78070,14 +78077,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         },
@@ -78088,14 +78095,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -78111,14 +78118,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -78131,14 +78138,14 @@
           "label": "wet_sponge : objets lâchés",
           "drops": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         }
@@ -80014,7 +80021,7 @@
           "command": "/clear @s"
         },
         {
-          "command": "/setblock -3 200 -3 turtle_egg"
+          "command": "/setblock 3 200 3 turtle_egg"
         },
         {
           "command": "/replaceitem entity @s slot.hotbar 1 turtle_egg"
@@ -80027,9 +80034,9 @@
         },
         {
           "place": [
-            -2,
+            2,
             199,
-            -3
+            3
           ],
           "face": 1
         },
@@ -80041,11 +80048,11 @@
         },
         {
           "break": [
-            -3,
+            3,
             200,
-            -3
+            3
           ],
-          "face": 5,
+          "face": 4,
           "ticks": 13
         },
         {
@@ -80053,18 +80060,18 @@
         },
         {
           "break": [
-            -2,
+            2,
             200,
-            -3
+            3
           ],
-          "face": 3,
+          "face": 2,
           "ticks": 13
         },
         {
           "wait": "950ms"
         },
         {
-          "command": "/fill -3 200 -3 -2 202 -3 air"
+          "command": "/fill 2 200 3 3 202 3 air"
         }
       ],
       "settle": "1500ms",
@@ -80073,14 +80080,14 @@
           "label": "turtle_egg : changements",
           "changes": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "tolerance": 5
@@ -80092,14 +80099,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         },
@@ -80110,14 +80117,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -80133,14 +80140,14 @@
           ],
           "within": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           },
           "fields": [
@@ -80153,14 +80160,14 @@
           "label": "turtle_egg : objets lâchés",
           "drops": {
             "from": [
-              -3,
+              2,
               199,
-              -3
+              3
             ],
             "to": [
-              -2,
+              3,
               202,
-              -3
+              3
             ]
           }
         }
@@ -80228,6 +80235,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             -2,
             200,
@@ -80240,10 +80250,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill -3 200 -3 -2 202 -3 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill -3 200 -3 -2 202 -3 air"
         },
         {
           "command": "/setblock -1 200 -3 infested_cobblestone"
@@ -80284,6 +80294,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             0,
             200,
@@ -80296,10 +80309,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill -1 200 -3 0 202 -3 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill -1 200 -3 0 202 -3 air"
         },
         {
           "command": "/setblock 1 200 -3 infested_cracked_stone_bricks"
@@ -80340,6 +80353,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             2,
             200,
@@ -80352,10 +80368,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill 1 200 -3 2 202 -3 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill 1 200 -3 2 202 -3 air"
         },
         {
           "command": "/setblock 3 200 -3 infested_mossy_stone_bricks"
@@ -80396,6 +80412,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             3,
             200,
@@ -80408,10 +80427,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill 3 200 -3 3 202 -2 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill 3 200 -3 3 202 -2 air"
         },
         {
           "command": "/setblock 3 200 -1 infested_stone"
@@ -80452,6 +80471,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             3,
             200,
@@ -80464,10 +80486,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill 3 200 -1 3 202 0 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill 3 200 -1 3 202 0 air"
         },
         {
           "command": "/setblock 3 200 1 infested_stone_bricks"
@@ -80508,6 +80530,9 @@
           "wait": "450ms"
         },
         {
+          "command": "/kill @e[type=silverfish]"
+        },
+        {
           "break": [
             3,
             200,
@@ -80520,10 +80545,10 @@
           "wait": "450ms"
         },
         {
-          "command": "/fill 3 200 1 3 202 2 air"
+          "command": "/kill @e[type=silverfish]"
         },
         {
-          "command": "/kill @e[type=silverfish]"
+          "command": "/fill 3 200 1 3 202 2 air"
         }
       ],
       "settle": "1500ms",
