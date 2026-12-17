@@ -1,7 +1,7 @@
 # Parité avec BDS : tests différentiels
 
 Un même scénario (connexion, déplacements, actions du joueur, commandes) est joué par le même bot contre BDS
-1.26.66.1 et contre mc-rs, sur un monde neuf de même graine et de mêmes réglages. Les paquets reçus sont
+1.26.70.3 et contre mc-rs, sur un monde neuf de même graine et de mêmes réglages. Les paquets reçus sont
 normalisés puis comparés champ par champ ; chaque harnais réussit ou échoue. Le tableau en fin de page est
 écrit par l'outil, il ne se modifie pas à la main.
 

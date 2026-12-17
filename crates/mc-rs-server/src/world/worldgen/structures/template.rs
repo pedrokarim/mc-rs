@@ -271,6 +271,17 @@ impl BlockTable {
         }
     }
 
+    /// Index of a Java state read in a template, dated (`DataVersion`) or not: a template without `DataVersion` takes
+    /// the `<state>|undated` conversion when the table has one (`build_structure_blocks.py`).
+    pub fn index_in(&self, key: &str, undated: bool) -> usize {
+        if undated {
+            if let Some(&i) = self.keys.get(&format!("{key}|undated")) {
+                return i;
+            }
+        }
+        self.index(key)
+    }
+
     /// Runtime ID Bedrock de l'état `index` tourné de `rot`, avec ou sans miroir avant-arrière.
     pub fn block(&self, index: usize, rot: Rotation, mirror: bool) -> u32 {
         self.variants[index][rot.quarters() + if mirror { 4 } else { 0 }]
@@ -337,6 +348,7 @@ fn parse(bytes: &[u8]) -> Option<Template> {
     let root = &root.compound;
     let size = ints3(root.get("size"))?;
     let table = &*BLOCK_TABLE;
+    let undated = root.get("DataVersion").is_none();
 
     let palette: Vec<(String, usize)> = match root.get("palette") {
         Some(NbtTag::List(list)) => list
@@ -354,7 +366,7 @@ fn parse(bytes: &[u8]) -> Option<Template> {
                     _ => Vec::new(),
                 };
                 let key = state_key(&name, &props);
-                let idx = table.index(&key);
+                let idx = table.index_in(&key, undated);
                 (name, idx)
             })
             .collect(),

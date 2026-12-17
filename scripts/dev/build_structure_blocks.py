@@ -59,6 +59,11 @@ def legacy(name, props):
     v = p.pop('variant', None)
     if name == 'planks':
         return f'{v}_planks', {}
+    if name == 'cauldron' and 'level' in p:
+        # Pre-1.17 Java cauldron: filled with water from level 1 up (`water_cauldron`), as BDS converts it
+        # (tannery of the plains village at chunk (-44, -94), `structures` suite: `fill_level=6`).
+        level = p.pop('level')
+        return ('cauldron', {}) if level == '0' else ('water_cauldron', {'level': level})
     if name == 'wooden_slab':
         return f'{v}_slab', {'type': p.get('half', 'bottom')}
     if name == 'double_wooden_slab':
@@ -216,7 +221,7 @@ CORNERS = {'straight': 'none', 'inner_left': 'inner_left', 'inner_right': 'inner
            'outer_left': 'outer_left', 'outer_right': 'outer_right'}
 
 
-def neighbour_states(short, props, target):
+def neighbour_states(short, props, target, undated=False):
     """Ajoute à l'état Bedrock les états de voisinage apparus en 1.26.50 que la table 1.26.0 ignore :
     `minecraft:corner` des escaliers (propriété Java `shape`) et `minecraft:connection_*` des barrières, vitres
     et barreaux (propriétés Java `north`, `east`, `south`, `west`). BDS les reprend du gabarit. Corrige aussi
@@ -253,6 +258,16 @@ def neighbour_states(short, props, target):
         # BDS oriente le pot à l'opposé de la table de Geyser (chambres d'épreuves, BDS 1.26.66).
         d = next(int(v) for k, v in (q.split('=', 1) for q in parts) if k == 'direction')
         fixed = {'direction': str((d + 2) % 4)}
+    elif short == 'bell':
+        # BDS turns template bells half a turn, standing or hanging (5 bells out of 5 in the villages of the
+        # `structures` suite).
+        d = next(int(v) for k, v in (q.split('=', 1) for q in parts) if k == 'direction')
+        fixed = {'direction': str((d + 2) % 4)}
+    elif short == 'farmland' and not undated:
+        # BDS places the farmland of dated templates dry, whatever `moisture` says (27 blocks out of 27 in the small
+        # farm of the plains village at chunk (-44, -94), `structures` suite). The mansion, whose templates have no
+        # `DataVersion`, keeps `moisture=7`: its two measured mansions have that farmland and no state gap there.
+        fixed = {'moisturized_amount': '0'}
     elif short == 'hopper':
         # `toggle_bit` vaut 1 pour un entonnoir bloqué : l'inverse de `enabled` (BDS 1.26.66).
         fixed = {'toggle_bit': 'false' if props.get('enabled') == 'true' else 'true'}
@@ -303,7 +318,7 @@ def variants(raw, undated=False):
                     # Citrouille orientée d'avant l'aplatissement : BDS pose une citrouille Bedrock (qui a une
                     # face) dans l'orientation de la citrouille sculptée de Java (manoir, BDS 1.26.66).
                     target = target.replace('minecraft:carved_pumpkin', 'minecraft:pumpkin')
-                spec = bedrock_spec(neighbour_states(short, p, target))
+                spec = bedrock_spec(neighbour_states(short, p, target, undated))
                 if spec not in spec_index:
                     spec_index[spec] = len(specs)
                     specs.append(spec)
@@ -333,10 +348,13 @@ for extra in EXTRA:
     raws.add(f"{n}[{','.join(f'{k}={p[k]}' for k in sorted(p))}]")
 
 for raw in sorted(raws):
-    table[raw] = variants(raw, raw in undated)
+    table[raw] = variants(raw, raw in undated and raw not in dated)
     if raw in undated and raw in dated:
-        # La clé de la table est l'état Java seul : les deux lectures doivent donner les mêmes blocs.
-        assert table[raw] == variants(raw), f'{raw} : conversion différente selon DataVersion'
+        # State found in both kinds of templates: the `<state>|undated` key keeps the conversion for templates
+        # without `DataVersion` when it differs (`template::BlockTable::index_in`).
+        old = variants(raw, True)
+        if old != table[raw]:
+            table[f'{raw}|undated'] = old
 
 OUT.write_text(json.dumps({'states': specs, 'blocks': table}, separators=(',', ':'), sort_keys=True) + '\n',
                encoding='utf-8')

@@ -234,6 +234,61 @@
         {"wait": "4s"}
       ],
       "compare": [{"blocks": {"from": [576, 14, 42], "to": [600, 33, 66]}}]
+    },
+    {
+      "name": "village-plaines-m44-m94",
+      "domain": "génération",
+      "description": "Village de plaines du chunk de départ (-44, -94), emprise de mc-rs de (-775, 62, -1545) à (-625, 74, -1468), avec deux blocs de marge et le terrain jusqu'à 4 blocs dessous.",
+      "steps": [
+        {"command": "/tp @s -700.5 120 -1506.5"},
+        {"wait_chunks": 6},
+        {"wait": "6s"}
+      ],
+      "compare": [{"blocks": {"from": [-777, 58, -1547], "to": [-623, 80, -1466]}}]
+    },
+    {
+      "name": "village-taiga-m23-108",
+      "domain": "génération",
+      "description": "Village taïga du chunk de départ (-23, 108), emprise de mc-rs de (-458, 62, 1692) à (-301, 81, 1806), avec deux blocs de marge et le terrain jusqu'à 4 blocs dessous.",
+      "steps": [
+        {"command": "/tp @s -380.5 140 1749.5"},
+        {"wait_chunks": 6},
+        {"wait": "6s"}
+      ],
+      "compare": [{"blocks": {"from": [-460, 58, 1690], "to": [-299, 83, 1808]}}]
+    },
+    {
+      "name": "village-desert-14-m153",
+      "domain": "génération",
+      "description": "Village désert du chunk de départ (14, -153), emprise de mc-rs de (209, 62, -2476) à (294, 89, -2369), avec deux blocs de marge et le terrain jusqu'à 4 blocs dessous.",
+      "steps": [
+        {"command": "/tp @s 251.5 140 -2423.5"},
+        {"wait_chunks": 6},
+        {"wait": "6s"}
+      ],
+      "compare": [{"blocks": {"from": [207, 58, -2478], "to": [296, 91, -2367]}}]
+    },
+    {
+      "name": "village-savane-80-m21",
+      "domain": "génération",
+      "description": "Village savane du chunk de départ (80, -21), emprise de mc-rs de (1205, 61, -402) à (1347, 74, -250), avec deux blocs de marge et le terrain jusqu'à 4 blocs dessous.",
+      "steps": [
+        {"command": "/tp @s 1276.5 140 -326.5"},
+        {"wait_chunks": 6},
+        {"wait": "6s"}
+      ],
+      "compare": [{"blocks": {"from": [1203, 57, -404], "to": [1349, 76, -248]}}]
+    },
+    {
+      "name": "village-enneige-abandonne-m19-180",
+      "domain": "génération",
+      "description": "Village enneigé abandonné du chunk de départ (-19, 180), emprise de mc-rs de (-360, 62, 2810) à (-241, 86, 2980), avec deux blocs de marge et le terrain jusqu'à 4 blocs dessous.",
+      "steps": [
+        {"command": "/tp @s -301.5 140 2895.5"},
+        {"wait_chunks": 6},
+        {"wait": "6s"}
+      ],
+      "compare": [{"blocks": {"from": [-362, 58, 2808], "to": [-239, 88, 2982]}}]
     }
   ]
 }

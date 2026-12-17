@@ -189,11 +189,13 @@ pub(super) fn build(
             continue;
         }
         let mut rng = BedrockRandom::new(chunk_seed);
+        canvas.keep_template_edges(true);
         for piece in &village.pieces {
             if piece.bb.touches_chunk(cx, cz) {
                 post_process(canvas, probe, piece, chunk_seed, &mut rng);
             }
         }
+        canvas.keep_template_edges(false);
     }
 }
 
@@ -438,14 +440,15 @@ mod tests {
         );
     }
 
-    /// Villages abandonnés d'une graine autour de l'origine (chunk de départ, type), pour en choisir un à relever sur
-    /// BDS : `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> cargo test --release -p mc-rs-server --bin mc-rs-server
-    /// list_abandoned_villages -- --ignored --nocapture`.
+    /// Abandoned villages of a seed around the origin (start chunk, kind, start piece, bounds), to pick one to measure
+    /// on BDS: `MCRS_DUMP_SEED=<seed> MCRS_RADIUS=<chunks> cargo test --release -p mc-rs-server --bin mc-rs-server
+    /// list_abandoned_villages -- --ignored --nocapture`. With `MCRS_ALL=1`, every village.
     #[test]
     #[ignore]
     fn list_abandoned_villages() {
         let seed: u64 = std::env::var("MCRS_DUMP_SEED").unwrap().parse().unwrap();
         let radius: i32 = std::env::var("MCRS_RADIUS").unwrap().parse().unwrap();
+        let all = std::env::var("MCRS_ALL").is_ok();
         let probe = BiomeProbe::new(seed);
         let spread = GridStructure::Village.spread();
         for rx in spread.region_of(-radius)..=spread.region_of(radius) {
@@ -454,8 +457,15 @@ mod tests {
                 if !super::super::biome_ok(&probe, GridStructure::Village, sx, sz) {
                     continue;
                 }
-                if let Some(v) = assemble(&probe, seed, sx, sz).filter(|v| v.abandoned) {
-                    println!("{sx},{sz} {:?} {} pièces", v.kind, v.pieces.len());
+                if let Some(v) = assemble(&probe, seed, sx, sz).filter(|v| v.abandoned || all) {
+                    println!(
+                        "{sx},{sz} {:?} {} {} pièces {:?} abandonné {}",
+                        v.kind,
+                        v.pieces[0].element.name,
+                        v.pieces.len(),
+                        v.bounds,
+                        v.abandoned
+                    );
                 }
             }
         }

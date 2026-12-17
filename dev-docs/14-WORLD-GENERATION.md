@@ -320,7 +320,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
-| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation ; 74 à 89 % des blocs identiques dans les boîtes des pièces rigides, 45 à 83 % sur tous les chunks relevés | features du décor (arbres, foin, cactus), villages enneigés non relevés |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS) ; restent l'herbe, les arbres, le foin et les melons des features du décor, la neige et un terrain plus haut d'un bloc sous le village enneigé | features du décor, neige posée avant les structures (`decorate_snow`), relief du désert |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques | plaques de sculk, contenu des coffres |
@@ -409,6 +409,14 @@ pour toutes les pièces, les blocs identiques tombent de 82,7 à 64,6 % (plaine
 plaine). Les surface rules et la décoration lisent la surface adaptée ; les hauteurs de pose des pièces et les
 biomes de surface lisent celle du bruit seul. Le type 1 est celui des cités antiques, décrit plus bas,
 et des bastions (0xd3acac0) ; la barbe des bastions n'est pas appliquée au relief du Nether.
+
+Trois conversions de blocs des gabarits datés (`DataVersion`) viennent des villages de la suite `structures` : BDS
+pose la terre labourée sèche (`moisturized_amount` 0, 27 cases sur 27 d'un champ), remplit d'eau le chaudron d'avant
+Java 1.17 (`level=3` devient `fill_level=6`) et tourne les cloches d'un demi-tour (5 sur 5). Le manoir, aux gabarits
+sans `DataVersion`, garde sa terre labourée humide : `build_structure_blocks.py` écrit pour lui une entrée
+`<état>|undated`. Une barrière ou une vitre de village au bord d'un chunk garde, du côté du chunk voisin, le raccord
+de son gabarit (`Canvas::keep_template_edges`). Sur quatre villages, 21 barrières et vitres ont un état différent de
+BDS (29 avant cette règle) ; les autres suivent un arbre ou un tas de foin du décor.
 
 #### Chambres d'épreuves
 
@@ -816,7 +824,7 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : features du décor, mesure d'un village enneigé.
+- Villages : features du décor, neige que BDS pose après les structures, relief sous le village du désert.
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques et deep dark : plaques de sculk à rapprocher de BDS (23,5 % des blocs de sculk identiques), veines
   du deep dark (`multiface_feature`), états de raccord des fils de redstone, contenu des coffres non comparé à BDS.

@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 use crate::block_entities::BlockEntity;
 use crate::world::block_registry::BLOCKS;
+use crate::world::block_state_lookup;
 use crate::world::worldgen::noise_chunk::{MAX_Y, MIN_Y};
 
 /// Niveau de la mer de la dimension chez BDS (champ lu par les structures : épaves échouées posées au moins
@@ -95,8 +96,11 @@ pub(crate) struct Canvas<'a> {
     surfaces: HashMap<(i32, i32), Box<[[i32; 16]; 16]>>,
     /// Blocs de structure posés juste au-delà du bord du chunk : voisins des blocs du chunk.
     border: HashMap<(i32, i32, i32), u32>,
-    /// Blocs posés dans le chunk dont les états de voisinage restent à calculer.
-    shaped: Vec<(i32, i32, i32)>,
+    /// Blocks placed in the chunk whose neighbour states are still to compute, each with whether its connections
+    /// towards the neighbouring chunks stay those of its template (see [`Canvas::keep_template_edges`]).
+    shaped: Vec<(i32, i32, i32, bool)>,
+    /// Do the fences and panes placed now keep their template connections towards the neighbouring chunks?
+    template_edges: bool,
     /// Hauteurs de la grille : plancher compris, plafond exclu.
     min_y: i32,
     max_y: i32,
@@ -116,6 +120,7 @@ impl<'a> Canvas<'a> {
             surfaces: HashMap::new(),
             border: HashMap::new(),
             shaped: Vec::new(),
+            template_edges: false,
             min_y: MIN_Y,
             max_y: MAX_Y,
             nether: false,
@@ -173,7 +178,7 @@ impl<'a> Canvas<'a> {
             self.grid[i] = block;
             self.block_entities.retain(|b| b.position != [x, y, z]);
             if super::shapes::has_shape(block) {
-                self.shaped.push((x, y, z));
+                self.shaped.push((x, y, z, self.template_edges));
             }
         } else if self.near(x, z) {
             self.border.insert((x, y, z), block);
@@ -210,9 +215,9 @@ impl<'a> Canvas<'a> {
     /// du muret posé dessus).
     pub(crate) fn finish_shapes(&mut self) {
         let mut shaped = std::mem::take(&mut self.shaped);
-        shaped.sort_by_key(|&(_, y, _)| std::cmp::Reverse(y));
+        shaped.sort_by_key(|&(_, y, _, _)| std::cmp::Reverse(y));
         for pass in 0..3 {
-            for &(x, y, z) in &shaped {
+            for &(x, y, z, template_edges) in &shaped {
                 let Some(id) = self.get(x, y, z) else {
                     continue;
                 };
@@ -242,12 +247,48 @@ impl<'a> Canvas<'a> {
                         around[(dx + 1) as usize][(dz + 1) as usize]
                     }
                 });
+                let new = if kind == 1 && template_edges {
+                    self.template_edge_connections(id, new, x, z)
+                } else {
+                    new
+                };
                 if new != id {
                     let i = self.index(x, y, z).expect("bloc du chunk");
                     self.grid[i] = new;
                 }
             }
         }
+    }
+
+    /// Fences and panes placed from now on keep their template connections towards the neighbouring chunks: in BDS,
+    /// the neighbour in another chunk is not placed yet when the fence is.
+    ///
+    /// Measured on four villages of the `structures` suite (plains, savanna, taiga, abandoned snowy): 21 fences and
+    /// panes with states that differ from BDS instead of 29. Two edge fences there still follow their neighbour.
+    ///
+    /// shortcut: rule measured on villages only, extend it to other structures (mansion, bastions) once their edge
+    /// fences and panes are measured.
+    pub(crate) fn keep_template_edges(&mut self, keep: bool) {
+        self.template_edges = keep;
+    }
+
+    /// `new` (recomputed connections of the fence or pane `id` at `(x, z)`), with the connections of `id` on the sides
+    /// facing neighbouring chunks.
+    fn template_edge_connections(&self, id: u32, new: u32, x: i32, z: i32) -> u32 {
+        let mut keep = Vec::with_capacity(2);
+        for (key, dx, dz) in [
+            ("minecraft:connection_east", 1, 0),
+            ("minecraft:connection_west", -1, 0),
+            ("minecraft:connection_south", 0, 1),
+            ("minecraft:connection_north", 0, -1),
+        ] {
+            if !self.contains(x + dx, z + dz) {
+                if let Some(v) = block_state_lookup::state_int(id, key) {
+                    keep.push((key, if v != 0 { "1" } else { "0" }));
+                }
+            }
+        }
+        block_state_lookup::with_states(new, &keep).unwrap_or(new)
     }
 
     /// Hauteur de la colonne `(x, z)` du chunk (juste au-dessus du plus haut bloc qui n'est pas de l'air),
