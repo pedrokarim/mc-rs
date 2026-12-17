@@ -19,7 +19,7 @@
   <img src="docs/img/map-compare.png" alt="The same seed in BDS, on the left, and in MC-RS, on the right, seen from above" width="720">
 </p>
 
-MC-RS takes the logic of PocketMine-MP and checks it against BDS 1.26.70.3, Mojang's dedicated server: a bot
+MC-RS is checked against BDS 1.26.70.3, Mojang's dedicated server: a bot
 plays the same scenario on both servers and compares the packets it receives. As of December 17, 2026, 931 of the
 bench's 951 scenarios give the same packets, across the 49 suites whose full report is kept in the repository. The
 next goal is a plugin platform: plugins that add items, blocks, entities and interfaces without the player
@@ -112,6 +112,22 @@ Checks before a commit:
 ```sh
 cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
 ```
+
+## Acknowledgements
+
+Much of the server logic is inspired by PocketMine-MP, our main reference for how a server handles packets and
+inventories. Thanks to Shoghi Cervantes for creating it and to the PMMP team led by dktapps for keeping it going.
+
+Other projects were used as references along the way:
+
+- Mojang's [bedrock-protocol-docs](https://github.com/Mojang/bedrock-protocol-docs) and
+  [bedrock-samples](https://github.com/Mojang/bedrock-samples): packet schemas and vanilla data.
+- [gophertunnel](https://github.com/Sandertv/gophertunnel): packet formats after 1.26.30, and the client behind
+  the comparison bench.
+- [dragonfly](https://github.com/df-mc/dragonfly), [CloudburstProtocol](https://github.com/CloudburstMC/Protocol)
+  and [CloudburstData](https://github.com/CloudburstMC/Data).
+- [Allay](https://github.com/AllayMC/Allay), [Nukkit](https://github.com/CloudburstMC/Nukkit) and
+  [deepslate](https://github.com/misode/deepslate).
 
 ## License
 
