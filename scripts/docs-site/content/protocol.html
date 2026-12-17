@@ -1,10 +1,11 @@
 <!--
 title: Protocole
-description: La version du protocole Bedrock que parle MC-RS, d'où viennent les formats de paquets depuis la fin de PocketMine-MP, et comment le serveur suit une nouvelle version du jeu.
+description: La version du protocole Bedrock que parle MC-RS, d'où viennent les formats de paquets depuis la fin de PocketMine-MP, comment voyagent les chunks, et comment le serveur suit une nouvelle version du jeu.
+scripts: chunk
 -->
 <h1>Protocole</h1>
 
-<p class="lead">MC-RS parle le protocole 2225, celui de Minecraft Bedrock 1.26.60 à 1.26.66. Le numéro est écrit à
+<p class="lead">MC-RS parle le protocole 2259, celui de Minecraft Bedrock 1.26.70. Le numéro est écrit à
 un seul endroit, <code>CURRENT_PROTOCOL</code> dans <code>crates/mc-rs-proto/src/lib.rs</code> ; un client d'une
 autre version est refusé dès le premier paquet.</p>
 
@@ -17,6 +18,21 @@ connexion, chunks, entités, joueur, combat, commandes, formulaires, postes de t
 <p>Une règle tient depuis le début du projet : aucun format n'est deviné. Chaque champ vient d'une référence
 lue avant d'écrire le code, et un format qui change avec le jeu se compare à la nouvelle référence, pas à
 l'ancien code.</p>
+
+<h2 id="chunks">Un chunk, sous-chunk par sous-chunk</h2>
+
+<p>Le monde voyage par colonnes de 16 × 16 blocs, de y -64 à y 320 : un chunk. Chaque colonne est coupée en 24
+sous-chunks de 16 blocs de haut. Un sous-chunk ne range pas ses 4 096 blocs en toutes lettres : il garde une
+palette, la liste des états qu'il contient, et pour chaque bloc son rang dans cette palette, sur aussi peu de bits
+que possible. Un sous-chunk de pierre et d'air tient en 1 bit par bloc ; un sous-chunk d'un seul état, comme l'air
+au-dessus du sol, n'a même pas de rangs.</p>
+
+<!-- chunk-explorer -->
+
+<p>MC-RS envoie chaque colonne entière dans un <code>LevelChunk</code>. BDS envoie d'abord une colonne
+vide et laisse le jeu demander ses sous-chunks par <code>SubChunkRequest</code>. Le banc a relevé cette séquence sur
+BDS 1.26.70.3 ; le jeu accepte les deux. La reprendre dans MC-RS est un chantier noté dans
+<code>dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md</code>, à mesurer avant et après sur le temps de chargement.</p>
 
 <h2 id="references">D'où viennent les formats</h2>
 
@@ -36,7 +52,9 @@ concordent :</p>
 </table>
 </div>
 
-<p>Les données du jeu (liste des blocs, objets, inventaire créatif) viennent de dragonfly, et les recettes de BDS.</p>
+<p>Les données du jeu (liste des blocs, objets, inventaire créatif, blocs définis par les packs) viennent de
+CloudburstData et des paquets que BDS 1.26.70.3 envoie, rangées au format de dragonfly, qui n'a pas encore suivi
+1.26.70. Les recettes sont celles de BDS.</p>
 
 <div class="callout" role="note">
   <!-- icon: info-box -->
@@ -59,7 +77,8 @@ concordent :</p>
 <tr><td>Juillet 2026</td><td class="num">1001</td><td>1.26.30</td><td>PocketMine-MP, dernière version prise en charge</td></tr>
 <tr><td>Septembre 2026</td><td class="num">2169</td><td>1.26.45</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
 <tr><td>Octobre 2026</td><td class="num">2193</td><td>1.26.51</td><td>Mojang, gophertunnel, Cloudburst</td></tr>
-<tr><td>Décembre 2026</td><td class="num">2225</td><td>1.26.60 à 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
+<tr><td>4 décembre 2026</td><td class="num">2225</td><td>1.26.60 à 1.26.66</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.66.1</td></tr>
+<tr><td>9 décembre 2026</td><td class="num">2259</td><td>1.26.70</td><td>Mojang, gophertunnel, Cloudburst, BDS 1.26.70.3</td></tr>
 </tbody>
 </table>
 </div>
@@ -78,5 +97,5 @@ concordent :</p>
 </ol>
 
 <p>Les agents de code du dépôt ont cette procédure sous la forme d'un skill, <code>/update-protocol</code>. Le
-détail de chaque montée est dans <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code> et
-<code>37-PROTOCOL-2225.md</code>.</p>
+détail de chaque montée est dans <code>dev-docs/31-PROTOCOL-2169.md</code>, <code>33-PROTOCOL-2193.md</code>,
+<code>37-PROTOCOL-2225.md</code> et <code>42-PROTOCOL-2259.md</code>.</p>

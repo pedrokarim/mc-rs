@@ -1457,3 +1457,500 @@
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
 }
+
+/* ── Inventaire de BDS : une barre par domaine, découpée par état ────── */
+
+:root,
+[data-theme='dark'] {
+  --inv-verified: #3aa863;
+  --inv-done: #3d8fc4;
+  --inv-partial: #b8901c;
+  --inv-unsorted: #6e707c;
+  --inv-missing: #e2507a;
+}
+
+[data-theme='light'] {
+  --inv-verified: #23854a;
+  --inv-done: #3a78c0;
+  --inv-partial: #9c7a00;
+  --inv-unsorted: #a3a6b0;
+  --inv-missing: #d33f6a;
+}
+
+.inv {
+  margin: 0;
+}
+
+.inv__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0 0 var(--s3) !important;
+  padding: 0 !important;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.prose .inv__legend > li + li,
+.prose .inv__rows > li + li {
+  margin-top: 0;
+}
+
+.inv__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.inv__swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.inv__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 4.5rem;
+  gap: var(--s2) var(--s3);
+  align-items: center;
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.inv__row {
+  display: contents;
+}
+
+.inv__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+/* Les parts se touchent avec 2 px de fond entre elles, pour qu'on les compte sans bordure. */
+.inv__bar {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  height: 16px;
+}
+
+.inv__seg {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.inv__seg--verified { background: var(--inv-verified); }
+.inv__seg--done { background: var(--inv-done); }
+.inv__seg--partial { background: var(--inv-partial); }
+.inv__seg--unsorted { background: var(--inv-unsorted); }
+/* Absent : rayé en plus de sa couleur, pour qu'on ne le confonde pas avec « partiel ». */
+.inv__seg--missing {
+  background: repeating-linear-gradient(135deg, var(--inv-missing) 0 3px, transparent 3px 5px), var(--panel);
+}
+
+.inv__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-strong);
+}
+
+.inv figcaption {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.inv__table {
+  margin-top: var(--s3);
+}
+
+.inv__table summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.inv__table .table-wrap {
+  margin-top: var(--s2);
+}
+
+@media (max-width: 600px) {
+  .inv__rows {
+    display: block;
+  }
+
+  .inv__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s1) var(--s3);
+    align-items: baseline;
+  }
+
+  .prose .inv__rows > .inv__row + .inv__row {
+    margin-top: var(--s3);
+  }
+
+  .inv__bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-ready] .inv__bar {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  [data-revealed] .inv__bar {
+    animation: meter-fill-full 700ms steps(10, end) both;
+  }
+}
+
+@keyframes meter-fill-full {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ── Banc de parité : une liste repliée par domaine ───────────────────── */
+
+.bench + .bench {
+  margin-top: var(--s2);
+}
+
+.bench .table-wrap {
+  margin: 0;
+  box-shadow: none;
+}
+
+.bench__none td {
+  color: var(--muted);
+}
+
+.bench__gaps {
+  margin: var(--s1) 0 0 !important;
+  padding-left: var(--s3) !important;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bench__gaps li,
+.bench td code {
+  overflow-wrap: anywhere;
+}
+
+/* ── Harnais rejoué, page Parité ──────────────────────────────────────── */
+
+.replay {
+  margin: var(--s4) 0 0;
+  padding: var(--s3);
+  background: var(--sunken);
+  box-shadow: var(--bevel-sunken);
+}
+
+.replay__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+.replay__bar[hidden] {
+  display: none;
+}
+
+.replay__count {
+  margin: 0 !important;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.replay__steps {
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.prose .replay__steps > li + li {
+  margin-top: var(--s5);
+}
+
+.replay[data-replay-ready] .replay__steps > li + li {
+  margin-top: 0;
+}
+
+.replay__step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3) var(--s4);
+  align-items: start;
+}
+
+.replay__step:has(.replay__media) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.replay__step[hidden] {
+  display: none;
+}
+
+.replay__text {
+  min-width: 0;
+}
+
+.replay__text > * + * {
+  margin-top: var(--s3);
+}
+
+.replay__title {
+  margin: 0;
+}
+
+.replay__title:focus {
+  outline: none;
+}
+
+.replay__media {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.replay__scene {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.replay__compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.replay__side {
+  margin: 0 0 var(--s1) !important;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.replay__packets {
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.prose .replay__packets > li + li {
+  margin-top: 2px;
+}
+
+.replay__packets li {
+  padding: 2px var(--s2);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.replay__packets .replay__extra {
+  background: var(--selected);
+  color: var(--ink-strong);
+}
+
+.replay__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .replay__step:has(.replay__media) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .replay__media {
+    order: -1;
+  }
+
+  .replay__scene {
+    max-width: 240px;
+  }
+}
+
+/* Titre d'étape : le style des h3, sans entrer dans le sommaire de la page. */
+.replay__title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.12;
+  color: var(--ink-strong);
+}
+
+/* ── Colonne de chunk, page Protocole ─────────────────────────────────── */
+
+.chunk {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: start;
+  margin: var(--s4) 0 0;
+  padding: var(--s3);
+  background: var(--sunken);
+  box-shadow: var(--bevel-sunken);
+}
+
+.chunk__view {
+  min-width: 0;
+}
+
+.chunk__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.chunk__tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-family: var(--font-ui);
+}
+
+.chunk__cube {
+  cursor: pointer;
+  transition: transform var(--ease), opacity 160ms ease;
+}
+
+.chunk__cube--air polygon {
+  fill: transparent;
+  stroke: var(--divider);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chunk__cube.is-selected {
+  transform: translateX(14px);
+}
+
+.chunk__cube--air.is-selected polygon {
+  stroke: var(--accent);
+  stroke-dasharray: none;
+}
+
+.chunk__cube.is-waiting {
+  opacity: 0.12;
+}
+
+.chunk__side {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.chunk__pick {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.chunk__range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent-btn);
+}
+
+.chunk__detail > * + * {
+  margin-top: var(--s2);
+}
+
+.chunk__palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s2);
+  margin: var(--s2) 0 0 !important;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.prose .chunk__palette > li + li,
+.prose .chunk__packets > li + li {
+  margin-top: 0;
+}
+
+.chunk__palette li {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.chunk__palette code {
+  overflow-wrap: anywhere;
+}
+
+.chunk__slot {
+  min-width: 1.5em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.chunk__send-title,
+.chunk__list-title {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.chunk__send > * + * {
+  margin-top: var(--s2);
+}
+
+.chunk__lists > * + * {
+  margin-top: var(--s3);
+}
+
+.chunk__packets {
+  display: grid;
+  gap: var(--s1);
+  margin: var(--s1) 0 0 !important;
+  padding-left: var(--s4) !important;
+}
+
+.chunk__packets li {
+  padding: 2px var(--s2);
+}
+
+.chunk__packets li.is-current {
+  background: var(--selected);
+  color: var(--ink-strong);
+}
+
+.chunk__volume {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chunk figcaption {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .chunk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chunk__view {
+    justify-self: center;
+  }
+}
+
+/* Sur téléphone, les tableaux du banc tiennent dans la colonne sans défiler. */
+@media (max-width: 600px) {
+  .bench .table th,
+  .bench .table td {
+    padding: var(--s1) var(--s2);
+  }
+}

@@ -1,54 +1,103 @@
 // État d'avancement et frise de la feuille de route, rendus à la construction.
 //
-// Les chiffres du banc ne sont pas recopiés : ils sont lus dans dev-docs/38-PARITE-BDS.md (bloc écrit par
-// `bds-capture parity`, puis tableau « Résultats » de la partie de survie, plus récent). Les mesures de
-// génération viennent des relevés de la page Monde et du document 14 ; elles sont écrites ici, une seule fois.
+// Les chiffres du banc ne sont pas recopiés : bench.mjs les lit dans les rapports versionnés (document 38 et
+// dev-docs/inventaire/banc-*.md) et dans les relevés par élément. L'inventaire vient de inventaire.json. Les
+// mesures de génération viennent des relevés de la page Monde et du document 14 ; elles sont écrites ici, une
+// seule fois.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blockSvg } from './blocks.mjs';
+import { REPO_NUMBERS } from './repo-stats.mjs';
+import { RESULTS, SUITES, UNREPORTED, sumSuites, BENCH_TOTAL, MASS_BLOCKS, LOOT_TABLES, TRADE_TABLES } from './bench.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const parityDoc = readFileSync(join(here, '..', '..', 'dev-docs', '38-PARITE-BDS.md'), 'utf8');
 // Inventaire de tout ce que contient BDS, écrit par scripts/dev/inventory/build_inventory.py.
 const inventory = JSON.parse(readFileSync(join(here, '..', '..', 'dev-docs', 'inventaire', 'inventaire.json'), 'utf8'));
 
-// ── Lecture du banc ────────────────────────────────────────────────────────────────────────────────────
-
-/** Réussis et total par suite, dans le bloc écrit par `bds-capture parity`. */
-function benchSuites() {
-  const start = parityDoc.indexOf('<!-- parity:début');
-  if (start < 0) throw new Error('38-PARITE-BDS.md : bloc « parity:début » introuvable');
-  const suites = {};
-  const block = parityDoc.slice(start);
-  for (const m of block.matchAll(/### Suite `([^`]+)`([\s\S]*?)(?=### Suite|<!-- parity:fin|$)/g)) {
-    const rows = [...m[2].matchAll(/^\| `[^`]+` \| [^|]+ \| ([^|]+) \|/gm)];
-    suites[m[1]] = { ok: rows.filter((r) => r[1].includes('réussi')).length, total: rows.length };
-  }
-  return suites;
-}
-
-/** Tableau « Résultats » de la partie de survie : la dernière partie complète, plus récente que le bloc. */
-function survivalRun() {
-  const section = parityDoc.slice(parityDoc.indexOf('### Résultats'), parityDoc.indexOf('## État'));
-  const rows = [...section.matchAll(/^\| [^|]+ \| (\d+) \/ (\d+) \|/gm)];
-  if (!rows.length) throw new Error('38-PARITE-BDS.md : tableau des résultats de survie introuvable');
-  return rows.reduce((acc, r) => ({ ok: acc.ok + Number(r[1]), total: acc.total + Number(r[2]) }), { ok: 0, total: 0 });
-}
-
-const suites = benchSuites();
-const sum = (...names) =>
-  names.reduce((acc, n) => {
-    if (!suites[n]) throw new Error(`38-PARITE-BDS.md : suite « ${n} » absente`);
-    return { ok: acc.ok + suites[n].ok, total: acc.total + suites[n].total };
-  }, { ok: 0, total: 0 });
-
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const longDate = (iso) => {
+export const longDate = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d === 1 ? '1er' : d} ${MONTHS[m - 1]} ${y}`;
 };
+/** « 16 décembre », sans l'année, pour les tableaux. */
+const shortDate = (iso) => longDate(iso).replace(/ \d{4}$/, '');
+
+// ── Suites du banc, par domaine ────────────────────────────────────────────────────────────────────────
+
+/**
+ * Chaque suite du banc dans un domaine ; une suite absente de cette liste tombe dans « Autres suites ». Un domaine
+ * qui a un `block` a aussi sa barre sur la page Présentation, faite de ce bloc, avec `note` sous la barre.
+ */
+export const SUITE_GROUPS = [
+  {
+    name: 'Partie de survie',
+    block: 'log',
+    href: 'gameplay.html',
+    note: 'harnais identiques, des premières bûches au Nether, redstone, cultures et règles de jeu comprises',
+    suites: ['survie-outils', 'survie-vie', 'survie-blocs', 'survie-combat', 'survie-nether', 'survie-sauvegarde', 'survie-deux-joueurs', 'survie-liquides', 'survie-redstone', 'survie-cultures', 'survie-regles'],
+  },
+  {
+    name: 'Connexion et paquets',
+    block: 'redstone',
+    href: 'networking.html',
+    note: 'harnais identiques : séquence de connexion, paquets du client, refus, statistiques',
+    suites: ['connexion', 'paquets-du-client', 'paquets-a-evaluer', 'refus-version', 'refus-plein', 'refus-hors-ligne', 'evenements'],
+  },
+  {
+    name: 'Joueur, commandes et administration',
+    block: 'command',
+    href: 'commands.html',
+    note: 'harnais identiques : modes de jeu, opérateurs, liste d\'autorisation, réglages du serveur',
+    suites: ['joueur', 'commandes', 'administration', 'liste-autorisation', 'sans-triche', 'membre-par-defaut', 'difficulte', 'graine-plate', 'graine-normale', 'redemarrage', 'dimensions'],
+  },
+  {
+    name: 'Inventaire, objets et postes',
+    block: 'chest',
+    href: 'gameplay.html#objets',
+    note: 'harnais identiques : demandes de pile, postes de travail, usage de chaque objet',
+    suites: ['inventaire', 'demandes-de-pile', 'postes', 'objets-au-sol', 'objets', 'juke-box', 'alambic', 'cartes'],
+  },
+  {
+    name: 'Blocs',
+    block: 'stonebricks',
+    href: 'gameplay.html#blocs',
+    suites: ['blocs', 'blocs-masse', 'blocs-restes', 'blocs-tuiles', 'blocs-vus', 'casse-conteneurs', 'casse-tuiles', 'casse-vitesses', 'casse-duree', 'appui', 'echafaudage', 'panneaux', 'etageres', 'capteurs'],
+  },
+  {
+    name: 'Mobs et combat',
+    block: 'spawner',
+    href: 'gameplay.html#mobs',
+    note: 'harnais identiques : apparition, déplacements, attaques, wither, volants, armes',
+    suites: ['mobs', 'mobs-restes', 'entites', 'invocations', 'equipement-des-mobs', 'monstres', 'wither', 'wither-restes', 'volants', 'volants-restes', 'cavalier', 'armes', 'bouclier', 'effets', 'fleches', 'fleches-joueurs'],
+  },
+  {
+    name: 'Villages, patrouilles et raids',
+    block: 'emerald',
+    href: 'gameplay.html#villages',
+    note: 'harnais identiques : villageois, patrouilles de pillards, vagues des raids',
+    suites: ['villages', 'villages-restes', 'rassemblement', 'zombification', 'echanges', 'patrouilles', 'patrouilles-apparition', 'raids', 'raids-facile', 'raids-difficile'],
+  },
+  {
+    name: 'Monde',
+    block: 'grass',
+    href: 'world.html',
+    suites: ['chunks', 'biomes', 'butin-1', 'butin-2', 'butin-3', 'butin-4', 'butin-5', 'butin-6', 'butin-7', 'butin-8'],
+  },
+];
+
+{
+  const listed = new Set(SUITE_GROUPS.flatMap((g) => g.suites));
+  const others = Object.keys(SUITES).filter((s) => !listed.has(s));
+  if (others.length) SUITE_GROUPS.push({ name: 'Autres suites', suites: others });
+}
+
+/** Une ligne de barre pour un domaine du banc : la somme de ses suites qui ont un lancement complet. */
+function benchRow(group) {
+  const r = sumSuites(group.suites);
+  return { name: group.name, block: group.block, href: group.href, ok: r.ok, total: r.total, note: group.note };
+}
 
 // ── Lecture de l'inventaire ────────────────────────────────────────────────────────────────────────────
 
@@ -85,6 +134,8 @@ const INVENTORY_STATES = [
 ];
 
 const fmtCount = (n) => n.toLocaleString('fr-FR');
+/** Classe CSS d'un état de l'inventaire. */
+const stateClass = (key) => ({ vérifié: 'verified', fait: 'done', partiel: 'partial', 'à évaluer': 'unsorted', absent: 'missing' })[key];
 
 function inventoryRow(name, counts) {
   const block = INVENTORY_BLOCKS[name];
@@ -93,7 +144,7 @@ function inventoryRow(name, counts) {
   const note = INVENTORY_STATES.filter(([key]) => counts[key])
     .map(([key, one, many]) => `${fmtCount(counts[key])} ${counts[key] > 1 ? many : one}`)
     .join(', ');
-  return { name, block, href: INVENTORY_PAGES[name] ?? INVENTORY_DOC, ok: counts['vérifié'] + counts['fait'], total, note };
+  return { name, block, href: INVENTORY_PAGES[name] ?? INVENTORY_DOC, ok: counts['vérifié'] + counts['fait'], total, note, counts };
 }
 
 /** Les sous-domaines « Mécaniques : … » de l'inventaire tiennent en une seule barre. */
@@ -109,10 +160,10 @@ function inventoryDomains() {
 
 const inventoryRows = inventoryDomains()
   .map(([name, counts]) => inventoryRow(name, counts))
-  .sort((a, b) => b.ok / b.total - a.ok / a.total);
+  .sort((a, b) => b.ok / b.total - a.ok / a.total || b.total - a.total);
 
-const survival = survivalRun();
-const bench = Object.values(suites).reduce((a, s) => ({ ok: a.ok + s.ok, total: a.total + s.total }), { ok: 0, total: 0 });
+const groupByName = (name) => SUITE_GROUPS.find((g) => g.name === name);
+const survival = sumSuites(groupByName('Partie de survie').suites);
 
 // ── Données ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -124,41 +175,51 @@ export const DOMAINS = [
   {
     group: 'Le jeu, rejoué contre BDS',
     rows: [
-      { name: 'Partie de survie', block: 'log', href: 'gameplay.html', ...survival, note: 'vérifications identiques, des premières bûches au Nether, redstone et cultures comprises' },
-      { name: 'Postes de travail et conteneurs', block: 'furnace', href: 'parity.html', ...sum('postes'), note: 'harnais identiques : établi, fours, enclume, coffres, entonnoirs' },
-      { name: 'Inventaire, objets, flèches, mobs', block: 'chest', href: 'parity.html', ...sum('inventaire', 'objets-au-sol', 'fleches', 'mobs'), note: 'harnais identiques' },
-      { name: 'Connexion et paquets de départ', block: 'redstone', href: 'networking.html', ...sum('connexion'), note: 'harnais identiques ; ordre des paquets, objets et recettes encore repris de dragonfly' },
+      ...SUITE_GROUPS.filter((g) => g.note).map(benchRow).filter((r) => r.total),
+      { name: 'Blocs posés et cassés', block: 'stonebricks', href: 'gameplay.html#blocs', ...MASS_BLOCKS, note: 'blocs sans comportement propre, posés par commande et par le joueur puis cassés : toutes les comparaisons identiques' },
+      { name: 'Tables de butin', block: 'chest', href: 'gameplay.html#butin', ...LOOT_TABLES, note: 'tables tirées 300 fois chacune par /loot, mêmes fréquences que BDS' },
     ],
   },
   {
     group: 'Le monde, comparé bloc à bloc',
     rows: [
       { name: 'Biomes de l\'Overworld', block: 'grass', href: 'world.html', percent: 99.4, note: 'des colonnes ont le même biome que chez BDS, même graine' },
+      { name: 'Biomes trouvés par /locate', block: 'log', href: 'world.html#biomes', ...sumSuites(['biomes']), note: 'harnais identiques : chaque biome cherché, puis 3 × 3 colonnes autour du point de BDS' },
       { name: 'Eau et cavités', block: 'water', href: 'world.html', percent: 99.6, note: 'des blocs d\'eau et d\'air des aquifères aux mêmes places' },
       { name: 'Nether', block: 'netherrack', href: 'world.html#nether', percent: 99.7, note: 'des blocs identiques dans la zone la moins fidèle des trois relevées' },
       { name: 'Île centrale de l\'End', block: 'endstone', href: 'world.html#end', percent: 100, note: 'des blocs identiques' },
       { name: 'Structures', block: 'stonebricks', href: 'world.html#structures', ok: 8, total: 12, note: 'familles de structures construites comme chez BDS ; villages, cités antiques et portails en ruine encore proches' },
     ],
   },
-  {
-    group: `Tout ce que contient BDS, au ${longDate(inventory.date)}`,
-    rows: inventoryRows,
-  },
 ];
 
-export const BENCH = bench;
+/** Tous les harnais des lancements complets retenus par bench.mjs. */
+export const BENCH = BENCH_TOTAL;
+export const SURVIVAL = survival;
+export const INVENTORY_DATE = inventory.date;
 
-/** « réussis / total » d'une ou plusieurs suites, pour les tableaux écrits dans les pages : {{suite.postes}}. */
+/** Part de l'inventaire faite ou vérifiée, tous domaines confondus. */
+export const INVENTORY_TOTAL = (() => {
+  const t = {};
+  for (const counts of Object.values(inventory.domains)) for (const [k, n] of Object.entries(counts)) t[k] = (t[k] ?? 0) + n;
+  const total = Object.values(t).reduce((a, n) => a + n, 0);
+  return { ...t, total, ok: t['vérifié'] + t['fait'] };
+})();
+
+/** « réussis / total » d'une ou plusieurs suites, pour les textes des pages : {{suite.postes}}, {{suite.survie}}. */
 export const suiteCount = (names) => {
-  const r = names === 'survie' ? survival : sum(...names.split('+'));
+  const r = names === 'survie' ? survival : sumSuites(names.split('+'));
+  if (!r.total) throw new Error(`{{suite.${names}}} : aucun lancement complet versionné`);
   return `${r.ok} / ${r.total}`;
 };
-export const SURVIVAL = survival;
 
 // ── Rendu ──────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Part arrondie au dixième, sans jamais afficher 100 % tant qu'il manque un élément. */
+const roundShare = (ok, total) => Math.min(Math.round((1000 * ok) / total) / 10, ok < total ? 99.9 : 100);
 const pct = (row) => (row.percent ?? (100 * row.ok) / row.total);
-const fr = (n, digits = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: digits });
+export const fr = (n, digits = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: digits });
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function meter(row, root, imgRoot) {
   const value = pct(row);
@@ -168,14 +229,56 @@ function meter(row, root, imgRoot) {
   const label = `${row.name} : ${shown}, ${row.note}`;
   return `<li class="meter${done ? ' meter--done' : ''}" style="--v: ${value.toFixed(2)}">
   <div class="meter__head"><a class="meter__name" href="${href}">${row.name}</a><span class="meter__value">${shown}</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value.toFixed(1)}" aria-label="${label.replace(/"/g, '&quot;')}"><span class="meter__fill" style="background-image: url(${imgRoot}img/blocks/${row.block}.svg)"></span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value.toFixed(1)}" aria-label="${esc(label)}"><span class="meter__fill" style="background-image: url(${imgRoot}img/blocks/${row.block}.svg)"></span></div>
   <p class="meter__note">${row.note}</p>
 </li>`;
 }
 
-/** Tableau de bord de la page Présentation : tous les domaines, par groupe. */
+/** Graphe de l'inventaire : une barre par domaine, découpée par état, de « vérifié » à « absent ». */
+function inventoryChart(root) {
+  const legend = INVENTORY_STATES.map(([key, one]) => `<li><span class="inv__swatch inv__seg--${stateClass(key)}"></span>${one}</li>`).join('');
+  const rows = inventoryRows
+    .map((row) => {
+      const href = /^https?:/.test(row.href) ? row.href : `${root}${row.href}`;
+      const segs = INVENTORY_STATES.filter(([key]) => row.counts[key])
+        .map(([key, one, many]) => {
+          const n = row.counts[key];
+          const tip = `${row.name} : ${fmtCount(n)} ${n > 1 ? many : one} sur ${fmtCount(row.total)}`;
+          return `<span class="inv__seg inv__seg--${stateClass(key)}" style="flex-grow: ${n}" title="${esc(tip)}"></span>`;
+        })
+        .join('');
+      return `<li class="inv__row">
+  <a class="inv__name" href="${href}">${row.name}</a>
+  <span class="inv__bar" role="img" aria-label="${esc(`${row.name} : ${row.note}, sur ${fmtCount(row.total)}`)}">${segs}</span>
+  <span class="inv__value">${fr(roundShare(row.ok, row.total))} %</span>
+</li>`;
+    })
+    .join('\n');
+  const tableRows = inventoryRows
+    .map((row) => `<tr><td>${row.name}</td>${INVENTORY_STATES.map(([key]) => `<td class="num">${fmtCount(row.counts[key] ?? 0)}</td>`).join('')}<td class="num">${fmtCount(row.total)}</td></tr>`)
+    .join('');
+  return `<figure class="inv" data-reveal>
+<ul class="inv__legend" aria-label="États">${legend}</ul>
+<ul class="inv__rows">
+${rows}
+</ul>
+<figcaption>Chaque barre est un domaine de BDS, découpé par état ; le pourcentage compte les éléments vérifiés et codés.
+Survoler une couleur donne son nombre.</figcaption>
+<details class="inv__table">
+<summary>Les nombres en tableau</summary>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Domaine</th>${INVENTORY_STATES.map(([, one]) => `<th class="num">${one.replace(' contre BDS', '')}</th>`).join('')}<th class="num">Total</th></tr></thead>
+<tbody>${tableRows}</tbody>
+</table>
+</div>
+</details>
+</figure>`;
+}
+
+/** Tableau de bord de la page Présentation : les domaines mesurés en barres, puis le graphe de l'inventaire. */
 export function progressBoard(root = '', imgRoot = '../') {
-  return DOMAINS.map(
+  const meters = DOMAINS.map(
     (d) => `<section class="meters-group">
 <h3>${d.group}</h3>
 <ul class="meters" data-reveal>
@@ -183,16 +286,97 @@ ${d.rows.map((r) => meter(r, root, imgRoot)).join('\n')}
 </ul>
 </section>`,
   ).join('\n');
+  return `${meters}
+<section class="meters-group">
+<h3>Tout ce que contient BDS, au ${longDate(inventory.date)}</h3>
+${inventoryChart(root)}
+</section>`;
 }
 
 /** Bande de l'accueil : quatre domaines choisis, sans les notes. */
 export function progressStrip(root = 'pages/', imgRoot = '') {
-  const pick = ['Partie de survie', 'Commandes', 'Biomes de l\'Overworld', 'Nether'];
+  const pick = ['Partie de survie', 'Mobs et combat', 'Blocs posés et cassés', 'Biomes de l\'Overworld'];
   const rows = DOMAINS.flatMap((d) => d.rows).filter((r) => pick.includes(r.name));
+  if (rows.length !== pick.length) throw new Error('progressStrip : domaine introuvable');
   return `<ul class="meters meters--strip" data-reveal>
 ${rows.map((r) => meter(r, root, imgRoot)).join('\n')}
 </ul>`;
 }
+
+// ── Tableau des suites, page Parité ────────────────────────────────────────────────────────────────────
+
+/** Première phrase d'un écart du rapport, sans le détail technique qui suit. */
+/** Écart d'un harnais tel que le rapport l'écrit, réduit à sa première phrase et coupé entre deux mots. */
+const gapSummary = (gap) => {
+  const text = gap.replace(/\*\*/g, '').split(/(?<=\.) (?=[A-Z][\w ]+ :)/)[0].replace(/ → /g, ' à ');
+  if (text.length <= 240) return text;
+  return `${text.slice(0, 240).replace(/[\s,;:]+\S*$/, '')}…`;
+};
+
+/** Toutes les suites, par domaine : résultat du dernier lancement complet, date, harnais en échec et leur écart. */
+export function benchTable() {
+  return SUITE_GROUPS.map((g) => {
+    const sum = sumSuites(g.suites);
+    const rows = g.suites
+      .map((name) => {
+        const r = RESULTS[name];
+        const suite = SUITES[name];
+        if (!r) {
+          return `<tr class="bench__none"><td><code>${name}</code></td><td class="num">${suite.count} harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>`;
+        }
+        const failed = (r.harnesses ?? []).filter((h) => !h.ok);
+        const gaps = failed.length
+          ? `<ul class="bench__gaps">${failed.map((h) => `<li><code>${h.name}</code> : ${esc(gapSummary(h.gap))}</li>`).join('')}</ul>`
+          : '';
+        const ok = r.ok === r.total;
+        return `<tr><td><code>${name}</code></td><td class="num"><span class="state state--${ok ? 'ok' : 'warn'}">${r.ok} / ${r.total}</span></td><td>${r.date ? shortDate(r.date) : ''}${gaps}</td></tr>`;
+      })
+      .join('\n');
+    const head = sum.total ? `${fmtCount(sum.ok)} harnais identiques sur ${fmtCount(sum.total)}` : 'aucun rapport complet dans le dépôt';
+    return `<details class="cfg-section bench">
+<summary>${g.name}<span class="cfg-count">${head}</span></summary>
+<div class="table-wrap">
+<table class="table">
+<thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+</div>
+</details>`;
+  }).join('\n');
+}
+
+/** Nombre de suites sans rapport complet versionné, pour le texte de la page Parité. */
+export const UNREPORTED_COUNT = UNREPORTED.length;
+export const SUITE_COUNT = Object.keys(SUITES).length;
+export const REPORTED_COUNT = Object.keys(RESULTS).length;
+
+/**
+ * Nombres lus dans les données, pour le texte des pages : {{n.clé}}. Une clé inconnue arrête la construction.
+ * Les nombres sont écrits à la française (espace insécable des milliers, virgule décimale).
+ */
+export const NUMBERS = {
+  'bench.ok': fmtCount(BENCH_TOTAL.ok),
+  'bench.total': fmtCount(BENCH_TOTAL.total),
+  'bench.suites': String(REPORTED_COUNT),
+  'bench.all-suites': String(SUITE_COUNT),
+  'bench.unreported': String(UNREPORTED_COUNT),
+  'survival.ok': fmtCount(survival.ok),
+  'survival.total': fmtCount(survival.total),
+  'mass.ok': fmtCount(MASS_BLOCKS.ok),
+  'mass.total': fmtCount(MASS_BLOCKS.total),
+  'loot.ok': fmtCount(LOOT_TABLES.ok),
+  'loot.total': fmtCount(LOOT_TABLES.total),
+  'trades.ok': fmtCount(TRADE_TABLES.ok),
+  'trades.total': fmtCount(TRADE_TABLES.total),
+  'inventory.percent': `${fr(roundShare(INVENTORY_TOTAL.ok, INVENTORY_TOTAL.total))} %`,
+  'inventory.total': fmtCount(INVENTORY_TOTAL.total),
+  'inventory.verified': fmtCount(INVENTORY_TOTAL['vérifié']),
+  'inventory.date': longDate(inventory.date),
+};
+for (const [name, r] of Object.entries(RESULTS)) NUMBERS[`suite.${name}`] = `${r.ok} / ${r.total}`;
+Object.assign(NUMBERS, REPO_NUMBERS);
 
 // ── Frise de la feuille de route ───────────────────────────────────────────────────────────────────────
 

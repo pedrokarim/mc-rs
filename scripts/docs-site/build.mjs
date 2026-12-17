@@ -15,8 +15,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composer, reference, schemaScript } from './config-page.mjs';
 import { commandsList, commandCounts } from './commands-page.mjs';
-import { progressBoard, progressStrip, roadmapFrise, suiteCount, BENCH, SURVIVAL } from './progress.mjs';
+import { progressBoard, progressStrip, roadmapFrise, suiteCount, benchTable, NUMBERS } from './progress.mjs';
 import { writeBlockFiles } from './blocks.mjs';
+import { isoFigure, chunkExplorer } from './illustrations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -135,8 +136,14 @@ function includes(html) {
     .replace('<!-- roadmap-frise -->', roadmapFrise())
     .replace(/<!--\s*download-buttons\s*-->/g, downloadButtons)
     .replace(/<!--\s*release-meta\s*-->/g, releaseMeta)
+    .replace('<!-- bench-table -->', benchTable)
+    .replace('<!-- chunk-explorer -->', chunkExplorer)
+    .replace(/<!--\s*iso:\s*([\w-]+)\s*-->/g, (_, name) => isoFigure(name))
     .replace(/\{\{suite\.([\w+-]+)\}\}/g, (_, names) => suiteCount(names))
-    .replace(/\{\{(bench|survival)\.(ok|total)\}\}/g, (_, set, key) => String((set === 'bench' ? BENCH : SURVIVAL)[key]))
+    .replace(/\{\{n\.([\w.-]+)\}\}/g, (_, key) => {
+      if (!(key in NUMBERS)) throw new Error(`{{n.${key}}} : nombre inconnu (progress.mjs, NUMBERS)`);
+      return NUMBERS[key];
+    })
     .replace(/<!--\s*include:\s*([\w./-]+)\s*-->/g, (_, file) => readFileSync(join(here, 'content', file), 'utf8').trim());
 }
 
@@ -323,7 +330,7 @@ function footer(root) {
       <li><a href="https://mcinfo.ascencia.re" data-ore="diamond">${ORE}MCInfo</a></li>
       <li><a href="${root}index.html" aria-current="true" data-ore="redstone">${ORE}MC-RS</a></li>
     </ul>
-    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
+    <p>Licence MIT. Minecraft est une marque de Mojang ; MC-RS n'est ni affilié à Mojang ni approuvé par Mojang.</p>
   </div>
 </footer>
 <script>window.SITE_ROOT = '${root}';</script>`;

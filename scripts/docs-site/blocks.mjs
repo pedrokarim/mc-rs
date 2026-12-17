@@ -91,6 +91,31 @@ export const BLOCKS = {
     palette: { W: '#a7834e', w: '#7a5c33', S: '#8a8a8a', I: '#c9c9c9' },
     rows: ['WWWWWWWW', 'WwwwwwwW', 'WwSSSSwW', 'WwSIISwW', 'WwSIISwW', 'WwSSSSwW', 'WwwwwwwW', 'WWWWWWWW'],
   },
+  stone: {
+    title: 'Pierre',
+    palette: { S: '#8c8c8c', s: '#7a7a7a', h: '#9e9e9e' },
+    rows: ['SSsSSSSh', 'ShSSsSSS', 'SSSSSShS', 'sSShSSSS', 'SSSSSsSS', 'SsSSSShS', 'SSShSSSs', 'hSSSsSSS'],
+  },
+  dirt: {
+    title: 'Terre',
+    palette: { D: '#8a5a36', d: '#6b4226', h: '#9c6b44' },
+    rows: ['DDdDDhDD', 'DhDDDDdD', 'dDDDhDDD', 'DDDdDDDh', 'DhDDDdDD', 'DDDhDDDd', 'dDDDDhDD', 'DDhDdDDD'],
+  },
+  'dirt-cracked': {
+    title: 'Terre en train de céder',
+    palette: { D: '#8a5a36', d: '#6b4226', h: '#9c6b44', K: '#2a1a10' },
+    rows: ['DDdDDhDD', 'DhKDDDdD', 'dDDKhDDD', 'DDDKKDDh', 'DhDDDKDD', 'DDKhDDKd', 'dKDDDhDD', 'DDhDdDDD'],
+  },
+  deepslate: {
+    title: 'Ardoise des abîmes',
+    palette: { G: '#4d4d55', g: '#3c3c43', h: '#5d5d66' },
+    rows: ['GGGGGGGG', 'gggggggg', 'GhGGGhGG', 'GGGGGGGG', 'gggggggg', 'GGhGGGGh', 'GGGGGGGG', 'gggggggg'],
+  },
+  bedrock: {
+    title: 'Bedrock',
+    palette: { K: '#3a3a3a', k: '#222222', L: '#6a6a6a' },
+    rows: ['KkLKKkKL', 'kKKkLKkK', 'LKkKKkLK', 'KkKLkKKk', 'kLKKkLKK', 'KKkLKKkL', 'LkKKkKLk', 'KKLkKkKK'],
+  },
   'lamp-on': {
     title: 'Lampe de redstone allumée',
     palette: { F: '#7a4a1f', M: '#ffc95c', H: '#fff2c4', O: '#e08a2c' },

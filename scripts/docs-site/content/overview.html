@@ -15,7 +15,7 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
 <h2>Deux étapes</h2>
 
 <ol class="steps">
-  <li><strong>Un serveur qui se comporte comme BDS.</strong> Chaque mécanique est mesurée contre BDS 1.26.66.1 :
+  <li><strong>Un serveur qui se comporte comme BDS.</strong> Chaque mécanique est mesurée contre BDS 1.26.70.3 :
     même scénario joué par le même bot sur les deux serveurs, mêmes paquets attendus. C'est le travail en
     cours, suivi sur la page <a href="parity.html">Parité avec BDS</a>.</li>
   <li><strong>Une plateforme de plugins et de mods.</strong> C'est la raison d'être du projet. Un plugin doit
@@ -29,30 +29,30 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
 
 <h2 id="avancement">Où en est le projet</h2>
 
-<p>Les deux premiers groupes sont des mesures contre BDS 1.26.66.1, jamais des estimations. Les comptes du jeu viennent du banc
-de parité : un bot joue le même scénario sur les deux serveurs et compare les paquets reçus. Les parts du monde
-viennent de cartes et de chunks relevés avec la même graine des deux côtés. Le dernier groupe part des listes
-de Mojang (packs vanilla, paquets du protocole, commandes de BDS) et regarde dans le code ce que MC-RS fait de
-chaque élément : une barre compte ceux qui sont vérifiés contre BDS ou codés. Un élément « pas encore trié » est
-un élément que le script ne sait pas encore juger, comme un bloc sans comportement propre : ces barres-là sont
-un minimum. Le détail est dans
-<a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">l'inventaire</a>.</p>
+<p>Les deux premiers groupes sont des mesures contre BDS, jamais des estimations. Les comptes du jeu viennent du
+<a href="parity.html">banc de parité</a> : un bot joue le même scénario sur les deux serveurs et compare les paquets
+reçus. Chaque barre additionne le dernier lancement complet de ses suites dont le rapport est dans le dépôt. Les
+parts du monde viennent de cartes et de chunks relevés avec la même graine des deux côtés.</p>
 
 <!-- progress-board -->
 
-<p>Ce qui n'a pas encore de mesure : le jeu lui-même n'a pas été essayé en 1.26.70 (un bot se connecte par le
-même transport que lui), les villageois ne sont pas encore répartis par village, et les mobs volants restent à
-faire. La <a href="roadmap.html">feuille de route</a> donne la suite dans l'ordre.</p>
+<p>Le graphique des domaines part des listes de Mojang (packs vanilla, paquets du protocole, commandes de BDS) et regarde
+dans le code ce que MC-RS fait de chaque élément. « Vérifié » veut dire qu'un harnais du banc l'exerce et a réussi ;
+« codé », que le serveur le traite sans qu'un harnais l'ait encore comparé à BDS. Le détail, élément par élément,
+est dans <a href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">l'inventaire</a>.</p>
+
+<p>Le jeu lui-même a rejoint MC-RS en NetherNet jusqu'au contrôle de version le 9 décembre, avant le passage au
+protocole 2259 ; une partie complète avec le jeu 1.26.70 reste à faire. Le serveur ne simule pas encore le
+déplacement du joueur, que BDS corrige, et l'eau posée par la génération ne coule pas. La
+<a href="roadmap.html">feuille de route</a> donne la suite dans l'ordre.</p>
 
 <h2>Le choix de Rust</h2>
 
 <p>Un serveur Minecraft fait tourner sa boucle de jeu vingt fois par seconde, et chaque tour doit tenir dans ses
 50 ms quelle que soit la charge. Rust donne des performances proches du C sans ramasse-miettes, donc sans
 pause imprévue au milieu d'un tick, et son compilateur refuse les accès concurrents non protégés entre la
-boucle de jeu, les threads de génération des chunks et le réseau.</p>
-
-<p>Le serveur tourne à 100 ticks par seconde pour le réseau et à 20 pour le jeu : un tick de jeu toutes les cinq
-boucles, comme le tick de 50 ms de Minecraft.</p>
+boucle de jeu, les threads de génération des chunks et le réseau. La page <a href="architecture.html#boucle">Architecture</a>
+montre comment la boucle du serveur, à 100 tours par seconde, porte les 20 ticks du jeu.</p>
 
 <h2>Comparaison</h2>
 
@@ -62,7 +62,7 @@ boucles, comme le tick de 50 ms de Minecraft.</p>
 <tbody>
 <tr><td>Langage</td><td>C++</td><td>PHP</td><td>Rust</td></tr>
 <tr><td>Code source</td><td>fermé</td><td>ouvert (LGPL)</td><td>ouvert (MIT)</td></tr>
-<tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.60 à 1.26.66 (protocole 2225)</td></tr>
+<tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.70 (protocole 2259)</td></tr>
 <tr><td>Comportement du jeu</td><td>la référence</td><td>réécrit à la main</td><td>mesuré contre BDS</td></tr>
 <tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua : commandes, tâches, événements</td></tr>
 </tbody>
@@ -72,11 +72,10 @@ boucles, comme le tick de 50 ms de Minecraft.</p>
 <h2>En chiffres</h2>
 
 <ul class="stats">
-  <li><strong>{{bench.ok}} / {{bench.total}}</strong><span>harnais du banc identiques à BDS</span></li>
-  <li><strong>9</strong><span>crates dans le workspace</span></li>
-  <li><strong>195 000</strong><span>lignes de Rust</span></li>
-  <li><strong>2225</strong><span>numéro du protocole servi</span></li>
-  <li><strong>4 756</strong><span>recettes reprises de BDS</span></li>
+  <li><strong>{{n.bench.ok}} / {{n.bench.total}}</strong><span>harnais du banc identiques à BDS</span></li>
+  <li><strong>{{n.inventory.percent}}</strong><span>des {{n.inventory.total}} éléments de BDS codés ou vérifiés</span></li>
+  <li><strong>{{n.crates.lines}}</strong><span>lignes de Rust en {{n.crates.count}} crates</span></li>
+  <li><strong>2259</strong><span>numéro du protocole servi</span></li>
 </ul>
 
 <p>Pour essayer le serveur : <a href="install.html">Installer et lancer</a>.</p>
