@@ -55,7 +55,7 @@ type keysStep struct {
 	// under the levitation effect of that level or under slow falling (keysAir), down to Ground at most.
 	Levitate int  `json:"levitate"`
 	SlowFall bool `json:"slow_fall"`
-	// Ground: eye height of the floor under the bot, for Levitate and SlowFall.
+	// Ground: eye height of the floor under the bot, for Levitate, SlowFall and Swim.
 	Ground float32 `json:"ground"`
 	// Command: a command (without its slash) the bot sends just before the first input of the step, without waiting
 	// for its answer: the server applies it (an effect, for example) one input before the bot's own simulation starts,
@@ -227,6 +227,9 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 		flags.Set(packet.InputFlagSprinting)
 		if first {
 			flags.Set(packet.InputFlagStartSprinting)
+			if s.swim && !s.lava {
+				flags.Set(packet.InputFlagStartSwimming)
+			}
 		}
 	}
 	if s.jump {
@@ -315,14 +318,20 @@ func (b *botSession) keysWalk(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 // Swimming in open water, the vanilla water physics (LivingEntity.travel) that mc-rs simulates in
 // connection/player_motion.rs: the move vector, at most 1 long, × 0.98 × 0.02 along the yaw, 0.04 up with the jump key
 // held, then a friction of 0.8 on every axis and 0.005 down; in deep lava a friction of 0.5 and 0.02 down. The bot
-// never touches the pool's walls.
+// never touches the pool's walls. Sprinting in water, the bot swims (vanilla Player.travel): before the move its
+// vertical velocity goes 6 % of the way to the vertical of its look (8.5 % when it looks more than 0.2 down), and after
+// it the horizontal friction is 0.9, with no sink. As on BDS, the bot swims only while the forward key is held.
 const (
-	keysSwimSpeed    = 0.02
-	keysSwimFriction = 0.8
-	keysSwimJump     = 0.04
-	keysSwimSink     = 0.005
-	keysLavaFriction = 0.5
-	keysLavaSink     = 0.02
+	keysSwimSpeed          = 0.02
+	keysSwimFriction       = 0.8
+	keysSwimSprintFriction = 0.9
+	keysSwimJump           = 0.04
+	keysSwimSink           = 0.005
+	keysSwimLookApproach   = 0.06
+	keysSwimDiveApproach   = 0.085
+	keysSwimDiveLook       = -0.2
+	keysLavaFriction       = 0.5
+	keysLavaSink           = 0.02
 )
 
 // keysSwim moves the bot by one input of its own swim and reports the velocity after friction in Delta; called with
@@ -341,14 +350,29 @@ func (b *botSession) keysSwim(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 	if s.jump && move != (mgl32.Vec2{}) {
 		s.vy += keysSwimJump
 	}
+	swimming := s.sprint && !s.lava && move[1] > 0
+	if swimming {
+		lookY := float32(-math.Sin(float64(b.pitch) * math.Pi / 180))
+		approach := float32(keysSwimLookApproach)
+		if lookY < keysSwimDiveLook {
+			approach = keysSwimDiveApproach
+		}
+		s.vy += (lookY - s.vy) * approach
+	}
 	b.pos = b.pos.Add(mgl32.Vec3{s.vx, s.vy, s.vz})
+	if s.ground != 0 && b.pos.Y() < s.ground {
+		b.pos[1], s.vy = s.ground, 0
+	}
 	pk.Position = b.pos
-	friction, sink := float32(keysSwimFriction), float32(keysSwimSink)
-	if s.lava {
-		friction, sink = keysLavaFriction, keysLavaSink
+	friction, verticalFriction, sink := float32(keysSwimFriction), float32(keysSwimFriction), float32(keysSwimSink)
+	switch {
+	case s.lava:
+		friction, verticalFriction, sink = keysLavaFriction, keysLavaFriction, keysLavaSink
+	case swimming:
+		friction, sink = keysSwimSprintFriction, 0
 	}
 	s.vx, s.vz = s.vx*friction, s.vz*friction
-	s.vy = s.vy*friction - sink
+	s.vy = s.vy*verticalFriction - sink
 	if s.floor {
 		s.vy = 0
 	}

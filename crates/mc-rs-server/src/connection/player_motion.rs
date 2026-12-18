@@ -7,8 +7,8 @@
 //! 0.91 in the air, both from the ground state at the start of the step). Then it compares the body with the
 //! position the client reports:
 //!
-//! - an axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate, unless a wall stopped the
-//!   body on that axis in this input;
+//! - a horizontal axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate, and the height
+//!   does when the whole body is that close, unless a wall stopped the body on that axis in this input;
 //! - farther than the acceptance threshold (compared with the squared distance), the client is corrected to the body
 //!   at once, at most once every 6 inputs;
 //! - an offset that lasts 10 inputs is corrected; an offset only counts from 6 inputs after a correction, so that a
@@ -19,7 +19,9 @@
 //! The model gives every correction of the survey (walking, sprinting, sideways, diagonally, jump held) to the
 //! ten-thousandth. In water the body follows the vanilla water physics (`LivingEntity.travel`): acceleration of 0.02,
 //! friction of 0.8 on every axis, 0.04 up per input with the jump key held, 0.005 down; in lava the same with a
-//! friction of 0.5 and 0.02 down. Where it is not measured, the body follows the client (`trusts_client`).
+//! friction of 0.5 and 0.02 down. A player sprinting forward in water swims (`Player.travel`): its vertical velocity
+//! goes toward the vertical of its look, with a horizontal friction of 0.9 and no sink. Where it is not measured, the
+//! body follows the client (`trusts_client`).
 
 use mc_rs_proto::packets::packet_id;
 
@@ -86,6 +88,16 @@ const STEP_ON_SLOW_PER_VY: f32 = 0.2;
 const STEP_ON_MAX_VY: f32 = 0.1;
 /// Jump from a honey block: × 0.6 of the jump (0.252, measured on BDS 1.26.70.3).
 const HONEY_JUMP_FACTOR: f32 = 0.6;
+/// Swimming (vanilla `Player.travel`): part of the way the vertical velocity goes to the vertical of the look in one
+/// input, more when the swimmer looks down beyond [`SWIM_DIVE_LOOK`]; height above the feet of the block that must be
+/// water for a swimmer looking up to rise. Measured on BDS 1.26.70.3: terminal velocities of 0.0966 looking 30° up and
+/// 0.1675 looking 60° up, dives at 45° and 90° without a correction (doc 44, « Joueur à pied »).
+const SWIM_LOOK_APPROACH: f32 = 0.06;
+const SWIM_DIVE_APPROACH: f32 = 0.085;
+const SWIM_DIVE_LOOK: f32 = -0.2;
+const SWIM_CHEST_HEIGHT: f32 = 0.9;
+/// The eyes are in a liquid when its surface is above them less this margin (vanilla `isEyeInFluid`).
+const EYE_IN_FLUID_MARGIN: f32 = 0.111_111_11;
 /// Margin around the player's box within which a block touches its side.
 const SIDE_CONTACT: f32 = 0.01;
 /// Inputs an offset lasts before it is corrected.
@@ -95,8 +107,11 @@ const PULL_TOWARD_CLIENT: f32 = 0.005;
 /// Factor of the move vector when sneaking, applied by the server itself: an analogue vector of 1 with the sneak
 /// flags moves the player as an analogue vector of 0.3 without them (BDS 1.26.70.3, suite `marche`).
 const SNEAK_FACTOR: f32 = 0.3;
-/// Distance on one axis under which the body takes the client's coordinate: a first sprinting step of 0.09975 is
-/// taken, one of 0.10007 is not (BDS 1.26.70.3, suite `marche`, harnesses `seuil-*`).
+/// Distance on one horizontal axis under which the body takes the client's coordinate: a first sprinting step of
+/// 0.09975 is taken, one of 0.10007 is not (BDS 1.26.70.3, suite `marche`, harnesses `seuil-*`). The height is taken
+/// under this distance in 3D, as in the decision read in BDS: in a jump, BDS takes the client's x while y is more than
+/// 0.1 away (suite `marche`), and a swimmer rising from the floor 0.07 per input while the client stands is not taken
+/// back down (suite `nage`).
 // shortcut: sous un pas d'environ 0,07 par entrée (vecteur analogique de 0,3, accroupi), BDS cesse de reprendre un
 // client immobile après un nombre d'entrées qui dépend de la vitesse et du passé (17 depuis le repos à 0,3, 9 à 0,4,
 // jamais à 0,2) ; mc-rs le reprend toujours, à reprendre quand la règle sera trouvée (doc 44, « Joueur à pied »).
@@ -122,6 +137,10 @@ pub(crate) struct PlayerBody {
     last_correction: Option<u64>,
     /// Input tick from which the body and the client differ.
     offset_since: Option<u64>,
+    /// Swimming: sprint forward in water, started with the eyes under water (vanilla `updateSwimming`). BDS swims a
+    /// player that sprints in water without the client's `StartSwimming`, and stops at the first input without the
+    /// forward key.
+    swimming: bool,
 }
 
 /// Client input as the simulation reads it.
@@ -129,6 +148,7 @@ pub(super) struct MotionInput {
     pub tick: u64,
     pub position: [f32; 3],
     pub yaw: f32,
+    pub pitch: f32,
     /// Analogue move vector: BDS reads neither `MoveVector` nor `RawMoveVector`.
     pub move_vector: Option<[f32; 2]>,
     pub input_flags: u128,
@@ -158,6 +178,7 @@ impl Connection {
             kept_eyes: eyes,
             last_correction: corrected,
             offset_since: None,
+            swimming: false,
         });
     }
 
@@ -193,6 +214,7 @@ impl Connection {
                 kept_eyes: input.position,
                 last_correction: None,
                 offset_since: None,
+                swimming: false,
             });
             body.feet = client_feet;
             body.velocity = input.delta;
@@ -200,6 +222,7 @@ impl Connection {
             body.client_feet = client_feet;
             body.kept_eyes = input.position;
             body.offset_since = None;
+            body.swimming = false;
             return None;
         }
         let speed = self
@@ -217,12 +240,21 @@ impl Connection {
             .last_correction
             .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
         let fluid = fluid_above_feet(&mut cache, body.feet);
+        let in_water = fluid.filter(|f| !f.lava);
+        let forward = input.move_vector.is_some_and(|m| m[1] > 0.0);
+        let water_sprint = self.is_sprinting && forward && in_water.is_some();
+        body.swimming = water_sprint
+            && in_water.is_some_and(|f| {
+                body.swimming || f.height > PLAYER_EYE_HEIGHT - EYE_IN_FLUID_MARGIN
+            });
         let effects = &self.player.effects;
         let effect_level = |kind| effects.get(kind).map(|e| e.effect_level() as f32);
         let motion = Motion {
             speed,
             air_speed,
             sprinting: self.is_sprinting,
+            water_sprint,
+            swimming: body.swimming,
             sneaking: self.is_sneaking,
             jumping: (input.input_flags >> JUMP_DOWN) & 1 == 1
                 || (input.input_flags >> JUMPING) & 1 == 1,
@@ -245,8 +277,16 @@ impl Connection {
         let blocked = move_body(&mut cache, body, motion);
         drop(cache);
 
+        let offset_sq: f32 = (0..3)
+            .map(|i| (client_feet[i] - body.feet[i]).powi(2))
+            .sum();
         for axis in 0..3 {
-            if !blocked[axis] && (client_feet[axis] - body.feet[axis]).abs() < TAKE_CLIENT_AXIS {
+            let close = if axis == 1 {
+                offset_sq < TAKE_CLIENT_AXIS * TAKE_CLIENT_AXIS
+            } else {
+                (client_feet[axis] - body.feet[axis]).abs() < TAKE_CLIENT_AXIS
+            };
+            if !blocked[axis] && close {
                 body.feet[axis] = client_feet[axis];
             }
         }
@@ -284,14 +324,12 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles,
-        // échafaudage, lianes du Nether et des grottes, toiles, sable des âmes, rebond sur le slime et glissade contre
-        // le miel ne sont pas relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à
-        // pied »).
+        // shortcut: vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles, échafaudage, lianes du
+        // Nether et des grottes, toiles, sable des âmes, rebond sur le slime et glissade contre le miel ne sont pas
+        // relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
-            || self.is_swimming
             || self.player.flying
             || self.player.gliding
             || !self.is_alive()
@@ -404,6 +442,9 @@ struct Motion {
     speed: f32,
     air_speed: f32,
     sprinting: bool,
+    /// Sprint forward in water: horizontal friction of 0.9 and no sink.
+    water_sprint: bool,
+    swimming: bool,
     sneaking: bool,
     /// Jump key held.
     jumping: bool,
@@ -454,6 +495,33 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
             body.velocity[2] += forward[1] * 0.2;
         }
     }
+    // shortcut: le nageur garde ici 1,8 de haut (0,6 chez BDS, qui l'annonce aussi en métadonnée) et un départ du fond
+    // regard vers le haut, où BDS monte moins vite, n'est pas relevé ; à reprendre avec un tunnel d'un bloc de haut sous
+    // l'eau et des départs du fond (doc 44, « Joueur à pied »).
+    if motion.swimming {
+        // Vanilla `Player.travel`: the vertical velocity goes part of the way to the vertical of the look, unless the
+        // swimmer looks up with its chest out of the water and the jump key released.
+        let look_y = -input.pitch.to_radians().sin();
+        let chest = [
+            body.feet[0].floor() as i32,
+            (body.feet[1] + SWIM_CHEST_HEIGHT).floor() as i32,
+            body.feet[2].floor() as i32,
+        ];
+        let chest_in_water = [
+            cache.get_block(chest[0], chest[1], chest[2]),
+            cache.get_liquid(chest[0], chest[1], chest[2]),
+        ]
+        .into_iter()
+        .any(|id| liquids::water_height_percent(id).is_some());
+        if look_y <= 0.0 || jump || chest_in_water {
+            let approach = if look_y < SWIM_DIVE_LOOK {
+                SWIM_DIVE_APPROACH
+            } else {
+                SWIM_LOOK_APPROACH
+            };
+            body.velocity[1] += (look_y - body.velocity[1]) * approach;
+        }
+    }
     let speed = if fluid.is_some() {
         WATER_SPEED
     } else if body.on_ground {
@@ -497,7 +565,9 @@ fn input_acceleration(move_vector: [f32; 2], yaw: f32, speed: f32) -> [f32; 2] {
 /// 0.0125 from where the client stands, suite `echelles`).
 fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [bool; 3] {
     let Motion {
-        fluid, sprinting, ..
+        fluid,
+        water_sprint,
+        ..
     } = motion;
     if motion.climbing {
         for axis in [0, 2] {
@@ -517,7 +587,7 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     };
     let friction = match fluid {
         Some(f) if f.lava => LAVA_FRICTION,
-        Some(_) if sprinting => WATER_SPRINT_FRICTION,
+        Some(_) if water_sprint => WATER_SPRINT_FRICTION,
         Some(_) => WATER_FRICTION,
         None if was_on_ground => {
             ground_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
@@ -534,7 +604,10 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
         v.map(f64::from),
     );
     body.feet = outcome.position.map(|c| c as f32);
-    body.on_ground = outcome.on_ground;
+    // In a liquid, a body on the ground that does not move vertically stays on it: BDS 1.26.70.3 reports a swimmer
+    // looking straight ahead on the pool's floor (vertical velocity 0, no collision) on the ground (suite `nage`). On a
+    // vine held still, it does not (suite `echelles`).
+    body.on_ground = outcome.on_ground || (was_on_ground && v[1] == 0.0 && fluid.is_some());
     let blocked = [
         outcome.moved[0] != v[0] as f64,
         false,
@@ -577,7 +650,7 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     } else {
         // Water, and lava up to the jump threshold, whose horizontal friction stays that of lava (`travel`).
         body.velocity[1] *= WATER_FRICTION;
-        if !sprinting {
+        if !water_sprint {
             body.velocity[1] -= WATER_SINK;
         }
     }

@@ -7,11 +7,11 @@ par `bds-capture parity -only nage -report dev-docs/inventaire/banc-nage.md`. mc
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**15 harnais, 12 réussis, 3 échoués.**
+**24 harnais, 18 réussis, 6 échoués.**
 
 ### Suite `nage`
 
-Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet. Fichier : `harnesses/96-nage.json`.
+Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les harnais nage-sprint-*, le bot nage en sprint comme le client, le regard vers le haut, droit ou vers le bas, et finit posé au fond. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet. Dans les harnais suivre-*, la seule correction est celle du /tp de fin, comparée sans OnGround : BDS l'envoie vrai ou faux selon le nombre d'entrées immobiles qui précèdent la téléportation (4 ou 5 dans deux passes du 18 décembre 2026), à entrées du bot identiques. Fichier : `harnesses/96-nage.json`.
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
@@ -30,6 +30,15 @@ Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur
 | `fond-avant` | joueur | **échoué** | mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). CorrectPlayerMovePrediction : (liste) : 3 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
 | `fond-avant-saut` | joueur | **échoué** | mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). BDS ne reprend pas toujours le x du client pendant la montée, mc-rs si. CorrectPlayerMovePrediction : (liste) : 11 élément(s) chez BDS, 7 chez mc-rs (23 écarts) |
 | `surface-immobile` | joueur | **échoué** | mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). CorrectPlayerMovePrediction : (liste) : 8 élément(s) chez BDS, 0 chez mc-rs (4 écarts) |
+| `nage-sprint-plat` | joueur | réussi |  |
+| `nage-sprint-plonge30` | joueur | réussi |  |
+| `nage-sprint-plonge45` | joueur | réussi |  |
+| `nage-sprint-plonge90` | joueur | réussi |  |
+| `nage-sprint-cote` | joueur | réussi |  |
+| `nage-sprint-monte30` | joueur | **échoué** | le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied). CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (2 écarts) |
+| `nage-sprint-monte60` | joueur | **échoué** | le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied). CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (2 écarts) |
+| `nage-sprint-diagonale` | joueur | **échoué** | le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied). CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (2 écarts) |
+| `nage-sprint-trop-vite` | joueur | réussi |  |
 
 ### Détail des écarts
 
@@ -89,6 +98,39 @@ CorrectPlayerMovePrediction : (liste) : 8 élément(s) chez BDS, 0 chez mc-rs
 CorrectPlayerMovePrediction : [0] : seulement chez BDS : {"Delta":[0,-0.005412062164396048,0],"OnGround":false,"Position":[6.5,199.43426513671875,0.5],"PredictionType":0,"Rotation":[0,0],"VehicleAngularVelocity":{"set":false,"val":0}}
 CorrectPlayerMovePrediction : [1] : seulement chez BDS : {"Delta":[0,-0.005412062164396048,0],"OnGround":false,"Position":[6.5,199.41156005859375,0.5],"PredictionType":0,"Rotation":[0,0],"VehicleAngularVelocity":{"set":false,"val":0}}
 CorrectPlayerMovePrediction : [2] : seulement chez BDS : {"Delta":[0,-0.005412062164396048,0],"OnGround":false,"Position":[6.5,199.38885498046875,0.5],"PredictionType":0,"Rotation":[0,0],"VehicleAngularVelocity":{"set":false,"val":0}}
+```
+
+#### `nage/nage-sprint-monte30`
+
+Le bot remonte en sprint à 30° vers le haut, puis redescend au fond.
+
+Écart connu : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).
+
+```text
+CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+CorrectPlayerMovePrediction : [0] : seulement chez BDS : {"Delta":[-0.0000027194128051633015,-0.005412062164396048,-4.195364510964594e-16],"OnGround":false,"Position":[8.219104766845703,192.6504364013672,0.5],"PredictionType":0,"Rotation":[0,0],"VehicleAngu… (235 car.)
+```
+
+#### `nage/nage-sprint-monte60`
+
+Le bot remonte en sprint à 60° vers le haut, puis redescend au fond.
+
+Écart connu : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).
+
+```text
+CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+CorrectPlayerMovePrediction : [0] : seulement chez BDS : {"Delta":[5.645874807669315e-7,-0.005412062164396048,-4.0888454194614867e-17],"OnGround":false,"Position":[7.885533332824707,193.1217803955078,0.5],"PredictionType":0,"Rotation":[0,0],"VehicleAngularV… (231 car.)
+```
+
+#### `nage/nage-sprint-diagonale`
+
+Le bot remonte en sprint en diagonale, puis redescend au fond.
+
+Écart connu : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).
+
+```text
+CorrectPlayerMovePrediction : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs
+CorrectPlayerMovePrediction : [0] : seulement chez BDS : {"Delta":[-0.0000021008786461607087,-0.005412062164396048,0.0000021857076717424206],"OnGround":false,"Position":[7.7155914306640625,192.6504364013672,-0.7155943512916565],"PredictionType":0,"Rotation"… (254 car.)
 ```
 
 <!-- parity:fin -->

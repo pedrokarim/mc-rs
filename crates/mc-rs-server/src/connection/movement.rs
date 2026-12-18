@@ -151,6 +151,7 @@ impl Connection {
                 tick: pkt.tick,
                 position: reported,
                 yaw: pkt.yaw,
+                pitch: pkt.pitch,
                 move_vector: pkt.analogue_move_vector,
                 input_flags: pkt.input_flags,
                 delta: pkt.delta,

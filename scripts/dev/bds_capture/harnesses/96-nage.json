@@ -1,6 +1,6 @@
 {
   "suite": "nage",
-  "description": "Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet. Dans les harnais suivre-*, la seule correction est celle du /tp de fin, comparée sans OnGround : BDS l'envoie vrai ou faux selon le nombre d'entrées immobiles qui précèdent la téléportation (4 ou 5 dans deux passes du 18 décembre 2026), à entrées du bot identiques.",
+  "description": "Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les harnais nage-sprint-*, le bot nage en sprint comme le client, le regard vers le haut, droit ou vers le bas, et finit posé au fond. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet. Dans les harnais suivre-*, la seule correction est celle du /tp de fin, comparée sans OnGround : BDS l'envoie vrai ou faux selon le nombre d'entrées immobiles qui précèdent la téléportation (4 ou 5 dans deux passes du 18 décembre 2026), à entrées du bot identiques.",
   "world": {
     "transport": "raknet",
     "mcrs_movement": {
@@ -790,6 +790,386 @@
         }
       ],
       "known": "mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau)."
+    },
+    {
+      "name": "nage-sprint-plat",
+      "domain": "joueur",
+      "description": "Le bot nage en sprint 1,5 s au fond, le regard droit devant, comme le client : aucune correction.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.5,
+            "idle": 1,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nage-sprint-plonge30",
+      "domain": "joueur",
+      "description": "Le bot plonge en sprint à 30° vers le bas jusqu'au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 193 0.5 -90 30"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.2,
+            "idle": 1.5,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nage-sprint-plonge45",
+      "domain": "joueur",
+      "description": "Le bot plonge en sprint à 45° vers le bas jusqu'au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 194 0.5 -90 45"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.2,
+            "idle": 1.5,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nage-sprint-plonge90",
+      "domain": "joueur",
+      "description": "Le bot plonge en sprint à la verticale jusqu'au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 196 0.5 -90 90"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.0,
+            "idle": 1.5,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nage-sprint-cote",
+      "domain": "joueur",
+      "description": "Le bot tient le sprint et la touche de côté au fond : sans la touche avant, il ne nage pas.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              1,
+              0
+            ],
+            "seconds": 1.5,
+            "idle": 1,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nage-sprint-monte30",
+      "domain": "joueur",
+      "description": "Le bot remonte en sprint à 30° vers le haut, puis redescend au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 191 0.5 -90 -30"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 0.6,
+            "idle": 3,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "nage-sprint-monte60",
+      "domain": "joueur",
+      "description": "Le bot remonte en sprint à 60° vers le haut, puis redescend au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 191 0.5 -90 -60"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 0.5,
+            "idle": 3.5,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "nage-sprint-diagonale",
+      "domain": "joueur",
+      "description": "Le bot remonte en sprint en diagonale, puis redescend au fond.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 191 0.5 -90 -30"
+        },
+        {
+          "wait": "0.3s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              1,
+              1
+            ],
+            "seconds": 0.6,
+            "idle": 3,
+            "sprint": true,
+            "predict": true,
+            "swim": true,
+            "ground": 191.62
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "nage-sprint-trop-vite",
+      "domain": "joueur",
+      "description": "Le bot marche en sprint au fond aussi vite que sur la pierre : les deux serveurs le ramènent à la vitesse de la nage.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.0,
+            "idle": 1,
+            "sprint": true,
+            "predict": true
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "les deux premières corrections sont celles de BDS ; selon le passage, BDS fait la troisième à la 7e entrée, comme mc-rs, ou n'en fait plus avant la 16e. Ce qui le décide n'est pas relevé (doc 44, Joueur à pied)."
     }
   ]
 }

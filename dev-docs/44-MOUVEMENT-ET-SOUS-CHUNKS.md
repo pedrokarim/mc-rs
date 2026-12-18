@@ -250,9 +250,9 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
 - un recul reste suivi par `knockback.rs`, la marche reprend après lui. Le corps commun reprend la hauteur du client, et
   la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
 - mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
-- le serveur suit le client à la nage (sprint dans l'eau), en vol, en vol plané, en monture, dans une colonne de bulles,
-  sur un échafaudage, les lianes du Nether et des grottes, dans une toile, sur la glace, le slime et les blocs qui
-  freinent, et près d'un chunk pas chargé : rien de cela n'est relevé.
+- le serveur suit le client en vol, en vol plané, en monture, dans une colonne de bulles, sur un échafaudage, sur les
+  lianes du Nether et des grottes, dans une toile, sur le sable des âmes, au rebond sur le slime, contre le flanc du
+  miel et près d'un chunk pas chargé : rien de cela n'est relevé.
 
 Joueur dans l'eau et dans la lave, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bassins de 11 × 11 blocs et 10 de
 profondeur ; l'étape `stay` empêche le bot de tomber comme dans l'air). Les vitesses sont celles de Java
@@ -275,8 +275,36 @@ autres sont des écarts connus, tous avec un bot immobile qui tient les touches�
   commence une entrée plus tôt et ne reprend pas toujours le x du client pendant la montée.
 
 Un écart touche la correction qui suit un `/tp` hors de la lave : BDS l'envoie avec `OnGround` faux, mc-rs avec l'état
-du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ. Restent suivis
-comme avant : la nage en sprint (`StartSwimming`) et les colonnes de bulles.
+du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ. Restent suivies
+comme avant : les colonnes de bulles.
+
+Nage en sprint, relevés du 18 décembre 2026 sur BDS 1.26.70.3. BDS fait nager un joueur qui court vers l'avant dans
+l'eau sans attendre le `StartSwimming` du client : à la première entrée de sprint, il lève le drapeau `SWIMMING` (bit
+57) et passe la hauteur de la boîte à 0,6 (métadonnée 54) ; il retire les deux, avec le sprint, à la première entrée
+sans touche avant. De côté, le sprint ne compte pas. La nage suit `Player.travel` de Java : avant le mouvement, la
+vitesse verticale fait 6 % du chemin vers la composante verticale du regard (8,5 % quand le regard descend de plus de
+0,2), sauf pour un joueur qui regarde vers le haut, touche de saut relâchée, sans eau à 0,9 au-dessus des pieds ; le
+frottement horizontal est de 0,9 et rien ne fait couler. Vitesses limites mesurées : 0,0966 à 30° vers le haut et 0,1675
+à 60°, pour 0,0968 et 0,1676 par la formule.
+
+mc-rs nage ainsi depuis le 18 décembre 2026, derrière `simulate_players`, et ne suit plus le client qui annonce
+`StartSwimming`. L'étape `keys` du bot nage en sprint avec `predict`, `swim` et `sprint`, et son option `ground`
+l'arrête au fond. Un bot qui nage ainsi n'est corrigé par aucun des deux serveurs : à plat, en plongée à 30°, 45° et
+90°, et de côté, où il ne nage pas. Un bot qui marche au fond à la vitesse de la pierre reçoit de mc-rs les deux
+premières corrections de BDS à la quatrième décimale ; BDS fait la troisième, selon le passage, à la 7e entrée comme
+mc-rs ou à la 16e. Au fond, un nageur au regard droit (vitesse verticale nulle, sans contact) est au sol pour BDS : dans
+un liquide, mc-rs garde au sol un corps qui y était et ne bouge pas verticalement. Sur une liane, BDS ne le fait pas.
+
+La reprise de la hauteur a changé avec la nage. mc-rs reprend x et z du client axe par axe sous 0,1, et la hauteur
+seulement quand l'écart en 3D est sous 0,1, comme dans la décision lue chez BDS : BDS ne ramène pas au fond un nageur
+qui en monte alors que le client reste au fond, même quand y s'écarte de moins de 0,1, et au saut il reprend le x du
+client quand y s'écarte de plus de 0,1. Les suites `marche`, `echelles`, `effets-mouvement`, `glace`, `slime-miel` et
+`montures` gardent leurs résultats (relevés BDS refaits, les écarts de passage mis à part).
+
+Suite `nage` : 18 harnais sur 24. Les montées à 30°, à 60° et en diagonale finissent par une redescente au fond à moins
+de 0,1 par entrée, que BDS reprend un temps puis corrige : c'est la règle de la marche lente, comme pour les trois
+écarts d'avant. La hauteur de 0,6 du nageur n'est pas relevée (mc-rs garde 1,8 et n'envoie pas la métadonnée de BDS), ni
+le départ du fond regard vers le haut, où BDS monte moins vite que la formule.
 
 Joueur sur une échelle et sur une liane, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (échelle et liane contre un mur
 de pierre de 16 blocs de haut). Un joueur sur un de ces blocs (bloc des pieds, comme `onClimbable` de Java) qui pousse
@@ -374,7 +402,7 @@ Avant cette décision, si un drapeau du joueur est levé et que |d|² ne dépass
 du client est prise telle quelle ; l'auteur du drapeau n'est pas trouvé. Le modèle de mc-rs était juste sur 0,5, les 6
 entrées, les 10 entrées d'un écart qui dure et la poussée de 0,005. BDS 1.26.70.3 ne suit pourtant pas cette version à
 la lettre : au saut, il reprend le x du client alors que y s'écarte de plus de 0,1 (une reprise sur la distance en 3D
-fait tomber la suite `marche` à 15 sur 18, mc-rs reprend donc axe par axe), et la marche lente (vecteur analogique 0,3 à
+fait tomber la suite `marche` à 15 sur 18, mc-rs reprend donc x et z axe par axe, la hauteur sur la distance en 3D), et la marche lente (vecteur analogique 0,3 à
 0,5, client immobile) est reprise un temps avant d'être lâchée, ce que la décision lue ne fait pas ; au vecteur 0,7,
 elle donne les corrections de BDS à la décimale près. La règle de la marche lente est sans doute ailleurs, ou propre à
 1.26.70.
