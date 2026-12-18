@@ -883,7 +883,7 @@ posent les arbres.
 Restent dans ce biome : l’herbe, les fleurs, les champignons et les citrouilles de la passe
 `after_surface_pass` et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
 
-### Forêt : chênes, chênes à branches, lianes, tapis de feuilles et fleurs doubles
+### Forêt : chênes, chênes à branches, lianes, tapis de feuilles, fleurs et herbe
 
 `forest_surface_trees_feature` pose les arbres de la forêt (`LegacyTreeFeature` de type 6, dix arbres) et
 `forest_first_foliage_feature`, à la passe `first_pass`, les lilas, rosiers et pivoines de la forêt et de la forêt de
@@ -967,7 +967,27 @@ plaines au bloc de BDS : 94 sur 119 dans le rectangle (-45, -109) et 87 sur 87 
 avant. Aucun nid dans ces relevés. Forêt (68,1 % des cases d’arbres, 44,0 % des plantes) et forêt de bouleaux
 (70,8 % et 55,6 %) inchangées.
 
-Restent les abeilles des nids générés.
+L’herbe et les fleurs de la forêt viennent de trois règles du pack 1.26.70.3, toutes après la surface :
+`forest_after_surface_tall_grass_feature_rules` (deux fois 32 essais d’herbe, dans les forêts qui ne sont pas des
+taïgas), `overworld_after_surface_tall_grass_feature_rules` (une fois, dans les biomes de l’Overworld qui n’ont pas
+leur propre règle : plaines enneigées, collines, forêt de fleurs, océans…) et
+`overworld_after_surface_flowers_feature_rules` (une chance sur 32, la fleur de sorte 2 de la savane, dans 40
+biomes dont la forêt, la forêt de bouleaux et la taïga). L’ancienne herbe et les anciennes fleurs de mc-rs
+s’arrêtent dans ces biomes.
+
+Dans une plaine enneigée de BDS, la neige est là où ces règles mettraient l’herbe : 5 herbes, toutes sous un arbre,
+où mc-rs en posait 235 à découvert. La neige de BDS couvre aussi les feuilles, donc elle tombe après les arbres ;
+`freeze_top_layer` met désormais la neige à la place d’une herbe, d’une fougère ou d’une fleur au sommet d’une colonne
+froide (10 herbes, 3 au bloc de BDS, et 7 277 couches de neige au bloc sur 7 969, 7 049 avant). Que BDS pose sa neige
+avant les plantes, et non sur elles, changerait aussi les tirages des plantes après un essai manqué (`shortcut:`).
+
+Cases de plantes au bloc de BDS, biome par biome : forêt 53,7 % (45,9 % avant ; herbe 107 sur 220, 20 avant), forêt
+de bouleaux 80,8 % (55,3 %), forêt de fleurs 72,6 %, taïga 56,2 % (55,7 %). Par rectangle : forêt 66,2 % (63,1 %),
+forêt de bouleaux 66,8 % (46,3 %), taïga 24,6 % (19,9 %), plaines enneigées 46,7 % (41,2 %), forêt de fleurs 74,9 %
+(68,3 %), marais 48,6 % (40,0 %), jungle 12,3 % (12,1 %) ; savane et plaines inchangées. Les fleurs de la forêt ne
+sont qu’à 1 sur 18 au même bloc : l’origine d’une touffe se lit sur le bruit, sans les arbres (voir « Savane »).
+
+Restent les abeilles des nids générés et les quatre lilas de la forêt de BDS que mc-rs n’a pas.
 
 ### Forêt de fleurs : arbres, lilas et fleurs du bruit
 

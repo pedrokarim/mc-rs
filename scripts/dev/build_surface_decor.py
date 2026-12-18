@@ -62,6 +62,9 @@ RULES = [
     'minecraft:mega_taiga_after_surface_dead_bush_feature_rules',
     'minecraft:mega_taiga_after_surface_red_mushroom_feature_rules',
     'minecraft:mega_taiga_after_surface_tall_grass_feature_rules',
+    'minecraft:forest_after_surface_tall_grass_feature_rules',
+    'minecraft:overworld_after_surface_flowers_feature_rules',
+    'minecraft:overworld_after_surface_tall_grass_feature_rules',
 ]
 
 # Features BDS codes in C++.

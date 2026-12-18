@@ -3132,7 +3132,8 @@ mod tests {
         assert!(decor.covers("minecraft:plains", DecorKind::Flowers));
         assert!(decor.covers("minecraft:plains", DecorKind::Bush));
         assert!(decor.covers("minecraft:forest", DecorKind::Bush));
-        assert!(!decor.covers("minecraft:forest", DecorKind::Grass));
+        assert!(decor.covers("minecraft:forest", DecorKind::Grass));
+        assert!(decor.covers("minecraft:forest", DecorKind::Flowers));
         assert!(!decor.covers("minecraft:desert", DecorKind::Bush));
     }
 

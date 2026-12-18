@@ -359,7 +359,11 @@ fn decorate_glow_lichen(grid: &mut [u32], pal: &Pal, rng: &mut Random) {
 /// Snow and ice of the cold biomes, laid by BDS after the structures (snowy village of the `structures` suite: snow
 /// on roofs, leaves and pumpkins, none on paths, slabs, fences, stairs or crops). The highest non-air block of each
 /// column turns to ice when it is water; otherwise a snow layer goes on top when that block gives full support from
-/// above, as a snow layer placed by a player needs (`SnowLayer::place`).
+/// above, as a snow layer placed by a player needs (`SnowLayer::place`). A short plant on top gives its place to the
+/// snow: a BDS 1.26.70.3 snowy plain has its grass only under the trees (5 blocks, where the rules of BDS would put
+/// 235 in the open), and its snow on the trees.
+// shortcut: BDS may lay its snow between the trees and the plants rather than over the plants, which would also
+// change the draws of the plants after a failed try; to revisit with the pass that lays the snow.
 pub fn freeze_top_layer(grid: &mut [u32], biome_idx: &[[u16; 16]; 16], biome_names: &[String]) {
     let snow_layer = BLOCKS.snow_layer;
     let ice = BLOCKS.get("minecraft:ice");
@@ -368,12 +372,17 @@ pub fn freeze_top_layer(grid: &mut [u32], biome_idx: &[[u16; 16]; 16], biome_nam
             if !is_cold(&biome_names[biome_idx[lx][lz] as usize]) {
                 continue;
             }
-            let Some(top) = (MIN_Y..MAX_Y)
+            let Some(mut top) = (MIN_Y..MAX_Y)
                 .rev()
                 .find(|&y| grid[grid_index(lx, y, lz)] != BLOCKS.air)
             else {
                 continue;
             };
+            let short = crate::block::state::short_name(grid[grid_index(lx, top, lz)]);
+            if matches!(short, "short_grass" | "fern") || crate::block::support::is_flower(short) {
+                grid[grid_index(lx, top, lz)] = BLOCKS.air;
+                top -= 1;
+            }
             let i = grid_index(lx, top, lz);
             if grid[i] == BLOCKS.water {
                 grid[i] = ice;
@@ -1116,6 +1125,20 @@ mod tests {
             grid.contains(&pal.snow_layer),
             "pas de neige en biome froid"
         );
+    }
+
+    /// A short plant on top of a cold column gives its place to the snow, as on a BDS 1.26.70.3 snowy plain.
+    #[test]
+    fn snow_takes_the_place_of_short_plants() {
+        let names = vec!["minecraft:snowy_plains".to_string()];
+        let (mut grid, idx, _) = flat_chunk(80, 0);
+        let pal = Pal::new();
+        grid[grid_index(3, 81, 4)] = pal.short_grass;
+        grid[grid_index(5, 81, 6)] = BLOCKS.get("minecraft:poppy");
+        freeze_top_layer(&mut grid, &idx, &names);
+        assert_eq!(grid[grid_index(3, 81, 4)], pal.snow_layer);
+        assert_eq!(grid[grid_index(5, 81, 6)], pal.snow_layer);
+        assert_eq!(grid[grid_index(3, 82, 4)], BLOCKS.air);
     }
 
     #[test]
