@@ -142,7 +142,7 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		}
 		// BDS simule la chute lui-même : la vitesse corrigée remplace celle du bot, qui reprend la gravité depuis la
 		// position corrigée, comme le client (posé, il s'arrête au premier tick).
-		if p.PredictionType == packet.PredictionTypePlayer {
+		if p.PredictionType == packet.PredictionTypePlayer && !b.stay {
 			b.surv.vy = p.Delta.Y()
 			b.surv.falling = true
 			// The next tick slows the player with the friction of where the correction puts it: the air's when
@@ -158,6 +158,10 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 // fallTick applique la gravité du client (vitesse - 0,08 puis × 0,98 par tick) pendant une chute (étape fall,
 // téléportation, correction de BDS, recul), jusqu'au premier bloc plein sous les pieds ; appelé sous b.mu avant chaque PlayerAuthInput.
 func (b *botSession) fallTick() {
+	if b.stay {
+		b.surv.falling = false
+		return
+	}
 	// Frottement horizontal du tick : celui du sol si le joueur y était au début du tick. Un recul reçu au sol perd
 	// ainsi 45 % dès le premier tick : le second joueur frappé à l'épée parcourt 2,13 blocs chez BDS.
 	onGround := !b.surv.airborne

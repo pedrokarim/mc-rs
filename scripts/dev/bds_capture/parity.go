@@ -505,6 +505,9 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 			continue
 		}
 		mark := b.markLife()
+		b.mu.Lock()
+		b.stay = false
+		b.mu.Unlock()
 		for i, st := range h.Prepare {
 			id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(fmt.Sprintf("%s/%s/prepare/%d", s.Suite, h.Name, i)))
 			if inc := playStep(b, server, st, id); inc != "" {
@@ -620,6 +623,10 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.interactEntity(st.Interact)
 	case st.Drive != nil:
 		return b.drive(*st.Drive)
+	case st.Stay:
+		b.mu.Lock()
+		b.stay, b.surv.falling, b.surv.vy = true, false, 0
+		b.mu.Unlock()
 	case st.Keys != nil:
 		return b.keys(*st.Keys)
 	case st.Tame != "":

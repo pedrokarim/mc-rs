@@ -129,6 +129,8 @@ type botSession struct {
 	driving *driveState
 	// keysHeld: movement keys held on foot (keys step).
 	keysHeld *keysState
+	// stay: the bot does not fall until the end of the harness (step stay).
+	stay bool
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }

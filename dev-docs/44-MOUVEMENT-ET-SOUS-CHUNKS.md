@@ -254,6 +254,21 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
   échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de lenteur,
   de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.
 
+Joueur dans l'eau, relevés du 18 décembre 2026 sur BDS seul (bassin de 11 × 11 blocs et 10 de profondeur, bot immobile
+qui ne tombe plus grâce à l'étape `stay`). Les vitesses établies sont celles de Java pour l'eau : en pleine eau, touche
+avant tenue, 0,0784 par entrée (accélération de 0,02 × 0,98, frottement de 0,8) ; touche de saut tenue, montée de 0,135
+par entrée (+0,04 par entrée, × 0,8, puis −0,005) ; sans touche, chute qui tend vers −0,025 par entrée (× 0,8 puis
+−0,005). L'écart à la vitesse établie diminue de 0,8 par entrée. Ce qui ne colle pas encore :
+
+- au départ du fond, la montée et l'avance ont environ une entrée et demie de retard sur ce modèle (première correction
+  à l'entrée 7, hauteur 0,728, vitesse verticale 0,097) ;
+- posé au fond, le joueur avance à 0,061 par entrée au moment des corrections, et non 0,0784 ;
+- à la surface, un client immobile est corrigé toutes les 16 entrées pour un enfoncement de quelques millièmes, alors
+  qu'un écart de moins de 0,1 est repris ailleurs.
+
+Les deux derniers points relèvent de la même règle de reprise que la marche lente. mc-rs suit toujours le client dans un
+liquide.
+
 ### Travail à prévoir
 
 1. Simuler le mouvement du joueur à partir de chaque `PlayerAuthInput` : touches, drapeaux (saut, accroupi, nage,

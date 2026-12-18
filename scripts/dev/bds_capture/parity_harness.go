@@ -86,6 +86,9 @@ type step struct {
 	Drive *driveStep `json:"drive"`
 	// Keys: movement keys held on foot, without moving (keys.go).
 	Keys *keysStep `json:"keys"`
+	// Stay: from this step to the end of the harness, the bot no longer falls, after a teleport or a correction
+	// included: it stays where the server put it (in a liquid, where its fall would follow the air).
+	Stay bool `json:"stay"`
 	// Tame : clics droits répétés sur l'entité la plus proche de ce type (graine au perroquet) jusqu'à
 	// l'apprivoisement (ActorEvent 7), 40 clics au plus.
 	Tame      string `json:"tame"`
