@@ -115,3 +115,26 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" dist/* \
             --title "MC-RS ${version} (bêta)" \
             --notes-file notes.md
+
+  announce:
+    name: Annonce Discord
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # The release is created by this workflow's own token, which does not trigger other workflows: the
+    # announcement has to be a job here. Its failure leaves the release published.
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Post to the mc-rs devlog
+        env:
+          MCRS_DISCORD_WEBHOOK: ${{ secrets.MCRS_DISCORD_WEBHOOK }}
+        run: python scripts/release/discord_announce.py

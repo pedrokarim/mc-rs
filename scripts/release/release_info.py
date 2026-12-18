@@ -5,6 +5,8 @@
     python scripts/release/release_info.py protocol    CURRENT_PROTOCOL de crates/mc-rs-proto/src/lib.rs
     python scripts/release/release_info.py notes       texte de la release GitHub : téléchargements, démarrage,
                                                        puis l'entrée de la version dans dev-docs/43-VERSIONS.md
+    python scripts/release/release_info.py discord     release announcement for the mc-rs Discord devlog (French,
+                                                       2,000 characters at most), sent by discord_announce.py
     python scripts/release/release_info.py check-tag <tag>   échoue si le tag n'est pas v<version>
 
 Règles et procédure : dev-docs/43-VERSIONS.md.
@@ -89,6 +91,30 @@ un plantage, le fichier `logs/CRASH-*.log`.
 """)
 
 
+DISCORD_LIMIT = 2000
+
+
+def discord_message() -> str:
+    """Short French announcement: version, Minecraft version, the journal entry without link targets, then
+    the release link. List items that do not fit are counted instead of cut mid-sentence."""
+    ver, minecraft = version(), proto_constant("MINECRAFT_VERSION")
+    entry = unwrap(journal_entry(ver))
+    # Drop the doc references in parentheses, then keep only the text of the remaining links.
+    entry = re.sub(r" ?\(\[`[^`]+`\]\([^)]+\)\)", "", entry)
+    entry = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", entry)
+    head = f"**MC-RS {ver}** (bêta) est disponible, pour Minecraft Bedrock {minecraft}."
+    tail = f"Téléchargements et notes complètes\u00a0: {REPOSITORY}/releases/tag/v{ver}"
+    room = DISCORD_LIMIT - len(head) - len(tail) - 4
+    if len(entry) > room:
+        lines, kept = entry.split("\n"), []
+        while lines and len("\n".join(kept + [lines[0]])) <= room - 60:
+            kept.append(lines.pop(0))
+        left = sum(1 for line in lines if line.lstrip().startswith("- "))
+        kept.append(f"… et {left} autres points dans les notes de la release." if left else "…")
+        entry = "\n".join(kept)
+    return f"{head}\n\n{entry}\n\n{tail}"
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     command = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -100,6 +126,8 @@ def main() -> None:
         print(proto_constant("CURRENT_PROTOCOL"))
     elif command == "notes":
         print(notes())
+    elif command == "discord":
+        print(discord_message())
     elif command == "check-tag" and len(sys.argv) == 3:
         if sys.argv[2] != f"v{version()}":
             sys.exit(f"le tag {sys.argv[2]} ne correspond pas à la version du Cargo.toml (v{version()})")
