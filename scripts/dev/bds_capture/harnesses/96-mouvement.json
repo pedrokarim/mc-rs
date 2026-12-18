@@ -224,7 +224,7 @@
     {
       "name": "nether-par-commande",
       "domain": "joueur",
-      "description": "Passage dans le Nether par /execute, sur une plateforme d'obsidienne : BDS n'envoie pas de MovePlayer et corrige la première entrée qui suit DimensionChangeDone (le bot prend la position des pieds de ChangeDimension pour celle des yeux), avec l'élan d'un tick de gravité.",
+      "description": "Passage dans le Nether par /execute, sur une plateforme d'obsidienne : BDS n'envoie pas de MovePlayer et corrige la première entrée qui suit DimensionChangeDone (le bot prend la position des pieds de ChangeDimension pour celle des yeux), avec l'élan d'un tick de gravité. Les corrections ne sont comparées qu'en nombre, à une près : autour de DimensionChangeDone, BDS comme mc-rs envoient parfois une correction de plus ou de moins selon le moment où l'entrée du bot arrive (passes du 18 décembre 2026, 6 à 8 harnais sur 8). La position d'arrivée reste comparée en fin de harnais.",
       "prepare": [
         {
           "command": "/effect @s resistance 120 255 true"
@@ -281,12 +281,15 @@
           ]
         },
         {
+          "label": "nombre de CorrectPlayerMovePrediction de type 0, à une près",
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
-          ]
+          "where": {
+            "PredictionType": 0
+          },
+          "order": "count",
+          "tolerance": 1
         },
         {
           "position": true
@@ -296,7 +299,7 @@
     {
       "name": "retour-par-commande",
       "domain": "joueur",
-      "description": "Retour dans l'Overworld par /execute, sur la plateforme : même correction après DimensionChangeDone.",
+      "description": "Retour dans l'Overworld par /execute, sur la plateforme : même correction après DimensionChangeDone. Les corrections ne sont comparées qu'en nombre, à une près : autour de DimensionChangeDone, BDS comme mc-rs envoient parfois une correction de plus ou de moins selon le moment où l'entrée du bot arrive (passes du 18 décembre 2026, 6 à 8 harnais sur 8). La position d'arrivée reste comparée en fin de harnais.",
       "steps": [
         {
           "command": "/execute in overworld run tp @s 0.5 200 0.5"
@@ -321,12 +324,15 @@
           ]
         },
         {
+          "label": "nombre de CorrectPlayerMovePrediction de type 0, à une près",
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
-          ]
+          "where": {
+            "PredictionType": 0
+          },
+          "order": "count",
+          "tolerance": 1
         },
         {
           "position": true
