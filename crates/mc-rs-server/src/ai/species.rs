@@ -52,6 +52,20 @@ fn scan_interval(kind: MobKind) -> u32 {
         .unwrap_or(1)
 }
 
+/// Mean ticks between two target searches: the upper bound of `attack_interval` of `nearest_attackable_target`
+/// (seconds, a number or `{min, max}`).
+fn target_interval_ticks(kind: MobKind) -> Option<u32> {
+    let interval = crate::mob_definitions::get(kind.actor_type())?
+        .behaviors
+        .get("nearest_attackable_target")?
+        .get("attack_interval")?;
+    let seconds = match interval {
+        serde_json::Value::Object(o) => o.get("max")?.as_f64()?,
+        v => v.as_f64()?,
+    };
+    Some((seconds * 20.0).round() as u32)
+}
+
 /// Paramètres de `minecraft:behavior.ranged_attack` dans la définition de l'espèce. Les définitions
 /// vanilla écrivent l'intervalle de trois façons (`attack_interval` nombre ou `{min, max}`,
 /// `attack_interval_min`/`_max`) et la portée de deux (`attack_range.max`, `attack_radius`).
@@ -342,6 +356,18 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
         sensor = sensor
             .with_brightness_limit(limit)
             .with_random_interval(SPIDER_TARGET_INTERVAL);
+    }
+    if kind == MobKind::Silverfish {
+        // `attack_interval` of `nearest_attackable_target`, `{max: 10}` seconds: a draw at each tick, one chance in
+        // 200. On BDS 1.26.70.3 (`mobs-restes/poissons-argent-cible`, silverfish summoned one at a time, each killed
+        // after 4 s), a few in each run take their target within 4 s, at 1.5 to 4.2 s.
+        // shortcut: the range read as a mean, like the spider's 5 s, since the runs cannot tell it from a uniform
+        // draw in [0, 10] s; revisit with longer-lived silverfish on BDS. Only the silverfish takes it, the other
+        // species with an `attack_interval` (enderman, llama, guardian, nautilus) are not measured.
+        // shortcut: no `broadcast_anger` (BDS: silverfish summoned together all take the target within a tick of the
+        // first, 20 blocks around), no `silverfish_wake_up_friends` nor `silverfish_merge_with_stone` (a silverfish
+        // without target goes into the stone floor); revisit with those behaviors in `ai/`.
+        sensor = sensor.with_random_interval(target_interval_ticks(kind).unwrap_or(1));
     }
     if let Some((max_dist, must_see)) = villager_target(kind).or_else(|| mob_target(kind)) {
         sensor = sensor.with_mob_targets(max_dist, must_see);

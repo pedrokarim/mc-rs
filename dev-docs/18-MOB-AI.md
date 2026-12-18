@@ -674,8 +674,9 @@ Restent :
   `attack` faute de relevé ;
 - la colère qui dure après la perte de la cible (`duration` de `minecraft:angry`, 10 s, 30 s pour le piglin barbare) ;
 - le poisson d'argent et l'araignée venimeuse : blessés par le joueur, ils ne l'ont pas frappé en 6 s chez BDS, alors
-  que ceux de mc-rs le frappent ; le poisson d'argent de BDS ne l'a même pas pris pour cible (`attack_interval` de
-  10 s dans sa définition).
+  que ceux de mc-rs le frappent ; le poisson d'argent de BDS ne l'a même pas pris pour cible. Sa prise de cible sans
+  coup reçu suit maintenant celle de BDS (voir 19-MOB-SYSTEM-ETAT-DES-LIEUX, « Poisson d'argent »), pas encore sa
+  réponse à un coup.
 
 Tir du squelette : il marche vers le joueur tant qu'il ne le voit pas depuis `target_in_sight_time`
 (1 s par défaut, environ 1,1 s de marche relevée), puis s'arrête et tire ; première flèche 3,0 s après la prise

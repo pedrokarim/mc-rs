@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 92,
-   "fait": 39,
+   "vérifié": 94,
+   "fait": 37,
    "partiel": 0,
    "à évaluer": 0,
    "absent": 0
@@ -3186,9 +3186,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:silverfish",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : mobs-restes/poissons-argent-cible"
   },
   {
    "domain": "Entités",
@@ -3207,9 +3207,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:slime",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : mobs-restes/slime-cadence"
   },
   {
    "domain": "Entités",
@@ -35905,8 +35905,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Poisson d'argent des blocs infestés",
    "status": "partiel",
-   "detail": "libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; chez mc-rs il mord le joueur moins de 2 s après sa sortie, chez BDS non (relevé par le chantier des blocs, délai de BDS pas encore mesuré par un harnais)",
-   "evidence": "banc : blocs-masse/infestes ; commit 0b9c86d3"
+   "detail": "libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; prise de cible tirée une chance sur 200 par tick comme chez BDS (attack_interval de 10 s, 9 poissons sur 28 en 4 à 5 s), première morsure une seconde après ; manquent la colère partagée entre poissons (broadcast_anger), le réveil des blocs infestés voisins et le retour dans la pierre (shortcut dans ai/species.rs)",
+   "evidence": "banc : blocs-masse/infestes, mobs-restes/poissons-argent-cible ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Poisson d'argent)"
   },
   {
    "domain": "Mécaniques : Mobs",

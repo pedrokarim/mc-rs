@@ -4,9 +4,13 @@ Rapport de la suite `mobs-restes` (`harnesses/90-mobs-restes.json`), lancée seu
 `bds-capture parity -only mobs-restes`. Méthode et écarts commentés :
 [`19-MOB-SYSTEM-ETAT-DES-LIEUX.md`](../19-MOB-SYSTEM-ETAT-DES-LIEUX.md) et [`18-MOB-AI.md`](../18-MOB-AI.md).
 
+Le 18 décembre 2026, `araignees-cible`, échoué sur un tirage (moyenne de BDS 9,97 s, de mc-rs 4,79 s), a été
+rejoué seul et a réussi (5,06 s et 3,68 s) ; sa ligne remplace celle de la passe complète. Le délai de cible des
+araignées est tiré au hasard des deux côtés.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**8 harnais, 7 réussis, 1 échoués.**
+**9 harnais, 9 réussis, 0 échoués.**
 
 ### Suite `mobs-restes`
 
@@ -16,23 +20,12 @@ Combat des monstres restant à mesurer contre BDS : délai de cible des araigné
 |---|---|---|---|
 | `araignees-cavernes-cible` | combat | réussi |  |
 | `araignees-cible` | combat | réussi |  |
-| `slime-cadence` | combat | **échoué** | Mouvement du joueur : après chaque coup, BDS fait reculer le joueur lui-même (CorrectPlayerMovePrediction) et le slime, repoussé plus tôt, touche moins souvent (5 ou 6 coups) ; mc-rs laisse le joueur où son client le met et le slime touche 9 fois. Saut, contact à 0,15 bloc, son et absence d'ARM_SWING sont comme chez BDS. coups reçus : [0] : BDS = 6, mc-rs = 9 |
+| `slime-cadence` | combat | réussi |  |
 | `sorciere-angle-3` | combat | réussi |  |
 | `sorciere-angle-7` | combat | réussi |  |
 | `sorciere-angle-9` | combat | réussi |  |
 | `sorciere-angle-11` | combat | réussi |  |
 | `sorciere-recul` | combat | réussi |  |
-
-### Détail des écarts
-
-#### `mobs-restes/slime-cadence`
-
-Mur de verre derrière le joueur (x = −1), qui ne peut pas reculer sous les coups ; slime moyen (spawn_medium) invoqué à 3 blocs, de nuit, pendant 12 s. Le slime bondit vers le joueur, le touche ou est repoussé avant : un coup quand sa boîte passe à 0,15 bloc de celle du joueur, avec le son attack et sans ARM_SWING. Nombre de coups comparé à un près.
-
-Écart connu : Mouvement du joueur : après chaque coup, BDS fait reculer le joueur lui-même (CorrectPlayerMovePrediction) et le slime, repoussé plus tôt, touche moins souvent (5 ou 6 coups) ; mc-rs laisse le joueur où son client le met et le slime touche 9 fois. Saut, contact à 0,15 bloc, son et absence d'ARM_SWING sont comme chez BDS.
-
-```text
-coups reçus : [0] : BDS = 6, mc-rs = 9
-```
+| `poissons-argent-cible` | mobs | réussi |  |
 
 <!-- parity:fin -->

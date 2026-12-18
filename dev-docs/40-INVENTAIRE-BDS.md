@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 111 | 74 | 0 | 38 | 0 | 83 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 92 | 39 | 0 | 0 | 0 | 100 % |
+| Entités | 131 | 94 | 37 | 0 | 0 | 0 | 100 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -99,7 +99,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
-- `Poisson d'argent des blocs infestés` (partiel) : libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; chez mc-rs il mord le joueur moins de 2 s après sa sortie, chez BDS non (relevé par le chantier des blocs, délai de BDS pas encore mesuré par un harnais)
+- `Poisson d'argent des blocs infestés` (partiel) : libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; prise de cible tirée une chance sur 200 par tick comme chez BDS (attack_interval de 10 s, 9 poissons sur 28 en 4 à 5 s), première morsure une seconde après ; manquent la colère partagée entre poissons (broadcast_anger), le réveil des blocs infestés voisins et le retour dans la pierre (shortcut dans ai/species.rs)
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule, suivi du maître arrêté sous 5 blocs puis attente au sol avant find_mount), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent les nœuds du chemin de vol du perroquet qui suit son maître (mc-rs vole droit), le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; bateau mené par le serveur et corrigé en type 1 comme BDS (rames, rotation, tolérance) derrière [movement] simulate_boats, coupé par défaut : suite montures 9 harnais sur 11 avec le réglage ; restent le seuil de reprise de la position du client pendant la conduite (reculer, tourner), la traction vers le client entre 0,0775 et √0,5, les vagues (hauteur comparée à 0,1 près), le joueur qui pousse le bateau et le bateau sans conducteur qui coule ; réglage coupé, mc-rs suit la position prédite par le client sans correction ; jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
 - `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; restent la position des sons, le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI)

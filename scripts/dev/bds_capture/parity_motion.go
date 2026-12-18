@@ -23,7 +23,8 @@ type motionSpec struct {
 	//   - "spread" : distance horizontale moyenne au point d'apparition en fin de fenêtre ;
 	//   - "first_link" : secondes entre le début de la fenêtre et le premier SetActorLink d'une entité du type ;
 	//   - "first_target" : secondes moyennes entre l'AddActor de chaque entité du type et sa première cible
-	//     (métadonnée 6, TARGET_EID, non nulle) ; une entité sans cible compte jusqu'à la fin de la fenêtre ;
+	//     (métadonnée 6, TARGET_EID, non nulle) ; une entité sans cible compte jusqu'à son RemoveActor, sinon
+	//     jusqu'à la fin de la fenêtre ;
 	//   - "launch_pitch" : angle moyen, en degrés au-dessus de l'horizontale, de la vitesse de départ des
 	//     entités du type (AddActor) : tir d'un projectile ;
 	//   - "rise" : hauteur moyenne des entités du type au-dessus de leur point d'apparition pendant la fenêtre,
@@ -257,6 +258,8 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 func firstTarget(actorType string, pks []decodedPacket, from, to uint64) (float64, string) {
 	born := map[uint64]uint64{}
 	got := map[uint64]uint64{}
+	removed := map[uint64]uint64{}
+	runtimeOf := map[int64]uint64{}
 	var order []uint64
 	targets := func(id uint64, meta map[uint32]any, ms uint64) {
 		if _, ok := got[id]; ok {
@@ -274,12 +277,19 @@ func firstTarget(actorType string, pks []decodedPacket, from, to uint64) (float6
 		case *packet.AddActor:
 			if a.EntityType == actorType {
 				born[a.EntityRuntimeID] = p.ms
+				runtimeOf[a.EntityUniqueID] = a.EntityRuntimeID
 				order = append(order, a.EntityRuntimeID)
 				targets(a.EntityRuntimeID, a.EntityMetadata, p.ms)
 			}
 		case *packet.SetActorData:
 			if _, ok := born[a.EntityRuntimeID]; ok {
 				targets(a.EntityRuntimeID, a.EntityMetadata, p.ms)
+			}
+		case *packet.RemoveActor:
+			if id, ok := runtimeOf[a.EntityUniqueID]; ok {
+				if _, seen := removed[id]; !seen {
+					removed[id] = p.ms
+				}
 			}
 		}
 	}
@@ -292,6 +302,9 @@ func firstTarget(actorType string, pks []decodedPacket, from, to uint64) (float6
 		end, ok := got[id]
 		if !ok {
 			end = to
+			if gone, out := removed[id]; out {
+				end = gone
+			}
 		}
 		s := float64(end-born[id]) / 1000
 		sum += s

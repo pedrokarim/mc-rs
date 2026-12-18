@@ -683,6 +683,13 @@ squelette, caravane du lama de marchand.
 - Araignée et araignée des cavernes : délai avant la cible tiré une chance sur 100 par tick chez les deux, vérifié
   sur 48 apparitions chez BDS (`mobs-restes/araignees-cible`, `araignees-cavernes-cible`). Un coup qui suit de près
   un point de poison donne chez BDS un ActorEvent HURT, pas chez mc-rs (délai d'invulnérabilité du joueur).
+- Poisson d'argent : délai avant la cible tiré une chance sur 200 par tick (`attack_interval` de 10 s), comme
+  l'araignée. Chez BDS, sur 28 poissons invoqués un à un et tués au bout de 4 à 5 s, 9 ont pris leur cible, dont un
+  dès son apparition (`mobs-restes/poissons-argent-cible`, sol de pierre lisse). La première morsure suit d'une
+  seconde la prise de cible, puis une par seconde, chez les deux. Manquent : la colère partagée (`broadcast_anger`,
+  20 blocs : chez BDS, des poissons invoqués ensemble prennent tous la cible dans le tick qui suit le premier), le
+  réveil des blocs infestés voisins quand il est blessé et son retour dans la pierre quand il n'a pas de cible (sur
+  un sol de pierre, six poissons sur seize s'y enfouissent chez BDS).
 
 ## Présent dans le code, non mesuré
 

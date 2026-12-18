@@ -542,6 +542,238 @@
      "tolerance": 0.01
     }
    ]
+  },
+  {
+   "name": "poissons-argent-cible",
+   "domain": "mobs",
+   "description": "Seize poissons d'argent invoqués l'un après l'autre à 3 blocs du joueur, sur un sol de pierre lisse où ils ne peuvent pas s'enfouir, chacun tué 4 s après son apparition (un seul à la fois : la colère d'un poisson gagne les autres) : délai entre l'apparition de chacun et sa première cible (métadonnée 6).",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -8 199 -8 8 199 8 smooth_stone"
+    },
+    {
+     "command": "/effect @s instant_health 1 4"
+    },
+    {
+     "command": "/effect @s resistance 120 4 true"
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/summon silverfish 3.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 3.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish -2.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 -2.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 3.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 3.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish -2.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 -2.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 3.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 3.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish -2.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 -2.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 3.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 3.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish -2.50 200 0.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/summon silverfish 0.50 200 -2.50"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/kill @e[type=silverfish]"
+    },
+    {
+     "wait": "300ms"
+    },
+    {
+     "command": "/fill -8 199 -8 8 199 8 stone"
+    },
+    {
+     "wait": "500ms"
+    }
+   ],
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:silverfish",
+      "stat": "first_target"
+     },
+     "tolerance": 0.5
+    }
+   ]
   }
  ]
 }
