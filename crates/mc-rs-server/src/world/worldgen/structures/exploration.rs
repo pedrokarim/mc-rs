@@ -10,11 +10,12 @@
 //!
 //! Le point suivi est celui de `/locate` avec sa hauteur : 64 pour les structures de Bedrock, la hauteur tirée
 //! pour les chambres d'épreuves ((89, -24, 647)) ; la mine rend le coin nord-ouest de son chunk, comme `/locate`.
+//! A camp map aims at the nearest camp of its structure, at the generation point of its tent ([`super::abandoned_camp`]).
 
 use super::generate::{temple_kind, TempleKind};
 use super::placement::GridStructure;
 use super::village::VillageType;
-use super::{locate_where, mineshaft, ocean_ruin};
+use super::{abandoned_camp, locate_where, mineshaft, ocean_ruin};
 use crate::world::worldgen::noise_chunk::BiomeProbe;
 
 /// Ce que cherche une destination.
@@ -25,6 +26,8 @@ enum Target {
     Temple(TempleKind),
     WarmOceanRuins,
     Mineshaft,
+    /// Camp of one structure of the `minecraft:abandoned_camp` set (identifier without `minecraft:`).
+    Camp(&'static str),
 }
 
 fn target(destination: &str) -> Option<Target> {
@@ -49,8 +52,16 @@ fn target(destination: &str) -> Option<Target> {
         "desert_pyramid" => Target::Temple(TempleKind::DesertPyramid),
         "warm_ocean_ruins" => Target::WarmOceanRuins,
         "buried_mineshaft" => Target::Mineshaft,
-        // shortcut: camps abandonnés (`abandoned_camp_*`, valeurs 15 à 22) ni placés ni cherchés par mc-rs ; à
-        // reprendre avec la génération des camps (structure puzzle du pack `vanilla_1.26.50`).
+        "abandoned_camp_dappled_forest" => Target::Camp("abandoned_camp_dappled_forest"),
+        "abandoned_camp_bamboo_jungle" => Target::Camp("abandoned_camp_bamboo_jungle"),
+        "abandoned_camp_birch_forest" => Target::Camp("abandoned_camp_birch_forest"),
+        "abandoned_camp_cherry_grove" => Target::Camp("abandoned_camp_cherry_grove"),
+        "abandoned_camp_extreme_hills_plus_trees" => {
+            Target::Camp("abandoned_camp_extreme_hills_plus_trees")
+        }
+        "abandoned_camp_flower_forest" => Target::Camp("abandoned_camp_flower_forest"),
+        "abandoned_camp_pale_garden" => Target::Camp("abandoned_camp_pale_garden"),
+        "abandoned_camp_swampland" => Target::Camp("abandoned_camp_swampland"),
         _ => return None,
     })
 }
@@ -81,6 +92,9 @@ pub fn find(
         }),
         Target::WarmOceanRuins => grid(GridStructure::OceanRuins, &|cx, cz| {
             ocean_ruin::is_warm(&probe, cx, cz)
+        }),
+        Target::Camp(id) => grid(GridStructure::AbandonedCamp, &|cx, cz| {
+            abandoned_camp::camp_at(&probe, cx, cz).is_some_and(|(camp, _)| camp == id)
         }),
         Target::Mineshaft => {
             mineshaft::locate_where(seed, x, z, &|cx, cz| !known(cx, cz)).map(|(x, z)| [x, 64, z])
@@ -126,6 +140,23 @@ mod tests {
             find(SEED, "desert_pyramid", 0, 0, &spawn),
             Some([88, 64, -2040])
         );
+        let camps: [(&str, [i32; 3]); 8] = [
+            ("abandoned_camp_bamboo_jungle", [4867, 102, 6292]),
+            ("abandoned_camp_birch_forest", [228, 68, 1277]),
+            ("abandoned_camp_cherry_grove", [3709, 104, 5732]),
+            ("abandoned_camp_dappled_forest", [-3523, 64, -1948]),
+            ("abandoned_camp_extreme_hills_plus_trees", [4493, 77, 2084]),
+            ("abandoned_camp_flower_forest", [-4348, 102, 1981]),
+            ("abandoned_camp_pale_garden", [756, 116, 7454]),
+            ("abandoned_camp_swampland", [-3715, 64, -3420]),
+        ];
+        for (destination, expected) in camps {
+            assert_eq!(
+                find(SEED, destination, 0, 0, &spawn),
+                Some(expected),
+                "{destination}"
+            );
+        }
     }
 
     /// Harnais `deja-generees` : le chunk du trésor de (216, -104) visité, BDS vise celui de (72, -232).

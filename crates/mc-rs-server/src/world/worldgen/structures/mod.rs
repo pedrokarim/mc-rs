@@ -1,5 +1,6 @@
 //! Structures de l'overworld : placement (identique à BDS), `/locate`, génération.
 
+pub(crate) mod abandoned_camp;
 mod ancient_city;
 pub(crate) mod bastion;
 mod buried_treasure;
@@ -130,6 +131,8 @@ fn allowed_biomes(kind: GridStructure) -> &'static [&'static str] {
             "snowy_taiga",
         ],
         GridStructure::AncientCity => &["deep_dark"],
+        // Biome tags of each camp structure, read at its generation point (`abandoned_camp`).
+        GridStructure::AbandonedCamp => &[],
     }
 }
 
@@ -213,6 +216,7 @@ pub(crate) fn biome_ok(probe: &BiomeProbe, kind: GridStructure, cx: i32, cz: i32
                 .generation_point(seed, cx, cz)
                 .is_some_and(|(x, y, z)| allowed.contains(&probe.name(x, y, z)));
         }
+        GridStructure::AbandonedCamp => return abandoned_camp::camp_at(probe, cx, cz).is_some(),
         // 0x4e3e390 : coin du chunk, y = -27 (hauteur de départ du puzzle), rayon 0.
         GridStructure::AncientCity => {
             return allowed_biomes(kind).contains(&probe.name(cx * 16, -27, cz * 16))
@@ -278,6 +282,11 @@ pub fn locate_where(
     let probe = BiomeProbe::new(seed);
     let spread = kind.spread();
     let (orx, orz) = (spread.region_of(x >> 4), spread.region_of(z >> 4));
+    // Camps: the accepted candidate of the first ring that has one whose generation point is the nearest, as Java's
+    // `getNearestGeneratedStructure`. On BDS 1.26.70.3 the birch forest camp map aims at (228, 1277) from (0, 0),
+    // and not at the camp of (-1091, 708), met first in the order of the other structures and farther by 3 blocks
+    // (its chunk corner is nearer) (suite `cartes`).
+    let mut nearest: Option<(i64, (i32, i32, i32))> = None;
     for ring in 0..=LOCATE_MAX_RING {
         for rx in orx - ring..=orx + ring {
             for rz in orz - ring..=orz + ring {
@@ -288,12 +297,25 @@ pub fn locate_where(
                 if !biome_ok(&probe, kind, cx, cz) || !accept(cx, cz) {
                     continue;
                 }
+                if kind == GridStructure::AbandonedCamp {
+                    if let Some((_, point)) = abandoned_camp::camp_at(&probe, cx, cz) {
+                        let (dx, dz) = (i64::from(point.0 - x), i64::from(point.2 - z));
+                        let d = dx * dx + dz * dz;
+                        if nearest.is_none_or(|(best, _)| d < best) {
+                            nearest = Some((d, point));
+                        }
+                    }
+                    continue;
+                }
                 // Les structures puzzle portées de Java rendent leur point de génération, comme BDS.
                 if let Some(s) = jigsaw_structure::ALL.iter().find(|s| s.kind == kind) {
                     return s.generation_point(seed, cx, cz);
                 }
                 return Some((cx * 16 + 8, 64, cz * 16 + 8));
             }
+        }
+        if let Some((_, point)) = nearest {
+            return Some(point);
         }
     }
     None

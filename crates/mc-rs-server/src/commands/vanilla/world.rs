@@ -402,8 +402,8 @@ pub fn locate(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                     .map(|(x, _, z)| (kind.locate_name(), (x, z)))
             }),
         };
-        // shortcut: les huit camps abandonnés (`abandoned_camp_*`) ne sont ni générés ni trouvés ; à reprendre avec
-        // leur génération (structure puzzle du pack `vanilla_1.26.50`).
+        // shortcut: camps (`abandoned_camp_*`) located for the exploration maps only (`structures::abandoned_camp`),
+        // not answered here; revisit by recording `/locate structure abandoned_camp_*` on BDS (name and point given).
         match found {
             Some((structure, (x, z))) => {
                 cx.out.success(

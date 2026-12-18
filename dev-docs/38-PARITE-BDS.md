@@ -864,8 +864,17 @@ Relevés sur BDS 1.26.70.3 (graine 4817747595384169343, harnais `give-<valeur>`,
 `/locate structure` refuse aussi, comme BDS, une structure d'une autre dimension (bastion, forteresse et cité de l'End
 depuis l'Overworld), et `useNewChunksOnly` saute les chunks déjà générés.
 
-Le 17 décembre 2026 : 22 harnais sur 32. Restent :
-- les huit camps abandonnés (valeurs 13 à 21 sauf 14), que mc-rs ne génère pas ;
+Le 17 décembre 2026 : 22 harnais sur 32. Le 18 décembre : 28 sur 32, les camps abandonnés sont trouvés. Une carte de
+camp vise le camp de sa structure (`structures/abandoned_camp.rs`) : grille `random_spread` de 37 chunks, écart 8, sel
+91231127, tirée par `java.util.Random` ; dans chaque candidat, les 18 structures de l'ensemble
+`minecraft:abandoned_camp` sont tirées au poids dans `setLargeFeatureSeed` comme le fait Java, et la première dont les
+étiquettes `has_biome_tag` acceptent le biome à son point de génération l'emporte. Ce point est le centre de la tente
+de départ (dix gabarits par biome, rotation tirée), à la première hauteur libre : BDS suit exactement ce point, hauteur
+comprise, pour les huit camps relevés. Dans le premier anneau de régions qui a un camp, BDS vise le plus proche par ce
+point (le camp de bouleaux de (228, 1277) et non celui de (-1091, 708), rencontré avant dans l'ordre `rx`, `rz` des
+autres structures). Les camps ne sont ni posés dans les chunks ni rendus par `/locate structure`. Restent :
+- le repère de trois camps sur huit (`give-15`, `give-20`, `give-21`) : BDS le décale d'une case de carte par rapport
+  au point suivi, sans lien trouvé avec la forme du camp assemblé par mc-rs ;
 - les chambres d'épreuves (valeur 22) : BDS saute les cinq candidats les plus proches sans qu'un relevé l'explique,
   et vise (89, 647) même après la visite de ce chunk ;
 - les pixels : BDS dessine le terrain autour de la structure avant que le joueur y aille, mc-rs non (non comparés).
@@ -953,8 +962,12 @@ fermait pas, et BDS ignorait les clics suivants sur un villageois (un seul écra
 Le 17 décembre, les cartes d'exploration ont leur `map_uuid` (« Cartes d'exploration ») : `chests/shipwreck` et
 les deux ruines sous-marines passent, ainsi que le coffre secret du camp abandonné ; `echanges` reste à 14 sur 14.
 
+Le 18 décembre, les camps abandonnés sont trouvés (« Cartes d'exploration ») : le coffre commun du camp passe, ses
+huit cartes de camp ont leur `map_uuid` comme chez BDS ; le coffre secret et le tonneau du camp restent conformes.
+Les valeurs des cartes de camp étaient fausses pour 15 à 18 : bambous 15, bouleaux 16, cerisiers 17, forêt tachetée
+18 (noms rendus par `/give` sur BDS).
+
 Restent :
-- le coffre commun du camp abandonné : ses cartes de camp n'ont pas de structure à viser (camps non générés) ;
 - les coffres et tonneaux posés avec une `LootTable` se remplissent à l'ouverture comme avant, sans être comparés,
   et sans le biome de leur position (`biome_has_tag` les traite comme des plaines) ;
 - la variante de marque du villageois (biome du village) n'est jamais posée par mc-rs : un villageois né dans la

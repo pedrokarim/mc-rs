@@ -53,9 +53,9 @@
    "absent": 0
   },
   "Tables de butin": {
-   "vérifié": 248,
+   "vérifié": 249,
    "fait": 89,
-   "partiel": 1,
+   "partiel": 0,
    "à évaluer": 0,
    "absent": 0
   },
@@ -32131,8 +32131,8 @@
   {
    "domain": "Tables de butin",
    "id": "chests/abandoned_camp_common_chest",
-   "status": "partiel",
-   "detail": "écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)",
+   "status": "vérifié",
+   "detail": "tirée en masse par /loot, conforme à BDS",
    "evidence": "banc : butin/chests-abandoned-camp-common-chest"
   },
   {
@@ -35870,8 +35870,8 @@
    "domain": "Mécaniques : Postes de travail",
    "id": "Table de cartographie, carte et cadre",
    "status": "vérifié",
-   "detail": "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; cartes d'exploration (coffres, cartographe, /give) centrées sur la structure visée comme chez BDS, sauf les camps abandonnés, non générés, et les chambres d'épreuves ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)",
-   "evidence": "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre, cartes/tresor-naufrage, cartes/give-tresor, cartes/deja-generees"
+   "detail": "carte vide, carte remplie, image demandée, copie, agrandissement, verrou et cadre comme chez BDS ; cartes d'exploration (coffres, cartographe, /give) centrées sur la structure visée comme chez BDS, camps abandonnés compris (point suivi, repère décalé d'une case pour trois camps sur huit), sauf les chambres d'épreuves ; pixels du terrain non comparés (rendu d'Allay, eau différente de BDS)",
+   "evidence": "banc : cartes/carte-vide, cartes/copie, cartes/agrandissement, cartes/verrou, cartes/cadre, cartes/tresor-naufrage, cartes/give-tresor, cartes/deja-generees, cartes/give-16 à give-19, cartes/give-22"
   },
   {
    "domain": "Mécaniques : Mobs",

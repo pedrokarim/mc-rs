@@ -160,6 +160,10 @@ for path, content in sorted(files.items()):
         if kind == 'minecraft:empty_pool_element':
             entries.append(['minecraft:empty', e['weight']])
             continue
+        if kind == 'minecraft:feature_pool_element':
+            elements[el['feature']] = {'feature': el['feature'], 'projection': el.get('projection', 'rigid')}
+            entries.append([el['feature'], e['weight']])
+            continue
         if kind != 'minecraft:single_pool_element':
             raise SystemExit(f'élément non géré : {kind}')
         proc = el.get('processors')

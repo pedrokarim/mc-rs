@@ -275,6 +275,17 @@ impl BiomeProbe {
         self.preliminary_surface.compute(x, 0, z).floor() as i32
     }
 
+    /// Tags of the Bedrock biome at block `(x, y, z)` (`biomes_vanilla`), read by the `has_biome_tag` filters of
+    /// the data-driven structures.
+    pub(crate) fn bedrock_tags(&self, x: i32, y: i32, z: i32) -> &'static [String] {
+        let idx = BIOMES
+            .params
+            .find(&self.climate.sample(x >> 2, y >> 2, z >> 2));
+        crate::biomes_vanilla::identifier_for_id(BIOMES.bedrock_ids[idx as usize])
+            .and_then(crate::biomes_vanilla::for_biome)
+            .map_or(&[], |b| b.tags.as_slice())
+    }
+
     /// Nom Java du biome (sans préfixe `minecraft:`) au bloc `(x, y, z)`.
     pub(crate) fn name(&self, x: i32, y: i32, z: i32) -> &'static str {
         let idx = BIOMES

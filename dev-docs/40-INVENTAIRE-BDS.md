@@ -26,7 +26,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
-| Tables de butin | 338 | 248 | 89 | 1 | 0 | 0 | 100 % |
+| Tables de butin | 338 | 249 | 89 | 0 | 0 | 0 | 100 % |
 | Échanges | 27 | 14 | 13 | 0 | 0 | 0 | 100 % |
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
 | Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
@@ -79,10 +79,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Objets
 
 - `minecraft:bundle` (partiel) : sac, écart avec BDS (bruler : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 éc)
-
-### Tables de butin
-
-- `chests/abandoned_camp_common_chest` (partiel) : écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)
 
 ### Enchantements
 

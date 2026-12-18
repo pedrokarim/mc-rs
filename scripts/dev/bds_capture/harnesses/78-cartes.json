@@ -446,7 +446,7 @@
     {
       "name": "give-15",
       "domain": "cartes",
-      "description": "Carte d'exploration abandoned_camp_dappled_forest donnée par /give (filled_map 15, sans map_uuid), puis image demandée par le client.",
+      "description": "Carte d'exploration abandoned_camp_bamboo_jungle donnée par /give (filled_map 15, sans map_uuid), puis image demandée par le client.",
       "prepare": [
         {"command": "/clear @s"},
         {"wait": "1s"}
@@ -467,7 +467,7 @@
     {
       "name": "give-16",
       "domain": "cartes",
-      "description": "Carte d'exploration abandoned_camp_bamboo_jungle donnée par /give (filled_map 16, sans map_uuid), puis image demandée par le client.",
+      "description": "Carte d'exploration abandoned_camp_birch_forest donnée par /give (filled_map 16, sans map_uuid), puis image demandée par le client.",
       "prepare": [
         {"command": "/clear @s"},
         {"wait": "1s"}
@@ -488,7 +488,7 @@
     {
       "name": "give-17",
       "domain": "cartes",
-      "description": "Carte d'exploration abandoned_camp_birch_forest donnée par /give (filled_map 17, sans map_uuid), puis image demandée par le client.",
+      "description": "Carte d'exploration abandoned_camp_cherry_grove donnée par /give (filled_map 17, sans map_uuid), puis image demandée par le client.",
       "prepare": [
         {"command": "/clear @s"},
         {"wait": "1s"}
@@ -509,7 +509,7 @@
     {
       "name": "give-18",
       "domain": "cartes",
-      "description": "Carte d'exploration abandoned_camp_cherry_grove donnée par /give (filled_map 18, sans map_uuid), puis image demandée par le client.",
+      "description": "Carte d'exploration abandoned_camp_dappled_forest donnée par /give (filled_map 18, sans map_uuid), puis image demandée par le client.",
       "prepare": [
         {"command": "/clear @s"},
         {"wait": "1s"}

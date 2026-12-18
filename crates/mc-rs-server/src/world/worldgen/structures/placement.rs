@@ -135,6 +135,9 @@ pub enum GridStructure {
     TrailRuins,
     /// Chambres d'épreuves (réglages de Java : grille de 34 chunks, écart 12, sel 94251327).
     TrialChambers,
+    /// Abandoned camps (`structure_set` `minecraft:abandoned_camp` of the `vanilla_1.26.50` pack): located for the
+    /// exploration maps only, not in [`Self::ALL`] (neither placed nor answered by `/locate`).
+    AbandonedCamp,
 }
 
 impl GridStructure {
@@ -168,6 +171,7 @@ impl GridStructure {
             Self::RuinedPortal => "ruined_portal",
             Self::TrailRuins => "trail_ruins",
             Self::TrialChambers => "trial_chambers",
+            Self::AbandonedCamp => "abandoned_camp",
         }
     }
 
@@ -190,6 +194,7 @@ impl GridStructure {
             Self::RuinedPortal => Spread::new(40, 15, 40_552_231, false),
             Self::TrailRuins => Spread::java(34, 8, 83_469_867),
             Self::TrialChambers => Spread::java(34, 12, 94_251_327),
+            Self::AbandonedCamp => Spread::java(37, 8, 91_231_127),
         }
     }
 }
@@ -208,5 +213,10 @@ mod tests {
         let trail = GridStructure::TrailRuins.spread();
         assert_eq!(trail.candidate(seed, -7, -6), (-222, -182));
         assert_eq!(trail.candidate(seed, -3, 0), (-99, 3));
+        // Chunks of the camp maps given by `/give filled_map 1 <15..22>` (suite `cartes`).
+        let camp = GridStructure::AbandonedCamp.spread();
+        assert_eq!(camp.candidate(seed, 8, 10), (304, 393));
+        assert_eq!(camp.candidate(seed, 1, 12), (47, 466));
+        assert_eq!(camp.candidate(seed, -7, -6), (-232, -214));
     }
 }

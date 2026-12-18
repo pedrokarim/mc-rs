@@ -6,25 +6,8 @@
  },
  "chests/abandoned_camp_common_chest": {
   "harness": "chests-abandoned-camp-common-chest",
-  "passed": false,
-  "diffs": [
-   "NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)",
-   "NBT minecraft:filled_map:15 : map_display_players, map_regenerate, map_uuid : BDS 46 tirages sur 300, mc-rs 0 sur 300 (p = 2.8e-14)",
-   "NBT minecraft:filled_map:16 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 44 sur 300 (p = 1.1e-13)",
-   "NBT minecraft:filled_map:16 : map_display_players, map_regenerate, map_uuid : BDS 31 tirages sur 300, mc-rs 0 sur 300 (p = 9.3e-10)",
-   "NBT minecraft:filled_map:17 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 34 sur 300 (p = 1.2e-10)",
-   "NBT minecraft:filled_map:17 : map_display_players, map_regenerate, map_uuid : BDS 40 tirages sur 300, mc-rs 0 sur 300 (p = 1.8e-12)",
-   "NBT minecraft:filled_map:18 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 33 sur 300 (p = 2.3e-10)",
-   "NBT minecraft:filled_map:18 : map_display_players, map_regenerate, map_uuid : BDS 32 tirages sur 300, mc-rs 0 sur 300 (p = 4.7e-10)",
-   "NBT minecraft:filled_map:19 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 48 sur 300 (p = 7.1e-15)",
-   "NBT minecraft:filled_map:19 : map_display_players, map_regenerate, map_uuid : BDS 42 tirages sur 300, mc-rs 0 sur 300 (p = 4.5e-13)",
-   "NBT minecraft:filled_map:20 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 39 sur 300 (p = 3.6e-12)",
-   "NBT minecraft:filled_map:20 : map_display_players, map_regenerate, map_uuid : BDS 41 tirages sur 300, mc-rs 0 sur 300 (p = 9.1e-13)",
-   "NBT minecraft:filled_map:21 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 28 sur 300 (p = 7.5e-09)",
-   "NBT minecraft:filled_map:21 : map_display_players, map_regenerate, map_uuid : BDS 36 tirages sur 300, mc-rs 0 sur 300 (p = 2.9e-11)",
-   "NBT minecraft:filled_map:22 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 29 sur 300 (p = 3.7e-09)",
-   "NBT minecraft:filled_map:22 : map_display_players, map_regenerate, map_uuid : BDS 32 tirages sur 300, mc-rs 0 sur 300 (p = 4.7e-10)"
-  ]
+  "passed": true,
+  "diffs": []
  },
  "chests/abandoned_camp_secret_chest": {
   "harness": "chests-abandoned-camp-secret-chest",

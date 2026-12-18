@@ -1084,7 +1084,8 @@ mod tests {
             biome_tags: &BAMBOO,
             ..container_context()
         };
-        assert!(!camp_maps(&bamboo, &mut rng).contains(&16));
+        // Bamboo camp map: value 15, named "Bamboo Camp Map" by `/give` on BDS (suite `cartes`).
+        assert!(!camp_maps(&bamboo, &mut rng).contains(&15));
     }
 
     #[test]
