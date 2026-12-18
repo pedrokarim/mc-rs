@@ -1007,6 +1007,44 @@ plaines inchangées (68,1 %, 70,8 % et 79,0 % des cases d’arbres).
 Restent les arbres que BDS refuse parce qu’un voisin déjà décoré occupe leur volume (ordre de chargement des chunks,
 voir « Forêt »), l’herbe et les écarts de relief.
 
+### Taïga et plaines enneigées : pins et épicéas
+
+`taiga_surface_trees_feature` pose les arbres de la taïga et de la taïga enneigée (`LegacyTreeFeature` de type 14,
+dix arbres) ; son sélecteur (ELF `0x51eb4d0`) donne `pine_tree_feature` quand `nextInt(3)` vaut 0, sinon
+`select_spruce_tree_feature`, et tire donc comme celui des plaines. `ice_surface_trees_feature` pose ceux des plaines
+enneigées (type 7, un dixième d’arbre par chunk) : sa liste n’a que `select_spruce_tree_feature`, pris sans tirage
+(ELF `0x51ead10`). L’épicéa est un épicéa tombé une fois sur 80, sinon un épicéa à lianes une fois sur 12, sinon un
+épicéa simple.
+
+Pièces nouvelles, lues dans le code 1.26.52.3 :
+
+- `height_modifier` du tronc (ELF `0xd297980`) : tiré comme la hauteur, après le test du volume fait sur la hauteur
+  tirée, il s’ajoute au nombre de bûches (`-2 + nextInt(3)` pour l’épicéa). Le feuillage part de la dernière bûche ;
+- feuillage du pin (`PineTreeCanopy`, ELF `0xd2dab10`) : hauteur `3 + nextInt(2)`, rayon maximal
+  `base_radius + nextInt(hauteur + 1)`, puis `hauteur + 1` couches à partir d’un bloc au-dessus de la dernière
+  bûche. L’anneau, sans ses coins, grandit d’un bloc par couche jusqu’au rayon maximal et perd un bloc à
+  l’avant-dernière couche. Une feuille n’est posée que sur un bloc de `may_replace` ;
+- feuillage de l’épicéa (`SpruceTreeCanopy`, ELF `0xd298430`) : il cherche le pied du tronc en descendant jusqu’au
+  premier bloc posé sur un bloc de `may_grow_on`, tire `lower_offset`, `upper_offset` et `max_radius`, puis un premier
+  rayon `nextInt(max − min)` sur la plage de `max_radius` (`nextInt(2)`, lu dans l’assembleur). Les couches vont de
+  `upper` au-dessus de la dernière bûche jusqu’à `lower` au-dessus du pied ; l’anneau grandit jusqu’à un plafond
+  (d’abord 1), puis retombe à 0 la première fois et à 1 ensuite, et le plafond monte alors d’un bloc jusqu’au rayon
+  maximal. C’est le feuillage de l’épicéa de Java.
+
+La liste `may_grow_on` de l’épicéa à lianes nomme la terre labourée avec ses huit humidités ; mc-rs compare les
+listes par nom et garde le seul nom.
+
+Taïga de la graine 4817747595384169343, chunks (-154, -154) à (-147, -147), comparée à BDS 1.26.70.3 sur les
+7 628 colonnes de ce biome : 79,4 % des cases d’arbres au bloc de BDS (17,8 % avant), 83 troncs d’épicéa ou de pin
+sur 102 dans leur colonne (11), dont 78 à la même hauteur et de la même taille. Un tronc placé comme chez BDS a ses
+feuilles identiques (47 arbres sans aucun écart, les autres ne diffèrent que par les feuilles d’un voisin). Les
+tirages par arbre concordent : 8 pour un épicéa, 3 pour un pin. Plaines enneigées, chunks (-22, 126) à (-15, 133),
+8 400 colonnes : 3 épicéas sur 3 à leur place, 63,3 % des cases d’arbres (30,9 %). Forêt, forêt de bouleaux, forêt
+de fleurs et plaines inchangées. La taïga enneigée suit la même règle, sans relevé.
+
+Restent les fougères, les buissons de baies sucrées, les champignons et l’herbe de la taïga, la grove (règles
+`grove_*`, hauteur `query.above_top_solid` et itérations en `Math.Random`) et la méga-taïga.
+
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.
 

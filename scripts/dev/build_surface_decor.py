@@ -40,6 +40,8 @@ RULES = [
     'minecraft:forest_surface_trees_feature',
     'minecraft:flower_forest_surface_trees_feature',
     'minecraft:plains_surface_trees_feature',
+    'minecraft:taiga_surface_trees_feature',
+    'minecraft:ice_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
@@ -107,11 +109,24 @@ NATIVE = {
     # Case 11 (plains): a twentieth of a tree; the selector (`0x51eb170`) gives the fancy oak when `nextInt(3)` is 0,
     # otherwise the oak (the third tree of the list is never drawn).
     'minecraft:legacy:plains_tree_feature': {
-        'legacy_trees': {'count': 0.05, 'selector': 'plains', 'trees': [
+        'legacy_trees': {'count': 0.05, 'selector': 'one_in_three', 'trees': [
             'minecraft:fancy_oak_tree_with_optional_beehive_feature',
             'minecraft:select_oak_tree_feature',
             'minecraft:oak_tree_with_beehive_feature',
         ]},
+    },
+    # Case 14 (taiga, snowy taiga): ten trees; the selector (`0x51eb4d0`) gives the pine when `nextInt(3)` is 0,
+    # otherwise the spruce.
+    'minecraft:legacy:taiga_tree_feature': {
+        'legacy_trees': {'count': 10.0, 'selector': 'one_in_three', 'trees': [
+            'minecraft:pine_tree_feature',
+            'minecraft:select_spruce_tree_feature',
+        ]},
+    },
+    # Case 7 (snowy plains and mountains): a tenth of a tree, the spruce of its one-tree list without a draw
+    # (`0x51ead10`).
+    'minecraft:legacy:ice_tree_feature': {
+        'legacy_trees': {'count': 0.1, 'selector': 'first', 'trees': ['minecraft:select_spruce_tree_feature']},
     },
     # `FlowerBedFeature` like the wildflowers (BDS forest: growth 0 to 3, four directions).
     'minecraft:leaf_litter_feature': {'flower_bed': {'block': 'minecraft:leaf_litter'}},
@@ -295,9 +310,16 @@ def block_list(values, tags):
                 raise ValueError(f'unsupported block tag: {value}')
             tag = m.group(1) if ':' in m.group(1) else 'minecraft:' + m.group(1)
             out.extend(sorted(tags[tag]))
+        elif isinstance(value, dict) and value.get('states'):
+            # The lists match blocks by name: an old name goes through the upgrade schemas, and the states left (the
+            # eight moistures of the farmland of the spruce with vines) are dropped.
+            try:
+                out.append(modern_name(value))
+            except ValueError:
+                out.append(value['name'])
         else:
             out.append(block_ref(value))
-    return out
+    return list(dict.fromkeys(out))
 
 
 def int_range(value, ident):
@@ -316,9 +338,9 @@ def decoration(value, ident):
 
 
 def tree(ident, body, tags, pack, out, java_tags):
-    """A `tree_feature` with a simple or fallen trunk and a simple canopy."""
-    allowed = {'description', 'trunk', 'fallen_trunk', 'fancy_trunk', 'canopy', 'fancy_canopy', 'may_grow_on',
-               'base_block', 'may_grow_through', 'may_replace'}
+    """A `tree_feature` with a simple, fallen or fancy trunk and a simple, pine, spruce or fancy canopy."""
+    allowed = {'description', 'trunk', 'fallen_trunk', 'fancy_trunk', 'canopy', 'pine_canopy', 'spruce_canopy',
+               'fancy_canopy', 'may_grow_on', 'base_block', 'may_grow_through', 'may_replace'}
     if set(body) - allowed:
         raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
     result = {
@@ -344,19 +366,37 @@ def tree(ident, body, tags, pack, out, java_tags):
                                       'leaf': block_ref(canopy['leaf_block'])}}
     elif 'trunk' in body:
         trunk = body['trunk']
-        if set(trunk) - {'trunk_height', 'trunk_block', 'trunk_decoration'}:
+        if set(trunk) - {'trunk_height', 'height_modifier', 'trunk_block', 'trunk_decoration'}:
             raise ValueError(f'{ident}: unsupported trunk fields {set(trunk)}')
-        canopy = body['canopy']
-        if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block'}:
-            raise ValueError(f'{ident}: unsupported canopy fields {set(canopy)}')
+        modifier = trunk.get('height_modifier')
         result['trunk'] = {'simple': {'height': int_range(trunk['trunk_height'], ident),
+                                      'modifier': int_range(modifier, ident) if modifier else None,
                                       'block': block_ref(trunk['trunk_block']),
                                       'decoration': decoration(trunk.get('trunk_decoration'), ident)}}
-        result['canopy'] = {'simple': {
-            'offset': [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']],
-            'variation': [[v['numerator'], v['denominator']] for v in canopy['variation_chance']],
-            'leaf': block_ref(canopy['leaf_block']),
-        }}
+        if 'canopy' in body:
+            canopy = body['canopy']
+            if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block'}:
+                raise ValueError(f'{ident}: unsupported canopy fields {set(canopy)}')
+            result['canopy'] = {'simple': {
+                'offset': [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']],
+                'variation': [[v['numerator'], v['denominator']] for v in canopy['variation_chance']],
+                'leaf': block_ref(canopy['leaf_block']),
+            }}
+        elif 'pine_canopy' in body:
+            canopy = body['pine_canopy']
+            if set(canopy) - {'base_radius', 'canopy_height', 'leaf_block'}:
+                raise ValueError(f'{ident}: unsupported pine canopy fields {set(canopy)}')
+            result['canopy'] = {'pine': {'height': int_range(canopy['canopy_height'], ident),
+                                         'base_radius': canopy['base_radius'],
+                                         'leaf': block_ref(canopy['leaf_block'])}}
+        else:
+            canopy = body['spruce_canopy']
+            if set(canopy) - {'lower_offset', 'upper_offset', 'max_radius', 'leaf_block'}:
+                raise ValueError(f'{ident}: unsupported spruce canopy fields {set(canopy)}')
+            result['canopy'] = {'spruce': {'lower': int_range(canopy['lower_offset'], ident),
+                                           'upper': int_range(canopy['upper_offset'], ident),
+                                           'radius': int_range(canopy['max_radius'], ident),
+                                           'leaf': block_ref(canopy['leaf_block'])}}
     else:
         trunk = body['fallen_trunk']
         if set(trunk) - {'log_length', 'trunk_block', 'log_decoration_feature', 'trunk_decoration'}:

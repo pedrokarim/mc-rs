@@ -200,6 +200,8 @@ struct RawTree {
 enum RawTrunk {
     Simple {
         height: (i32, i32),
+        #[serde(default)]
+        modifier: Option<(i32, i32)>,
         block: String,
         decoration: Option<RawDecoration>,
     },
@@ -235,6 +237,17 @@ enum RawCanopy {
     Simple {
         offset: (i32, i32),
         variation: Vec<(u32, u32)>,
+        leaf: String,
+    },
+    Pine {
+        height: (i32, i32),
+        base_radius: i32,
+        leaf: String,
+    },
+    Spruce {
+        lower: (i32, i32),
+        upper: (i32, i32),
+        radius: (i32, i32),
         leaf: String,
     },
     Fancy {
@@ -280,10 +293,12 @@ struct Tree {
 }
 
 enum Trunk {
-    /// `SimpleTreeTrunk` (ELF `0xd297980`), height `min + nextInt(max - min)` (`0xd298400`).
+    /// `SimpleTreeTrunk` (ELF `0xd297980`), height `min + nextInt(max - min)` (`0xd298400`). The `height_modifier`
+    /// of the spruce, drawn the same way once the volume of the drawn height has been checked, adds to the logs.
     Simple {
         min: i32,
         max: i32,
+        modifier: Option<(i32, i32)>,
         log: u32,
         decoration: Option<Decoration>,
     },
@@ -329,6 +344,23 @@ enum Canopy {
         min: i32,
         max: i32,
         variation: Vec<(u32, u32)>,
+        leaf: u32,
+    },
+    /// `PineTreeCanopy` (ELF `0xd2dab10`), the pine foliage of Java: `height + 1` layers from one block above the top
+    /// log down, rings growing by one up to `base_radius + nextInt(height + 1)`, one smaller on the second to last
+    /// layer. A leaf goes where the block is one of `may_replace`.
+    Pine {
+        min: i32,
+        max: i32,
+        base_radius: i32,
+        leaf: u32,
+    },
+    /// `SpruceTreeCanopy` (ELF `0xd298430`), the spruce foliage of Java: layers from `upper` above the top log down to
+    /// `lower` above the foot of the trunk, rings growing up to a cap that rises by one each time they fall back.
+    Spruce {
+        lower: (i32, i32),
+        upper: (i32, i32),
+        radius: (i32, i32),
         leaf: u32,
     },
     /// `FancyTreeCanopy` (ELF `0xd2d40f0`): `height` discs (ELF `0xd2d4250`) above each foliage node.
@@ -429,8 +461,9 @@ enum Selector {
     /// `nextInt(5) == 0` gives the first tree, otherwise `nextInt(10) == 0` the second, otherwise the third (forest,
     /// ELF `0x51eabe0`).
     Forest,
-    /// `nextInt(3) == 0` gives the first tree, otherwise the second (plains, ELF `0x51eb170`).
-    Plains,
+    /// `nextInt(3) == 0` gives the first tree, otherwise the second (plains, ELF `0x51eb170`; taiga, ELF
+    /// `0x51eb4d0`).
+    OneInThree,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -791,11 +824,13 @@ impl SurfaceDecor {
                     let trunk = match &t.trunk {
                         RawTrunk::Simple {
                             height,
+                            modifier,
                             block: b,
                             decoration: d,
                         } => Trunk::Simple {
                             min: height.0,
                             max: height.1,
+                            modifier: *modifier,
                             log: block(b),
                             decoration: decoration(d),
                         },
@@ -857,6 +892,27 @@ impl SurfaceDecor {
                                 variation: variation.clone(),
                                 leaf: leaf(l),
                             },
+                            RawCanopy::Pine {
+                                height,
+                                base_radius,
+                                leaf: l,
+                            } => Canopy::Pine {
+                                min: height.0,
+                                max: height.1,
+                                base_radius: *base_radius,
+                                leaf: leaf(l),
+                            },
+                            RawCanopy::Spruce {
+                                lower,
+                                upper,
+                                radius,
+                                leaf: l,
+                            } => Canopy::Spruce {
+                                lower: *lower,
+                                upper: *upper,
+                                radius: *radius,
+                                leaf: leaf(l),
+                            },
                             RawCanopy::Fancy {
                                 height,
                                 radius,
@@ -878,7 +934,7 @@ impl SurfaceDecor {
                     selector: match selector.as_str() {
                         "first" => Selector::First,
                         "forest" => Selector::Forest,
-                        "plains" => Selector::Plains,
+                        "one_in_three" => Selector::OneInThree,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -1271,8 +1327,8 @@ impl SurfaceDecor {
                         Selector::Forest if ctx.rng.next_int(5) == 0 => trees[0],
                         Selector::Forest if ctx.rng.next_int(10) == 0 => trees[1],
                         Selector::Forest => trees[2],
-                        Selector::Plains if ctx.rng.next_int(3) == 0 => trees[0],
-                        Selector::Plains => trees[1],
+                        Selector::OneInThree if ctx.rng.next_int(3) == 0 => trees[0],
+                        Selector::OneInThree => trees[1],
                     };
                     let z = p[2] + ctx.rng.next_int(14) + 1;
                     let x = p[0] + ctx.rng.next_int(14) + 1;
@@ -1316,6 +1372,7 @@ impl SurfaceDecor {
             Trunk::Simple {
                 min,
                 max,
+                modifier,
                 log,
                 decoration,
             } => {
@@ -1323,6 +1380,7 @@ impl SurfaceDecor {
                 if !fits(tree, p, height, ctx.proxy) {
                     return false;
                 }
+                let height = height + modifier.map_or(0, |(a, b)| draw_range(ctx.rng, a, b));
                 for dy in 0..height {
                     let q = [p[0], p[1] + dy, p[2]];
                     if ctx.proxy.replaceable(q, &tree.may_replace) {
@@ -1335,7 +1393,7 @@ impl SurfaceDecor {
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
                 if let Some(canopy) = &tree.canopy {
                     let top = [p[0], p[1] + height, p[2]];
-                    self.place_canopy(index, canopy, top, ctx);
+                    self.place_canopy(index, tree, canopy, top, ctx);
                 }
                 true
             }
@@ -1622,15 +1680,107 @@ impl SurfaceDecor {
     /// `SimpleTreeCanopy::place` (ELF `0xd2dd1b0`): layers from `top + min` to `top + max`, of radius
     /// `1 + trunc(max / 2) - trunc(dy / 2)`; a corner draws its variation chance of its layer and is left out when
     /// `nextInt(den) < num` (always when `num == den`, without a draw).
-    fn place_canopy(&self, index: usize, canopy: &Canopy, top: [i32; 3], ctx: &mut Context) {
-        let Canopy::Simple {
-            min,
-            max,
-            variation,
-            leaf,
-        } = canopy
-        else {
-            unreachable!("a fancy canopy goes with a fancy trunk");
+    /// The canopy of a simple trunk whose top log is under `top`.
+    fn place_canopy(
+        &self,
+        index: usize,
+        tree: &Tree,
+        canopy: &Canopy,
+        top: [i32; 3],
+        ctx: &mut Context,
+    ) {
+        let leaf_at = |ctx: &mut Context, q: [i32; 3], leaf: u32| {
+            ctx.out.push(Attempt {
+                pos: q,
+                block: leaf,
+                feature: index as u32,
+                write: Write::Leaf,
+            });
+            ctx.proxy.put(q, leaf, true);
+        };
+        // A square ring of radius `r` without its corners (all of it when `r` is 0).
+        let ring = |r: i32| {
+            (-r..=r).flat_map(move |dx| {
+                (-r..=r)
+                    .filter(move |dz| r == 0 || dx.abs() != r || dz.abs() != r)
+                    .map(move |dz| (dx, dz))
+            })
+        };
+        let (min, max, variation, leaf) = match canopy {
+            Canopy::Simple {
+                min,
+                max,
+                variation,
+                leaf,
+            } => (min, max, variation, leaf),
+            Canopy::Pine {
+                min,
+                max,
+                base_radius,
+                leaf,
+            } => {
+                let height = draw_range(ctx.rng, *min, *max);
+                let max_radius = base_radius + ctx.rng.next_int(height + 1);
+                let mut r = 0;
+                for dy in (1 - height..=1).rev() {
+                    for (dx, dz) in ring(r) {
+                        let q = [top[0] + dx, top[1] + dy, top[2] + dz];
+                        if ctx.proxy.replaceable(q, &tree.may_replace) {
+                            leaf_at(ctx, q, *leaf);
+                        }
+                    }
+                    let grown = if r >= max_radius { r } else { r + 1 };
+                    r = if r >= 1 && dy == 2 - height {
+                        r - 1
+                    } else {
+                        grown
+                    };
+                }
+                return;
+            }
+            Canopy::Spruce {
+                lower,
+                upper,
+                radius,
+                leaf,
+            } => {
+                // The foot: down from the top to the first block standing on one of `may_grow_on`.
+                let mut foot = top[1];
+                while !ctx
+                    .proxy
+                    .grows_on([top[0], foot - 1, top[2]], &tree.may_grow_on)
+                {
+                    if foot <= MIN_Y {
+                        return;
+                    }
+                    foot -= 1;
+                }
+                let lower = draw_range(ctx.rng, lower.0, lower.1);
+                let upper = draw_range(ctx.rng, upper.0, upper.1);
+                let max_radius = draw_range(ctx.rng, radius.0, radius.1);
+                // The first radius and cap come from the width of the `max_radius` range (`nextInt(2)` and 1 for the
+                // spruce, like Java).
+                let mut r = ctx.rng.next_int(radius.1 - radius.0);
+                let mut cap = radius.1 - radius.0 - 1;
+                let mut floor = 0;
+                for y in (foot + lower..=top[1] + upper).rev() {
+                    for (dx, dz) in ring(r) {
+                        let q = [top[0] + dx, y, top[2] + dz];
+                        if ctx.proxy.takes_leaf(q) {
+                            leaf_at(ctx, q, *leaf);
+                        }
+                    }
+                    if r >= cap {
+                        r = floor;
+                        floor = 1;
+                        cap = (cap + 1).min(max_radius);
+                    } else {
+                        r += 1;
+                    }
+                }
+                return;
+            }
+            Canopy::Fancy { .. } => unreachable!("a fancy canopy goes with a fancy trunk"),
         };
         // shortcut: radius 1 and slope 0.5 are the values a birch of BDS shows (the canopy of the pack gives none);
         // to read in the constructor of `SimpleTreeCanopy` when a canopy differs.
@@ -1646,13 +1796,7 @@ impl SurfaceDecor {
                     }
                     let q = [top[0] + dx, top[1] + dy, top[2] + dz];
                     if ctx.proxy.takes_leaf(q) {
-                        ctx.out.push(Attempt {
-                            pos: q,
-                            block: *leaf,
-                            feature: index as u32,
-                            write: Write::Leaf,
-                        });
-                        ctx.proxy.put(q, *leaf, true);
+                        leaf_at(ctx, q, *leaf);
                     }
                 }
             }
@@ -2049,6 +2193,68 @@ mod tests {
     }
 
     /// The lines of the fancy oak truncate their offsets toward zero: -1.33 + 0.5 stays at 0.
+    /// On a BDS 1.26.70.3 taiga a pine takes 3 draws (trunk, canopy height, radius) and a spruce 8: the fallen tree and
+    /// vine chances, the trunk, its modifier, then the two offsets, the radius and the first ring of its canopy.
+    #[test]
+    fn pine_and_spruce_draw_like_bds() {
+        let names = [
+            "minecraft:taiga",
+            "minecraft:snowy_taiga",
+            "minecraft:snowy_plains",
+        ]
+        .map(String::from);
+        let decor = SurfaceDecor::load(&names);
+        for biome in &names {
+            assert!(decor.covers(biome, DecorKind::Trees), "{biome}");
+        }
+        let find = |pine: bool| {
+            decor
+                .features
+                .iter()
+                .position(|f| match f {
+                    Feature::Tree(t) => match (&t.canopy, &t.trunk) {
+                        (Some(Canopy::Pine { .. }), _) => pine,
+                        (
+                            Some(Canopy::Spruce { .. }),
+                            Trunk::Simple {
+                                decoration: None, ..
+                            },
+                        ) => !pine,
+                        _ => false,
+                    },
+                    _ => false,
+                })
+                .expect("pine and spruce")
+        };
+        let top_of = |_: i32, _: i32| 70;
+        let draws = |feature: usize, seed: u32| {
+            let mut rng = BedrockRandom::new(seed);
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            assert!(decor.run_feature(
+                feature,
+                [8, 71, 8],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                },
+            ));
+            let next = rng.next_u32();
+            let mut fresh = BedrockRandom::new(seed);
+            (0..).find(|_| fresh.next_u32() == next)
+        };
+        for seed in 0..10 {
+            assert_eq!(draws(find(true), seed), Some(3));
+            assert_eq!(draws(find(false), seed), Some(6));
+        }
+    }
+
     /// On BDS 1.26.70.3 the first oak of a flower forest chunk draws 13 times and the next ones 14: the chance of
     /// `optional_beehive_feature` finds no biome tag, and draws nothing, until a scatter has run in the pass.
     #[test]
