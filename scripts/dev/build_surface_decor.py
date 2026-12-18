@@ -43,6 +43,9 @@ RULES = [
     'minecraft:flower_forest_surface_trees_feature',
     'minecraft:plains_surface_trees_feature',
     'minecraft:taiga_surface_trees_feature',
+    'minecraft:mega_taiga_first_forest_rock_feature',
+    'minecraft:mega_taiga_surface_trees_feature',
+    'minecraft:redwood_taiga_mutated_surface_trees_feature',
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
     'minecraft:jungle_surface_trees_feature',
@@ -168,6 +171,26 @@ NATIVE = {
             'minecraft:select_spruce_tree_feature',
         ]},
     },
+    # Case 15 (old growth pine taiga): ten trees; the selector (`0x51eb5f0`) gives, when `nextInt(3)` is 0, the mega
+    # spruce when `nextInt(13)` is 0, otherwise the mega pine; otherwise the pine when `nextInt(3)` is 0, otherwise the
+    # spruce.
+    'minecraft:legacy:mega_taiga_tree_feature': {
+        'legacy_trees': {'count': 10.0, 'selector': 'mega_taiga', 'trees': [
+            'minecraft:mega_spruce_tree_feature',
+            'minecraft:mega_pine_tree_feature',
+            'minecraft:pine_tree_feature',
+            'minecraft:select_spruce_tree_feature',
+        ]},
+    },
+    # Case 16 (old growth spruce taiga): ten trees; the selector (`0x51eb750`) gives the mega spruce when `nextInt(3)`
+    # is 0, otherwise the pine when `nextInt(3)` is 0, otherwise the spruce.
+    'minecraft:legacy:redwood_taiga_mutated_tree_feature': {
+        'legacy_trees': {'count': 10.0, 'selector': 'redwood_taiga', 'trees': [
+            'minecraft:mega_spruce_tree_feature',
+            'minecraft:pine_tree_feature',
+            'minecraft:select_spruce_tree_feature',
+        ]},
+    },
     # Case 12 (savanna): one tree; the selector (`0x51eb290`) gives the acacia when `nextInt(5)` is above 0, otherwise
     # the oak.
     'minecraft:legacy:savanna_tree_feature': {
@@ -209,6 +232,9 @@ NATIVE = {
     'minecraft:sweet_berry_bush_feature': {'berry_bush': {'block': 'minecraft:sweet_berry_bush', 'tries': 1}},
     # `MelonFeature` (`0x51d8410`), 64 tries.
     'minecraft:melon_feature': {'melon': {'block': 'minecraft:melon_block', 'tries': 64}},
+    # `LegacyForestRockFeature` (`0x51d2470`) around `ForestRockFeature` (`0x4987380`), radius 0 (`+0x28` of its
+    # constructor in `0x4e2bb50`).
+    'minecraft:legacy:forest_rock_feature': {'forest_rock': {'block': 'minecraft:mossy_cobblestone', 'radius': 0}},
     # `VinesFeature` (`0x49eb9f0`): a walk up from y 64 through the column (see `Feature::Vines`).
     'minecraft:vines_feature': {'vines': {'block': 'minecraft:vine'}},
     # `DeadBushFeature` (`0x499c930`), four tries (unrolled in the 1.26.52.3 code).
@@ -447,8 +473,8 @@ def tree(ident, body, tags, pack, out, java_tags):
     """A `tree_feature` with a simple, fallen, acacia or fancy trunk and a simple, pine, spruce, acacia or fancy
     canopy."""
     allowed = {'description', 'trunk', 'fallen_trunk', 'acacia_trunk', 'mega_trunk', 'fancy_trunk', 'canopy',
-               'pine_canopy', 'spruce_canopy', 'acacia_canopy', 'mega_canopy', 'fancy_canopy', 'may_grow_on',
-               'base_block', 'may_grow_through', 'may_replace'}
+               'pine_canopy', 'spruce_canopy', 'acacia_canopy', 'mega_canopy', 'mega_pine_canopy', 'fancy_canopy',
+               'may_grow_on', 'base_block', 'base_cluster', 'may_grow_through', 'may_replace'}
     if set(body) - allowed:
         raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
     result = {
@@ -456,7 +482,14 @@ def tree(ident, body, tags, pack, out, java_tags):
         'may_replace': block_list(body.get('may_replace', []), tags),
         'base_block': block_list(body.get('base_block', []), tags),
         'may_grow_through': block_list(body.get('may_grow_through', []), tags),
+        'base_cluster': None,
     }
+    if 'base_cluster' in body:
+        cluster = body['base_cluster']
+        if set(cluster) - {'may_replace', 'num_clusters', 'cluster_radius'}:
+            raise ValueError(f'{ident}: unsupported base cluster {cluster}')
+        result['base_cluster'] = {'may_replace': block_list(cluster['may_replace'], tags),
+                                  'count': cluster['num_clusters'], 'radius': cluster['cluster_radius']}
     if 'fancy_trunk' in body:
         trunk, canopy = body['fancy_trunk'], body['fancy_canopy']
         if set(trunk) - {'trunk_height', 'trunk_width', 'trunk_block', 'branches', 'width_scale',
@@ -473,13 +506,14 @@ def tree(ident, body, tags, pack, out, java_tags):
         result['canopy'] = {'fancy': {'height': canopy['height'], 'radius': canopy['radius'],
                                       'leaf': block_ref(canopy['leaf_block'])}}
     elif 'mega_trunk' in body:
-        trunk, canopy = body['mega_trunk'], body['mega_canopy']
-        height, branches = trunk['trunk_height'], trunk['branches']
+        trunk = body['mega_trunk']
+        height, branches = trunk['trunk_height'], trunk.get('branches')
         if (set(trunk) - {'trunk_width', 'trunk_height', 'trunk_block', 'trunk_decoration', 'branches'}
-                or set(height) - {'base', 'intervals'} or 'base_cluster' in body
-                or set(branches) - {'branch_length', 'branch_slope', 'branch_interval', 'branch_altitude_factor',
-                                    'branch_canopy'}
-                or set(branches['branch_canopy']) != {'mega_canopy'}):
+                or set(height) - {'base', 'intervals'}
+                or branches is not None and (
+                    set(branches) - {'branch_length', 'branch_slope', 'branch_interval', 'branch_altitude_factor',
+                                     'branch_canopy'}
+                    or set(branches['branch_canopy']) != {'mega_canopy'})):
             raise ValueError(f'{ident}: unsupported mega trunk {trunk}')
         def mega_canopy(c):
             if set(c) - {'canopy_height', 'base_radius', 'core_width', 'simplify_canopy', 'leaf_block'}:
@@ -487,17 +521,31 @@ def tree(ident, body, tags, pack, out, java_tags):
             return {'height': int_range(c['canopy_height'], ident), 'base_radius': c['base_radius'],
                     'core_width': c.get('core_width'), 'simplify': bool(c.get('simplify_canopy', False)),
                     'leaf': block_ref(c['leaf_block'])}
-        altitude = branches['branch_altitude_factor']
+        if branches is not None:
+            altitude = branches['branch_altitude_factor']
+            branches = {
+                'length': branches['branch_length'], 'slope': float(branches['branch_slope']),
+                'interval': int_range(branches['branch_interval'], ident),
+                'altitude': [float(altitude['min']), float(altitude['max'])],
+                'canopy': mega_canopy(branches['branch_canopy']['mega_canopy']),
+            }
         result['trunk'] = {'mega': {
             'width': trunk['trunk_width'], 'base': height['base'], 'intervals': height['intervals'],
             'block': block_ref(trunk['trunk_block']),
             'decoration': decoration(trunk.get('trunk_decoration'), ident),
-            'branch_length': branches['branch_length'], 'branch_slope': float(branches['branch_slope']),
-            'branch_interval': int_range(branches['branch_interval'], ident),
-            'branch_altitude': [float(altitude['min']), float(altitude['max'])],
-            'branch_canopy': mega_canopy(branches['branch_canopy']['mega_canopy']),
+            'branches': branches,
         }}
-        result['canopy'] = {'mega': mega_canopy(canopy)}
+        if 'mega_pine_canopy' in body:
+            canopy = body['mega_pine_canopy']
+            if set(canopy) - {'canopy_height', 'base_radius', 'radius_step_modifier', 'core_width', 'leaf_block'}:
+                raise ValueError(f'{ident}: unsupported mega pine canopy {canopy}')
+            result['canopy'] = {'mega_pine': {
+                'height': int_range(canopy['canopy_height'], ident), 'base_radius': canopy['base_radius'],
+                'step': float(canopy['radius_step_modifier']), 'core_width': canopy.get('core_width'),
+                'leaf': block_ref(canopy['leaf_block']),
+            }}
+        else:
+            result['canopy'] = {'mega': mega_canopy(body['mega_canopy'])}
     elif 'acacia_trunk' in body:
         trunk, canopy = body['acacia_trunk'], body['acacia_canopy']
         lean, branches = trunk['trunk_lean'], trunk['branches']

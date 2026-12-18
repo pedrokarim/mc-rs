@@ -195,6 +195,10 @@ enum RawFeature {
     Vines {
         block: String,
     },
+    ForestRock {
+        block: String,
+        radius: i32,
+    },
 }
 
 /// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
@@ -220,8 +224,25 @@ struct RawTree {
     may_replace: Vec<String>,
     may_grow_through: Vec<String>,
     base_block: Vec<String>,
+    base_cluster: Option<RawBaseCluster>,
     trunk: RawTrunk,
     canopy: Option<RawCanopy>,
+}
+
+#[derive(Deserialize)]
+struct RawBaseCluster {
+    may_replace: Vec<String>,
+    count: i32,
+    radius: i32,
+}
+
+#[derive(Deserialize)]
+struct RawMegaBranches {
+    length: i32,
+    slope: f32,
+    interval: (i32, i32),
+    altitude: (f32, f32),
+    canopy: RawMegaCanopy,
 }
 
 #[derive(Deserialize)]
@@ -246,11 +267,7 @@ enum RawTrunk {
         intervals: Vec<i32>,
         block: String,
         decoration: Option<RawDecoration>,
-        branch_length: i32,
-        branch_slope: f32,
-        branch_interval: (i32, i32),
-        branch_altitude: (f32, f32),
-        branch_canopy: RawMegaCanopy,
+        branches: Option<RawMegaBranches>,
     },
     Acacia {
         base: i32,
@@ -331,6 +348,13 @@ enum RawCanopy {
     },
     Acacia(RawAcaciaCanopy),
     Mega(RawMegaCanopy),
+    MegaPine {
+        height: (i32, i32),
+        base_radius: i32,
+        step: f32,
+        core_width: Option<i32>,
+        leaf: String,
+    },
     Fancy {
         height: i32,
         radius: i32,
@@ -369,8 +393,19 @@ struct Tree {
     /// without.
     may_grow_through: Vec<&'static str>,
     base: u32,
+    base_cluster: Option<BaseCluster>,
     trunk: Trunk,
     canopy: Option<Canopy>,
+}
+
+/// `base_cluster` of a tree (ELF `0xd298920`, after the trunk): discs of `radius` without their corners, one at each
+/// corner of the trunk, then `count` draws of `nextInt(64)` that keep a disc on the border of the 8 × 8 square around
+/// it. Each block of a disc goes down its column from two above the foot of the trunk to three below
+/// (`0xd298db0`, `Write::Cluster`).
+struct BaseCluster {
+    may_replace: Vec<&'static str>,
+    count: i32,
+    radius: i32,
 }
 
 enum Trunk {
@@ -416,7 +451,7 @@ struct AcaciaTrunk {
     branch_canopy: AcaciaCanopy,
 }
 
-/// `MegaTreeTrunk` without the podzol clusters of the mega spruces.
+/// `MegaTreeTrunk` (ELF `0xd2d9a00`).
 struct MegaTrunk {
     width: i32,
     /// Height `base + nextInt(i)` for each interval `i` (ELF `0xd2daab0`).
@@ -424,12 +459,16 @@ struct MegaTrunk {
     intervals: Vec<i32>,
     log: u32,
     decoration: Option<Decoration>,
-    branch_length: i32,
-    branch_slope: f32,
-    branch_interval: (i32, i32),
+    branches: Option<MegaBranches>,
+}
+
+struct MegaBranches {
+    length: i32,
+    slope: f32,
+    interval: (i32, i32),
     /// Lowest and highest branch, as fractions of the height.
-    branch_altitude: (f32, f32),
-    branch_canopy: MegaCanopy,
+    altitude: (f32, f32),
+    canopy: MegaCanopy,
 }
 
 /// `MegaTreeCanopy` (ELF `0xd2d9880`): `height` layers up to the top, the lowest the widest, of radius
@@ -520,6 +559,17 @@ enum Canopy {
     },
     Acacia(AcaciaCanopy),
     Mega(MegaCanopy),
+    /// `MegaPineTreeCanopy` (ELF `0xd2d9670`): `height` layers (`min + nextInt(max - min)`) up to the top, each the
+    /// layer of `MegaTreeCanopy` (ELF `0xd299860`, not simplified) of radius `floor(depth / height × step) +
+    /// base_radius`, with `depth` the layers left above it, plus one where the radius stays that of the layer below
+    /// on an even `y` (not on the top layer).
+    MegaPine {
+        height: (i32, i32),
+        base_radius: i32,
+        step: f32,
+        core_width: Option<i32>,
+        leaf: u32,
+    },
     /// `FancyTreeCanopy` (ELF `0xd2d40f0`): `height` discs (ELF `0xd2d4250`) above each foliage node.
     Fancy {
         height: i32,
@@ -637,6 +687,15 @@ enum Feature {
     Vines {
         block: u32,
     },
+    /// `LegacyForestRockFeature` (ELF `0x51d2470`): `nextInt(3)` rocks, each at `nextInt(16)` in z then in x from the
+    /// origin, on the heightmap of its column. A rock is `ForestRockFeature` (ELF `0x4987380`), the block blob of
+    /// Java: from there down to the first block of a list under it, then three balls of `block`, each of extents `radius + nextInt(2)` in x, y then z, filled where
+    /// the squared distance is at most `((ex + ey + ez) × 0.333 + 0.5)²`, whatever the block there; each ball moves
+    /// the next by `nextInt(2 × radius + 2) − radius − 1` in x, `−nextInt(2)` in y, then the same as x in z.
+    ForestRock {
+        block: u32,
+        radius: i32,
+    },
 }
 
 /// A block that must touch others: names each side accepts (`None` when the side is free), and how many of the four
@@ -745,6 +804,12 @@ enum Selector {
     Jungle,
     /// `nextInt(20) == 0` gives the first tree, otherwise the second (swamp, ELF `0x51ea2f0`).
     Swamp,
+    /// When `nextInt(3) == 0`, `nextInt(13) == 0` gives the first tree, otherwise the second; otherwise
+    /// `nextInt(3) == 0` the third, otherwise the fourth (old growth pine taiga, ELF `0x51eb5f0`).
+    MegaTaiga,
+    /// `nextInt(3) == 0` gives the first tree, otherwise `nextInt(3) == 0` the second, otherwise the third (old
+    /// growth spruce taiga, ELF `0x51eb750`).
+    RedwoodTaiga,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -764,6 +829,11 @@ enum Write {
     Attached,
     /// A plant that grows in water (seagrass), over a water source.
     Water,
+    /// A block put whatever is there (the forest rocks).
+    Overwrite,
+    /// A block of a podzol disc (`BaseCluster`): the first block of `may_replace` from two above `pos` to three
+    /// below, unless the block is already there.
+    Cluster,
 }
 
 struct Rule {
@@ -1241,22 +1311,20 @@ impl SurfaceDecor {
                             intervals,
                             block: b,
                             decoration: d,
-                            branch_length,
-                            branch_slope,
-                            branch_interval,
-                            branch_altitude,
-                            branch_canopy,
+                            branches,
                         } => Trunk::Mega(Box::new(MegaTrunk {
                             width: *width,
                             base: *base,
                             intervals: intervals.clone(),
                             log: block(b),
                             decoration: decoration(d),
-                            branch_length: *branch_length,
-                            branch_slope: *branch_slope,
-                            branch_interval: *branch_interval,
-                            branch_altitude: *branch_altitude,
-                            branch_canopy: mega(branch_canopy),
+                            branches: branches.as_ref().map(|br| MegaBranches {
+                                length: br.length,
+                                slope: br.slope,
+                                interval: br.interval,
+                                altitude: br.altitude,
+                                canopy: mega(&br.canopy),
+                            }),
                         })),
                         RawTrunk::Acacia {
                             base,
@@ -1285,6 +1353,11 @@ impl SurfaceDecor {
                         may_replace: block_names(&t.may_replace),
                         may_grow_through: block_names(&t.may_grow_through),
                         base: block(&t.base_block[0]),
+                        base_cluster: t.base_cluster.as_ref().map(|c| BaseCluster {
+                            may_replace: block_names(&c.may_replace),
+                            count: c.count,
+                            radius: c.radius,
+                        }),
                         trunk,
                         canopy: t.canopy.as_ref().map(|c| match c {
                             RawCanopy::Simple {
@@ -1326,6 +1399,19 @@ impl SurfaceDecor {
                             },
                             RawCanopy::Acacia(c) => Canopy::Acacia(acacia(c)),
                             RawCanopy::Mega(c) => Canopy::Mega(mega(c)),
+                            RawCanopy::MegaPine {
+                                height,
+                                base_radius,
+                                step,
+                                core_width,
+                                leaf: l,
+                            } => Canopy::MegaPine {
+                                height: *height,
+                                base_radius: *base_radius,
+                                step: *step,
+                                core_width: *core_width,
+                                leaf: leaf(l),
+                            },
                             RawCanopy::Fancy {
                                 height,
                                 radius,
@@ -1348,6 +1434,8 @@ impl SurfaceDecor {
                         "first" => Selector::First,
                         "forest" => Selector::Forest,
                         "one_in_three" => Selector::OneInThree,
+                        "mega_taiga" => Selector::MegaTaiga,
+                        "redwood_taiga" => Selector::RedwoodTaiga,
                         "four_in_five" => Selector::FourInFive,
                         "jungle" => Selector::Jungle,
                         other => panic!("unknown tree selector {other} of {name}"),
@@ -1375,6 +1463,10 @@ impl SurfaceDecor {
                     tries: *tries,
                 },
                 RawFeature::Vines { block: b } => Feature::Vines { block: block(b) },
+                RawFeature::ForestRock { block: b, radius } => Feature::ForestRock {
+                    block: block(b),
+                    radius: *radius,
+                },
                 RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
                     block: block(b),
                     tries: *tries,
@@ -1882,6 +1974,17 @@ impl SurfaceDecor {
                 }
                 placed
             }
+            Feature::ForestRock { block, radius } => {
+                let r = *radius;
+                for _ in 0..ctx.rng.next_int(3) {
+                    let dz = ctx.rng.next_int(16);
+                    let dx = ctx.rng.next_int(16);
+                    let (x, z) = (p[0] + dx, p[2] + dz);
+                    let q = [x, (ctx.proxy.top_of)(x, z) + 1, z];
+                    self.forest_rock(index, *block, r, q, ctx);
+                }
+                true
+            }
             Feature::Vines { block } => {
                 // The 1.26.52.3 code walks up to the highest block of the chunks around the column; above the blocks
                 // the proxy knows, the walk only meets air and draws nothing.
@@ -2039,6 +2142,18 @@ impl SurfaceDecor {
                 Selector::Jungle => trees[3],
                 Selector::Swamp if ctx.rng.next_int(20) == 0 => trees[0],
                 Selector::Swamp => trees[1],
+                Selector::MegaTaiga if ctx.rng.next_int(3) == 0 => {
+                    if ctx.rng.next_int(13) == 0 {
+                        trees[0]
+                    } else {
+                        trees[1]
+                    }
+                }
+                Selector::MegaTaiga if ctx.rng.next_int(3) == 0 => trees[2],
+                Selector::MegaTaiga => trees[3],
+                Selector::RedwoodTaiga if ctx.rng.next_int(3) == 0 => trees[0],
+                Selector::RedwoodTaiga if ctx.rng.next_int(3) == 0 => trees[1],
+                Selector::RedwoodTaiga => trees[2],
             };
             let z = p[2] + ctx.rng.next_int(14) + 1;
             let x = p[0] + ctx.rng.next_int(14) + 1;
@@ -2298,34 +2413,66 @@ impl SurfaceDecor {
             });
             ctx.proxy.put(q, mega.log, true);
         };
-        if let Some(Canopy::Mega(canopy)) = &tree.canopy {
-            let top = [p[0], p[1] + height, p[2]];
-            self.place_mega_canopy(index, tree, canopy, top, mega.width, ctx);
+        let top = [p[0], p[1] + height, p[2]];
+        match &tree.canopy {
+            Some(Canopy::Mega(canopy)) => {
+                self.place_mega_canopy(index, tree, canopy, top, mega.width, ctx)
+            }
+            Some(Canopy::MegaPine {
+                height: (min, max),
+                base_radius,
+                step,
+                core_width,
+                leaf,
+            }) => {
+                let (min, max, base_radius, step, leaf) = (*min, *max, *base_radius, *step, *leaf);
+                let layers = draw_range(ctx.rng, min, max);
+                let core = core_width.unwrap_or(mega.width);
+                let mut previous = 0;
+                for y in top[1] - layers..=top[1] {
+                    let depth = top[1] - y;
+                    let r = (depth as f32 / layers as f32 * step).floor() as i32 + base_radius;
+                    let wider = depth > 0 && r == previous && y & 1 == 0;
+                    let center = [top[0], y, top[2]];
+                    self.mega_layer(
+                        index,
+                        tree,
+                        center,
+                        r + wider as i32,
+                        core,
+                        false,
+                        leaf,
+                        ctx,
+                    );
+                    previous = r;
+                }
+            }
+            _ => {}
         }
-        if mega.branch_length > 0 {
+        if let Some(branches) = &mega.branches {
             let h = height as f32;
-            let floor = p[1] + (mega.branch_altitude.0 * h) as i32;
-            let mut y = p[1] + (mega.branch_altitude.1 * h) as i32
-                - draw_range(ctx.rng, mega.branch_interval.0, mega.branch_interval.1);
+            let floor = p[1] + (branches.altitude.0 * h) as i32;
+            let mut y = p[1] + (branches.altitude.1 * h) as i32
+                - draw_range(ctx.rng, branches.interval.0, branches.interval.1);
             while floor < y {
                 let f = ctx.rng.next_float();
                 let angle = (f * std::f32::consts::PI + f * std::f32::consts::PI) * 10430.378;
                 let (cos, sin) = (sin_table((angle + 16384.0) as i32), sin_table(angle as i32));
-                let base_y = ((y - 1) as f32 - (mega.branch_length - 1) as f32 * mega.branch_slope)
-                    as i32 as f32;
+                let base_y =
+                    ((y - 1) as f32 - (branches.length - 1) as f32 * branches.slope) as i32 as f32;
                 let mut end = [p[0] + 1, y, p[2] + 1];
-                for i in 0..mega.branch_length {
+                for i in 0..branches.length {
                     let i = i as f32;
                     end = [
                         (cos * i + 1.5) as i32 + p[0],
-                        (i * mega.branch_slope + base_y) as i32,
+                        (i * branches.slope + base_y) as i32,
                         (sin * i + 1.5) as i32 + p[2],
                     ];
                     log_at(ctx, end);
                 }
                 let at = [end[0], y, end[2]];
-                self.place_mega_canopy(index, tree, &mega.branch_canopy, at, 1, ctx);
-                y -= draw_range(ctx.rng, mega.branch_interval.0, mega.branch_interval.1);
+                self.place_mega_canopy(index, tree, &branches.canopy, at, 1, ctx);
+                y -= draw_range(ctx.rng, branches.interval.0, branches.interval.1);
             }
         }
         let w = mega.width;
@@ -2365,7 +2512,64 @@ impl SurfaceDecor {
                 });
             }
         }
+        if let Some(cluster) = &tree.base_cluster {
+            let r = cluster.radius;
+            let disc = |ctx: &mut Context, cx: i32, cz: i32| {
+                for dx in -r..=r {
+                    for dz in -r..=r {
+                        if dx.abs() != r || dz.abs() != r {
+                            ctx.out.push(Attempt {
+                                pos: [cx + dx, p[1], cz + dz],
+                                block: tree.base,
+                                feature: index as u32,
+                                write: Write::Cluster,
+                            });
+                        }
+                    }
+                }
+            };
+            for (cx, cz) in [(-1, -1), (w, -1), (-1, w), (w, w)] {
+                disc(ctx, p[0] + cx, p[2] + cz);
+            }
+            for _ in 0..cluster.count {
+                let n = ctx.rng.next_int(64);
+                let (i, j) = (n % 8, n / 8);
+                if i == 0 || i == 7 || j == 0 || j == 7 {
+                    disc(ctx, p[0] + i - 3, p[2] + j - 3);
+                }
+            }
+        }
         true
+    }
+
+    /// One rock of `ForestRockFeature` (ELF `0x4987380`) at `q`: three balls of `block` (see `Feature::ForestRock`).
+    fn forest_rock(&self, index: usize, block: u32, r: i32, mut q: [i32; 3], ctx: &mut Context) {
+        // shortcut: the list of blocks that stop the walk (ELF `0xf60d690`) is filled at start-up and not read; the
+        // walk stops on the noise, where the origin is, which leaves the rocks of BDS that sink through a gravel bed;
+        // to revisit with that list.
+        for _ in 0..3 {
+            let e: [i32; 3] = std::array::from_fn(|_| r + ctx.rng.next_int(2));
+            let f = (e[0] + e[1] + e[2]) as f32 * 0.333 + 0.5;
+            for dx in -e[0]..=e[0] {
+                for dy in -e[1]..=e[1] {
+                    for dz in -e[2]..=e[2] {
+                        if ((dx * dx + dy * dy + dz * dz) as f32) <= f * f {
+                            let at = [q[0] + dx, q[1] + dy, q[2] + dz];
+                            ctx.out.push(Attempt {
+                                pos: at,
+                                block,
+                                feature: index as u32,
+                                write: Write::Overwrite,
+                            });
+                            ctx.proxy.put(at, block, false);
+                        }
+                    }
+                }
+            }
+            q[0] += ctx.rng.next_int(2 * r + 2) - r - 1;
+            q[1] -= ctx.rng.next_int(2);
+            q[2] += ctx.rng.next_int(2 * r + 2) - r - 1;
+        }
     }
 
     /// `MegaTreeCanopy::placeCanopy` (ELF `0xd2d9880`) on `top`, for a trunk `width` wide.
@@ -2382,23 +2586,49 @@ impl SurfaceDecor {
         let core = canopy.core_width.unwrap_or(width);
         for i in 0..height {
             let r = canopy.core_width.unwrap_or(0) / 2 + canopy.base_radius + height - 1 - i;
-            let y = top[1] - height + 1 + i;
-            for dx in -r..core + r {
-                for dz in -r..core + r {
-                    let disc = |a: i32, b: i32| a * a + b * b <= r * r;
-                    let inside = disc(dx, dz)
-                        || (!canopy.simplify
-                            && (disc(dx - 1, dz - 1) || disc(dx, dz - 1) || disc(dx - 1, dz)));
-                    let q = [top[0] + dx, y, top[2] + dz];
-                    if inside && ctx.proxy.replaceable(q, &tree.may_replace) {
-                        ctx.out.push(Attempt {
-                            pos: q,
-                            block: canopy.leaf,
-                            feature: index as u32,
-                            write: Write::Leaf,
-                        });
-                        ctx.proxy.put(q, canopy.leaf, true);
-                    }
+            let center = [top[0], top[1] - height + 1 + i, top[2]];
+            self.mega_layer(
+                index,
+                tree,
+                center,
+                r,
+                core,
+                canopy.simplify,
+                canopy.leaf,
+                ctx,
+            );
+        }
+    }
+
+    /// One layer of `MegaTreeCanopy` (ELF `0xd299860`) at `center`: the disc `dx² + dz² ≤ r²`, widened unless
+    /// `simplify` by the same disc from the other corners of a `core` wide square.
+    #[allow(clippy::too_many_arguments)]
+    fn mega_layer(
+        &self,
+        index: usize,
+        tree: &Tree,
+        center: [i32; 3],
+        r: i32,
+        core: i32,
+        simplify: bool,
+        leaf: u32,
+        ctx: &mut Context,
+    ) {
+        for dx in -r..core + r {
+            for dz in -r..core + r {
+                let disc = |a: i32, b: i32| a * a + b * b <= r * r;
+                let inside = disc(dx, dz)
+                    || (!simplify
+                        && (disc(dx - 1, dz - 1) || disc(dx, dz - 1) || disc(dx - 1, dz)));
+                let q = [center[0] + dx, center[1], center[2] + dz];
+                if inside && ctx.proxy.replaceable(q, &tree.may_replace) {
+                    ctx.out.push(Attempt {
+                        pos: q,
+                        block: leaf,
+                        feature: index as u32,
+                        write: Write::Leaf,
+                    });
+                    ctx.proxy.put(q, leaf, true);
                 }
             }
         }
@@ -2821,7 +3051,10 @@ impl SurfaceDecor {
                 }
                 return;
             }
-            Canopy::Fancy { .. } | Canopy::Acacia(_) | Canopy::Mega(_) => {
+            Canopy::Fancy { .. }
+            | Canopy::Acacia(_)
+            | Canopy::Mega(_)
+            | Canopy::MegaPine { .. } => {
                 unreachable!("fancy, acacia and mega canopies go with their own trunks")
             }
         };
@@ -2918,6 +3151,27 @@ impl SurfaceDecor {
                 Write::Base => {
                     if tree().may_grow_on.contains(&state::name(here)) {
                         grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Overwrite => {
+                    grid[at] = a.block;
+                    continue;
+                }
+                Write::Cluster => {
+                    let cluster = tree().base_cluster.as_ref().expect("a cluster block");
+                    for dy in [2, 1, 0, -1, -2, -3] {
+                        if !(MIN_Y < y + dy && y + dy < MAX_Y - 1) {
+                            continue;
+                        }
+                        let at = grid_index(lx, y + dy, lz);
+                        if grid[at] == a.block {
+                            break;
+                        }
+                        if cluster.may_replace.contains(&state::name(grid[at])) {
+                            grid[at] = a.block;
+                            break;
+                        }
                     }
                     continue;
                 }
@@ -3236,6 +3490,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
         | Feature::DeadBush { .. }
         | Feature::Melon { .. } => {}
         Feature::Vines { .. } => kinds[DecorKind::Vines as usize] = true,
+        Feature::ForestRock { .. } => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3648,6 +3903,72 @@ mod tests {
             let got: Vec<[i32; 3]> = out.iter().map(|a| a.pos).collect();
             assert_eq!(got, expected, "seed {seed}");
         }
+    }
+
+    /// A mega pine of the old growth pine taiga: a 2 × 2 trunk whose top layer is the 2 × 2 core, the four podzol
+    /// discs at its corners without their own corners, and the three balls of a forest rock on flat ground.
+    #[test]
+    fn mega_taiga_trees_and_rocks_follow_bds() {
+        let names = ["minecraft:old_growth_pine_taiga".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        let find = |pred: &dyn Fn(&Feature) -> bool| decor.features.iter().position(pred).unwrap();
+        let pine = find(
+            &|f| matches!(f, Feature::Tree(t) if matches!(t.canopy, Some(Canopy::MegaPine { .. }))),
+        );
+        let rock = find(&|f| matches!(f, Feature::ForestRock { .. }));
+        let top_of = |_: i32, _: i32| 70;
+        let run = |feature: usize, seed: u32| {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let mut rng = BedrockRandom::new(seed);
+            decor.run_feature(
+                feature,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            out
+        };
+        let out = run(pine, 1);
+        let logs: Vec<_> = out
+            .iter()
+            .filter(|a| matches!(a.write, Write::Log))
+            .collect();
+        assert!(logs
+            .iter()
+            .all(|a| (0..2).contains(&a.pos[0]) && (0..2).contains(&a.pos[2])));
+        let top = logs.iter().map(|a| a.pos[1]).max().unwrap() + 1;
+        let crown: Vec<_> = out
+            .iter()
+            .filter(|a| matches!(a.write, Write::Leaf) && a.pos[1] == top)
+            .map(|a| (a.pos[0], a.pos[2]))
+            .collect();
+        assert_eq!(crown, [(0, 0), (0, 1), (1, 0), (1, 1)]);
+        let discs: Vec<_> = out
+            .iter()
+            .filter(|a| matches!(a.write, Write::Cluster))
+            .map(|a| (a.pos[0], a.pos[2]))
+            .collect();
+        assert!(discs.len() >= 4 * 21);
+        for (k, (cx, cz)) in [(-1, -1), (2, -1), (-1, 2), (2, 2)].into_iter().enumerate() {
+            let disc = &discs[k * 21..(k + 1) * 21];
+            assert!(disc.contains(&(cx, cz)) && disc.contains(&(cx + 2, cz + 1)));
+            assert!(!disc.contains(&(cx + 2, cz + 2)) && !disc.contains(&(cx - 2, cz - 2)));
+        }
+        let rocks = run(rock, 3);
+        assert!(rocks
+            .iter()
+            .all(|a| matches!(a.write, Write::Overwrite) && a.pos[1] >= 68 && a.pos[1] <= 72));
     }
 
     /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a

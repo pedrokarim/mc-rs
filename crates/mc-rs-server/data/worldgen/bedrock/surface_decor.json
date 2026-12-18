@@ -276,6 +276,76 @@
    ]
   },
   {
+   "id": "minecraft:mega_taiga_first_forest_rock_feature",
+   "pass": "first_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "z_first": false,
+   "feature": "minecraft:legacy:forest_rock_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:mega_taiga_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "z_first": true,
+   "feature": "minecraft:legacy:mega_taiga_tree_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:redwood_taiga_mutated_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "z_first": true,
+   "feature": "minecraft:legacy:redwood_taiga_mutated_tree_feature",
+   "biomes": [
+    "minecraft:old_growth_spruce_taiga"
+   ]
+  },
+  {
    "id": "minecraft:ice_surface_trees_feature",
    "pass": "surface_pass",
    "iterations": {
@@ -1391,6 +1461,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -1597,6 +1668,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "fallen": {
       "length": [
@@ -1662,6 +1734,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "fallen": {
       "length": [
@@ -1736,6 +1809,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "fallen": {
       "length": [
@@ -1810,6 +1884,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "fallen": {
       "length": [
@@ -1875,6 +1950,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "fancy": {
       "base": 5,
@@ -2066,6 +2142,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -2181,6 +2258,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -2311,6 +2389,12 @@
     ]
    }
   },
+  "minecraft:legacy:forest_rock_feature": {
+   "forest_rock": {
+    "block": "minecraft:mossy_cobblestone",
+    "radius": 0
+   }
+  },
   "minecraft:legacy:forest_tree_feature": {
    "legacy_trees": {
     "count": 10.0,
@@ -2343,6 +2427,18 @@
     ]
    }
   },
+  "minecraft:legacy:mega_taiga_tree_feature": {
+   "legacy_trees": {
+    "count": 10.0,
+    "selector": "mega_taiga",
+    "trees": [
+     "minecraft:mega_spruce_tree_feature",
+     "minecraft:mega_pine_tree_feature",
+     "minecraft:pine_tree_feature",
+     "minecraft:select_spruce_tree_feature"
+    ]
+   }
+  },
   "minecraft:legacy:overworld_flower_feature": {
    "legacy_flower": {
     "kind": "overworld",
@@ -2363,6 +2459,17 @@
      "minecraft:fancy_oak_tree_with_optional_beehive_feature",
      "minecraft:select_oak_tree_feature",
      "minecraft:oak_tree_with_beehive_feature"
+    ]
+   }
+  },
+  "minecraft:legacy:redwood_taiga_mutated_tree_feature": {
+   "legacy_trees": {
+    "count": 10.0,
+    "selector": "redwood_taiga",
+    "trees": [
+     "minecraft:mega_spruce_tree_feature",
+     "minecraft:pine_tree_feature",
+     "minecraft:select_spruce_tree_feature"
     ]
    }
   },
@@ -2454,6 +2561,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "mega": {
       "width": 2,
@@ -2476,25 +2584,27 @@
         1
        ]
       },
-      "branch_length": 5,
-      "branch_slope": 0.5,
-      "branch_interval": [
-       2,
-       6
-      ],
-      "branch_altitude": [
-       0.5,
-       1.0
-      ],
-      "branch_canopy": {
-       "height": [
+      "branches": {
+       "length": 5,
+       "slope": 0.5,
+       "interval": [
         2,
-        4
+        6
        ],
-       "base_radius": 1,
-       "core_width": null,
-       "simplify": true,
-       "leaf": "minecraft:jungle_leaves"
+       "altitude": [
+        0.5,
+        1.0
+       ],
+       "canopy": {
+        "height": [
+         2,
+         4
+        ],
+        "base_radius": 1,
+        "core_width": null,
+        "simplify": true,
+        "leaf": "minecraft:jungle_leaves"
+       }
       }
      }
     },
@@ -2508,6 +2618,196 @@
       "core_width": 2,
       "simplify": false,
       "leaf": "minecraft:jungle_leaves"
+     }
+    }
+   }
+  },
+  "minecraft:mega_pine_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:podzol"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "base_cluster": {
+     "may_replace": [
+      "minecraft:coarse_dirt",
+      "minecraft:dirt",
+      "minecraft:dirt_with_roots",
+      "minecraft:farmland",
+      "minecraft:grass_block",
+      "minecraft:moss_block",
+      "minecraft:mud",
+      "minecraft:muddy_mangrove_roots",
+      "minecraft:mycelium",
+      "minecraft:pale_moss_block",
+      "minecraft:podzol"
+     ],
+     "count": 5,
+     "radius": 2
+    },
+    "trunk": {
+     "mega": {
+      "width": 2,
+      "base": 13,
+      "intervals": [
+       3,
+       15
+      ],
+      "block": "minecraft:spruce_log",
+      "decoration": null,
+      "branches": null
+     }
+    },
+    "canopy": {
+     "mega_pine": {
+      "height": [
+       3,
+       8
+      ],
+      "base_radius": 0,
+      "step": 3.5,
+      "core_width": 2,
+      "leaf": "minecraft:spruce_leaves"
+     }
+    }
+   }
+  },
+  "minecraft:mega_spruce_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:podzol"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "base_cluster": {
+     "may_replace": [
+      "minecraft:coarse_dirt",
+      "minecraft:dirt",
+      "minecraft:dirt_with_roots",
+      "minecraft:farmland",
+      "minecraft:grass_block",
+      "minecraft:moss_block",
+      "minecraft:mud",
+      "minecraft:muddy_mangrove_roots",
+      "minecraft:mycelium",
+      "minecraft:pale_moss_block",
+      "minecraft:podzol"
+     ],
+     "count": 5,
+     "radius": 2
+    },
+    "trunk": {
+     "mega": {
+      "width": 2,
+      "base": 13,
+      "intervals": [
+       3,
+       15
+      ],
+      "block": "minecraft:spruce_log",
+      "decoration": null,
+      "branches": null
+     }
+    },
+    "canopy": {
+     "mega_pine": {
+      "height": [
+       13,
+       18
+      ],
+      "base_radius": 0,
+      "step": 3.5,
+      "core_width": 2,
+      "leaf": "minecraft:spruce_leaves"
      }
     }
    }
@@ -2593,6 +2893,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -2709,6 +3010,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -3187,6 +3489,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -3267,6 +3570,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "acacia": {
       "base": 5,
@@ -3906,6 +4210,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -3979,6 +4284,7 @@
      "minecraft:grass_block",
      "minecraft:coarse_dirt"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -4063,6 +4369,7 @@
      "minecraft:coarse_dirt"
     ],
     "may_grow_through": [],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -4187,6 +4494,7 @@
      "minecraft:pale_moss_block",
      "minecraft:podzol"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [
@@ -4273,6 +4581,7 @@
      "minecraft:grass_block",
      "minecraft:coarse_dirt"
     ],
+    "base_cluster": null,
     "trunk": {
      "simple": {
       "height": [

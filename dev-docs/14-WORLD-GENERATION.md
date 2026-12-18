@@ -1094,7 +1094,41 @@ inchangées.
 Les règles de plantes de la méga-taïga (champignons, buisson mort et `select_taiga_plant_feature`) passent avec
 celles de la taïga, sans relevé : la règle des grandes fougères couvre aussi la méga-taïga, et l’ancienne herbe de
 mc-rs s’y arrête. Restent la grove (règles `grove_*`, hauteur `query.above_top_solid` et itérations en
-`Math.Random`), les arbres et les rochers de la méga-taïga, et ses champignons sur le podzol.
+`Math.Random`).
+
+### Méga-taïga : pins et épicéas géants, podzol et rochers
+
+Les arbres de la taïga de pins anciens (`old_growth_pine_taiga`) et de la taïga d’épicéas anciens
+(`old_growth_spruce_taiga`) viennent des cas 15 et 16 de `LegacyTreeFeature`, dix arbres par chunk. Le sélecteur du
+cas 15 (`0x51eb5f0`) tire `nextInt(3)` : à 0, l’épicéa géant si `nextInt(13)` vaut 0 et sinon le pin géant ;
+sinon le pin si `nextInt(3)` vaut 0 et sinon l’épicéa. Celui du cas 16 (`0x51eb750`) donne l’épicéa géant quand
+`nextInt(3)` vaut 0, sinon le pin quand `nextInt(3)` vaut 0, sinon l’épicéa. Les deux arbres géants du pack
+(`mega_spruce_tree_feature`, `mega_pine_tree_feature`) ont un tronc géant sans branches et une canopée
+`mega_pine_canopy` : `MegaPineTreeCanopy` (`0xd2d9670`) pose de 3 à 7 couches (13 à 17 pour l’épicéa) jusqu’au
+sommet, chacune la couche de `MegaTreeCanopy` (`0xd299860`) de rayon `floor(profondeur / hauteur × 3,5)`, plus un
+bloc quand le rayon reste celui de la couche du dessous sur un y pair. Après le tronc, `base_cluster` (`0xd298920`)
+pose des disques de podzol de rayon 2 sans leurs coins : un à chaque coin du tronc, puis cinq tirages de
+`nextInt(64)` qui gardent un disque sur le bord d’un carré 8 × 8 autour du tronc. Chaque bloc d’un disque
+descend sa colonne de deux blocs au-dessus du pied du tronc à trois en dessous (`0xd298db0`) et prend la place du
+premier bloc d’herbe ou de terre, sauf s’il rencontre d’abord du podzol ; ce parcours ne tire rien et se fait dans
+la grille du chunk.
+
+Les rochers de pierre moussue viennent de `mega_taiga_first_forest_rock_feature`, dans la première passe.
+`LegacyForestRockFeature` (`0x51d2470`) tire `nextInt(3)` rochers, chacun à `nextInt(16)` en z puis en x depuis le
+coin du chunk, sur la carte des hauteurs. Un rocher est `ForestRockFeature` (`0x4987380`), le « block blob » de
+Java de rayon 0 : trois boules d’étendues `nextInt(2)` en x, y puis z, remplies là où la distance au carré ne
+dépasse pas `((ex + ey + ez) × 0,333 + 0,5)²`, quel que soit le bloc, et chaque boule déplace la suivante de
+`nextInt(2) − 1` en x, `−nextInt(2)` en y et `nextInt(2) − 1` en z. La colonne descend d’abord jusqu’au premier bloc
+d’une liste remplie au démarrage (`0xf60d690`), que mc-rs ne lit pas : il pose le rocher sur le sommet du bruit
+(`shortcut:` dans `SurfaceDecor::forest_rock`).
+
+Relevé sur BDS 1.26.70.3, graine 4817747595384169343, chunks (-68, 120) à (-61, 127) : 10 155 colonnes de pins
+anciens, 2 813 d’épicéas anciens et 3 409 de rivière. Cases d’arbres au bloc de BDS : 68,6 % chez les pins anciens
+(13,0 % avant) et 90,7 % chez les épicéas anciens (13,5 %) ; sur tout le rectangle, 74,7 % des cases d’arbres et
+67,3 % des cases de plantes (12,7 % et 62,7 %). Les 243 colonnes de rochers de BDS ont toutes un rocher chez mc-rs,
+433 blocs de chaque côté, dont 304 au même bloc. mc-rs pose 67 troncs géants contre 50 : les arbres des chunks
+voisins, que la règle ne voit pas, bloquent chez BDS le volume de certains troncs. Les amas de pierre moussue
+sous y 0 sont des donjons.
 
 ### Savane : acacias, herbe et fleurs
 
