@@ -1074,6 +1074,44 @@ concordent. Taïga, plaines enneigées, forêt, forêt de bouleaux, forêt de fl
 Restent l’herbe, les fleurs et les doubles herbes de la savane (31 % des cases de plantes), et la savane modifiée
 (type 13, deux arbres, sélecteur `0x51eb3b0`).
 
+### Jungle : arbres géants, buissons, lianes et cacao
+
+`jungle_surface_trees_feature` pose les arbres de la jungle (`LegacyTreeFeature` de type 8, 50 essais par chunk) ;
+son sélecteur (ELF `0x51eae00`) donne le chêne à branches quand `nextInt(10)` vaut 0, sinon le buisson quand
+`nextInt(2)` vaut 0, sinon l’arbre géant quand `nextInt(3)` vaut 0, sinon `select_jungle_tree_feature` : un arbre
+tombé une fois sur 80, sinon l’arbre de la jungle suivi de son cacao.
+
+Lu dans le code 1.26.52.3, avec les données du pack 1.26.70.3 :
+
+- feuillage simple (`SimpleTreeCanopy`, ELF `0xd2dd1b0`) : rayon
+  `min_width + trunc(max × rise / run) − trunc(dy × rise / run)` (buisson : largeur 0, pente de 1 sur 1). Ses lianes
+  (`canopy_decoration`, ELF `0xd299270`) viennent après les feuilles, couche par couche à partir de la plus basse :
+  une chance de 1 sur 4 par côté de chaque feuille, puis la liane descend de 4 blocs tant qu’elle trouve de l’air
+  (ELF `0xd299070`) ;
+- arbre géant (`MegaTreeTrunk`, ELF `0xd2d9a00`) : hauteur `10 + nextInt(3) + nextInt(20)`, volume de rayon 1 au
+  pied et 2 au-dessus, puis le feuillage du sommet, puis les branches de haut en bas (angle tiré par `nextFloat()`,
+  longueur 5, pente 0,5, intervalle `2 + nextInt(4)`, chacune avec un feuillage de 2 à 4 couches), puis les bûches
+  2 × 2 avec une liane sur 3 par côté extérieur ; la dernière bûche, seule, rend la première colonne plus haute
+  d’un bloc ;
+- feuillage géant (`MegaTreeCanopy`, ELF `0xd2d9880`) : couches de rayon `core_width / 2 + base_radius + n`, le
+  disque `dx² + dz² ≤ r²`, élargi aux quatre coins du cœur quand le feuillage n’est pas simplifié ;
+- `sequence_feature` donne à la feature suivante la position que rend l’arbre (au-dessus de sa dernière bûche). Le
+  cacao s’y place par deux grilles fixes de quatre cases (`fixed_grid`, ELF `0xc839b20`), cinq puis quatre blocs
+  sous ce point. Chez BDS 1.26.70.3 le compteur de la grille descend : (0, 1), (1, 0), (2, 0), puis (0, −1). Le
+  cacao regarde sa bûche et prend la place de la liane que le tronc a pu y mettre.
+
+Jungle de la graine 4817747595384169343, chunks (−90, −10) à (−83, −3), 7 055 colonnes de ce biome, comparée à BDS
+1.26.70.3 : 29,4 % des cases d’arbres au bloc de BDS (3,2 % avant), 60 troncs de jungle dans leur colonne sur 167
+(5 avant), dont 48 à la même hauteur. Un arbre géant placé comme chez BDS a ses bûches, ses branches et ses feuilles
+identiques ; le premier arbre de la jungle d’un chunk aussi, avec ses deux cacaos. L’écart tient au nombre
+d’arbres : 296 troncs chez mc-rs, 167 chez BDS, où la moitié des premiers essais d’un chunk échoue sur un sol
+dégagé (`shortcut:` dans `Proxy::tree_height`). Une hauteur qui voit les feuilles déjà posées dans le chunk ramène
+mc-rs à 253 troncs mais n’en laisse que 41 dans leur colonne. Les autres biomes ne bougent pas ; la forêt de
+bouleaux passe à 78,8 % des cases d’arbres par les arbres de la jungle voisine.
+
+Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), l’herbe, les fougères et les melons de
+la jungle, la lisière de jungle (type 9) et la jungle de bambous.
+
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.
 

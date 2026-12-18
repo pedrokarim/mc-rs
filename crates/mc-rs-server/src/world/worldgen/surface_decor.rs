@@ -115,10 +115,13 @@ enum RawFeature {
         iterations: i32,
         chance: Option<RawChance>,
         order: String,
-        x: (String, i32, i32),
-        y: (String, i32, i32),
-        z: (String, i32, i32),
+        x: Vec<serde_json::Value>,
+        y: Vec<serde_json::Value>,
+        z: Vec<serde_json::Value>,
         feature: String,
+    },
+    Sequence {
+        features: Vec<String>,
     },
     SingleBlock {
         block: String,
@@ -151,7 +154,7 @@ enum RawFeature {
         early_out: String,
         features: Vec<String>,
     },
-    Tree(RawTree),
+    Tree(Box<RawTree>),
     LegacyTrees {
         count: f32,
         selector: String,
@@ -211,6 +214,18 @@ enum RawTrunk {
         log_decoration: Option<String>,
         decoration: Option<RawDecoration>,
     },
+    Mega {
+        width: i32,
+        base: i32,
+        intervals: Vec<i32>,
+        block: String,
+        decoration: Option<RawDecoration>,
+        branch_length: i32,
+        branch_slope: f32,
+        branch_interval: (i32, i32),
+        branch_altitude: (f32, f32),
+        branch_canopy: RawMegaCanopy,
+    },
     Acacia {
         base: i32,
         intervals: Vec<i32>,
@@ -246,7 +261,24 @@ struct RawAcaciaCanopy {
 #[derive(Deserialize)]
 struct RawDecoration {
     block: String,
-    chance: f32,
+    chance: RawDecorationChance,
+    steps: (i32, i32),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RawDecorationChance {
+    Percent(f32),
+    Ratio((u32, u32)),
+}
+
+#[derive(Deserialize)]
+struct RawMegaCanopy {
+    height: (i32, i32),
+    base_radius: i32,
+    core_width: Option<i32>,
+    simplify: bool,
+    leaf: String,
 }
 
 #[derive(Deserialize)]
@@ -256,6 +288,9 @@ enum RawCanopy {
         offset: (i32, i32),
         variation: Vec<(u32, u32)>,
         leaf: String,
+        min_width: i32,
+        slope: (i32, i32),
+        decoration: Option<RawDecoration>,
     },
     Pine {
         height: (i32, i32),
@@ -269,6 +304,7 @@ enum RawCanopy {
         leaf: String,
     },
     Acacia(RawAcaciaCanopy),
+    Mega(RawMegaCanopy),
     Fancy {
         height: i32,
         radius: i32,
@@ -332,6 +368,8 @@ enum Trunk {
     },
     /// `AcaciaTreeTrunk` (ELF `0xd2d0ae0`): the leaning trunk of the acacia and its branch.
     Acacia(Box<AcaciaTrunk>),
+    /// `MegaTreeTrunk` (ELF `0xd2d9a00`): the trunk of `width × width` logs of the mega jungle tree and its branches.
+    Mega(Box<MegaTrunk>),
     /// `FancyTreeTrunk` (ELF `0xd2d4490`): the branched trunk of the fancy oak.
     Fancy(Box<FancyTrunk>),
 }
@@ -350,6 +388,36 @@ struct AcaciaTrunk {
     branch_length: (i32, i32),
     branch_position: (i32, i32),
     branch_canopy: AcaciaCanopy,
+}
+
+/// `MegaTreeTrunk` without the podzol clusters of the mega spruces.
+struct MegaTrunk {
+    width: i32,
+    /// Height `base + nextInt(i)` for each interval `i` (ELF `0xd2daab0`).
+    base: i32,
+    intervals: Vec<i32>,
+    log: u32,
+    decoration: Option<Decoration>,
+    branch_length: i32,
+    branch_slope: f32,
+    branch_interval: (i32, i32),
+    /// Lowest and highest branch, as fractions of the height.
+    branch_altitude: (f32, f32),
+    branch_canopy: MegaCanopy,
+}
+
+/// `MegaTreeCanopy` (ELF `0xd2d9880`): `height` layers up to the top, the lowest the widest, of radius
+/// `core_width / 2 + base_radius + n` with `n` from `height − 1` down to 0 (ELF `0xd299860`). A simplified layer is
+/// the disc `dx² + dz² ≤ r²`; otherwise the square of the core is widened by that disc from each of its four corners.
+/// A leaf goes on a block of `may_replace`.
+#[derive(Clone, Copy)]
+struct MegaCanopy {
+    height: (i32, i32),
+    base_radius: i32,
+    /// Width of the core, otherwise the width the trunk gives (1 for a branch).
+    core_width: Option<i32>,
+    simplify: bool,
+    leaf: u32,
 }
 
 /// `AcaciaTreeCanopy` (ELF `0xd2d0440`), without a draw: a 3 × 3 square one block above `top` (with four more
@@ -377,12 +445,22 @@ struct FancyTrunk {
     logs: [u32; 3],
 }
 
-/// `trunk_decoration` (ELF `0xd399270`): a block beside each log, its state per side.
+/// `trunk_decoration` and `canopy_decoration` (ELF `0xd299270`): a block beside a log or a leaf, its state per side,
+/// then `steps` blocks down while the blocks below are air (ELF `0xd299070`).
 struct Decoration {
-    /// Percentage chance per side, drawn with `nextFloat()` below 100.
-    chance: f32,
+    chance: DecorationChance,
     /// States facing the log, for the sides x − 1, x + 1, z − 1, z + 1 in the order BDS draws them.
     states: [u32; 4],
+    /// Blocks hung down, `min + nextInt(max − min + 1)` when the range holds more than one value.
+    steps: (i32, i32),
+}
+
+/// Chance of a decoration per side.
+enum DecorationChance {
+    /// Percentage drawn with `nextFloat()` below 100.
+    Percent(f32),
+    /// `num` in `den`, drawn with `next_u32() % den` unless `num == den`.
+    Ratio(u32, u32),
 }
 
 enum Canopy {
@@ -392,6 +470,10 @@ enum Canopy {
         max: i32,
         variation: Vec<(u32, u32)>,
         leaf: u32,
+        min_width: i32,
+        /// `canopy_slope`, rise over run.
+        slope: (i32, i32),
+        decoration: Option<Decoration>,
     },
     /// `PineTreeCanopy` (ELF `0xd2dab10`), the pine foliage of Java: `height + 1` layers from one block above the top
     /// log down, rings growing by one up to `base_radius + nextInt(height + 1)`, one smaller on the second to last
@@ -411,6 +493,7 @@ enum Canopy {
         leaf: u32,
     },
     Acacia(AcaciaCanopy),
+    Mega(MegaCanopy),
     /// `FancyTreeCanopy` (ELF `0xd2d40f0`): `height` discs (ELF `0xd2d4250`) above each foliage node.
     Fancy {
         height: i32,
@@ -425,8 +508,13 @@ enum Feature {
         chance: Option<Chance>,
         /// Axes in evaluation order (0 = x, 1 = y, 2 = z).
         order: [usize; 3],
-        coords: [Coordinate; 3],
+        coords: [Coord; 3],
         feature: usize,
+    },
+    /// `SequenceFeature`: each feature at the position the one before it gives (a tree gives its canopy position),
+    /// until one fails.
+    Sequence {
+        features: Vec<usize>,
     },
     SingleBlock {
         block: u32,
@@ -489,11 +577,69 @@ enum Feature {
 /// horizontal sides must match.
 struct Attached {
     block: u32,
+    /// States of a block with a `direction` (the cocoa) facing the side it hangs on, for the sides north, south,
+    /// west, east: on BDS 1.26.70.3 every cocoa faces its jungle log (0 when the log is south of it, 1 west, 2
+    /// north).
+    facing: Option<[u32; 4]>,
     top: Option<Vec<&'static str>>,
     bottom: Option<Vec<&'static str>>,
     /// North (z − 1), south (z + 1), west (x − 1), east (x + 1).
     sides: [Option<Vec<&'static str>>; 4],
     min_sides: i32,
+}
+
+/// A coordinate of a `scatter_feature` (ELF `0xc839b20`).
+enum Coord {
+    Drawn(Coordinate),
+    /// `fixed_grid`: `(min + offset + i × step) % size`, where `i` starts as the iterations left and each grid axis
+    /// passes `(i × step + offset) / size` to the next one (C remainder: a negative `min` gives a negative value only
+    /// while `offset + i × step` is below `-min`).
+    Grid {
+        min: i32,
+        size: i32,
+        step: i32,
+        offset: i32,
+    },
+}
+
+impl Coord {
+    fn parse(raw: &[serde_json::Value], name: &str) -> Self {
+        let int = |i: usize| {
+            raw.get(i)
+                .and_then(|v| v.as_i64())
+                .unwrap_or_else(|| panic!("coordinate {raw:?} of {name}")) as i32
+        };
+        match raw.first().and_then(|v| v.as_str()) {
+            Some("fixed_grid") => Coord::Grid {
+                min: int(1),
+                size: int(2) - int(1) + 1,
+                step: int(3),
+                offset: int(4),
+            },
+            Some(distribution) => Coord::Drawn(Coordinate::parse(&(
+                distribution.to_string(),
+                int(1),
+                int(2),
+            ))),
+            None => panic!("coordinate {raw:?} of {name}"),
+        }
+    }
+
+    fn sample(&self, rng: &mut BedrockRandom, index: &mut u32) -> i32 {
+        match *self {
+            Coord::Drawn(ref c) => c.sample(rng),
+            Coord::Grid {
+                min,
+                size,
+                step,
+                offset,
+            } => {
+                let stepped = (*index as i32).wrapping_mul(step);
+                *index = (stepped.wrapping_add(offset) as u32) / size as u32;
+                (min + offset + stepped) % size
+            }
+        }
+    }
 }
 
 /// Flower choice of a `LegacyFlowerFeature` (ELF `0xd2d6c50`, by kind).
@@ -518,6 +664,9 @@ enum Selector {
     OneInThree,
     /// `nextInt(5) > 0` gives the first tree, otherwise the second (savanna, ELF `0x51eb290`).
     FourInFive,
+    /// `nextInt(10) == 0` gives the first tree, otherwise `nextInt(2) == 0` the second, otherwise `nextInt(3) == 0`
+    /// the third, otherwise the fourth (jungle, ELF `0x51eae00`).
+    Jungle,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -631,6 +780,9 @@ impl Proxy<'_> {
     /// Height at which `LegacyTreeFeature` places a tree: the heightmap of the chunk before its decoration, which
     /// sees neither the plants of the earlier passes nor the trees of the pass (on a BDS 1.26.70.3 birch forest, 168
     /// trunks out of 192 at their column this way, 142 when the wildflowers count).
+    // shortcut: on a BDS 1.26.70.3 jungle (50 tries a chunk) 167 trunks stand where mc-rs grows 296, half of the first
+    // tries of a chunk failing on clear ground; a heightmap that sees the leaves of the chunk gives 253 trunks but
+    // fewer at their column (41 against 60), to revisit with the decoration order of the neighbouring chunks.
     fn tree_height(&self, x: i32, z: i32) -> i32 {
         (self.top_of)(x, z) + 1
     }
@@ -735,9 +887,9 @@ impl SurfaceDecor {
                         }),
                         order: [axis(o[0]), axis(o[1]), axis(o[2])],
                         coords: [
-                            Coordinate::parse(x),
-                            Coordinate::parse(y),
-                            Coordinate::parse(z),
+                            Coord::parse(x, name),
+                            Coord::parse(y, name),
+                            Coord::parse(z, name),
                         ],
                         feature: index[feature.as_str()],
                     }
@@ -770,8 +922,13 @@ impl SurfaceDecor {
                                 "may_replace of attached block {name}"
                             );
                             let side = |s: &str| a.sides.get(s).map(|list| block_names(list));
+                            let facing = state::with_int(id, "direction", 0).map(|_| {
+                                [2, 0, 1, 3]
+                                    .map(|d| state::with_int(id, "direction", d).unwrap_or(id))
+                            });
                             Feature::Attached(Box::new(Attached {
                                 block: id,
+                                facing,
                                 top: side("top"),
                                 bottom: side("bottom"),
                                 sides: [side("north"), side("south"), side("west"), side("east")],
@@ -838,6 +995,9 @@ impl SurfaceDecor {
                     }
                     Feature::FlowerBed { states }
                 }
+                RawFeature::Sequence { features } => Feature::Sequence {
+                    features: features.iter().map(|f| index[f.as_str()]).collect(),
+                },
                 RawFeature::Aggregate {
                     early_out,
                     features,
@@ -870,8 +1030,14 @@ impl SurfaceDecor {
                                 )
                             };
                             Decoration {
-                                chance: d.chance,
+                                chance: match d.chance {
+                                    RawDecorationChance::Percent(p) => DecorationChance::Percent(p),
+                                    RawDecorationChance::Ratio((n, d)) => {
+                                        DecorationChance::Ratio(n, d)
+                                    }
+                                },
                                 states: [bits(8), bits(2), bits(1), bits(4)],
+                                steps: d.steps,
                             }
                         })
                     };
@@ -879,6 +1045,13 @@ impl SurfaceDecor {
                         let id = block(b);
                         let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
                         state::with_bool(id, "update_bit", false).unwrap_or(id)
+                    };
+                    let mega = |c: &RawMegaCanopy| MegaCanopy {
+                        height: c.height,
+                        base_radius: c.base_radius,
+                        core_width: c.core_width,
+                        simplify: c.simplify,
+                        leaf: leaf(&c.leaf),
                     };
                     let acacia = |c: &RawAcaciaCanopy| AcaciaCanopy {
                         size: c.size,
@@ -933,6 +1106,29 @@ impl SurfaceDecor {
                             width_scale: *width_scale,
                             logs: logs(b),
                         })),
+                        RawTrunk::Mega {
+                            width,
+                            base,
+                            intervals,
+                            block: b,
+                            decoration: d,
+                            branch_length,
+                            branch_slope,
+                            branch_interval,
+                            branch_altitude,
+                            branch_canopy,
+                        } => Trunk::Mega(Box::new(MegaTrunk {
+                            width: *width,
+                            base: *base,
+                            intervals: intervals.clone(),
+                            log: block(b),
+                            decoration: decoration(d),
+                            branch_length: *branch_length,
+                            branch_slope: *branch_slope,
+                            branch_interval: *branch_interval,
+                            branch_altitude: *branch_altitude,
+                            branch_canopy: mega(branch_canopy),
+                        })),
                         RawTrunk::Acacia {
                             base,
                             intervals,
@@ -966,11 +1162,17 @@ impl SurfaceDecor {
                                 offset,
                                 variation,
                                 leaf: l,
+                                min_width,
+                                slope,
+                                decoration: d,
                             } => Canopy::Simple {
                                 min: offset.0,
                                 max: offset.1,
                                 variation: variation.clone(),
                                 leaf: leaf(l),
+                                min_width: *min_width,
+                                slope: *slope,
+                                decoration: decoration(d),
                             },
                             RawCanopy::Pine {
                                 height,
@@ -994,6 +1196,7 @@ impl SurfaceDecor {
                                 leaf: leaf(l),
                             },
                             RawCanopy::Acacia(c) => Canopy::Acacia(acacia(c)),
+                            RawCanopy::Mega(c) => Canopy::Mega(mega(c)),
                             RawCanopy::Fancy {
                                 height,
                                 radius,
@@ -1017,6 +1220,7 @@ impl SurfaceDecor {
                         "forest" => Selector::Forest,
                         "one_in_three" => Selector::OneInThree,
                         "four_in_five" => Selector::FourInFive,
+                        "jungle" => Selector::Jungle,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -1210,6 +1414,7 @@ impl SurfaceDecor {
                 out: world.out,
                 biome,
                 source_set: world.source_set,
+                given: &mut None,
             };
             self.run_feature(rule.feature, [x, y, z], &mut ctx);
         }
@@ -1250,10 +1455,13 @@ impl SurfaceDecor {
                 };
                 *ctx.source_set = true;
                 let mut placed = false;
-                for _ in 0..if passes { *iterations } else { 0 } {
+                for i in 0..if passes { *iterations } else { 0 } {
                     let mut d = [0i32; 3];
+                    // The grid counter counts the iterations down: on BDS 1.26.70.3 the cocoa of a jungle tree goes
+                    // to (0, 1), (1, 0), (2, 0), (0, −1) in that order (both layers of a tree whose draws all match).
+                    let mut grid = (*iterations - 1 - i) as u32;
                     for &axis in order {
-                        d[axis] = coords[axis].sample(ctx.rng);
+                        d[axis] = coords[axis].sample(ctx.rng, &mut grid);
                     }
                     placed |=
                         self.run_feature(*feature, [p[0] + d[0], p[1] + d[1], p[2] + d[2]], ctx);
@@ -1270,13 +1478,34 @@ impl SurfaceDecor {
                 ok
             }
             Feature::Attached(a) => {
-                // The block list draws first, then the sides are checked.
+                // The block list draws first, then the sides are checked. Without `may_replace`, the block takes air or
+                // a plant placed before it: on BDS 1.26.70.3 a cocoa replaces the vine its jungle tree hung beside the
+                // trunk.
                 ctx.rng.next_u32();
-                if !ctx.proxy.air(p) || !attaches(a, p, ctx.proxy) {
+                if !ctx.proxy.takes_leaf(p) || !attaches(a, p, ctx.proxy) {
                     return false;
                 }
-                ctx.out.push(attempt(p, a.block, Write::Attached));
-                ctx.proxy.put(p, a.block, true);
+                // shortcut: a cocoa beside two logs takes the first side in the order north, south, west, east;
+                // to measure when such a cocoa shows on BDS.
+                let block = match a.facing {
+                    Some(states) => (0..4)
+                        .find(|&i| attached_side(a, p, i, ctx.proxy))
+                        .map_or(a.block, |i| states[i]),
+                    None => a.block,
+                };
+                ctx.out.push(attempt(p, block, Write::Attached));
+                ctx.proxy.put(p, block, true);
+                true
+            }
+            Feature::Sequence { features } => {
+                let mut q = p;
+                for &f in features {
+                    *ctx.given = None;
+                    if !self.run_feature(f, q, ctx) {
+                        return false;
+                    }
+                    q = ctx.given.take().unwrap_or(q);
+                }
                 true
             }
             Feature::Search { from, to, feature } => (from[1]..=*to).any(|dy| {
@@ -1413,6 +1642,10 @@ impl SurfaceDecor {
                         Selector::OneInThree => trees[1],
                         Selector::FourInFive if ctx.rng.next_int(5) > 0 => trees[0],
                         Selector::FourInFive => trees[1],
+                        Selector::Jungle if ctx.rng.next_int(10) == 0 => trees[0],
+                        Selector::Jungle if ctx.rng.next_int(2) == 0 => trees[1],
+                        Selector::Jungle if ctx.rng.next_int(3) == 0 => trees[2],
+                        Selector::Jungle => trees[3],
                     };
                     let z = p[2] + ctx.rng.next_int(14) + 1;
                     let x = p[0] + ctx.rng.next_int(14) + 1;
@@ -1470,15 +1703,16 @@ impl SurfaceDecor {
                     if ctx.proxy.replaceable(q, &tree.may_replace) {
                         push(ctx, q, *log, Write::Log);
                         if let Some(d) = decoration {
-                            self.decorate(index, d, q, ctx);
+                            self.decorate(index, d, q, [true; 4], ctx);
                         }
                     }
                 }
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
+                let top = [p[0], p[1] + height, p[2]];
                 if let Some(canopy) = &tree.canopy {
-                    let top = [p[0], p[1] + height, p[2]];
                     self.place_canopy(index, tree, canopy, top, ctx);
                 }
+                *ctx.given = Some(top);
                 true
             }
             Trunk::Fallen {
@@ -1528,13 +1762,14 @@ impl SurfaceDecor {
                 if ctx.proxy.replaceable(p, &tree.may_replace) {
                     push(ctx, p, logs[0], Write::Log);
                     if let Some(d) = decoration {
-                        self.decorate(index, d, p, ctx);
+                        self.decorate(index, d, p, [true; 4], ctx);
                     }
                 }
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
                 true
             }
             Trunk::Acacia(acacia) => self.place_acacia(index, tree, acacia, p, ctx),
+            Trunk::Mega(mega) => self.place_mega(index, tree, mega, p, ctx),
             Trunk::Fancy(fancy) => self.place_fancy(index, tree, fancy, p, ctx),
         }
     }
@@ -1635,6 +1870,162 @@ impl SurfaceDecor {
             self.place_acacia_canopy(index, tree, &acacia.branch_canopy, [x, y, z], ctx);
         }
         true
+    }
+
+    /// `MegaTreeTrunk::placeTrunk` (ELF `0xd2d9a00`). After the volume check, the canopy on top of the trunk, then the
+    /// branches from the top down, then the logs: a full layer at the foot, decorated layers on their outer sides,
+    /// and the last log alone on the first column; the base blocks last.
+    fn place_mega(
+        &self,
+        index: usize,
+        tree: &Tree,
+        mega: &MegaTrunk,
+        p: [i32; 3],
+        ctx: &mut Context,
+    ) -> bool {
+        let mut height = mega.base;
+        for &interval in &mega.intervals {
+            height += ctx.rng.next_int(interval);
+        }
+        if !(MIN_Y < p[1] && p[1] + height < MAX_Y)
+            || !ctx
+                .proxy
+                .grows_on([p[0], p[1] - 1, p[2]], &tree.may_grow_on)
+        {
+            return false;
+        }
+        // The volume: radius `max(|width − 1|, 1)` at the foot, `width` above, up to two blocks over the top.
+        for dy in 0..height + 2 {
+            let r = if dy == 0 {
+                (mega.width - 1).abs().max(1)
+            } else {
+                mega.width
+            };
+            for dx in -r..=r {
+                for dz in -r..=r {
+                    let q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                    if !ctx
+                        .proxy
+                        .passable(q, &tree.may_replace, &tree.may_grow_through)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        let log_at = |ctx: &mut Context, q: [i32; 3]| {
+            ctx.out.push(Attempt {
+                pos: q,
+                block: mega.log,
+                feature: index as u32,
+                write: Write::Log,
+            });
+            ctx.proxy.put(q, mega.log, true);
+        };
+        if let Some(Canopy::Mega(canopy)) = &tree.canopy {
+            let top = [p[0], p[1] + height, p[2]];
+            self.place_mega_canopy(index, tree, canopy, top, mega.width, ctx);
+        }
+        if mega.branch_length > 0 {
+            let h = height as f32;
+            let floor = p[1] + (mega.branch_altitude.0 * h) as i32;
+            let mut y = p[1] + (mega.branch_altitude.1 * h) as i32
+                - draw_range(ctx.rng, mega.branch_interval.0, mega.branch_interval.1);
+            while floor < y {
+                let f = ctx.rng.next_float();
+                let angle = (f * std::f32::consts::PI + f * std::f32::consts::PI) * 10430.378;
+                let (cos, sin) = (sin_table((angle + 16384.0) as i32), sin_table(angle as i32));
+                let base_y = ((y - 1) as f32 - (mega.branch_length - 1) as f32 * mega.branch_slope)
+                    as i32 as f32;
+                let mut end = [p[0] + 1, y, p[2] + 1];
+                for i in 0..mega.branch_length {
+                    let i = i as f32;
+                    end = [
+                        (cos * i + 1.5) as i32 + p[0],
+                        (i * mega.branch_slope + base_y) as i32,
+                        (sin * i + 1.5) as i32 + p[2],
+                    ];
+                    log_at(ctx, end);
+                }
+                let at = [end[0], y, end[2]];
+                self.place_mega_canopy(index, tree, &mega.branch_canopy, at, 1, ctx);
+                y -= draw_range(ctx.rng, mega.branch_interval.0, mega.branch_interval.1);
+            }
+        }
+        let w = mega.width;
+        for dx in 0..w {
+            for dz in 0..w {
+                let q = [p[0] + dx, p[1], p[2] + dz];
+                if ctx.proxy.replaceable(q, &tree.may_replace) {
+                    log_at(ctx, q);
+                }
+            }
+        }
+        for dy in 1..height - 1 {
+            for dx in 0..w {
+                for dz in 0..w {
+                    let q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                    if ctx.proxy.replaceable(q, &tree.may_replace) {
+                        log_at(ctx, q);
+                        if let Some(d) = &mega.decoration {
+                            let sides = [dx == 0, dx == w - 1, dz == 0, dz == w - 1];
+                            self.decorate(index, d, q, sides, ctx);
+                        }
+                    }
+                }
+            }
+        }
+        let q = [p[0], p[1] + height - 1, p[2]];
+        if ctx.proxy.replaceable(q, &tree.may_replace) {
+            log_at(ctx, q);
+        }
+        for dx in 0..w {
+            for dz in 0..w {
+                ctx.out.push(Attempt {
+                    pos: [p[0] + dx, p[1] - 1, p[2] + dz],
+                    block: tree.base,
+                    feature: index as u32,
+                    write: Write::Base,
+                });
+            }
+        }
+        true
+    }
+
+    /// `MegaTreeCanopy::placeCanopy` (ELF `0xd2d9880`) on `top`, for a trunk `width` wide.
+    fn place_mega_canopy(
+        &self,
+        index: usize,
+        tree: &Tree,
+        canopy: &MegaCanopy,
+        top: [i32; 3],
+        width: i32,
+        ctx: &mut Context,
+    ) {
+        let height = draw_range(ctx.rng, canopy.height.0, canopy.height.1);
+        let core = canopy.core_width.unwrap_or(width);
+        for i in 0..height {
+            let r = canopy.core_width.unwrap_or(0) / 2 + canopy.base_radius + height - 1 - i;
+            let y = top[1] - height + 1 + i;
+            for dx in -r..core + r {
+                for dz in -r..core + r {
+                    let disc = |a: i32, b: i32| a * a + b * b <= r * r;
+                    let inside = disc(dx, dz)
+                        || (!canopy.simplify
+                            && (disc(dx - 1, dz - 1) || disc(dx, dz - 1) || disc(dx - 1, dz)));
+                    let q = [top[0] + dx, y, top[2] + dz];
+                    if inside && ctx.proxy.replaceable(q, &tree.may_replace) {
+                        ctx.out.push(Attempt {
+                            pos: q,
+                            block: canopy.leaf,
+                            feature: index as u32,
+                            write: Write::Leaf,
+                        });
+                        ctx.proxy.put(q, canopy.leaf, true);
+                    }
+                }
+            }
+        }
     }
 
     /// `AcaciaTreeCanopy::placeCanopy` (ELF `0xd2d0440`).
@@ -1892,13 +2283,38 @@ impl SurfaceDecor {
     /// `trunk_decoration` beside the log at `q` (ELF `0xd399270`): for x − 1, x + 1, z − 1 and z + 1, the chance
     /// (no draw at 100 or more), then the block where the side is air. Leaves placed later cover it, as on BDS where
     /// the vines of an oak stay only below its canopy.
-    fn decorate(&self, index: usize, d: &Decoration, q: [i32; 3], ctx: &mut Context) {
+    fn decorate(
+        &self,
+        index: usize,
+        d: &Decoration,
+        q: [i32; 3],
+        sides: [bool; 4],
+        ctx: &mut Context,
+    ) {
         const SIDES: [(i32, i32); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+        if let DecorationChance::Ratio(_, 0) = d.chance {
+            return;
+        }
         for (side, (dx, dz)) in SIDES.iter().enumerate() {
-            let passes =
-                d.chance >= 100.0 || (d.chance > 0.0 && ctx.rng.next_float() * 100.0 < d.chance);
-            let at = [q[0] + dx, q[1], q[2] + dz];
-            if passes && ctx.proxy.air(at) {
+            if !sides[side] {
+                continue;
+            }
+            let passes = match d.chance {
+                DecorationChance::Percent(p) => {
+                    p >= 100.0 || (p > 0.0 && ctx.rng.next_float() * 100.0 < p)
+                }
+                DecorationChance::Ratio(num, den) => num == den || ctx.rng.next_u32() % den < num,
+            };
+            let mut at = [q[0] + dx, q[1], q[2] + dz];
+            if !passes || !ctx.proxy.air(at) {
+                continue;
+            }
+            let (min, max) = d.steps;
+            let mut steps = min;
+            if max != min && min <= max {
+                steps += ctx.rng.next_int(max - min + 1);
+            }
+            while steps > 0 {
                 ctx.out.push(Attempt {
                     pos: at,
                     block: d.states[side],
@@ -1906,14 +2322,20 @@ impl SurfaceDecor {
                     write: Write::Beside,
                 });
                 ctx.proxy.put(at, d.states[side], false);
+                at[1] -= 1;
+                if !ctx.proxy.air(at) {
+                    break;
+                }
+                steps -= 1;
             }
         }
     }
 
-    /// `SimpleTreeCanopy::place` (ELF `0xd2dd1b0`): layers from `top + min` to `top + max`, of radius
-    /// `1 + trunc(max / 2) - trunc(dy / 2)`; a corner draws its variation chance of its layer and is left out when
-    /// `nextInt(den) < num` (always when `num == den`, without a draw).
-    /// The canopy of a simple trunk whose top log is under `top`.
+    /// `SimpleTreeCanopy::place` (ELF `0xd2dd1b0`), the canopy of a simple trunk whose top log is under `top`: layers
+    /// from `top + min` to `top + max`, of radius `min_width + trunc(max × rise / run) − trunc(dy × rise / run)`; a
+    /// corner draws its variation chance of its layer and is left out when `nextInt(den) < num` (always when
+    /// `num == den`, without a draw). The canopy decoration then hangs its block beside the leaves, layer by layer
+    /// from the lowest.
     fn place_canopy(
         &self,
         index: usize,
@@ -1939,13 +2361,16 @@ impl SurfaceDecor {
                     .map(move |dz| (dx, dz))
             })
         };
-        let (min, max, variation, leaf) = match canopy {
+        let (min, max, variation, leaf, min_width, slope, decoration) = match canopy {
             Canopy::Simple {
                 min,
                 max,
                 variation,
                 leaf,
-            } => (min, max, variation, leaf),
+                min_width,
+                slope,
+                decoration,
+            } => (min, max, variation, leaf, min_width, slope, decoration),
             Canopy::Pine {
                 min,
                 max,
@@ -2013,13 +2438,17 @@ impl SurfaceDecor {
                 }
                 return;
             }
-            Canopy::Fancy { .. } | Canopy::Acacia(_) => {
-                unreachable!("fancy and acacia canopies go with their own trunks")
+            Canopy::Fancy { .. } | Canopy::Acacia(_) | Canopy::Mega(_) => {
+                unreachable!("fancy, acacia and mega canopies go with their own trunks")
             }
         };
-        // shortcut: radius 1 and slope 0.5 are the values a birch of BDS shows (the canopy of the pack gives none);
-        // to read in the constructor of `SimpleTreeCanopy` when a canopy differs.
-        let radius = |dy: i32| 1 + (*max as f32 * 0.5) as i32 - (dy as f32 * 0.5) as i32;
+        // The slope is an integer `+0x18` and a float `+0x14` of `SimpleTreeCanopy`, 1 and 0.5 on a birch of BDS (rise 1,
+        // run 2) and 1 and 1 on the jungle bush (rise 1, run 1): read as the rise and the inverse of the run, the
+        // other reading giving the same values while every rise of the pack is 1.
+        let (rise, run) = (slope.0, 1.0 / slope.1 as f32);
+        let radius = |dy: i32| {
+            *min_width + ((*max * rise) as f32 * run) as i32 - ((rise * dy) as f32 * run) as i32
+        };
         for dy in *min..=*max {
             let r = radius(dy);
             let (num, den) = variation[(dy - min) as usize];
@@ -2032,6 +2461,27 @@ impl SurfaceDecor {
                     let q = [top[0] + dx, top[1] + dy, top[2] + dz];
                     if ctx.proxy.takes_leaf(q) {
                         leaf_at(ctx, q, *leaf);
+                    }
+                }
+            }
+        }
+        // `canopy_decoration`: from the lowest layer up, beside each leaf of this canopy's block.
+        let Some(d) = decoration else {
+            return;
+        };
+        let name = state::name(*leaf);
+        for dy in *min..=*max {
+            let r = *min_width + (((*max - dy) * rise) as f32 * run) as i32;
+            for dx in -r..=r {
+                for dz in -r..=r {
+                    let q = [top[0] + dx, top[1] + dy, top[2] + dz];
+                    if ctx
+                        .proxy
+                        .placed
+                        .get(&q)
+                        .is_some_and(|b| state::name(b.block) == name)
+                    {
+                        self.decorate(index, d, q, [true; 4], ctx);
                     }
                 }
             }
@@ -2089,7 +2539,7 @@ impl SurfaceDecor {
                     continue;
                 }
                 Write::Attached => {
-                    if here == BLOCKS.air {
+                    if here == BLOCKS.air || is_replaceable_default(here) {
                         grid[at] = a.block;
                         if let Some(be) = block_entity(a.block, [a.pos[0], y, a.pos[2]]) {
                             entities.push(be);
@@ -2161,6 +2611,8 @@ struct Context<'a, 'b> {
     /// BDS 1.26.70.3 (13 draws, 14 for the next ones), while the birch and the plains oak run the scatter of their
     /// fallen tree first.
     source_set: &'a mut bool,
+    /// Position the last tree gives (its canopy position), read by `Feature::Sequence`.
+    given: &'a mut Option<[i32; 3]>,
 }
 
 /// `min + nextInt(max - min)` when the range holds more than one value (ELF `0xd298400`).
@@ -2278,6 +2730,18 @@ fn flower_forest_flower(p: [i32; 3]) -> u32 {
 /// Marks in `kinds` the plants a feature and the features it calls place.
 /// Whether a block at `p` touches what `a` asks: the top and the bottom when listed, and `min_sides` of the four
 /// horizontal sides (ELF `0xd30bc80`). A side lists block names; `minecraft:air` matches air.
+/// Whether side `i` (north, south, west, east) of `p` holds a block `a` hangs on.
+fn attached_side(a: &Attached, p: [i32; 3], i: usize, proxy: &Proxy) -> bool {
+    let [x, y, z] = p;
+    let q = [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]][i];
+    a.sides[i]
+        .as_ref()
+        .is_some_and(|names| match proxy.placed.get(&q) {
+            Some(b) => names.contains(&state::name(b.block)),
+            None => proxy.air(q) && names.contains(&"minecraft:air"),
+        })
+}
+
 fn attaches(a: &Attached, p: [i32; 3], proxy: &Proxy) -> bool {
     let matches = |q: [i32; 3], names: &[&str]| match proxy.placed.get(&q) {
         Some(b) => names.contains(&state::name(b.block)),
@@ -2316,7 +2780,7 @@ fn block_entity(block: u32, pos: [i32; 3]) -> Option<BlockEntity> {
 fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
     match &features[index] {
         Feature::Scatter { feature, .. } => collect_kinds(features, *feature, kinds),
-        Feature::Aggregate { features: f, .. } => {
+        Feature::Aggregate { features: f, .. } | Feature::Sequence { features: f } => {
             for &i in f {
                 collect_kinds(features, i, kinds);
             }
@@ -2460,6 +2924,7 @@ mod tests {
                     out: &mut out,
                     biome: 0,
                     source_set: &mut true,
+                    given: &mut None,
                 },
             ));
             assert!(out.iter().any(|a| a.write == Write::Leaf));
@@ -2477,6 +2942,82 @@ mod tests {
             assert_eq!(draws, Some(if branch { 8 } else { 6 }), "seed {seed}");
         }
         assert!(branches[0] > 0 && branches[1] > 0, "{branches:?}");
+    }
+
+    /// On a BDS 1.26.70.3 jungle the cocoa of a jungle tree goes to (0, 1), (1, 0), (2, 0), (0, −1) of the trunk, in
+    /// that order, and a mega jungle tree has its first column one log higher than the three others (29 and 28).
+    #[test]
+    fn jungle_cocoa_grid_and_mega_trunk_follow_bds() {
+        let names = ["minecraft:jungle".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        let lower = decor
+            .features
+            .iter()
+            .find_map(|f| match f {
+                Feature::Scatter {
+                    iterations: 4,
+                    order,
+                    coords,
+                    ..
+                } if matches!(coords[0], Coord::Grid { .. }) => Some((order, coords)),
+                _ => None,
+            })
+            .expect("cocoa scatter");
+        let mut rng = BedrockRandom::new(0);
+        let cells: Vec<_> = (0..4u32)
+            .map(|i| {
+                let mut d = [0; 3];
+                let mut grid = 3 - i;
+                for &axis in lower.0 {
+                    d[axis] = lower.1[axis].sample(&mut rng, &mut grid);
+                }
+                (d[0], d[2])
+            })
+            .collect();
+        assert_eq!(cells, [(0, 1), (1, 0), (2, 0), (0, -1)]);
+
+        let mega = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Tree(t) if matches!(t.trunk, Trunk::Mega(_))))
+            .expect("mega jungle tree");
+        let top_of = |_: i32, _: i32| 70;
+        for seed in 0..10 {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            assert!(decor.run_feature(
+                mega,
+                [8, 71, 8],
+                &mut Context {
+                    rng: &mut BedrockRandom::new(seed),
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            ));
+            let mut replay = BedrockRandom::new(seed);
+            let height = 10 + replay.next_int(3) + replay.next_int(20);
+            let column = |x: i32, z: i32| {
+                (71..71 + height)
+                    .filter(|&y| {
+                        proxy
+                            .placed
+                            .get(&[x, y, z])
+                            .is_some_and(|b| state::name(b.block) == "minecraft:jungle_log")
+                    })
+                    .count() as i32
+            };
+            assert_eq!(column(8, 8), height, "seed {seed}");
+            for (x, z) in [(9, 8), (8, 9), (9, 9)] {
+                assert_eq!(column(x, z), height - 1, "seed {seed}");
+            }
+        }
     }
 
     /// On a BDS 1.26.70.3 taiga a pine takes 3 draws (trunk, canopy height, radius) and a spruce 8: the fallen tree and
@@ -2529,6 +3070,7 @@ mod tests {
                     out: &mut out,
                     biome: 0,
                     source_set: &mut true,
+                    given: &mut None,
                 },
             ));
             let next = rng.next_u32();
@@ -2577,6 +3119,7 @@ mod tests {
                     out: &mut out,
                     biome: 0,
                     source_set: &mut set,
+                    given: &mut None,
                 },
             );
             assert!(set, "a scatter sets the block source of the pass");
@@ -2624,6 +3167,7 @@ mod tests {
                     out: &mut out,
                     biome: 0,
                     source_set: &mut false,
+                    given: &mut None,
                 },
             );
             if !placed {

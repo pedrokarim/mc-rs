@@ -43,6 +43,7 @@ RULES = [
     'minecraft:taiga_surface_trees_feature',
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
+    'minecraft:jungle_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
@@ -130,6 +131,16 @@ NATIVE = {
         'legacy_trees': {'count': 1.0, 'selector': 'four_in_five', 'trees': [
             'minecraft:savanna_tree_feature',
             'minecraft:select_oak_tree_feature',
+        ]},
+    },
+    # Case 8 (jungle): fifty trees; the selector (`0x51eae00`) gives the fancy oak when `nextInt(10)` is 0, otherwise
+    # the bush when `nextInt(2)` is 0, otherwise the mega tree when `nextInt(3)` is 0, otherwise the jungle tree.
+    'minecraft:legacy:jungle_tree_feature': {
+        'legacy_trees': {'count': 50.0, 'selector': 'jungle', 'trees': [
+            'minecraft:fancy_oak_tree_feature',
+            'minecraft:jungle_bush_feature',
+            'minecraft:mega_jungle_tree_feature',
+            'minecraft:select_jungle_tree_feature',
         ]},
     },
     # Case 7 (snowy plains and mountains): a tenth of a tree, the spruce of its one-tree list without a draw
@@ -257,6 +268,10 @@ def coordinate(value, ident):
     """A coordinate of a scatter: a constant is a uniform distribution of a single value, which draws nothing."""
     if isinstance(value, int):
         return ['uniform', value, value]
+    if isinstance(value, dict) and value['distribution'] == 'fixed_grid':
+        if set(value) - {'distribution', 'extent', 'step_size', 'grid_offset'}:
+            raise ValueError(f'{ident}: unsupported grid: {value!r}')
+        return ['fixed_grid', *value['extent'], value.get('step_size', 1), value.get('grid_offset', 0)]
     if isinstance(value, dict) and value['distribution'] == 'gaussian':
         # `gaussian` follows the formula of `triangle` (`ore_features::triangle`, measured on the Nether roots).
         return ['triangle', *value['extent']]
@@ -332,6 +347,8 @@ def block_list(values, tags):
 
 
 def int_range(value, ident):
+    if isinstance(value, int):
+        return [value, value]
     if isinstance(value, dict):
         return [value['range_min'], value['range_max']]
     raise ValueError(f'{ident}: unsupported range: {value!r}')
@@ -341,17 +358,23 @@ def decoration(value, ident):
     """`trunk_decoration` of a trunk: the block put beside each log, and its percentage chance per side."""
     if value is None:
         return None
-    if set(value) - {'decoration_block', 'decoration_chance'}:
+    if set(value) - {'decoration_block', 'decoration_chance', 'num_steps', 'step_direction'}:
         raise ValueError(f'{ident}: unsupported trunk decoration {value}')
-    return {'block': block_ref(value['decoration_block']), 'chance': float(value['decoration_chance'])}
+    if value.get('step_direction', 'down') != 'down':
+        raise ValueError(f'{ident}: unsupported step direction {value}')
+    chance = value['decoration_chance']
+    return {'block': block_ref(value['decoration_block']),
+            'chance': {'ratio': [chance['numerator'], chance['denominator']]} if isinstance(chance, dict)
+            else {'percent': float(chance)},
+            'steps': int_range(value.get('num_steps', 1), ident)}
 
 
 def tree(ident, body, tags, pack, out, java_tags):
     """A `tree_feature` with a simple, fallen, acacia or fancy trunk and a simple, pine, spruce, acacia or fancy
     canopy."""
-    allowed = {'description', 'trunk', 'fallen_trunk', 'acacia_trunk', 'fancy_trunk', 'canopy', 'pine_canopy',
-               'spruce_canopy', 'acacia_canopy', 'fancy_canopy', 'may_grow_on', 'base_block', 'may_grow_through',
-               'may_replace'}
+    allowed = {'description', 'trunk', 'fallen_trunk', 'acacia_trunk', 'mega_trunk', 'fancy_trunk', 'canopy',
+               'pine_canopy', 'spruce_canopy', 'acacia_canopy', 'mega_canopy', 'fancy_canopy', 'may_grow_on',
+               'base_block', 'may_grow_through', 'may_replace'}
     if set(body) - allowed:
         raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
     result = {
@@ -375,6 +398,32 @@ def tree(ident, body, tags, pack, out, java_tags):
         }}
         result['canopy'] = {'fancy': {'height': canopy['height'], 'radius': canopy['radius'],
                                       'leaf': block_ref(canopy['leaf_block'])}}
+    elif 'mega_trunk' in body:
+        trunk, canopy = body['mega_trunk'], body['mega_canopy']
+        height, branches = trunk['trunk_height'], trunk['branches']
+        if (set(trunk) - {'trunk_width', 'trunk_height', 'trunk_block', 'trunk_decoration', 'branches'}
+                or set(height) - {'base', 'intervals'} or 'base_cluster' in body
+                or set(branches) - {'branch_length', 'branch_slope', 'branch_interval', 'branch_altitude_factor',
+                                    'branch_canopy'}
+                or set(branches['branch_canopy']) != {'mega_canopy'}):
+            raise ValueError(f'{ident}: unsupported mega trunk {trunk}')
+        def mega_canopy(c):
+            if set(c) - {'canopy_height', 'base_radius', 'core_width', 'simplify_canopy', 'leaf_block'}:
+                raise ValueError(f'{ident}: unsupported mega canopy {c}')
+            return {'height': int_range(c['canopy_height'], ident), 'base_radius': c['base_radius'],
+                    'core_width': c.get('core_width'), 'simplify': bool(c.get('simplify_canopy', False)),
+                    'leaf': block_ref(c['leaf_block'])}
+        altitude = branches['branch_altitude_factor']
+        result['trunk'] = {'mega': {
+            'width': trunk['trunk_width'], 'base': height['base'], 'intervals': height['intervals'],
+            'block': block_ref(trunk['trunk_block']),
+            'decoration': decoration(trunk.get('trunk_decoration'), ident),
+            'branch_length': branches['branch_length'], 'branch_slope': float(branches['branch_slope']),
+            'branch_interval': int_range(branches['branch_interval'], ident),
+            'branch_altitude': [float(altitude['min']), float(altitude['max'])],
+            'branch_canopy': mega_canopy(branches['branch_canopy']['mega_canopy']),
+        }}
+        result['canopy'] = {'mega': mega_canopy(canopy)}
     elif 'acacia_trunk' in body:
         trunk, canopy = body['acacia_trunk'], body['acacia_canopy']
         lean, branches = trunk['trunk_lean'], trunk['branches']
@@ -414,12 +463,23 @@ def tree(ident, body, tags, pack, out, java_tags):
                                       'decoration': decoration(trunk.get('trunk_decoration'), ident)}}
         if 'canopy' in body:
             canopy = body['canopy']
-            if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block'}:
+            if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block', 'min_width', 'canopy_slope',
+                              'canopy_decoration'}:
                 raise ValueError(f'{ident}: unsupported canopy fields {set(canopy)}')
+            offset = [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']]
+            variation = canopy['variation_chance']
+            # A single chance holds for every layer.
+            if isinstance(variation, dict):
+                variation = [variation] * (offset[1] - offset[0] + 1)
+            # Without a slope, the layers of the birch of BDS (rise 1, run 2).
+            slope = canopy.get('canopy_slope', {'rise': 1, 'run': 2})
             result['canopy'] = {'simple': {
-                'offset': [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']],
-                'variation': [[v['numerator'], v['denominator']] for v in canopy['variation_chance']],
+                'offset': offset,
+                'variation': [[v['numerator'], v['denominator']] for v in variation],
                 'leaf': block_ref(canopy['leaf_block']),
+                'min_width': canopy.get('min_width', 1),
+                'slope': [slope['rise'], slope['run']],
+                'decoration': decoration(canopy.get('canopy_decoration'), ident),
             }}
         elif 'pine_canopy' in body:
             canopy = body['pine_canopy']
@@ -477,7 +537,8 @@ def feature_tree(ident, pack, out, tags, java_tags):
         }}
         feature_tree(body['places_feature'], pack, out, tags, java_tags)
     elif kind == 'minecraft:single_block_feature':
-        if not body.get('enforce_survivability_rules'):
+        # Without the survival rules, only a block hung by `may_attach_to` (the cocoa).
+        if not body.get('enforce_survivability_rules') and not body.get('may_attach_to'):
             raise ValueError(f'{ident}: unsupported single_block')
         replace = body.get('may_replace', [])
         placed = body['places_block']
@@ -487,11 +548,14 @@ def feature_tree(ident, pack, out, tags, java_tags):
             if attach.get('auto_rotate') or set(attach) - {'auto_rotate', 'min_sides_must_attach', 'top', 'bottom',
                                                             'north', 'south', 'east', 'west', 'sides', 'diagonal'}:
                 raise ValueError(f'{ident}: unsupported may_attach_to {attach}')
-            attach = {
-                'min_sides': attach.get('min_sides_must_attach', 1),
-                'sides': {side: [modern_name(b) for b in (v if isinstance(v, list) else [v])]
-                          for side, v in attach.items() if side in ('top', 'bottom', 'north', 'south', 'east', 'west')},
-            }
+            sides = {side: [modern_name(b) for b in (v if isinstance(v, list) else [v])]
+                     for side, v in attach.items() if side in ('top', 'bottom', 'north', 'south', 'east', 'west')}
+            # `sides` stands for the four horizontal sides.
+            if 'sides' in attach:
+                for side in ('north', 'south', 'west', 'east'):
+                    sides.setdefault(side, [modern_name(b) for b in (attach['sides'] if isinstance(attach['sides'], list)
+                                                                      else [attach['sides']])])
+            attach = {'min_sides': attach.get('min_sides_must_attach', 1), 'sides': sides}
         out[ident] = {'single_block': {
             'block': placed if isinstance(placed, str) else placed['name'],
             'states': states,
@@ -511,6 +575,10 @@ def feature_tree(ident, pack, out, tags, java_tags):
             feature_tree(child, pack, out, tags, java_tags)
     elif kind == 'minecraft:aggregate_feature':
         out[ident] = {'aggregate': {'early_out': body.get('early_out', 'none'), 'features': body['features']}}
+        for child in body['features']:
+            feature_tree(child, pack, out, tags, java_tags)
+    elif kind == 'minecraft:sequence_feature':
+        out[ident] = {'sequence': {'features': body['features']}}
         for child in body['features']:
             feature_tree(child, pack, out, tags, java_tags)
     elif kind == 'minecraft:tree_feature':
