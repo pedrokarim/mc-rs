@@ -1013,6 +1013,31 @@
    ]
   },
   {
+   "id": "minecraft:jungle_after_surface_vines_feature",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 50
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:fixup_vines_position_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle"
+   ]
+  },
+  {
    "id": "minecraft:swamp_after_surface_flowers_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -1928,6 +1953,29 @@
     "may_replace": [
      "minecraft:air"
     ]
+   }
+  },
+  "minecraft:fixup_vines_position_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": null,
+    "order": "xyz",
+    "x": [
+     "uniform",
+     8,
+     8
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     8,
+     8
+    ],
+    "feature": "minecraft:vines_feature"
    }
   },
   "minecraft:grass_double_plant_feature": {
@@ -4278,6 +4326,11 @@
       "decoration": null
      }
     }
+   }
+  },
+  "minecraft:vines_feature": {
+   "vines": {
+    "block": "minecraft:vine"
    }
   },
   "minecraft:wildflowers_feature": {

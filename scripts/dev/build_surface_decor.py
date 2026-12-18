@@ -68,6 +68,7 @@ RULES = [
     'minecraft:jungle_after_surface_flowers_feature_rules',
     'minecraft:jungle_after_surface_tall_grass_feature_rules',
     'minecraft:jungle_after_surface_melon_feature',
+    'minecraft:jungle_after_surface_vines_feature',
     'minecraft:swamp_after_surface_flowers_feature_rules',
     'minecraft:swamp_after_surface_brown_mushroom_feature_rules',
     'minecraft:swamp_after_surface_red_mushroom_feature_rules',
@@ -208,6 +209,8 @@ NATIVE = {
     'minecraft:sweet_berry_bush_feature': {'berry_bush': {'block': 'minecraft:sweet_berry_bush', 'tries': 1}},
     # `MelonFeature` (`0x51d8410`), 64 tries.
     'minecraft:melon_feature': {'melon': {'block': 'minecraft:melon_block', 'tries': 64}},
+    # `VinesFeature` (`0x49eb9f0`): a walk up from y 64 through the column (see `Feature::Vines`).
+    'minecraft:vines_feature': {'vines': {'block': 'minecraft:vine'}},
     # `DeadBushFeature` (`0x499c930`), four tries (unrolled in the 1.26.52.3 code).
     'minecraft:dead_bush_feature': {'dead_bush': {'block': 'minecraft:deadbush', 'tries': 4}},
     # `HugeMushroomFeature` (`0xd2e7e20`), ported in `mushrooms.rs`.

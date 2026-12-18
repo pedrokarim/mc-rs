@@ -1200,9 +1200,25 @@ cases de plantes au bloc de BDS (12,6 % avant), dont 925 herbes sur 1 757, 276 
 Le rectangle passe de 12,3 % à 49,9 %. Forêt, taïga, plaines enneigées, savane, marais, plaines et forêt de fleurs
 inchangées.
 
-Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), les 25 tapis de mousse et les 14
-grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc), la lisière de jungle (type 9) et la jungle de
-bambous.
+Les lianes posées après coup viennent de `jungle_after_surface_vines_feature`, après les melons : 50 colonnes par
+chunk, décalées de 8 blocs en x et en z par `fixup_vines_position_feature` (dans `definitions/features` et pas dans
+les archives du pack), puis `VinesFeature` (ELF `0x49eb9f0`, code 1.26.52.3). Elle part de y 64 et monte jusqu’au
+plus haut bloc des chunks autour de la colonne. Un bloc qui n’est pas de l’air déplace la colonne de
+`(a & 3) − (b & 3)` en x puis en z, quatre tirages ; l’air prend une liane sur la première face qui la tient, dans
+l’ordre des faces 2 à 5 : bloc au sud, au nord, à l’est, puis à l’ouest (tables `0x1491886` et `0x1adfef8`, bits 1,
+4, 8 et 2). Chez BDS, les lianes tiennent sur des feuilles (2 897), des troncs (1 143) et des blocs d’herbe (141) :
+seule cette règle accroche une liane à un bloc d’herbe. L’ancienne pose de mc-rs (127 essais, lianes de 1 à
+7 blocs, toutes sans bits de direction) s’arrête dans les jungles.
+
+Dans la jungle mesurée, 1 251 des 5 867 lianes de BDS au-dessus de y 60 sont au même bloc (1 157 avant), dont 44 des
+141 accrochées à un bloc d’herbe (13 avant) ; mc-rs en pose 7 107 (8 667 avant). Les cases d’arbres de la jungle
+passent de 30,1 % à 30,4 %. Les arbres des chunks voisins ne sont pas dans ce que voit la règle (`shortcut:` dans
+`Proxy::holds_vine`) : la colonne qui traverse leurs feuilles ne se déplace pas comme chez BDS, et les lianes qui y
+pendent manquent. Placée avant les plantes de la jungle, la règle donne un peu moins (50,5 % des cases de plantes,
+41 lianes sur bloc d’herbe).
+
+Restent les 25 tapis de mousse et les 14 grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc), la
+lisière de jungle (type 9) et la jungle de bambous.
 
 ### Marais : arbres, champignons géants, plantes et herbe marine
 

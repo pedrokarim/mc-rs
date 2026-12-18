@@ -275,12 +275,15 @@ fn decorate_vines(
     biome_idx: &[[u16; 16]; 16],
     biome_names: &[String],
     rng: &mut Random,
+    covered: &dyn Fn(&str, DecorKind) -> bool,
 ) {
     let biome_at = |lx: usize, lz: usize| -> &str { &biome_names[biome_idx[lx][lz] as usize] };
     for _ in 0..127 {
         let lx = rng.next_bounded_int(16);
         let lz = rng.next_bounded_int(16);
-        if !is_jungle(biome_at(lx as usize, lz as usize)) {
+        // The surface rules of BDS place the vines of the jungles (`surface_decor`).
+        let biome = biome_at(lx as usize, lz as usize);
+        if !is_jungle(biome) || covered(biome, DecorKind::Vines) {
             continue;
         }
         let wy = 64 + rng.next_bounded_int(37); // 64..=100
@@ -661,7 +664,7 @@ pub fn decorate(
     super::disks::decorate(grid, biome_idx, biome_names, &mut rng);
 
     // ── Lianes (après les arbres) : feature vanilla `vines`, count 127 ──
-    decorate_vines(grid, &pal, biome_idx, biome_names, &mut rng);
+    decorate_vines(grid, &pal, biome_idx, biome_names, &mut rng, covered);
 
     // ── Plantes hautes au sol (cactus / bambou / canne / arbustes morts) AVANT
     // l'herbe : sinon l'herbe occupe `ground+1` et la base de ces plantes (posée

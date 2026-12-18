@@ -192,6 +192,9 @@ enum RawFeature {
         block: String,
         tries: i32,
     },
+    Vines {
+        block: String,
+    },
 }
 
 /// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
@@ -628,6 +631,12 @@ enum Feature {
         block: u32,
         tries: i32,
     },
+    /// `VinesFeature` (ELF `0x49eb9f0`): from y 64 up, a block of the column moves it by `(a & 3) − (b & 3)` in x,
+    /// then in z (four draws); air takes a vine on the first face that holds it, south, north, east then west.
+    /// `block` is the vine without direction bits.
+    Vines {
+        block: u32,
+    },
 }
 
 /// A block that must touch others: names each side accepts (`None` when the side is free), and how many of the four
@@ -783,6 +792,8 @@ pub enum DecorKind {
     Bush,
     /// Trees of the tree step of `noise_chunk`.
     Trees,
+    /// Vines of `decoration::decorate_vines`.
+    Vines,
 }
 
 /// The surface vegetation rules.
@@ -790,7 +801,7 @@ pub(super) struct SurfaceDecor {
     rules: Vec<Rule>,
     features: Vec<Feature>,
     /// Kinds of old decoration each biome no longer needs (`[grass, flowers, bush, trees]`), by biome name.
-    covered: HashMap<String, [bool; 4]>,
+    covered: HashMap<String, [bool; 5]>,
 }
 
 /// Simplex noise of `query.noise`: one octave seeded with 2345, sampled without offset (Windows `0x1411a24c0`).
@@ -926,6 +937,20 @@ impl Proxy<'_> {
         (self.top_of)(p[0], p[2]) > p[1]
             || (p[1] + 1..p[1] + 40)
                 .any(|y| self.placed.get(&[p[0], y, p[2]]).is_some_and(|b| b.tree))
+    }
+
+    /// Whether a vine hangs on the side of `p`: the noise, or a log or leaves a tree placed (on a BDS 1.26.70.3
+    /// jungle, 2 897 vines hang on leaves, 1 143 on logs and 141 on grass blocks).
+    // shortcut: the trees of the neighbouring origin chunks are not in the proxy, so the vines that hang on them
+    // are missed; to revisit with the decoration order of the neighbouring chunks.
+    fn holds_vine(&self, p: [i32; 3]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => {
+                let name = state::short_name(b.block);
+                b.tree && (name.ends_with("_log") || name.ends_with("leaves"))
+            }
+            None => p[1] <= (self.top_of)(p[0], p[2]),
+        }
     }
 
     /// Whether the block under a fallen log holds it: the noise or a log.
@@ -1349,6 +1374,7 @@ impl SurfaceDecor {
                     block: block(b),
                     tries: *tries,
                 },
+                RawFeature::Vines { block: b } => Feature::Vines { block: block(b) },
                 RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
                     block: block(b),
                     tries: *tries,
@@ -1400,9 +1426,9 @@ impl SurfaceDecor {
                 biomes: biome_names.iter().map(|n| r.biomes.contains(n)).collect(),
             })
             .collect();
-        let mut covered: HashMap<String, [bool; 4]> = HashMap::new();
+        let mut covered: HashMap<String, [bool; 5]> = HashMap::new();
         for (raw_rule, rule) in raw.rules.iter().zip(&rules) {
-            let mut kinds = [false; 4];
+            let mut kinds = [false; 5];
             collect_kinds(&features, rule.feature, &mut kinds);
             for biome in &raw_rule.biomes {
                 let entry = covered.entry(biome.clone()).or_default();
@@ -1853,6 +1879,42 @@ impl SurfaceDecor {
                     let dz = offset(7);
                     let dy = offset(3);
                     q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                }
+                placed
+            }
+            Feature::Vines { block } => {
+                // The 1.26.52.3 code walks up to the highest block of the chunks around the column; above the blocks
+                // the proxy knows, the walk only meets air and draws nothing.
+                let top = ctx
+                    .proxy
+                    .placed
+                    .keys()
+                    .map(|q| q[1])
+                    .max()
+                    .unwrap_or(0)
+                    .max((ctx.proxy.top_of)(p[0], p[2]));
+                let mut q = [p[0], 64, p[2]];
+                let mut placed = false;
+                while q[1] <= top {
+                    if ctx.proxy.air(q) {
+                        let face = VINE_FACES.iter().find(|(_, [dx, dz])| {
+                            ctx.proxy.holds_vine([q[0] + dx, q[1], q[2] + dz])
+                        });
+                        if let Some(&(bits, _)) = face {
+                            let vine = state::with_int(*block, "vine_direction_bits", bits)
+                                .expect("vine_direction_bits");
+                            ctx.out.push(attempt(q, vine, Write::Beside));
+                            ctx.proxy.put(q, vine, false);
+                            placed = true;
+                        }
+                    } else {
+                        for axis in [0, 2] {
+                            let a = ctx.rng.next_u32() & 3;
+                            let b = ctx.rng.next_u32() & 3;
+                            q[axis] += a as i32 - b as i32;
+                        }
+                    }
+                    q[1] += 1;
                 }
                 placed
             }
@@ -2951,6 +3013,11 @@ const MUSHROOM_SHADE: [(i32, i32); 13] = [
     (-2, 0),
 ];
 
+/// Faces `VinesFeature` tries, in its order (2 to 5), as the direction bits of the vine and the offset of the block
+/// that holds it: the face is that of the holding block, opposite the vine (tables at ELF `0x1491886` and
+/// `0x1adfef8` of the 1.26.52.3 code).
+const VINE_FACES: [(i32, [i32; 2]); 4] = [(1, [0, 1]), (4, [0, -1]), (8, [1, 0]), (2, [-1, 0])];
+
 /// Blocks a melon takes the place of: air and the grass and ferns of the earlier rules. With the melon rule after the
 /// grass of the jungle, 35 of the 52 melons of a BDS 1.26.70.3 jungle are at their block this way, 26 on air only.
 const MELON_REPLACES: [&str; 3] = ["minecraft:air", "minecraft:short_grass", "minecraft:fern"];
@@ -3141,7 +3208,7 @@ fn block_entity(block: u32, pos: [i32; 3]) -> Option<BlockEntity> {
     })
 }
 
-fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
+fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
     match &features[index] {
         Feature::Scatter { feature, .. } => collect_kinds(features, *feature, kinds),
         Feature::Aggregate { features: f, .. } | Feature::Sequence { features: f } => {
@@ -3168,6 +3235,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         | Feature::BerryBush { .. }
         | Feature::DeadBush { .. }
         | Feature::Melon { .. } => {}
+        Feature::Vines { .. } => kinds[DecorKind::Vines as usize] = true,
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3580,6 +3648,53 @@ mod tests {
             let got: Vec<[i32; 3]> = out.iter().map(|a| a.pos).collect();
             assert_eq!(got, expected, "seed {seed}");
         }
+    }
+
+    /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a
+    /// draw while the column is air.
+    #[test]
+    fn jungle_vines_follow_bds() {
+        let names = ["minecraft:jungle".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Vines));
+        let vines = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Vines { .. }))
+            .unwrap();
+        let top_of = |_: i32, _: i32| 60;
+        let mut proxy = Proxy {
+            top_of: &top_of,
+            placed: HashMap::new(),
+        };
+        for y in 61..=80 {
+            proxy.put([1, y, 0], BLOCKS.get("minecraft:jungle_log"), true);
+        }
+        proxy.put([0, 70, 1], BLOCKS.get("minecraft:jungle_leaves"), true);
+        let mut out = Vec::new();
+        let mut rng = BedrockRandom::new(7);
+        decor.run_feature(
+            vines,
+            [0, 71, 0],
+            &mut Context {
+                rng: &mut rng,
+                proxy: &mut proxy,
+                out: &mut out,
+                biome: 0,
+                source_set: &mut true,
+                given: &mut None,
+            },
+        );
+        assert_eq!(rng.next_u32(), BedrockRandom::new(7).next_u32());
+        let bits: Vec<_> = out
+            .iter()
+            .map(|a| (a.pos[1], state::get_int(a.block, "vine_direction_bits")))
+            .collect();
+        let expect: Vec<_> = (64..=80)
+            .map(|y| (y, Some(if y == 70 { 1 } else { 8 })))
+            .collect();
+        assert_eq!(bits, expect);
+        assert!(out.iter().all(|a| a.pos[0] == 0 && a.pos[2] == 0));
     }
 
     /// The swamp flower is the blue orchid, without a draw; the swamp seagrass scatter reads the height of each
