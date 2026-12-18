@@ -134,7 +134,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Post to the mc-rs devlog
+      - name: Post to the mc-rs channel
         env:
           MCRS_DISCORD_WEBHOOK: ${{ secrets.MCRS_DISCORD_WEBHOOK }}
         run: python scripts/release/discord_announce.py

@@ -1,7 +1,7 @@
-"""Post the release announcement to the mc-rs devlog channel on Discord, through a webhook.
+"""Post the release announcement to the mc-rs channel on Discord, through a webhook.
 
     python scripts/release/discord_announce.py           send the message of release_info.py discord
-    python scripts/release/discord_announce.py --check   check that the webhook targets the devlog channel,
+    python scripts/release/discord_announce.py --check   check that the webhook targets the mc-rs channel,
                                                          without sending anything
     python scripts/release/discord_announce.py --print   print the message, without contacting Discord
 
@@ -18,10 +18,10 @@ from urllib.request import Request, urlopen
 
 import release_info
 
-# 🦀・mcrs-devlog on the Ascencia server.
+# 🦀・mc-rs, in the ⛏️ MINECRAFT category of the Ascencia server.
 DEVLOG_CHANNEL_ID = "1519826204725739531"
 WEBHOOK_PATTERN = r"https://discord\.com/api/v10/webhooks/\d+/[\w-]+"
-# flags 4: no link preview, as in the devlog's other messages.
+# flags 4: no link preview, as in the channel's other messages.
 SUPPRESS_EMBEDS = 4
 
 
@@ -59,7 +59,7 @@ def main() -> None:
         info = discord(Request(url))
         if info.get("channel_id") != DEVLOG_CHANNEL_ID:
             sys.exit("The webhook targets another channel.")
-        print("Webhook checked: it targets the mc-rs devlog. Nothing sent.")
+        print("Webhook checked: it targets the mc-rs channel. Nothing sent.")
         return
     if mode:
         sys.exit(__doc__)
@@ -77,7 +77,7 @@ def main() -> None:
     posted = discord(request)
     if posted.get("channel_id") != DEVLOG_CHANNEL_ID:
         sys.exit("The announcement was sent, but Discord reports an unexpected channel.")
-    print("Announcement sent to the mc-rs devlog.")
+    print("Announcement sent to the mc-rs channel.")
 
 
 if __name__ == "__main__":

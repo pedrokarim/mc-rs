@@ -5,7 +5,7 @@
     python scripts/release/release_info.py protocol    CURRENT_PROTOCOL de crates/mc-rs-proto/src/lib.rs
     python scripts/release/release_info.py notes       texte de la release GitHub : téléchargements, démarrage,
                                                        puis l'entrée de la version dans dev-docs/43-VERSIONS.md
-    python scripts/release/release_info.py discord     release announcement for the mc-rs Discord devlog (French,
+    python scripts/release/release_info.py discord     release announcement for the mc-rs Discord channel (French,
                                                        2,000 characters at most), sent by discord_announce.py
     python scripts/release/release_info.py check-tag <tag>   échoue si le tag n'est pas v<version>
 

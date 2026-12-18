@@ -174,7 +174,7 @@ Les mesures de performance sont rangées dans [`../benchmarks/`](../benchmarks/R
   empreinte SHA-256.
 - `release/release_info.py version|minecraft|protocol|notes|check-tag <tag>` : version, protocole et texte
   de la release GitHub, lus dans le dépôt.
-- `release/release_info.py discord` : annonce d'une release pour le salon `mcrs-devlog` du Discord, envoyée
+- `release/release_info.py discord` : annonce d'une release pour le salon `mc-rs` du Discord, envoyée
   par `release/discord_announce.py` (webhook dans le secret `MCRS_DISCORD_WEBHOOK` ; `--check` vérifie le
   salon sans rien envoyer, `--print` affiche le message).
 - `release/next_version.py [--apply|history]` : version du prochain envoi sur GitHub, écrite dans `Cargo.toml`

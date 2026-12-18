@@ -61,7 +61,7 @@ porte la version du dernier envoi ; elle ne monte pas la version elle-même.
 3. Le tag lance `.github/workflows/release.yml` : le serveur est compilé pour Windows et pour Linux, chaque
    archive est essayée (premier démarrage, un joueur simulé entre en jeu, arrêt par `stop`), la release GitHub
    est publiée avec les deux archives, leurs empreintes SHA-256 et le texte de
-   `scripts/release/release_info.py notes`, puis l'annonce part dans le salon `mcrs-devlog` du Discord
+   `scripts/release/release_info.py notes`, puis l'annonce part dans le salon `mc-rs` du Discord
    (`scripts/release/discord_announce.py`, webhook dans le secret `MCRS_DISCORD_WEBHOOK` ; le workflow
    `discord-check.yml`, lancé à la main, vérifie le webhook sans rien envoyer). Le workflow refuse un tag
    différent de la version du `Cargo.toml`. Vérifier la release sur GitHub et l'annonce une fois le workflow

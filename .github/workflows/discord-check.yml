@@ -1,6 +1,6 @@
 name: Discord webhook check
 
-# Run by hand: checks that the MCRS_DISCORD_WEBHOOK secret targets the mc-rs devlog channel, without sending
+# Run by hand: checks that the MCRS_DISCORD_WEBHOOK secret targets the mc-rs channel, without sending
 # anything. The announcement itself is the `announce` job of release.yml.
 on:
   workflow_dispatch:
