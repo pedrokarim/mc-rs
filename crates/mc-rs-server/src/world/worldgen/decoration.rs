@@ -839,7 +839,9 @@ fn decorate_special(
             for dy in 0..h {
                 plant(grid, pal, lx, ground + 1 + dy, lz, pal.cactus);
             }
-        } else if (b == "minecraft:bamboo_jungle" || b == "minecraft:jungle")
+        // shortcut: no bamboo in 28 chunks of a BDS 1.26.70.3 jungle, whose rule (`jungle_after_surface_bamboo_feature`,
+        // one chunk in four) is not ported; the bamboo jungle keeps this old step until its rules are ported.
+        } else if b == "minecraft:bamboo_jungle"
             && surf == pal.grass_block
             && rng.next_bounded_int(2) == 0
         {
@@ -921,12 +923,16 @@ fn decorate_special(
     }
 
     // Melons (jungle, officiel : 1/6) — petit patch.
-    let has_jungle = (0..16).any(|x| (0..16).any(|z| is_jungle(biome_at(x, z))));
+    // The surface rules of BDS place the melons of the biomes whose grass they place (`surface_decor`).
+    let has_jungle = (0..16).any(|x| {
+        (0..16).any(|z| is_jungle(biome_at(x, z)) && !covered(biome_at(x, z), DecorKind::Grass))
+    });
     if has_jungle && rng.next_bounded_int(6) == 0 {
         for _ in 0..(2 + rng.next_bounded_int(5)) {
             let lx = rng.next_bounded_int(16);
             let lz = rng.next_bounded_int(16);
-            if !is_jungle(biome_at(lx as usize, lz as usize)) {
+            let biome = biome_at(lx as usize, lz as usize);
+            if !is_jungle(biome) || covered(biome, DecorKind::Grass) {
                 continue;
             }
             let ground = surfaces[lx as usize][lz as usize];

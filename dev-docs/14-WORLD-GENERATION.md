@@ -1140,7 +1140,7 @@ autres rectangles ne bougent pas.
 
 Reste la savane modifiée (type 13, deux arbres, sélecteur `0x51eb3b0`), avec ses herbes.
 
-### Jungle : arbres géants, buissons, lianes et cacao
+### Jungle : arbres géants, buissons, lianes, cacao, herbe et melons
 
 `jungle_surface_trees_feature` pose les arbres de la jungle (`LegacyTreeFeature` de type 8, 50 essais par chunk) ;
 son sélecteur (ELF `0x51eae00`) donne le chêne à branches quand `nextInt(10)` vaut 0, sinon le buisson quand
@@ -1178,8 +1178,31 @@ mc-rs à 253 troncs mais n’en laisse que 41 dans leur colonne. Les autres biom
 bouleaux passe à 78,8 % des cases d’arbres par les arbres de la jungle voisine. Avec les lianes de cinq blocs
 (étape du marais), la jungle passe à 29,9 %.
 
-Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), l’herbe, les fougères et les melons de
-la jungle, la lisière de jungle (type 9) et la jungle de bambous.
+Les plantes de la jungle viennent de trois règles du pack 1.26.70.3, après la surface : les fleurs
+(`jungle_after_surface_flowers_feature_rules`, une chance sur 16, la fleur de sorte 2), 25 touffes de
+`select_jungle_plant_feature` (fougère une fois sur 4, herbe sinon) et les melons (`jungle_after_surface_melon_feature`,
+une chance sur 6). `MelonFeature` (ELF `0x51d8410`, code 1.26.52.3) fait 64 essais, chacun à un décalage tiré en z, y
+puis x autour de l’origine, et pose le melon là où le bloc l’accepte au-dessus d’un bloc d’herbe. Le melon prend aussi
+la place de l’herbe et des fougères : avec la règle des melons après celle de l’herbe, 35 des 52 melons de la jungle
+de BDS sont à leur bloc, 26 sur l’air seul. Sous 39 de ces 52 melons, BDS a de la terre : l’herbe couverte meurt aux
+ticks aléatoires pendant le relevé, ce qui n’est pas de la génération.
+
+La règle des bambous (`jungle_after_surface_bamboo_feature`, une chance sur 4) n’est pas portée : la jungle de BDS
+n’a aucun bambou sur ses 28 chunks, et mc-rs en posait 400 par son ancienne décoration. Cette ancienne pose ne reste
+que dans la jungle de bambous (`shortcut:`), et les anciens melons s’arrêtent dans les biomes dont les règles posent
+l’herbe.
+
+Dans la passe après la surface, les fleurs de l’Overworld passent maintenant avant l’herbe de la forêt, comme les
+fleurs avant l’herbe des plaines : forêt de bouleaux 81,4 % des cases de plantes (80,8 %).
+
+Jungle de la graine 4817747595384169343, chunks (-90, -10) à (-83, -3), 7 055 colonnes de ce biome : 51,2 % des
+cases de plantes au bloc de BDS (12,6 % avant), dont 925 herbes sur 1 757, 276 fougères sur 535 et 35 melons sur 52.
+Le rectangle passe de 12,3 % à 49,9 %. Forêt, taïga, plaines enneigées, savane, marais, plaines et forêt de fleurs
+inchangées.
+
+Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), les 25 tapis de mousse et les 14
+grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc), la lisière de jungle (type 9) et la jungle de
+bambous.
 
 ### Marais : arbres, champignons géants et herbe marine
 

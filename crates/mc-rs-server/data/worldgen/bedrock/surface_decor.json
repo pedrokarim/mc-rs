@@ -779,34 +779,6 @@
    ]
   },
   {
-   "id": "minecraft:forest_after_surface_tall_grass_feature_rules",
-   "pass": "after_surface_pass",
-   "iterations": {
-    "constant": 2
-   },
-   "scatter_chance": null,
-   "x": [
-    "uniform",
-    0,
-    16
-   ],
-   "z": [
-    "uniform",
-    0,
-    16
-   ],
-   "z_first": false,
-   "feature": "minecraft:scatter_tall_grass_feature",
-   "biomes": [
-    "minecraft:birch_forest",
-    "minecraft:dappled_forest",
-    "minecraft:dark_forest",
-    "minecraft:forest",
-    "minecraft:old_growth_birch_forest",
-    "minecraft:windswept_forest"
-   ]
-  },
-  {
    "id": "minecraft:overworld_after_surface_flowers_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -873,6 +845,34 @@
    ]
   },
   {
+   "id": "minecraft:forest_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 2
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_tall_grass_feature",
+   "biomes": [
+    "minecraft:birch_forest",
+    "minecraft:dappled_forest",
+    "minecraft:dark_forest",
+    "minecraft:forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:windswept_forest"
+   ]
+  },
+  {
    "id": "minecraft:overworld_after_surface_tall_grass_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -930,6 +930,86 @@
     "minecraft:windswept_gravelly_hills",
     "minecraft:windswept_hills",
     "minecraft:wooded_badlands"
+   ]
+  },
+  {
+   "id": "minecraft:jungle_after_surface_flowers_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    16
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_overworld_flower_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle"
+   ]
+  },
+  {
+   "id": "minecraft:jungle_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 25
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_jungle_plant_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle"
+   ]
+  },
+  {
+   "id": "minecraft:jungle_after_surface_melon_feature",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    6
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:melon_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle",
+    "minecraft:jungle"
    ]
   }
  ],
@@ -1836,6 +1916,26 @@
     }
    }
   },
+  "minecraft:jungle_fern_feature": {
+   "single_block": {
+    "block": "minecraft:fern",
+    "states": {},
+    "may_replace": [
+     "minecraft:air"
+    ],
+    "attach": null
+   }
+  },
+  "minecraft:jungle_tall_grass_feature": {
+   "single_block": {
+    "block": "minecraft:short_grass",
+    "states": {},
+    "may_replace": [
+     "minecraft:air"
+    ],
+    "attach": null
+   }
+  },
   "minecraft:jungle_tree_feature": {
    "tree": {
     "may_grow_on": [
@@ -2212,6 +2312,12 @@
       "leaf": "minecraft:jungle_leaves"
      }
     }
+   }
+  },
+  "minecraft:melon_feature": {
+   "melon": {
+    "block": "minecraft:melon_block",
+    "tries": 64
    }
   },
   "minecraft:noop_undecorated_jungle_tree_feature": {
@@ -3096,6 +3202,29 @@
     "feature": "minecraft:legacy:flower_forest_flower_feature"
    }
   },
+  "minecraft:scatter_jungle_plant_feature": {
+   "scatter": {
+    "iterations": 32,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:select_jungle_plant_feature"
+   }
+  },
   "minecraft:scatter_jungle_tree_cocoa_feature": {
    "aggregate": {
     "early_out": "none",
@@ -3376,6 +3505,20 @@
      [
       "minecraft:cocoa_age_2_feature",
       1
+     ]
+    ]
+   }
+  },
+  "minecraft:select_jungle_plant_feature": {
+   "weighted": {
+    "features": [
+     [
+      "minecraft:jungle_fern_feature",
+      1
+     ],
+     [
+      "minecraft:jungle_tall_grass_feature",
+      3
      ]
     ]
    }

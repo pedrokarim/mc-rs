@@ -188,6 +188,10 @@ enum RawFeature {
         block: String,
         tries: i32,
     },
+    Melon {
+        block: String,
+        tries: i32,
+    },
 }
 
 /// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
@@ -615,6 +619,12 @@ enum Feature {
     /// block under the first other one; then `tries` times an offset drawn in z, y, then x around that point, taking
     /// the bush where it is air on a ground that holds it.
     DeadBush {
+        block: u32,
+        tries: i32,
+    },
+    /// `MelonFeature` (ELF `0x51d8410`): `tries` times an offset drawn in z, y, then x around the origin, taking a
+    /// melon where the block may hold it over a grass block.
+    Melon {
         block: u32,
         tries: i32,
     },
@@ -1326,6 +1336,10 @@ impl SurfaceDecor {
                     chance: *chance,
                 },
                 RawFeature::HugeMushroom {} => Feature::HugeMushroom,
+                RawFeature::Melon { block: b, tries } => Feature::Melon {
+                    block: block(b),
+                    tries: *tries,
+                },
                 RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
                     block: block(b),
                     tries: *tries,
@@ -1821,6 +1835,29 @@ impl SurfaceDecor {
                     let dz = offset(7);
                     let dy = offset(3);
                     q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                }
+                placed
+            }
+            Feature::Melon { block, tries } => {
+                let mut placed = false;
+                for _ in 0..*tries {
+                    let mut offset = |mask: u32| {
+                        let a = ctx.rng.next_u32() & mask;
+                        let b = ctx.rng.next_u32() & mask;
+                        a as i32 - b as i32
+                    };
+                    let dz = offset(7);
+                    let dy = offset(3);
+                    let dx = offset(7);
+                    let q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                    let below = [q[0], q[1] - 1, q[2]];
+                    if ctx.proxy.replaceable(q, &MELON_REPLACES)
+                        && ctx.proxy.grows_on(below, &["minecraft:grass_block"])
+                    {
+                        ctx.out.push(attempt(q, *block, Write::Plant));
+                        ctx.proxy.put(q, *block, false);
+                        placed = true;
+                    }
                 }
                 placed
             }
@@ -2857,6 +2894,12 @@ impl SurfaceDecor {
                 Feature::LegacyFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
                     grid[at] = a.block;
                 }
+                Feature::Melon { .. }
+                    if MELON_REPLACES.contains(&state::name(here))
+                        && below == BLOCKS.grass_block =>
+                {
+                    grid[at] = a.block;
+                }
                 Feature::DeadBush { .. } if here == BLOCKS.air => {
                     grid[at] = a.block;
                 }
@@ -2889,6 +2932,10 @@ const MUSHROOM_SHADE: [(i32, i32); 13] = [
     (0, 2),
     (-2, 0),
 ];
+
+/// Blocks a melon takes the place of: air and the grass and ferns of the earlier rules. With the melon rule after the
+/// grass of the jungle, 35 of the 52 melons of a BDS 1.26.70.3 jungle are at their block this way, 26 on air only.
+const MELON_REPLACES: [&str; 3] = ["minecraft:air", "minecraft:short_grass", "minecraft:fern"];
 
 /// What the rules of a pass share in the origin chunk.
 struct World<'a, 'b> {
@@ -3101,7 +3148,8 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         | Feature::Seagrass { .. }
         | Feature::HugeMushroom
         | Feature::BerryBush { .. }
-        | Feature::DeadBush { .. } => {}
+        | Feature::DeadBush { .. }
+        | Feature::Melon { .. } => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3453,6 +3501,66 @@ mod tests {
             let out = run(dead_bush, seed, HashMap::new());
             assert_eq!(out.len(), expected, "seed {seed}");
             assert!(out.iter().all(|a| a.pos[1] == 71), "seed {seed}");
+        }
+    }
+
+    /// A jungle melon goes on grass, over air or over the grass of the earlier rules, at an offset drawn in z, y,
+    /// then x around the origin; the jungle rules place the grass, so the old melons of mc-rs stop there.
+    #[test]
+    fn jungle_melon_follows_bds() {
+        let names = ["minecraft:jungle".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Grass));
+        let melon = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Melon { tries: 64, .. }))
+            .expect("melon");
+        let top_of = |_: i32, _: i32| 70;
+        let grass = BLOCKS.get("minecraft:short_grass");
+        for seed in 0..10 {
+            let mut placed = HashMap::new();
+            for x in -8..=8 {
+                for z in -8..=8 {
+                    placed.insert(
+                        [x, 71, z],
+                        Placed {
+                            block: grass,
+                            tree: false,
+                        },
+                    );
+                }
+            }
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed,
+            };
+            let mut out = Vec::new();
+            decor.run_feature(
+                melon,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut BedrockRandom::new(seed),
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            let mut rng = BedrockRandom::new(seed);
+            let mut expected = Vec::new();
+            for _ in 0..64 {
+                let mut offset =
+                    |mask: u32| (rng.next_u32() & mask) as i32 - (rng.next_u32() & mask) as i32;
+                let (dz, dy, dx) = (offset(7), offset(3), offset(7));
+                let q = [dx, 71 + dy, dz];
+                if dy == 0 && !expected.contains(&q) {
+                    expected.push(q);
+                }
+            }
+            let got: Vec<[i32; 3]> = out.iter().map(|a| a.pos).collect();
+            assert_eq!(got, expected, "seed {seed}");
         }
     }
 

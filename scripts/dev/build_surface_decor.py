@@ -62,9 +62,12 @@ RULES = [
     'minecraft:mega_taiga_after_surface_dead_bush_feature_rules',
     'minecraft:mega_taiga_after_surface_red_mushroom_feature_rules',
     'minecraft:mega_taiga_after_surface_tall_grass_feature_rules',
-    'minecraft:forest_after_surface_tall_grass_feature_rules',
     'minecraft:overworld_after_surface_flowers_feature_rules',
+    'minecraft:forest_after_surface_tall_grass_feature_rules',
     'minecraft:overworld_after_surface_tall_grass_feature_rules',
+    'minecraft:jungle_after_surface_flowers_feature_rules',
+    'minecraft:jungle_after_surface_tall_grass_feature_rules',
+    'minecraft:jungle_after_surface_melon_feature',
 ]
 
 # Features BDS codes in C++.
@@ -195,6 +198,8 @@ NATIVE = {
     # registry (`0x4e2bb50`) gives it the try count of the two mushroom features, 64 or 1 by a flag of the level:
     # one, like the mushrooms.
     'minecraft:sweet_berry_bush_feature': {'berry_bush': {'block': 'minecraft:sweet_berry_bush', 'tries': 1}},
+    # `MelonFeature` (`0x51d8410`), 64 tries.
+    'minecraft:melon_feature': {'melon': {'block': 'minecraft:melon_block', 'tries': 64}},
     # `DeadBushFeature` (`0x499c930`), four tries (unrolled in the 1.26.52.3 code).
     'minecraft:dead_bush_feature': {'dead_bush': {'block': 'minecraft:deadbush', 'tries': 4}},
     # `HugeMushroomFeature` (`0xd2e7e20`), ported in `mushrooms.rs`.
