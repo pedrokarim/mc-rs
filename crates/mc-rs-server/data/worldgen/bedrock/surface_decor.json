@@ -159,6 +159,33 @@
    ]
   },
   {
+   "id": "minecraft:bamboo_jungle_before_surface_bamboo_feature_rules",
+   "pass": "before_surface_pass",
+   "iterations": {
+    "noise_count": {
+     "scale": 80.0,
+     "add": 0.3,
+     "factor": 160.0
+    }
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:bamboo_then_podzol_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle"
+   ]
+  },
+  {
    "id": "minecraft:birch_forest_surface_trees_feature",
    "pass": "surface_pass",
    "iterations": {
@@ -413,6 +440,29 @@
    "feature": "minecraft:legacy:jungle_tree_feature",
    "biomes": [
     "minecraft:jungle"
+   ]
+  },
+  {
+   "id": "minecraft:bamboo_jungle_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "z_first": true,
+   "feature": "minecraft:legacy:bamboo_jungle_tree_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle"
    ]
   },
   {
@@ -1003,6 +1053,29 @@
    ]
   },
   {
+   "id": "minecraft:bamboo_jungle_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 25
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:jungle_tall_grass_feature",
+   "biomes": [
+    "minecraft:bamboo_jungle"
+   ]
+  },
+  {
    "id": "minecraft:jungle_after_surface_flowers_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -1253,6 +1326,26 @@
   }
  ],
  "features": {
+  "minecraft:bamboo_feature": {
+   "bamboo": {
+    "block": "minecraft:bamboo",
+    "ground": [
+     "minecraft:grass_block",
+     "minecraft:podzol",
+     "minecraft:dirt",
+     "minecraft:sand"
+    ]
+   }
+  },
+  "minecraft:bamboo_then_podzol_feature": {
+   "aggregate": {
+    "early_out": "first_failure",
+    "features": [
+     "minecraft:bamboo_feature",
+     "minecraft:optional_podzol_feature"
+    ]
+   }
+  },
   "minecraft:beehive_east_feature": {
    "scatter": {
     "iterations": 1,
@@ -1293,6 +1386,7 @@
      "direction": 0
     },
     "may_replace": [],
+    "not_on": [],
     "attach": {
      "min_sides": 2,
      "sides": {
@@ -1529,6 +1623,7 @@
     "may_replace": [
      "minecraft:air"
     ],
+    "not_on": [],
     "attach": null
    }
   },
@@ -1539,6 +1634,7 @@
      "age": 0
     },
     "may_replace": [],
+    "not_on": [],
     "attach": {
      "min_sides": 1,
      "sides": {
@@ -1565,6 +1661,7 @@
      "age": 1
     },
     "may_replace": [],
+    "not_on": [],
     "attach": {
      "min_sides": 1,
      "sides": {
@@ -1591,6 +1688,7 @@
      "age": 2
     },
     "may_replace": [],
+    "not_on": [],
     "attach": {
      "min_sides": 1,
      "sides": {
@@ -2192,6 +2290,9 @@
     "may_replace": [
      "minecraft:air"
     ],
+    "not_on": [
+     "minecraft:podzol"
+    ],
     "attach": null
    }
   },
@@ -2201,6 +2302,9 @@
     "states": {},
     "may_replace": [
      "minecraft:air"
+    ],
+    "not_on": [
+     "minecraft:podzol"
     ],
     "attach": null
    }
@@ -2337,6 +2441,18 @@
   "minecraft:leaf_litter_feature": {
    "flower_bed": {
     "block": "minecraft:leaf_litter"
+   }
+  },
+  "minecraft:legacy:bamboo_jungle_tree_feature": {
+   "legacy_trees": {
+    "count": 30.0,
+    "selector": "bamboo_jungle",
+    "trees": [
+     "minecraft:fancy_oak_tree_feature",
+     "minecraft:jungle_bush_feature",
+     "minecraft:mega_jungle_tree_feature",
+     "minecraft:scatter_tall_grass_around_tree_feature"
+    ]
    }
   },
   "minecraft:legacy:birch_forest_tree_feature": {
@@ -3353,6 +3469,34 @@
     "feature": "minecraft:oak_tree_with_vines_feature"
    }
   },
+  "minecraft:optional_podzol_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "percent": {
+      "default": 20.0,
+      "biomes": {}
+     }
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:podzol_area_feature"
+   }
+  },
   "minecraft:optional_spruce_tree_with_vines_feature": {
    "scatter": {
     "iterations": 1,
@@ -3511,6 +3655,15 @@
       "leaf": "minecraft:spruce_leaves"
      }
     }
+   }
+  },
+  "minecraft:podzol_area_feature": {
+   "podzol_area": {
+    "block": "minecraft:podzol",
+    "replaces": [
+     "minecraft:grass_block",
+     "minecraft:dirt"
+    ]
    }
   },
   "minecraft:red_mushroom_feature": {
@@ -3972,6 +4125,29 @@
      7
     ],
     "feature": "minecraft:select_taiga_plant_feature"
+   }
+  },
+  "minecraft:scatter_tall_grass_around_tree_feature": {
+   "scatter": {
+    "iterations": 0,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -3,
+     3
+    ],
+    "y": [
+     "triangle",
+     -4,
+     4
+    ],
+    "z": [
+     "triangle",
+     -3,
+     3
+    ],
+    "feature": "minecraft:tall_grass_feature"
    }
   },
   "minecraft:scatter_tall_grass_feature": {

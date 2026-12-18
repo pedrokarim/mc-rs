@@ -1222,9 +1222,9 @@ de BDS sont à leur bloc, 26 sur l’air seul. Sous 39 de ces 52 melons, BDS a d
 ticks aléatoires pendant le relevé, ce qui n’est pas de la génération.
 
 La règle des bambous (`jungle_after_surface_bamboo_feature`, une chance sur 4) n’est pas portée : la jungle de BDS
-n’a aucun bambou sur ses 28 chunks, et mc-rs en posait 400 par son ancienne décoration. Cette ancienne pose ne reste
-que dans la jungle de bambous (`shortcut:`), et les anciens melons s’arrêtent dans les biomes dont les règles posent
-l’herbe.
+n’a aucun bambou sur ses 28 chunks, et mc-rs en posait 400 par son ancienne décoration (`shortcut:` dans
+`decoration.rs`, à porter avec la lisière de jungle, qui a la même règle). Les anciens melons s’arrêtent dans les
+biomes dont les règles posent l’herbe.
 
 Dans la passe après la surface, les fleurs de l’Overworld passent maintenant avant l’herbe de la forêt, comme les
 fleurs avant l’herbe des plaines : forêt de bouleaux 81,4 % des cases de plantes (80,8 %).
@@ -1251,8 +1251,39 @@ passent de 30,1 % à 30,4 %. Les arbres des chunks voisins ne sont pas dans ce
 pendent manquent. Placée avant les plantes de la jungle, la règle donne un peu moins (50,5 % des cases de plantes,
 41 lianes sur bloc d’herbe).
 
-Restent les 25 tapis de mousse et les 14 grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc), la
-lisière de jungle (type 9) et la jungle de bambous.
+Restent les 25 tapis de mousse et les 14 grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc) et la
+lisière de jungle (type 9).
+
+### Jungle de bambous : bambous, podzol, arbres et herbe
+
+La jungle de bambous a trois règles à elle, en plus de celles de la jungle. Avant la surface,
+`bamboo_jungle_before_surface_bamboo_feature_rules` fait `ceil((query.noise(x / 80, z / 80) + 0,3) × 160)` essais
+par chunk (coin du chunk, aucun en dessous de 0), à `nextInt(16)` en x puis en z, sur la carte des hauteurs. Chaque
+essai est l’agrégat `bamboo_then_podzol_feature` des définitions de BDS : le bambou, puis, s’il a poussé, un disque
+de podzol une fois sur cinq (`optional_podzol_feature`, chance de 20).
+
+`BambooFeature` (`0x49856c0`) demande de l’air sur l’un de quatre blocs du code : podzol, herbe et terre, ceux que lit
+aussi le disque de podzol, et un quatrième que le relevé désigne, le sable (sous 6 des 2 144 tiges de BDS). La tige,
+épaisse, compte `nextInt(8 + h mod 5) + 5` blocs, où `h` est l’octet haut de `(z × 0x6ebfff5 ⊕ x × 0x2fc20f)`
+multiplié par `(lui-même × 0x285b825 + 11)` ; elle s’arrête au premier bloc qui n’est pas de l’air. Quand elle a
+monté d’au moins trois blocs, le bloc au-dessus d’elle et son dernier bloc prennent de grandes feuilles, celui d’en
+dessous de petites : les 2 138 tiges complètes de BDS finissent toutes ainsi, et mesurent de 6 à 17 blocs.
+`PodzolAreaFeature` (`0x49c0ea0`) change en podzol l’herbe et la terre d’un disque de rayon `nextInt(4) + 1`, un
+bloc sous la base de la tige. Le bit d’âge des bambous de BDS change sous les ticks aléatoires du relevé, pas à la
+génération.
+
+Les arbres viennent du cas 0 de `LegacyTreeFeature`, trente par chunk ; son sélecteur (`0x51ea500`) donne le chêne
+fancy si `nextInt(20)` vaut 0, sinon le buisson de jungle si `nextInt(20)` est sous 3, sinon l’arbre de jungle
+géant si `nextInt(10)` est sous 7, sinon `scatter_tall_grass_around_tree_feature`, 23 herbes autour du point. L’herbe
+`jungle_tall_grass_feature` (25 essais) ne pousse pas sur le podzol (`may_not_attach_to`). L’ancienne pose de
+bambous de mc-rs (six essais, tiges de 6 à 15 blocs sans feuilles) est retirée.
+
+Relevé sur BDS 1.26.70.3, graine 4817747595384169343, chunks (-95, 5) à (-88, 12) : 12 958 colonnes de jungle de
+bambous, 1 641 de rivière, 1 054 de jungle. Dans la jungle de bambous, 61,3 % des cases d’arbres et 74,8 % des cases
+de plantes au bloc de BDS ; sur le rectangle, 59,5 % et 74,5 % (9,6 % et 4,1 % avant). 1 948 des 2 144 colonnes de
+bambou de BDS en ont un chez mc-rs (18 198 blocs sur 22 922 au même bloc), 3 516 des 4 613 colonnes de podzol, 873
+des 2 064 herbes. mc-rs pose 578 colonnes de troncs de jungle contre 298 : les arbres des chunks voisins, que la règle
+ne voit pas, en arrêtent chez BDS une partie, comme dans la jungle.
 
 ### Marais : arbres, champignons géants, plantes et herbe marine
 

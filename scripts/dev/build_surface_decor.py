@@ -38,6 +38,7 @@ RULES = [
     'minecraft:savanna_first_double_plant_grass_feature',
     'minecraft:taiga_first_double_plant_fern_feature',
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
+    'minecraft:bamboo_jungle_before_surface_bamboo_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
     'minecraft:forest_surface_trees_feature',
     'minecraft:flower_forest_surface_trees_feature',
@@ -49,6 +50,7 @@ RULES = [
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
     'minecraft:jungle_surface_trees_feature',
+    'minecraft:bamboo_jungle_surface_trees_feature',
     'minecraft:swamp_surface_swamp_foliage_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
@@ -68,6 +70,7 @@ RULES = [
     'minecraft:overworld_after_surface_flowers_feature_rules',
     'minecraft:forest_after_surface_tall_grass_feature_rules',
     'minecraft:overworld_after_surface_tall_grass_feature_rules',
+    'minecraft:bamboo_jungle_after_surface_tall_grass_feature_rules',
     'minecraft:jungle_after_surface_flowers_feature_rules',
     'minecraft:jungle_after_surface_tall_grass_feature_rules',
     'minecraft:jungle_after_surface_melon_feature',
@@ -209,6 +212,28 @@ NATIVE = {
             'minecraft:select_jungle_tree_feature',
         ]},
     },
+    # Case 0 (bamboo jungle): thirty trees; the selector (`0x51ea500`) gives the fancy oak when `nextInt(20)` is 0,
+    # otherwise the bush when `nextInt(20)` is below 3, otherwise the mega tree when `nextInt(10)` is below 7,
+    # otherwise the grass around a tree.
+    'minecraft:legacy:bamboo_jungle_tree_feature': {
+        'legacy_trees': {'count': 30.0, 'selector': 'bamboo_jungle', 'trees': [
+            'minecraft:fancy_oak_tree_feature',
+            'minecraft:jungle_bush_feature',
+            'minecraft:mega_jungle_tree_feature',
+            'minecraft:scatter_tall_grass_around_tree_feature',
+        ]},
+    },
+    # `BambooFeature` (`0x49856c0`). Its ground is four blocks of the code: podzol, grass and dirt, the ones
+    # `PodzolAreaFeature` reads too, and a fourth one, sand under 6 of the 2144 stalks of a BDS 1.26.70.3 bamboo jungle.
+    'minecraft:bamboo_feature': {'bamboo': {
+        'block': 'minecraft:bamboo',
+        'ground': ['minecraft:grass_block', 'minecraft:podzol', 'minecraft:dirt', 'minecraft:sand'],
+    }},
+    # `PodzolAreaFeature` (`0x49c0ea0`).
+    'minecraft:podzol_area_feature': {'podzol_area': {
+        'block': 'minecraft:podzol',
+        'replaces': ['minecraft:grass_block', 'minecraft:dirt'],
+    }},
     # `LegacySwampFoliageFeature` (`0x51d39d0`): `int(2 * nextFloat())` trees when `nextInt(10)` is 0, otherwise
     # `max(7, nextInt(10)) - 5`; ten seagrass tries at `nextInt(16)` in x then z, 54 blocks above the origin; then the
     # tree loop of `LegacyTreeFeature` (`0x51d3d30`), whose selector (`0x51ea2f0`) gives the huge mushroom when
@@ -257,6 +282,9 @@ HEIGHTMAP = 'query.heightmap(variable.worldx, variable.worldz)'
 NOISE_ITERATIONS = re.compile(
     r'^\(query\.noise\(\(variable\.originx \+ (-?\d+)\) / ([\d.]+), \(variable\.originz \+ (-?\d+)\) / ([\d.]+)\)'
     r' < (-?[\d.]+)\) \? (\d+) : (\d+)$')
+NOISE_COUNT = re.compile(
+    r'^math\.ceil\(\(query\.noise\(variable\.originx / ([\d.]+), variable\.originz / ([\d.]+)\) \+ ([\d.]+)\)'
+    r' \* ([\d.]+)\)$')
 
 
 def iterations(value, ident):
@@ -270,6 +298,9 @@ def iterations(value, ident):
     if m and m.group(1) == m.group(3) and m.group(2) == m.group(4):
         return {'noise': {'offset': int(m.group(1)), 'scale': float(m.group(2)), 'threshold': float(m.group(5)),
                           'below': int(m.group(6)), 'otherwise': int(m.group(7))}}
+    m = NOISE_COUNT.match(value)
+    if m and m.group(1) == m.group(2):
+        return {'noise_count': {'scale': float(m.group(1)), 'add': float(m.group(3)), 'factor': float(m.group(4))}}
     raise ValueError(f'{ident}: unsupported iterations: {value!r}')
 
 
@@ -671,6 +702,10 @@ def feature_tree(ident, pack, out, tags, java_tags):
         placed = body['places_block']
         states = placed.get('states', {}) if isinstance(placed, dict) else {}
         attach = body.get('may_attach_to')
+        refused = body.get('may_not_attach_to', {})
+        if set(refused) - {'bottom'}:
+            raise ValueError(f'{ident}: unsupported may_not_attach_to {refused}')
+        not_on = refused.get('bottom', [])
         if attach:
             if attach.get('auto_rotate') or set(attach) - {'auto_rotate', 'min_sides_must_attach', 'top', 'bottom',
                                                             'north', 'south', 'east', 'west', 'sides', 'diagonal'}:
@@ -687,6 +722,7 @@ def feature_tree(ident, pack, out, tags, java_tags):
             'block': placed if isinstance(placed, str) else placed['name'],
             'states': states,
             'may_replace': [block_ref(b) for b in (replace if isinstance(replace, list) else [replace])],
+            'not_on': [modern_name(b) for b in (not_on if isinstance(not_on, list) else [not_on])],
             'attach': attach,
         }}
     elif kind == 'minecraft:search_feature':

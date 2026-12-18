@@ -84,6 +84,12 @@ enum Iterations {
         below: i32,
         otherwise: i32,
     },
+    /// `math.ceil((query.noise(originx / scale, originz / scale) + add) × factor)`, none below 0.
+    NoiseCount {
+        scale: f32,
+        add: f32,
+        factor: f32,
+    },
 }
 
 impl Iterations {
@@ -91,6 +97,10 @@ impl Iterations {
     fn at(self, x0: i32, z0: i32) -> i32 {
         match self {
             Iterations::Constant(n) => n,
+            Iterations::NoiseCount { scale, add, factor } => {
+                let noise = query_noise(x0 as f32 / scale, z0 as f32 / scale);
+                (((noise + add) * factor).ceil() as i32).max(0)
+            }
             Iterations::Noise {
                 offset,
                 scale,
@@ -130,6 +140,8 @@ enum RawFeature {
         #[serde(default)]
         states: HashMap<String, serde_json::Value>,
         may_replace: Vec<String>,
+        #[serde(default)]
+        not_on: Vec<String>,
         attach: Option<RawAttach>,
     },
     Search {
@@ -198,6 +210,14 @@ enum RawFeature {
     ForestRock {
         block: String,
         radius: i32,
+    },
+    Bamboo {
+        block: String,
+        ground: Vec<String>,
+    },
+    PodzolArea {
+        block: String,
+        replaces: Vec<String>,
     },
 }
 
@@ -595,6 +615,8 @@ enum Feature {
     SingleBlock {
         block: u32,
         may_replace: Vec<u32>,
+        /// `may_not_attach_to.bottom`: blocks the plant may not stand on.
+        not_on: Vec<u32>,
     },
     /// `SingleBlockFeature` with `may_attach_to` (ELF `0xd30bc80`), placed on air.
     Attached(Box<Attached>),
@@ -695,6 +717,21 @@ enum Feature {
     ForestRock {
         block: u32,
         radius: i32,
+    },
+    /// `BambooFeature` (ELF `0x49856c0`): on air over a block of `ground`, a thick stalk of `nextInt(8 + h % 5) + 5`
+    /// blocks, `h` the high byte of a hash of the column, up to the first block that is not air; when it rose three
+    /// blocks or more, the block above it and the one below take large leaves, the next one small leaves.
+    Bamboo {
+        stalk: u32,
+        large: u32,
+        small: u32,
+        ground: Vec<u32>,
+    },
+    /// `PodzolAreaFeature` (ELF `0x49c0ea0`): a disc of radius `nextInt(4) + 1` one block under the position, where
+    /// `block` replaces the blocks of `replaces`.
+    PodzolArea {
+        block: u32,
+        replaces: Vec<u32>,
     },
 }
 
@@ -804,6 +841,9 @@ enum Selector {
     Jungle,
     /// `nextInt(20) == 0` gives the first tree, otherwise the second (swamp, ELF `0x51ea2f0`).
     Swamp,
+    /// `nextInt(20) == 0` gives the first tree, otherwise `nextInt(20) < 3` the second, otherwise `nextInt(10) < 7`
+    /// the third, otherwise the fourth (bamboo jungle, ELF `0x51ea500`).
+    BambooJungle,
     /// When `nextInt(3) == 0`, `nextInt(13) == 0` gives the first tree, otherwise the second; otherwise
     /// `nextInt(3) == 0` the third, otherwise the fourth (old growth pine taiga, ELF `0x51eb5f0`).
     MegaTaiga,
@@ -831,6 +871,10 @@ enum Write {
     Water,
     /// A block put whatever is there (the forest rocks).
     Overwrite,
+    /// A block of a bamboo stalk above the first one, over a bamboo.
+    Stalk,
+    /// A block over the blocks its feature replaces (`Feature::PodzolArea`).
+    Convert,
     /// A block of a podzol disc (`BaseCluster`): the first block of `may_replace` from two above `pos` to three
     /// below, unless the block is already there.
     Cluster,
@@ -1095,6 +1139,7 @@ impl SurfaceDecor {
                     block: b,
                     states,
                     may_replace,
+                    not_on,
                     attach,
                 } => {
                     let id = states.iter().fold(block(b), |id, (key, value)| {
@@ -1112,6 +1157,7 @@ impl SurfaceDecor {
                         None => Feature::SingleBlock {
                             block: id,
                             may_replace: blocks(may_replace),
+                            not_on: blocks(not_on),
                         },
                         Some(a) => {
                             assert!(
@@ -1438,6 +1484,7 @@ impl SurfaceDecor {
                         "redwood_taiga" => Selector::RedwoodTaiga,
                         "four_in_five" => Selector::FourInFive,
                         "jungle" => Selector::Jungle,
+                        "bamboo_jungle" => Selector::BambooJungle,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -1463,6 +1510,24 @@ impl SurfaceDecor {
                     tries: *tries,
                 },
                 RawFeature::Vines { block: b } => Feature::Vines { block: block(b) },
+                RawFeature::Bamboo { block: b, ground } => {
+                    let stalk = state::with_str(block(b), "bamboo_stalk_thickness", "thick")
+                        .unwrap_or_else(|| panic!("thick {b} of {name}"));
+                    let leaves = |size| {
+                        state::with_str(stalk, "bamboo_leaf_size", size)
+                            .unwrap_or_else(|| panic!("{size} {b} of {name}"))
+                    };
+                    Feature::Bamboo {
+                        stalk,
+                        large: leaves("large_leaves"),
+                        small: leaves("small_leaves"),
+                        ground: blocks(ground),
+                    }
+                }
+                RawFeature::PodzolArea { block: b, replaces } => Feature::PodzolArea {
+                    block: block(b),
+                    replaces: blocks(replaces),
+                },
                 RawFeature::ForestRock { block: b, radius } => Feature::ForestRock {
                     block: block(b),
                     radius: *radius,
@@ -1974,6 +2039,50 @@ impl SurfaceDecor {
                 }
                 placed
             }
+            Feature::Bamboo {
+                stalk,
+                large,
+                small,
+                ..
+            } => {
+                if !ctx.proxy.air(p) || !ctx.proxy.on_ground(p) {
+                    return false;
+                }
+                let mut h =
+                    (p[2] as u32).wrapping_mul(0x6ebfff5) ^ (p[0] as u32).wrapping_mul(0x2fc20f);
+                h = h.wrapping_mul(0x285b825).wrapping_add(0xb).wrapping_mul(h);
+                let count = ctx.rng.next_int(8 + ((h >> 24) % 5) as i32) + 5;
+                let mut q = p;
+                for i in 0..count {
+                    if !ctx.proxy.air(q) {
+                        break;
+                    }
+                    let write = if i == 0 { Write::Plant } else { Write::Stalk };
+                    ctx.out.push(attempt(q, *stalk, write));
+                    ctx.proxy.put(q, *stalk, false);
+                    q[1] += 1;
+                }
+                if q[1] - p[1] >= 3 {
+                    for (dy, block) in [(0, *large), (-1, *large), (-2, *small)] {
+                        let at = [q[0], q[1] + dy, q[2]];
+                        ctx.out.push(attempt(at, block, Write::Stalk));
+                        ctx.proxy.put(at, block, false);
+                    }
+                }
+                true
+            }
+            Feature::PodzolArea { block, .. } => {
+                let r = ctx.rng.next_int(4) + 1;
+                for x in -r..=r {
+                    for z in -r..=r {
+                        if x * x + z * z <= r * r {
+                            let at = [p[0] + x, p[1] - 1, p[2] + z];
+                            ctx.out.push(attempt(at, *block, Write::Convert));
+                        }
+                    }
+                }
+                true
+            }
             Feature::ForestRock { block, radius } => {
                 let r = *radius;
                 for _ in 0..ctx.rng.next_int(3) {
@@ -2140,6 +2249,10 @@ impl SurfaceDecor {
                 Selector::Jungle if ctx.rng.next_int(2) == 0 => trees[1],
                 Selector::Jungle if ctx.rng.next_int(3) == 0 => trees[2],
                 Selector::Jungle => trees[3],
+                Selector::BambooJungle if ctx.rng.next_int(20) == 0 => trees[0],
+                Selector::BambooJungle if ctx.rng.next_int(20) < 3 => trees[1],
+                Selector::BambooJungle if ctx.rng.next_int(10) < 7 => trees[2],
+                Selector::BambooJungle => trees[3],
                 Selector::Swamp if ctx.rng.next_int(20) == 0 => trees[0],
                 Selector::Swamp => trees[1],
                 Selector::MegaTaiga if ctx.rng.next_int(3) == 0 => {
@@ -3158,6 +3271,21 @@ impl SurfaceDecor {
                     grid[at] = a.block;
                     continue;
                 }
+                Write::Stalk => {
+                    if state::short_name(grid[grid_index(lx, y - 1, lz)]) == "bamboo" {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Convert => {
+                    if let Feature::PodzolArea { replaces, .. } = &self.features[a.feature as usize]
+                    {
+                        if replaces.contains(&here) {
+                            grid[at] = a.block;
+                        }
+                    }
+                    continue;
+                }
                 Write::Cluster => {
                     let cluster = tree().base_cluster.as_ref().expect("a cluster block");
                     for dy in [2, 1, 0, -1, -2, -3] {
@@ -3200,9 +3328,19 @@ impl SurfaceDecor {
                     }
                     continue;
                 }
+                Feature::Bamboo { ground, .. } => {
+                    if here == BLOCKS.air && ground.contains(&below) {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
                 _ if !is_flower_soil(state::short_name(below)) => continue,
-                Feature::SingleBlock { may_replace, .. } => {
-                    if may_replace.contains(&here) {
+                Feature::SingleBlock {
+                    may_replace,
+                    not_on,
+                    ..
+                } => {
+                    if may_replace.contains(&here) && !not_on.contains(&below) {
                         grid[at] = a.block;
                     }
                 }
@@ -3490,7 +3628,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
         | Feature::DeadBush { .. }
         | Feature::Melon { .. } => {}
         Feature::Vines { .. } => kinds[DecorKind::Vines as usize] = true,
-        Feature::ForestRock { .. } => {}
+        Feature::ForestRock { .. } | Feature::Bamboo { .. } | Feature::PodzolArea { .. } => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3969,6 +4107,67 @@ mod tests {
         assert!(rocks
             .iter()
             .all(|a| matches!(a.write, Write::Overwrite) && a.pos[1] >= 68 && a.pos[1] <= 72));
+    }
+
+    /// A bamboo of the bamboo jungle: a thick stalk on the ground whose last block holds small leaves and the two above
+    /// it large ones, and the podzol disc one block under the position, of radius 1 to 4.
+    #[test]
+    fn bamboo_jungle_follows_bds() {
+        let names = ["minecraft:bamboo_jungle".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        let find = |pred: &dyn Fn(&Feature) -> bool| decor.features.iter().position(pred).unwrap();
+        let bamboo = find(&|f| matches!(f, Feature::Bamboo { .. }));
+        let podzol = find(&|f| matches!(f, Feature::PodzolArea { .. }));
+        let top_of = |_: i32, _: i32| 70;
+        let run = |feature: usize, seed: u32| {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let mut rng = BedrockRandom::new(seed);
+            let ok = decor.run_feature(
+                feature,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            assert!(ok);
+            out
+        };
+        let Feature::Bamboo {
+            stalk,
+            large,
+            small,
+            ..
+        } = decor.features[bamboo]
+        else {
+            unreachable!()
+        };
+        let out = run(bamboo, 5);
+        // At x = z = 0 the hash is 0: `nextInt(8) + 5` blocks, then the leaves.
+        let stalks = out.len() - 3;
+        assert!((5..13).contains(&stalks));
+        assert!(matches!(out[0].write, Write::Plant));
+        assert!(out[..stalks]
+            .iter()
+            .enumerate()
+            .all(|(i, a)| a.pos == [0, 71 + i as i32, 0] && a.block == stalk));
+        let top = 71 + stalks as i32;
+        let leaves: Vec<_> = out[stalks..].iter().map(|a| (a.pos[1], a.block)).collect();
+        assert_eq!(leaves, [(top, large), (top - 1, large), (top - 2, small)]);
+        let disc = run(podzol, 7);
+        assert!(disc
+            .iter()
+            .all(|a| matches!(a.write, Write::Convert) && a.pos[1] == 70));
+        assert!([5, 13, 29, 49].contains(&disc.len()));
     }
 
     /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a
