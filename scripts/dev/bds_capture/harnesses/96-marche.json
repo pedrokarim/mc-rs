@@ -1,6 +1,6 @@
 {
   "suite": "marche",
-  "description": "Joueur à pied sur une plateforme de pierre, mc-rs avec [movement] simulate_players. Dans les premiers harnais, le bot tient les touches sans bouger : les deux serveurs mènent le joueur et le corrigent, ce qui relève leur simulation. Dans les harnais suivre-*, le bot marche comme le client : aucun des deux ne le corrige. mc-rs passe par RakNet.",
+  "description": "Joueur à pied sur une plateforme de pierre, mc-rs avec [movement] simulate_players. Dans les premiers harnais, le bot tient les touches sans bouger (il retombe seulement après une correction, et ses entrées partent aussitôt écrites) : les deux serveurs mènent le joueur et le corrigent, ce qui relève leur simulation. Dans les harnais suivre-*, le bot marche comme le client : aucun des deux ne le corrige. mc-rs passe par RakNet.",
   "world": {
     "transport": "raknet",
     "mcrs_movement": {
@@ -350,8 +350,7 @@
             "Tick"
           ]
         }
-      ],
-      "known": "Le bot reste en l'air là où la correction le met. En hauteur, BDS suit alors une règle que le modèle ne reproduit pas (hauteur du client reprise à 0,3 bloc d'écart au premier atterrissage, pas au suivant), alors que le modèle redonne au dix-millième les corrections d'un bot qui retombe (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »)."
+      ]
     },
     {
       "name": "saut-sprint",
@@ -391,8 +390,7 @@
             "Tick"
           ]
         }
-      ],
-      "known": "Le bot reste en l'air là où la correction le met. En hauteur, BDS suit alors une règle que le modèle ne reproduit pas (hauteur du client reprise à 0,3 bloc d'écart au premier atterrissage, pas au suivant), alors que le modèle redonne au dix-millième les corrections d'un bot qui retombe (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »)."
+      ]
     },
     {
       "name": "suivre-avant",

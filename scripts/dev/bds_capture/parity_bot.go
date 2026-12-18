@@ -645,8 +645,14 @@ func (b *botSession) sendInput() bool {
 	}
 	pk.InputData = flags
 	b.tick++
+	// During a keys step the input leaves at once instead of at the next flush of the connection (every 50 ms, at
+	// a phase of its own): the correction then reaches the bot before its next input on both servers.
+	flush := b.keysHeld != nil
 	b.mu.Unlock()
-	return b.conn.WritePacket(pk) == nil
+	if b.conn.WritePacket(pk) != nil {
+		return false
+	}
+	return !flush || b.conn.Flush() == nil
 }
 
 // queueActions ajoute des actions de bloc au prochain PlayerAuthInput et attend qu'il soit parti. Au-delà

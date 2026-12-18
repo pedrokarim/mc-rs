@@ -190,9 +190,9 @@ Montures, ordre de travail décidé le 18 décembre 2026 :
 
 Joueur à pied, relevés du 18 décembre 2026 (suite `marche`, `harnesses/96-marche.json`). Une étape `keys` fait tenir au
 bot les touches de déplacement comme le client les envoie (`MoveVector`, drapeaux `Up`, `Down`, `Left`, `Right`, sprint
-et saut), sans bouger : la position qu'il annonce reste celle où la dernière correction l'a mis, en l'air compris, et
-BDS révèle sa simulation du joueur par ses corrections de type 0. Avec `predict`, le bot marche lui-même sur un sol plat
-comme le client. Ce que fait BDS, à chaque `PlayerAuthInput` :
+et saut), sans bouger : la position qu'il annonce reste celle où la dernière correction l'a mis, d'où il retombe comme
+le client, et BDS révèle sa simulation du joueur par ses corrections de type 0. Avec `predict`, le bot marche lui-même
+sur un sol plat comme le client. Ce que fait BDS, à chaque `PlayerAuthInput` :
 
 - il avance sa copie du corps du joueur avec la physique vanilla : le vecteur de déplacement, ramené à une longueur de
   1, × 0,98 × la vitesse de déplacement (0,1 ; × 1,3 en sprint) le long du lacet au sol, × 0,02 (0,026 en sprint) en
@@ -215,14 +215,18 @@ chaque correction. Un bot qui marche comme le client n'est jamais corrigé.
 mc-rs fait de même depuis le 18 décembre 2026 avec le réglage `[movement] simulate_players` (coupé par défaut,
 `connection/player_motion.rs`, collisions de `mob_physics`). Le corps est replacé à la destination d'une téléportation,
 et repart de la position du client quand le serveur a déplacé le joueur autrement (réapparition, dimension). Suite
-`marche` : 10 harnais sur 12 avec le réglage. Écarts restants, chacun en `shortcut:` dans le code :
+`marche` : 12 harnais sur 12 avec le réglage.
 
-- saut, bot qui reste en l'air là où la correction le met : BDS reprend sa hauteur selon une règle que le modèle ne
-  reproduit pas (harnais `saut` et `saut-sprint`, écarts connus). Avec un bot qui retombe, le modèle redonne BDS, mais
-  mc-rs envoie ses corrections environ 50 ms après l'entrée, BDS 20 à 30 ms : chez mc-rs, le bot envoie l'entrée
-  suivante avant de recevoir la correction, retombe un tick plus tard, et la hauteur reprise diffère ;
-- un recul reste suivi par `knockback.rs`, la marche reprend après lui : le corps commun reprend la hauteur du client,
-  ce qui fait dépendre la suite `reculs` du même délai de 50 ms ;
+Délai de réponse, mesuré le 18 décembre 2026 entre l'écriture d'une entrée par le bot et la réception de sa correction.
+gophertunnel garde les paquets écrits et les envoie toutes les 50 ms (`FlushRate`), à une phase propre à chaque
+connexion : le délai mesuré en dépend (BDS 35 à 52 ms, mc-rs 29 à 30 ms dans une passe, 20 à 30 ms et 51 ms dans une
+autre). Avec un bot qui envoie toutes les millisecondes, mc-rs répond en 5 à 7 ms et BDS en 3 à 16 ms : rien à changer
+dans le transport de mc-rs. Pendant une étape `keys`, le bot envoie son entrée aussitôt écrite, et la correction
+l'atteint avant l'entrée suivante sur les deux serveurs ; ailleurs, les lots du bot ne changent pas (une commande et
+l'entrée qui la précède partent ensemble). Écarts restants, chacun en `shortcut:` dans le code :
+
+- un recul reste suivi par `knockback.rs`, la marche reprend après lui. Le corps commun reprend la hauteur du client, et
+  la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
 - le serveur suit le client accroupi, à la nage, en vol, en vol plané, en monture, dans un liquide, sur une échelle, une
   liane, un échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de
   lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.

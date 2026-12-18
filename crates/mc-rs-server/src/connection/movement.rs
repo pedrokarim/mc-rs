@@ -143,9 +143,9 @@ impl Connection {
             input_flags: pkt.input_flags,
             riding: riding != 0,
         };
-        // shortcut: un recul suit `knockback.rs` et la marche `player_motion.rs` ; le corps commun ne redonne pas la suite
-        // `reculs` (hauteur reprise du client selon le moment où la correction l'atteint), à reprendre avec le délai de
-        // réponse de mc-rs (doc 44, « Joueur à pied »).
+        // shortcut: un recul suit `knockback.rs` et la marche `player_motion.rs` ; avec le corps commun, la suite `reculs`
+        // dépend de la phase d'envoi du bot (hauteur reprise du client), à reprendre avec un bot qui y envoie ses entrées
+        // aussitôt et des relevés BDS refaits (doc 44, « Joueur à pied »).
         let moved = if self.config.movement.simulate_players && self.knockback.is_none() {
             self.player_motion_input(&super::player_motion::MotionInput {
                 tick: pkt.tick,

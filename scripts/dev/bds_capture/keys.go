@@ -11,8 +11,9 @@ import (
 
 // keysStep: the bot, on foot, holds the movement keys for a number of inputs, as the real client sends them
 // (MoveVector, RawMoveVector, AnalogueMoveVector and the Up, Down, Left and Right flags), without moving itself: the
-// position it reports stays where it was, or where the last correction put it, even in the air, so that the server
-// reveals its own simulation of the player by its corrections (CorrectPlayerMovePrediction of type 0).
+// position it reports stays where it was, or where the last correction put it (from which it falls back like the
+// client), so that the server reveals its own simulation of the player by its corrections
+// (CorrectPlayerMovePrediction of type 0). Its inputs leave at once (sendInput).
 type keysStep struct {
 	// Move vector [x, z], z forward, x positive to the left.
 	Move    [2]float32 `json:"move"`
