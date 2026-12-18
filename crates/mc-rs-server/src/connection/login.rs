@@ -99,8 +99,10 @@ impl Connection {
         }
 
         // Parse authInfoJson to extract identity and public key
+        let mut authenticated = false;
         match jwt::extract_login_identity(&pkt.chain_data) {
             Ok(identity) => {
+                authenticated = identity.authenticated;
                 // Liste d'autorisation active : un joueur absent reçoit, comme chez BDS 1.26.70.3, un Disconnect
                 // `NotAllowed` sans message juste après NetworkSettings (harnais `liste-autorisation/allowlist-refus`).
                 if self.config.allowlist.refuses(&identity.display_name) {
@@ -240,7 +242,13 @@ impl Connection {
                     .map_or(PlayerListAdd::BUILD_PLATFORM_UNKNOWN, |os| {
                         PlayerListAdd::build_platform(os)
                     });
-                if let Some(skin) = crate::skins::Skin::from_client_data(&decoded.claims) {
+                if let Some(mut skin) = crate::skins::Skin::from_client_data(&decoded.claims) {
+                    // BDS 1.26.70.3 keeps the PlayFab identifier of an Xbox login only: a player whose identity is
+                    // self-signed has none in PlayerList (`connexion/liste-des-joueurs` with the bench player
+                    // offline).
+                    if !authenticated {
+                        skin.play_fab_id.clear();
+                    }
                     let claims = &decoded.claims;
                     let count = |key: &str| {
                         claims

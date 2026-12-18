@@ -19,8 +19,8 @@ connexion ; `-xbox` connecte le joueur avec le compte dans toutes les suites, e
 (mc-rs exige en NetherNet l'identité signée d'un compte). Hors ligne, le joueur n'a ni XUID ni `PlayFabID`, et les
 relevés de BDS gardés le sont à part de ceux faits avec le compte. Mesuré le 18 décembre 2026 sur des relevés neufs
 de BDS : `ramassage`, `inventaire`, `administration` (`op` et `deop` par le nom) et `connexion` donnent les mêmes
-verdicts qu'avec le compte, sauf deux écarts de mc-rs que seul un joueur hors ligne montre (le `PlayFabID` de
-PlayerList et la sauvegarde du joueur, suite `survie-sauvegarde`).
+verdicts qu'avec le compte, sauf deux écarts de mc-rs que seul un joueur hors ligne montrait (le `PlayFabID` de
+PlayerList et la sauvegarde du joueur, suite `survie-sauvegarde`), corrigés depuis.
 
 ```powershell
 cargo build --release -p mc-rs-server
@@ -112,7 +112,9 @@ Avant comparaison, ce qui change d'une session à l'autre est remplacé :
 - identifiants de pile d'items (`StackNetworkID`) : `$stack` ;
 - nom, XUID et identité du joueur : `$player`, `$xuid`, `$uuid` (le pseudo du compte Xbox n'apparaît pas
   dans les rapports) ;
-- `PlayFabID` : `$playfab` (identifiant du compte chez BDS, valeur envoyée par le client chez mc-rs).
+- `PlayFabID` : `$playfab` (identifiant du compte chez BDS, valeur envoyée par le client chez mc-rs). Pour un
+  joueur dont l'identité est auto-signée, BDS 1.26.70.3 n'envoie aucun `PlayFabID` dans PlayerList, et mc-rs non
+  plus depuis le 18 décembre 2026 (`connexion/liste-des-joueurs`, joueur du banc hors ligne).
 
 Deux lancements donnent les mêmes verdicts (six lancements comparés le 4 décembre 2026, puis deux de
 plus après le passage de `main` à 20 ticks de jeu réels par seconde). Trois cellules peuvent changer de l'un à l'autre : les fréquences des harnais `rate`, puisque l'IA des mobs tire au hasard
