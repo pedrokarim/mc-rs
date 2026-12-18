@@ -127,10 +127,10 @@ dans l'historique git (commit `788b429`) si jamais besoin de consulter.
 
 ## Versions et releases
 
-MC-RS est en bêta (0.x) : une release avec une nouveauté, une montée de protocole ou un changement cassant
-monte le mineur, une release de corrections seules monte le correctif, et seul Karim décide du passage à 1.0.
-Version unique dans `[workspace.package]` du `Cargo.toml` racine. Règles, procédure (numéro, journal, tag
-`vX.Y.Z`) et journal des versions : [`dev-docs/43-VERSIONS.md`](dev-docs/43-VERSIONS.md).
+MC-RS est en bêta (0.x) : la version monte à chaque envoi sur GitHub (mineur si le paquet contient un `feat`,
+correctif sinon, `scripts/release/next_version.py`), une release se fait seulement à la demande de Karim, et la 1.0
+viendra quand le serveur et ses plugins seront finis, sur sa décision. Version unique dans `[workspace.package]`
+du `Cargo.toml` racine. Règles, procédure et journal des versions : [`dev-docs/43-VERSIONS.md`](dev-docs/43-VERSIONS.md).
 
 ## Builds et tests
 

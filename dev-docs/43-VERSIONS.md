@@ -8,18 +8,25 @@ le journal donne les deux à chaque version.
 
 `MAJEUR.MINEUR.CORRECTIF`, selon [Semantic Versioning 2.0.0](https://semver.org/lang/fr/).
 
-MC-RS est en bêta : le majeur reste à 0. Le passage à 1.0.0 marque la première grosse release ; c'est une
-décision de Karim, jamais la conséquence d'une règle de ce document.
+MC-RS est en bêta : le majeur reste à 0. La 1.0.0 viendra quand le serveur et ses plugins seront finis et que
+Karim dira : « c'est celle-là ». C'est sa décision, jamais la conséquence d'une règle de ce document.
 
-## 2. Quel chiffre monter
+## 2. La version monte à chaque envoi
 
-Une release monte d'un seul cran, quel que soit le nombre de changements qu'elle contient.
+Depuis le 18/12/2026 (décision de Karim), la version monte à chaque envoi sur GitHub, release ou non. Les commits s'accumulent sur le `main` local et partent par paquets de 15 à 25, à la demande de Karim
+ou en fin de session ; chaque paquet monte la version d'un cran :
 
-| La release contient | Nouvelle version |
+| Le paquet contient | Nouvelle version |
 |---|---|
-| au moins une nouveauté (commit `feat`), une montée de protocole Bedrock ou un changement cassant | MINEUR + 1, CORRECTIF à 0 (0.13.4 devient 0.14.0) |
-| seulement des corrections (`fix`, `perf`) | CORRECTIF + 1 (0.13.0 devient 0.13.1) |
-| seulement de la documentation, des tests, du refactoring ou des outils de développement (`scripts/`, `bds-capture`) | pas de release |
+| au moins une nouveauté (commit `feat`) ou un changement cassant (`feat!`, `BREAKING CHANGE`) | MINEUR + 1, CORRECTIF à 0 (0.140.3 devient 0.141.0) |
+| tout autre commit (`fix`, `perf`, `docs`, `test`, `refactor`, `chore`…) | CORRECTIF + 1 (0.141.0 devient 0.141.1) |
+
+`python scripts/release/next_version.py` donne la version du prochain envoi à partir des commits de
+`origin/main..main` ; `--apply` l'écrit dans `Cargo.toml` et `Cargo.lock`. Avant chaque envoi :
+
+1. `python scripts/release/next_version.py --apply` ;
+2. commit `chore(version): 0.141.0` (le numéro donné), dernier commit du paquet ;
+3. `git push origin main`, puis contrôle d'attribution des commits sur GitHub.
 
 Est cassant tout ce qui oblige un utilisateur du serveur à agir ou lui fait perdre quelque chose :
 
@@ -38,40 +45,62 @@ La version est écrite à un seul endroit : `version` dans `[workspace.package]
 crate la reprend par `version.workspace = true` ; ne jamais écrire de numéro dans le `Cargo.toml` d'une crate.
 
 Le serveur la lit par `env!("CARGO_PKG_VERSION")` : commande `/version`, réponse au Query (`server_engine`,
-« MC-RS 0.13.0 ») et console du terminal.
+« MC-RS <version> ») et console du terminal.
 
 ## 4. Faire une release
 
-Une release se fait quand Karim la demande, ou à la fin d'un chantier quand il le valide.
+Une release (tag, archives, release GitHub, annonce Discord) se fait seulement quand Karim la demande. Elle
+porte la version du dernier envoi ; elle ne monte pas la version elle-même.
 
-1. Lister ce qui a changé depuis la release précédente :
-   `git log v<précédente>..HEAD --format=%s`. Le type des commits (`feat`, `fix`, `docs`…) et les
-   changements cassants donnent le chiffre à monter (§ 2).
-2. Écrire le nouveau numéro dans `Cargo.toml` (`[workspace.package]`), puis
-   `cargo fmt && cargo clippy --workspace --all-targets -- -D warnings && cargo build --release && cargo test --workspace` :
-   la compilation met `Cargo.lock` à jour.
-3. Ajouter l'entrée de la version en tête du journal (§ 6) : date, protocole et version de Minecraft,
-   nouveautés, corrections, changements cassants. Une ligne par changement visible ; les commits de
-   documentation et de test n'y figurent pas.
-4. Commiter (`chore(version): 0.14.0`), poser un tag annoté sur ce commit
-   (`git tag -a v0.14.0 -m "MC-RS 0.14.0"`), pousser `main` puis le tag (`git push origin v0.14.0`).
-5. Le tag lance `.github/workflows/release.yml` : le serveur est compilé pour Windows et pour Linux, chaque
-   archive est essayée (premier démarrage, un joueur simulé entre en jeu, arrêt par `stop`), puis la release
-   GitHub est publiée avec les deux archives, leurs empreintes SHA-256 et le texte de
-   `scripts/release/release_info.py notes` (téléchargement, démarrage, entrée du journal). Le workflow refuse
-   un tag différent de la version du `Cargo.toml`. Vérifier la release sur GitHub une fois le workflow fini.
+1. Renommer la section « Prochaine release » du journal (§ 7) en `### <version> – <date>` : protocole et
+   version de Minecraft, nouveautés, corrections, changements cassants depuis la release précédente
+   (`git log v<précédente>..HEAD --format=%s`). Une ligne par changement visible ; les commits de
+   documentation et de test n'y figurent pas. Ce commit fait partie du paquet, qui part ensuite (§ 2).
+2. Poser un tag annoté sur le commit `chore(version)` de cet envoi
+   (`git tag -a v0.141.0 -m "MC-RS 0.141.0"`), et pousser le tag (`git push origin v0.141.0`).
+3. Le tag lance `.github/workflows/release.yml` : le serveur est compilé pour Windows et pour Linux, chaque
+   archive est essayée (premier démarrage, un joueur simulé entre en jeu, arrêt par `stop`), la release GitHub
+   est publiée avec les deux archives, leurs empreintes SHA-256 et le texte de
+   `scripts/release/release_info.py notes`, puis l'annonce part dans le salon `mcrs-devlog` du Discord
+   (`scripts/release/discord_announce.py`, webhook dans le secret `MCRS_DISCORD_WEBHOOK` ; le workflow
+   `discord-check.yml`, lancé à la main, vérifie le webhook sans rien envoyer). Le workflow refuse un tag
+   différent de la version du `Cargo.toml`. Vérifier la release sur GitHub et l'annonce une fois le workflow
+   fini.
 
 L'archive contient l'exécutable, `start.bat` ou `start.sh`, la notice `LISEZMOI.txt`, la licence, les packs
 de `resource_packs/` et l'export Menu Forge : `scripts/release/package.sh`, qui
 s'utilise aussi à la main pour essayer une archive avant de poser le tag. Les archives s'appellent
 `mc-rs-windows-x64.zip` et `mc-rs-linux-x64.tar.gz`, sans numéro de version : les boutons de téléchargement du
 site de documentation pointent sur `releases/latest/download/<archive>`, que GitHub dirige vers la dernière
-release publiée. Le dossier contenu dans l'archive, lui, porte la version (`mc-rs-0.13.0-windows-x64/`).
+release publiée. Le dossier contenu dans l'archive, lui, porte la version (`mc-rs-<version>-windows-x64/`).
 
-## 5. Versions reconstituées avant 2026-12-09
+## 5. Versions recalculées le 18/12/2026
+
+La règle du § 2 a été rejouée sur les 221 envois réels de `main` depuis le 25/02/2026, lus dans l'historique
+d'activité de GitHub (`python scripts/release/next_version.py history`), en partant de 0.1.0 au premier envoi :
+
+| Date | Version |
+|---|---|
+| 31/03/2026 | 0.2.1 |
+| 30/06/2026 | 0.20.0 |
+| 30/09/2026 | 0.23.0 |
+| 10/12/2026 (release publiée sous le numéro 0.13.0) | 0.33.1 |
+| 18/12/2026, dernier envoi avant le recalcul | 0.140.0 |
+
+La montée de 0.33 à 0.140 vient d'une centaine d'envois d'un seul commit entre le 10 et le 18/12, avant la
+règle des paquets. `Cargo.toml` est passé de 0.13.0 à 0.140.0, et le premier envoi suivant prend 0.141.0. Les
+tags `v0.1.0` à `v0.13.0` et la release 0.13.0 restent tels quels, avec l'ancienne numérotation (§ 6) ;
+aucun numéro ne se recouvre.
+
+## 6. Ancienne numérotation (jusqu'au 18/12/2026)
+
+Jusqu'au 18/12/2026, la version ne montait qu'à chaque release, d'un cran (mineur pour une nouveauté,
+correctif pour des corrections seules), et rien ne la montait entre deux releases.
+
+### Versions reconstituées avant 2026-12-09
 
 Avant ce document, rien n'avait été publié : 811 commits, aucun tag, toutes les crates en 0.1.0. Pour partir
-d'un numéro qui reflète le travail fait, l'historique a été découpé en jalons, avec la règle du § 2 : chaque
+d'un numéro qui reflète le travail fait, l'historique a été découpé en jalons, avec la règle d'alors : chaque
 jalon ajoute des nouveautés, donc monte le mineur. Les corrections faites entre deux jalons sont comptées dans
 le jalon qui les précède. Le tag de chaque version (`v0.1.0` à `v0.12.0`, posés le 2026-12-10) désigne le dernier commit du jalon,
 juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la première release publiée.
@@ -92,9 +121,9 @@ juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la p
 | 0.12.0 | 2026-12-05 `9dc192d` | NetherNet : le client 1.26.6x peut se connecter | 2225 |
 | 0.13.0 | 2026-12-09 `768f3b3` | Console interactive du terminal | 2259 (1.26.70) |
 
-## 6. Journal des versions
+## 7. Journal des versions
 
-### Prochaine version (pas encore publiée)
+### Prochaine release (pas encore publiée)
 
 Changements cassants :
 
