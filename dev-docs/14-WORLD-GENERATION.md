@@ -1093,8 +1093,25 @@ inchangées.
 
 Les règles de plantes de la méga-taïga (champignons, buisson mort et `select_taiga_plant_feature`) passent avec
 celles de la taïga, sans relevé : la règle des grandes fougères couvre aussi la méga-taïga, et l’ancienne herbe de
-mc-rs s’y arrête. Restent la grove (règles `grove_*`, hauteur `query.above_top_solid` et itérations en
-`Math.Random`).
+mc-rs s’y arrête.
+
+### Grove : pins et épicéas de montagne
+
+Dans la grove, sans `LegacyTreeFeature`, `grove_pine_tree_feature` pose trois fois
+`mountain_pine_tree_feature` et `grove_spruce_tree_feature` pose `Math.Random(10, 11)` fois
+`optional_mountain_spruce_tree_feature`, l’épicéa de montagne une fois sur trois (33 sur 100). Les deux lisent la
+hauteur par `query.above_top_solid`, que mc-rs prend comme la carte des hauteurs : ses couches de neige viennent
+après la décoration, et le bloc du sommet est plein. `Math.Random(10, 11)` est pris comme 10 (`shortcut:` dans
+`build_surface_decor.py`) : avec 11, mc-rs pose 8 colonnes de troncs de plus, dont 2 sur un tronc de BDS. Un arbre
+posé directement par une règle compte maintenant parmi les arbres d’un biome, ce qui arrête l’ancienne pose de
+mc-rs dans la grove, le seul biome où cela change quelque chose.
+
+Relevé sur BDS 1.26.70.3, graine 4817747595384169343, chunks (-194, -172) à (-187, -165) : 6 864 colonnes de grove,
+7 379 de taïga enneigée, 1 646 de pics gelés. Dans la grove, 65,3 % des cases d’arbres au bloc de BDS (14,8 % avant),
+8 390 cases chez mc-rs pour 8 383 chez BDS ; 196 des 268 colonnes de troncs de BDS ont leur tronc chez mc-rs, qui
+en pose 285. Sur le rectangle, 69,3 % des cases d’arbres (43,0 %). Des 89 troncs de mc-rs sans tronc de BDS dans
+leur colonne, 35 sont là où BDS a une couche de neige, peut-être posée avant les arbres (`shortcut:`, à reprendre
+quand les couches de neige des biomes froids suivront l’ordre de BDS).
 
 ### Méga-taïga : pins et épicéas géants, podzol et rochers
 

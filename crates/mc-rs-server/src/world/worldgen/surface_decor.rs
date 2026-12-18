@@ -3616,7 +3616,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
             }
         }
         Feature::FlowerBed { .. } => kinds[DecorKind::Flowers as usize] = true,
-        Feature::LegacyTrees { .. } | Feature::SwampFoliage { .. } => {
+        Feature::LegacyTrees { .. } | Feature::SwampFoliage { .. } | Feature::Tree(_) => {
             kinds[DecorKind::Trees as usize] = true
         }
         Feature::Search { feature, .. } => collect_kinds(features, *feature, kinds),
@@ -3625,8 +3625,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
                 collect_kinds(features, i, kinds);
             }
         }
-        Feature::Tree(_)
-        | Feature::Attached(_)
+        Feature::Attached(_)
         | Feature::Mushroom { .. }
         | Feature::ForestFoliage { .. }
         | Feature::Seagrass { .. }
@@ -4215,6 +4214,27 @@ mod tests {
                 ..
             } if *count == 2.0
         )));
+    }
+
+    /// The grove runs its pines and spruces: three pine tries and ten tries of the spruce, one in three.
+    #[test]
+    fn grove_trees_follow_bds() {
+        let names = ["minecraft:grove".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        let tries: Vec<i32> = decor
+            .rules
+            .iter()
+            .filter(|r| {
+                matches!(
+                    decor.features[r.feature],
+                    Feature::Tree(_) | Feature::Scatter { .. }
+                )
+            })
+            .filter(|r| r.pass == 2)
+            .map(|r| r.iterations.at(0, 0))
+            .collect();
+        assert!(tries.contains(&3) && tries.contains(&10));
     }
 
     /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a

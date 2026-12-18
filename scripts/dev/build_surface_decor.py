@@ -50,6 +50,8 @@ RULES = [
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
     'minecraft:savanna_mutated_surface_trees_feature',
+    'minecraft:grove_pine_tree_feature',
+    'minecraft:grove_spruce_tree_feature',
     'minecraft:jungle_surface_trees_feature',
     'minecraft:bamboo_jungle_surface_trees_feature',
     'minecraft:jungle_edge_surface_trees_feature',
@@ -301,6 +303,13 @@ NATIVE = {
 }
 
 HEIGHTMAP = 'query.heightmap(variable.worldx, variable.worldz)'
+# The grove reads `query.above_top_solid`, which mc-rs takes as the heightmap: the snow layers of mc-rs come after the
+# decoration, so the top block is solid.
+# shortcut: on a BDS 1.26.70.3 grove, 35 of the 89 trunks mc-rs grows where BDS has none stand where BDS has a snow
+# layer, which may be there before the trees; to revisit when the snow layers of the cold biomes are placed in the
+# order of BDS.
+ABOVE_TOP_SOLID = 'query.above_top_solid(variable.worldx, variable.worldz)'
+MATH_RANDOM = re.compile(r'^Math\.Random\((\d+), (\d+)\)$')
 NOISE_ITERATIONS = re.compile(
     r'^\(query\.noise\(\(variable\.originx \+ (-?\d+)\) / ([\d.]+), \(variable\.originz \+ (-?\d+)\) / ([\d.]+)\)'
     r' < (-?[\d.]+)\) \? (\d+) : (\d+)$')
@@ -316,6 +325,11 @@ def iterations(value, ident):
     # `variable.is_legacy` is 0 in a new world.
     if value in ('variable.is_legacy == 0.0 ? 1 : 0', 'variable.is_legacy ? 0 : 1'):
         return {'constant': 1}
+    # shortcut: `Math.Random(low, high)` (grove spruces, 10 to 11) is taken as `low`; with 11, mc-rs grows 8 more trunk
+    # columns in a BDS 1.26.70.3 grove, 2 of them at a BDS trunk; to revisit with the draw BDS makes for it.
+    m = MATH_RANDOM.match(value)
+    if m:
+        return {'constant': int(m.group(1))}
     m = NOISE_ITERATIONS.match(value)
     if m and m.group(1) == m.group(3) and m.group(2) == m.group(4):
         return {'noise': {'offset': int(m.group(1)), 'scale': float(m.group(2)), 'threshold': float(m.group(5)),
@@ -818,7 +832,7 @@ def main(packs):
     for ident in RULES:
         rule = rules[ident]
         dist = rule['distribution']
-        if dist.get('y') != HEIGHTMAP:
+        if dist.get('y') not in (HEIGHTMAP, ABOVE_TOP_SOLID):
             raise ValueError(f'{ident}: unsupported position')
         # The height reads the heightmap without a draw: only x and z have an order.
         order = dist.get('coordinate_eval_order', 'xyz').replace('y', '')

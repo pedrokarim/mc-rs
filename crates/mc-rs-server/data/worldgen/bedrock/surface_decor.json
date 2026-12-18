@@ -443,6 +443,52 @@
    ]
   },
   {
+   "id": "minecraft:grove_pine_tree_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 3
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:mountain_pine_tree_feature",
+   "biomes": [
+    "minecraft:grove"
+   ]
+  },
+  {
+   "id": "minecraft:grove_spruce_tree_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 10
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:optional_mountain_spruce_tree_feature",
+   "biomes": [
+    "minecraft:grove"
+   ]
+  },
+  {
    "id": "minecraft:jungle_surface_trees_feature",
    "pass": "surface_pass",
    "iterations": {
@@ -3076,6 +3122,172 @@
     "tries": 64
    }
   },
+  "minecraft:mountain_pine_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol",
+     "minecraft:snow"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol",
+     "minecraft:snow"
+    ],
+    "base_cluster": null,
+    "trunk": {
+     "simple": {
+      "height": [
+       7,
+       12
+      ],
+      "modifier": null,
+      "block": "minecraft:spruce_log",
+      "decoration": null
+     }
+    },
+    "canopy": {
+     "pine": {
+      "height": [
+       3,
+       5
+      ],
+      "base_radius": 1,
+      "leaf": "minecraft:spruce_leaves"
+     }
+    }
+   }
+  },
+  "minecraft:mountain_spruce_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol",
+     "minecraft:snow"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol",
+     "minecraft:snow"
+    ],
+    "base_cluster": null,
+    "trunk": {
+     "simple": {
+      "height": [
+       6,
+       10
+      ],
+      "modifier": [
+       -2,
+       1
+      ],
+      "block": "minecraft:spruce_log",
+      "decoration": null
+     }
+    },
+    "canopy": {
+     "spruce": {
+      "lower": [
+       1,
+       3
+      ],
+      "upper": [
+       0,
+       3
+      ],
+      "radius": [
+       2,
+       4
+      ],
+      "leaf": "minecraft:spruce_leaves"
+     }
+    }
+   }
+  },
   "minecraft:noop_undecorated_jungle_tree_feature": {
    "scatter": {
     "iterations": 0,
@@ -3581,6 +3793,34 @@
      0
     ],
     "feature": "minecraft:select_cocoa_feature"
+   }
+  },
+  "minecraft:optional_mountain_spruce_tree_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "ratio": [
+      33,
+      100
+     ]
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:mountain_spruce_tree_feature"
    }
   },
   "minecraft:optional_oak_tree_with_vines_feature": {
