@@ -106,6 +106,23 @@ vole, plane, monte une entité ou entre dans l'eau ou la lave (`shortcut:` dans 
 entrées du joueur). Restent l'eau qui pousse le joueur (`survie-liquides`, 6 corrections), les effets (`effets` 4,
 `nuages` 3) et les montures.
 
+Montures, relevé du 18 décembre 2026 (suite `montures`, `harnesses/98-montures.json`). Une étape `drive` fait tenir
+au bot assis les touches de déplacement, le bateau dans son `PlayerAuthInput` (`ClientPredictedVehicle`,
+`VehicleRotation`), sans qu'il déplace le bateau ni qu'il suive le siège. BDS mène le bateau lui-même et corrige le
+client en type 1 toutes les 6 entrées, avec la position et la vitesse du bateau (rotation et vitesse angulaire
+nulles en ligne droite), tant que le client n'est pas sur le siège, même immobile : le bateau qui flotte monte et
+descend de quelques millièmes par tick (199,92 à 200,00 sur une eau dont la surface est à 200). Touche avant tenue,
+regard vers l'est : 0,27 bloc par tick au bout de 6 ticks, 0,350, 0,370, 0,377 puis 0,378 à 0,380 ; touche relâchée,
+la vitesse est multipliée par 0,81 à chaque tick (0,378, 0,107, 0,030, 0,0085 de 6 en 6 ticks), ce qui donne avec
+une poussée d'environ 0,072 par tick la vitesse de croisière relevée (0,072 / 0,19 = 0,379). En descendant, le joueur
+reçoit une correction de type 0 (yeux à 200,621 pour un bateau relevé à 199,944 six ticks plus tôt), avec une
+vitesse verticale de −0,005.
+
+mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 : les trois
+harnais échouent (écart connu). Il reste à faire prédire le bateau au bot comme un client, pour savoir quand BDS
+corrige un client qui suit son siège, puis à simuler le bateau côté serveur (poussée, eau, rotation, rames) avant de
+corriger.
+
 ### Travail à prévoir
 
 1. Simuler le mouvement du joueur à partir de chaque `PlayerAuthInput` : touches, drapeaux (saut, accroupi, nage,

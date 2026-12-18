@@ -125,6 +125,8 @@ type botSession struct {
 	actorData map[protocol.BlockPos]map[string]any
 	// walk: walk in progress (demo mode, demo.go), moved a tick at a time by sendInput.
 	walk *walkState
+	// Vehicle steered by the bot (drive step).
+	driving *driveState
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -585,6 +587,7 @@ func (b *botSession) sendInput() bool {
 		pk.MoveVector, pk.RawMoveVector, pk.AnalogueMoveVector = mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}, mgl32.Vec2{0, 1}
 		flags.Set(packet.InputFlagUp)
 	}
+	b.driveInput(pk, &flags)
 	if !moving && (b.surv.falling || b.surv.vx != 0 || b.surv.vz != 0) {
 		// Velocity at the end of the tick during a fall or a knockback, as the real client sends it ("Pos Delta" in
 		// the Mojang schema): BDS compares it with its own simulation.

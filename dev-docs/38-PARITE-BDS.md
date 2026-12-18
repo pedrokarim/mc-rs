@@ -212,6 +212,7 @@ capture du vrai client qui montre sa réponse à ce paquet.
 | `{"chat": "…"}` | message de chat du joueur |
 | `{"look": [30, 0]}` | regard [tangage, lacet] en degrés, tangage positif vers le bas |
 | `{"ignore_motion": true}` | le bot n'applique plus les reculs reçus (`SetActorMotion`), jusqu'à `{"ignore_motion": false}` : le serveur le corrige alors avec la trajectoire qu'il simule (suite `reculs`) |
+| `{"drive": {"vehicle": "minecraft:boat", "move": [0, 1], "seconds": 3, "idle": 2}}` | le bot assis tient les touches (avant si `move[1]` > 0) avec le véhicule dans son `PlayerAuthInput`, puis les relâche `idle` secondes ; il ne déplace pas le véhicule lui-même (suite `montures`) |
 | `{"use_air": true}` | clic dans le vide avec l'objet tenu, dans le `PlayerAuthInput` suivant (début de tension d'un arc) |
 | `{"release": true}` | relâchement de l'objet en usage (`ReleaseItem`, tir de l'arc) |
 

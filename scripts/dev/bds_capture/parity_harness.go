@@ -82,6 +82,8 @@ type step struct {
 	Attack string `json:"attack"`
 	// Interact : clic droit sur l'entité la plus proche de ce type (même geste que attack).
 	Interact string `json:"interact"`
+	// Drive: the bot, seated, steers the nearest vehicle of a type (drive.go).
+	Drive *driveStep `json:"drive"`
 	// Tame : clics droits répétés sur l'entité la plus proche de ce type (graine au perroquet) jusqu'à
 	// l'apprivoisement (ActorEvent 7), 40 clics au plus.
 	Tame      string `json:"tame"`
@@ -168,6 +170,8 @@ func (s step) String() string {
 		return "attaque " + s.Attack
 	case s.Interact != "":
 		return "clic sur " + s.Interact
+	case s.Drive != nil:
+		return "conduite de " + s.Drive.Vehicle
 	case s.Tame != "":
 		return "apprivoisement de " + s.Tame
 	case s.Reconnect != "":
