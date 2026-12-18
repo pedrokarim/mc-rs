@@ -114,6 +114,8 @@ pub enum FlightRequest {
     Dismount { player: u64 },
     /// Son du mob à mi-hauteur de sa boîte (`swoop` du phantom qui pique).
     Sound(&'static str),
+    /// Sound of the mob at `at` (the dragon's growl in flight, at its head).
+    SoundAt { sound: &'static str, at: [f32; 3] },
     /// Dragon fireball leaving `from` at `velocity`; `origin`: the dragon's feet at the start of the tick.
     DragonShot {
         origin: [f32; 3],

@@ -33,6 +33,22 @@ const NEIGHBORS: [u32; 24] = [
 const SEA_LEVEL: i32 = 63;
 /// Height of the dragon's eyes for line of sight, until its head is placed (first tick).
 const EYE_HEIGHT: f32 = 3.4;
+
+/// Reach of the head attach point toward the head, in blocks.
+const HEAD_SOUND_REACH: f32 = 5.6875;
+
+/// Where BDS plays the dragon's `mob.warning` and its growl in flight: 5.6875 blocks toward the head and 1 above the
+/// feet the dragon had before its move of the tick (BDS 1.26.70.3, `dragon/flammes`: exact on the perched dragon;
+/// `dragon/vol`: same offset from the previous position for each sound in flight). The growls of the perched
+/// attack and the one of the charge from the perch stay at mid-height of the body, as on BDS.
+pub fn head_sound_position(feet: [f32; 3], yaw_degrees: f32) -> [f32; 3] {
+    let yaw = yaw_degrees.to_radians();
+    [
+        feet[0] + yaw.sin() * HEAD_SOUND_REACH,
+        feet[1] + 1.0,
+        feet[2] - yaw.cos() * HEAD_SOUND_REACH,
+    ]
+}
 /// Player size.
 const PLAYER_WIDTH: f64 = 0.6;
 const PLAYER_HEIGHT: f64 = 1.8;
@@ -801,9 +817,10 @@ impl DragonFlight {
         if !self.stationary() {
             self.growl -= 1;
             if self.growl < 0 {
-                ctx.memory.flight.push(FlightRequest::Sound(
-                    mc_rs_proto::packets::world::LevelSoundEvent::MAD,
-                ));
+                ctx.memory.flight.push(FlightRequest::SoundAt {
+                    sound: mc_rs_proto::packets::world::LevelSoundEvent::MAD,
+                    at: head_sound_position(origin, ctx.base.yaw),
+                });
                 self.growl = 200 + rand::thread_rng().gen_range(0..200);
             }
         }
@@ -1157,6 +1174,17 @@ fn wrap_degrees(angle: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn warning_plays_at_the_head_attach_point_of_bds() {
+        // Perched dragon of `dragon/flammes` on BDS 1.26.70.3: feet (-0.026, 63.878, -0.900), facing +z (yaw about
+        // 179.2°), `mob.warning` at (0.053, 64.878, 4.787).
+        let feet = [-0.025_939, 63.877_82, -0.899_655];
+        let at = head_sound_position(feet, 179.21);
+        for (got, want) in at.iter().zip([0.052_549, 64.877_78, 4.787_303]) {
+            assert!((got - want).abs() < 0.002, "{at:?}");
+        }
+    }
 
     fn flat_nodes() -> DragonFlight {
         let mut d = DragonFlight::new();

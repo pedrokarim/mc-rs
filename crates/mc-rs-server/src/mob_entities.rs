@@ -4096,6 +4096,7 @@ impl MobEntityManager {
                     ai.memory.end_crystals = (entity.base.dimension == 2).then_some(end_crystals);
                     ai.memory.mob_griefing = mob_griefing;
                 }
+                let origin = entity.base.position;
                 ai.tick(
                     &mut entity.base,
                     entity.kind,
@@ -4166,6 +4167,19 @@ impl MobEntityManager {
                                 mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
                                     sound,
                                     [p[0], p[1] + height / 2.0, p[2]],
+                                    entity.kind.actor_type(),
+                                    entity.base.entity_unique_id,
+                                    entity.baby,
+                                )
+                                .encode(),
+                            ));
+                        }
+                        FlightRequest::SoundAt { sound, at } => {
+                            sounds.push((
+                                entity.base.dimension,
+                                mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
+                                    sound,
+                                    at,
                                     entity.kind.actor_type(),
                                     entity.base.entity_unique_id,
                                     entity.baby,
@@ -4252,7 +4266,11 @@ impl MobEntityManager {
                         entity.base.dimension,
                         mc_rs_proto::packets::world::LevelSoundEvent::actor_sound(
                             mc_rs_proto::packets::world::LevelSoundEvent::MOB_WARNING,
-                            entity.kind.sound_position(entity.base.position),
+                            if entity.kind == MobKind::EnderDragon {
+                                crate::ai::dragon::head_sound_position(origin, entity.base.yaw)
+                            } else {
+                                entity.kind.sound_position(entity.base.position)
+                            },
                             entity.kind.actor_type(),
                             entity.base.entity_unique_id,
                             entity.baby,

@@ -1122,10 +1122,18 @@ contre 9 chez mc-rs (shortcut). La boule de feu laisse à l'impact la particule 
 suivant un nuage de rayon 6 qui dure 2 400 ticks, avec le son `explode` de la boule (`dragon/vol`) ; le joueur qui s'y
 trouve est blessé toutes les 20 ticks. Le fonctionnement commun des nuages est décrit dans « Nuages d'effet ».
 
+Sons. BDS joue `mob.warning` et le grognement du dragon en vol (`mad`) au point d'attache de la tête : 5,6875
+blocs vers la tête et 1 bloc au-dessus des pieds qu'avait le dragon avant son déplacement du tick. La valeur est
+exacte sur le dragon posé de `dragon/flammes`, et chaque son de `dragon/vol` tombe au même écart de la position
+précédente. Le point vient du système générique de points d'attache de BDS 1.26.52.3 (appelé avec l'emplacement 3
+par le test de vue de `dragonstrafeplayer`), décalage tourné par le lacet du corps. Les grognements de l'attaque
+posée et celui de la charge depuis la pose restent à mi-hauteur du corps (2 blocs au-dessus des pieds), sur les
+deux serveurs. mc-rs suit cette règle (`ai::dragon::head_sound_position`). Le battement d'ailes (`flap`) est joué
+près du corps, 1,4 à 2,6 blocs au-dessus des pieds chez BDS et 2 blocs chez mc-rs.
+
 Restent :
 
-- la position des sons `mad`, `mob.warning` et `flap`, envoyés aux pieds du dragon, à 4 ou 4,5 blocs devant et 1,2
-  au-dessus chez BDS pour les deux premiers ;
+- le battement d'ailes, dont la hauteur chez BDS varie avec la pose du vol ;
 - le tangage, gardé à 0 (BDS l'abaisse par moments jusqu'à -50°), la poussée des ailes et la tête comme point de
   départ de la ligne de vue, dont la position chez BDS n'est pas relevée ;
 - la partie du corps touchée par un coup (tête, ou flèche) ;
