@@ -50,7 +50,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Apparition par `/summon` et par un œuf | ActorEvent 67 au joueur (origine 2 ou 1), AddActor, son « spawn » ; œuf : centre du bloc voisin de la face, regard au hasard, consommé en survie seulement | `mob_network.rs`, `entity_interact/eggs.rs` |
 | Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
 | Araignée | montée de 0,2 bloc par tick avec WALLCLIMBING, neutre de jour, cible (métadonnée 6) puis ANGRY, cible gardée 3 s hors de vue, saut sur la cible, cible prise après un délai tiré (`attack_interval` de 5 s) | `mob_entities.rs`, `ai/` |
-| Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi d'une pause de 100 ticks (suite `wither`, 38-PARITE-BDS) ; vie des trois difficultés, marche sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus des têtes latérales, blocs cassés après un coup (suite `wither-restes`, 18-MOB-AI) ; coups des morts-vivants et effet Wither sans dégâts (`wither/insensible`) | `mob_wither.rs`, `ai/wither.rs` |
+| Wither | construction, charge de 200 ticks, explosions, mi-vie et ses trois wither squelettes, mort, barre de boss ; cible les mobs vivants qui ne sont pas morts-vivants ; crânes toutes les 20 ticks, un bleu sur quatre suivi de la ruée (suite `wither`, 38-PARITE-BDS) ; vie des trois difficultés, marche sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus des têtes latérales, blocs cassés après un coup, ruées au-dessus de la moitié de la vie (suite `wither-restes`, 18-MOB-AI) ; coups des morts-vivants et effet Wither sans dégâts (`wither/insensible`) | `mob_wither.rs`, `ai/wither.rs` |
 | Blaze, ghast et phantom | salves de trois petites boules du blaze et boule du ghast après leur charge (CHARGED, `warn`), sons du tir, feu au sol, explosion de la boule du ghast ; montée du blaze vers sa cible ; errance du ghast et cible perdue à 28 blocs ; piqué du phantom, coup, cercle au-dessus du joueur et piqué suivant 44,4 s plus tard (suite `volants-restes`, 18-MOB-AI) | `ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs` |
 | Dragon de l'Ender | vol à deux déplacements par tick (0,86 bloc par tick en croisière), nœuds et chemins de Java, anneau extérieur seulement avec des cristaux, pose sur le portail, balayage, charge, mitraillage par boules de feu avec leurs sons, cible en métadonnée 6, battements d'ailes et grognements, blocs cassés avec la particule 2009 ; arène gardée chargée ; cristal qui saute : IGNITED et mèche à 0, dégâts de bloc qui explose, nuages de la boule de feu et des flammes du dragon posé (suite `dragon`, 18-MOB-AI) | `ai/dragon.rs`, `dragon_fight_manager.rs` |
 | Lama | colère de 80 ticks quand le joueur le frappe (ANGRY), `warn` et CHARGED, un crachat `llama_spit` d'un point sans recul (`monstres/lama`) | `ai/llama.rs`, `mob_entities.rs` |
@@ -713,6 +713,18 @@ squelette, caravane du lama de marchand.
   tick contre 0,045, 0,078, 0,109 et 0,142 chez BDS. Au deuxième tick, mc-rs applique le frottement de
   l'air (0,91) : le mob qui vient d'apparaître n'est pas encore posé. La formule de
   la poussée elle-même donne les chiffres de BDS (test `two_cows_part_like_on_bds`).
+- Ruées du wither (18-MOB-AI, « Wither ») : chez BDS, le but `wither_random_attack_pos_goal` ne finit pas
+  toujours. Le wither tourne alors autour du bout de son chemin ou s'y arrête, et ne tire plus aucun crâne jusqu'à
+  la fin du relevé. Sur les passes de BDS du 18 décembre 2026 : `wither-restes/ruees` sur sol de pierre, une ruée
+  puis 12 s d'allers-retours de 2,2 blocs en 4 ticks ; sur bedrock, une passe sur trois (deux ruées puis plus rien
+  en 25 s) ; `wither/attaque`, une passe sur deux (un crâne bleu puis aucun crâne en 12 s). mc-rs finit toujours
+  son but sur la case visée. Le harnais `ruees` ne compare donc que la première ruée, présente dans toutes les
+  passes de BDS sur bedrock (17,2 à 17,3 s de l'invocation ; mc-rs 17,3 s), et ne compte que les ruées de 10 blocs
+  ou plus, les pas plus courts de BDS au sol n'en étant pas. Sur deux passes où BDS
+  ne s'arrête pas, 5 et 6 ruées en 40 s contre 5 chez mc-rs. D'autres passes s'arrêtaient parce que le crâne bleu
+  perçait le sol de pierre sous la vache, qui tombait et n'était plus la cible : l'arène des harnais de vol et de
+  ruées est maintenant en bedrock. Un crâne bleu repousse aussi la vache de 3,6 blocs chez mc-rs contre 0,65 chez
+  BDS (`vol-loin`), écart du recul des explosions, hors des ruées.
 - Évocateur : chez BDS, il perd parfois sa cible en plein combat et le sort suivant arrive 3 à 6 s plus tard
   que l'attente prévue ; mc-rs garde la cible et relance le sort à la fin de l'attente. Dégâts des crocs
   relevés en normal seulement.
@@ -767,7 +779,8 @@ squelette, caravane du lama de marchand.
   18-MOB-AI).
 - Caravane du lama de marchand ; objet d’une cage
   d’épreuve sinistre (`ominous_item_spawner`), avec les cages d’épreuve.
-- PNJ sans dialogue ; coussin sans siège ni couleurs ; ruées horizontales du wither.
+- PNJ sans dialogue ; coussin sans siège ni couleurs ; ruée directe du wither sous la moitié de sa vie (casse et
+  dégâts de 0xbbbd200 à lire, voir 18-MOB-AI).
 - Composants vanilla courants sans équivalent : `follow_parent`, `avoid_mob_type` (seul l'évocateur fuit, et
   seulement le joueur),
   `nearest_attackable_target` hors joueurs et villageois, `pickup_items`, `equip_item`, `flee_sun`, `stomp_turtle_egg`,

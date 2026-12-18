@@ -992,17 +992,28 @@ dans l'arène de la suite `wither`, joueur en créatif à 35 blocs.
   `undead`) : BDS répond « commands.damage.failed » à un `/damage` dont l'auteur est un zombie, et casse quand même
   les blocs 20 ticks plus tard. Le wither qui passe dans son propre crâne n'est donc pas blessé. L'effet Wither se
   pose sur lui par `/effect` sans lui retirer de point (suite `wither`, harnais `insensible`).
-- Reste : les ruées, pas encore portées (harnais `wither-restes/ruees` et `ruees-sans-cible`, écarts connus).
-  Mesurées sur BDS 1.26.70.3 par la statistique `dashes` du banc (déplacements à plus de 0,5 bloc par tick à
-  l'horizontale) : 1 à 2 blocs par tick, 20 à 40 blocs, le wither gardant sa hauteur ; d'une passe à l'autre, de
-  une ruée suivie d'allers-retours contre un obstacle à cinq grandes ruées espacées de 160 ticks.
+- Ruées (harnais `wither-restes/ruees`, statistique `large_dashes` du banc : déplacements de 10 blocs ou plus à
+  plus de 0,5 bloc par tick à l'horizontale, vitesses de chacun au journal). La première part 40 ticks après le
+  crâne bleu, à 17,3 s de l'invocation chez BDS comme chez mc-rs ; sur 40 s, BDS en fait 5 ou 6 à 160 ticks
+  d'écart (17,2 s, 25,2 s, 33,1 s, 42,2 s et 49,2 s), mc-rs 5 (17,1 s, 25,2 s, 33,1 s, 40,1 s et 47,1 s). Le wither
+  garde sa hauteur pendant la ruée, et chaque tick le pousse de 0,173 bloc vers son point : 1,37, 2,42, 3,28, 3,92
+  et 4,40 blocs par pas de 3 ticks chez BDS, avec le frottement de l'air (0,91). Le but finit quand le wither tient
+  à moins de 0,45 bloc du centre du bloc visé sur x et z (moitié de sa largeur, test des nœuds de
+  `PathNavigation.followThePath` de Java) : lancé à 1,5 bloc par tick, il passe souvent au-dessus de cette case,
+  fait demi-tour et revient (`vol-loin` : 55 et 57 ticks du départ à la fin chez BDS). Écarts restants :
+  19-MOB-SYSTEM-ETAT-DES-LIEUX.
+- Les crânes suivent une horloge de 20 ticks (minuterie +0x50c) qui repart à chaque créneau, crâne tiré ou non :
+  un créneau tombé pendant le délai, la ruée ou le repos est perdu, et le crâne suivant attend le prochain. D'où les
+  80 ou 100 ticks entre le crâne bleu et le suivant (`wither/attaque`). Une cible prise au tick d'un créneau le
+  manque aussi, BDS prenant ses cibles après ses crânes. Le crâne part sur la cible à toute distance : mc-rs tire
+  jusqu'à 40 blocs, la portée où il garde sa cible.
 
 Règle des ruées, lue dans BDS 1.26.52.3 pour Linux (projet Ghidra `bds-1.26.52.3-linux`, adresses de l'ELF) :
 
 - `WitherBoss` (constructeur 0xbbb9840) : crânes de la tête centrale toutes les 20 ticks (+0x4d0), délai de ruée
   de 40 ticks (+0x4f0, doublé sous la moitié de la vie), distance de déclenchement de 30 blocs (+0x504).
-- Mise à jour 0xbbbd900 : chaque quatrième crâne tiré sur la cible arme le délai de ruée (+0x4dc = +0x4f0) ; une
-  série de quatre sur deux, au contraire, l'annule et pose 60 ticks de repos (+0x4fc). Aucun crâne pendant le
+- Mise à jour 0xbbbd900 : chaque quatrième crâne tiré sur la cible arme le délai de ruée (+0x4dc = +0x4f0) ; sous la
+  moitié de la vie, une série sur deux l'annule au contraire et pose 60 ticks de repos (+0x4fc). Aucun crâne pendant le
   délai, la ruée ou le repos. Le délai écoulé, la donnée d'entité 52 (`WITHER_AERIAL_ATTACK`) choisit la ruée :
   à 1 (au-dessus de la moitié de la vie), le drapeau +0x4e0 autorise `wither_random_attack_pos_goal` ; à 0, ruée
   directe : direction de la cible normalisée en trois dimensions et notée, 20 ticks de préparation (tête baissée
@@ -1016,8 +1027,8 @@ Règle des ruées, lue dans BDS 1.26.52.3 pour Linux (projet Ghidra `bds-1.26.52
   multiplie l'attribut de vitesse par 15 et demande un chemin ; le but s'arrête au bout du chemin, divise la
   vitesse par 15, efface le drapeau et pose 20 ticks de repos.
 
-Restent à lire avant de porter : la casse et les dégâts de la ruée directe (0xbbbd200), et le mouvement d'un
-wither qui suit un chemin à quinze fois sa vitesse (`movement` 0,25), que mc-rs ne sait pas encore faire voler.
+Restent à lire avant de porter la ruée directe : la casse et les dégâts de 0xbbbd200. mc-rs garde ses crânes
+pendant les 50 ticks qu'elle dure, sans bouger.
 
 ## Blaze, ghast et phantom (`ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs`)
 

@@ -5,6 +5,7 @@ import (
 	"log"
 	"math"
 	"sort"
+	"strings"
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -32,7 +33,8 @@ type motionSpec struct {
 	//   - "peak" : plus grande hauteur moyenne atteinte au-dessus du point d'apparition par les entités du type
 	//     apparues dans la fenêtre ;
 	//   - "dashes" : ruées par minute et par entité, une ruée étant une suite de déplacements à plus de 0,5 bloc
-	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap) ;
+	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap, hauteur, vitesses) ;
+	//   - "large_dashes" : ruées de 10 blocs ou plus par minute et par entité, les autres restant au journal ;
 	//   - "speed" : vitesse horizontale moyenne en marche, en blocs par seconde : distance parcourue sur les
 	//     déplacements de plus de 0,01 bloc, divisée par leur durée (3 ticks au plus chacun, pour qu'un arrêt ne
 	//     compte pas comme une marche lente).
@@ -120,11 +122,20 @@ func takeoffs(seq []motionPoint) []uint64 {
 	return out
 }
 
+// dash : une ruée, sa distance à l'horizontale et sa description.
+type dash struct {
+	distance float64
+	text     string
+}
+
+// largeDash : distance horizontale à partir de laquelle une ruée compte pour "large_dashes".
+const largeDash = 10.0
+
 // dashes : ruées d'une trajectoire après `from` (déplacements à plus de 0,5 bloc par tick à l'horizontale), sous la
 // forme « début en secondes depuis l'apparition / durée en ticks / distance / cap en degrés (0 vers +z, 90 vers -x) ».
-func dashes(seq []motionPoint, from uint64) []string {
+func dashes(seq []motionPoint, from uint64) []dash {
 	const fast = 0.5
-	var out []string
+	var out []dash
 	for i := 1; i < len(seq); i++ {
 		if seq[i].ms < from {
 			continue
@@ -143,8 +154,14 @@ func dashes(seq []motionPoint, from uint64) []string {
 		a, b := seq[i-1], seq[j]
 		dx, dz := float64(b.pos[0]-a.pos[0]), float64(b.pos[2]-a.pos[2])
 		yaw := math.Atan2(-dx, dz) * 180 / math.Pi
-		out = append(out, fmt.Sprintf("%.2fs/%.0ft/%.1fb/%.0f°", float64(a.ms-seq[0].ms)/1000,
-			float64(b.ms-a.ms)/50, math.Hypot(dx, dz), yaw))
+		// Vitesse horizontale de chaque déplacement, de deux avant la ruée à deux après, et hauteur au départ.
+		var profile []string
+		for k := max(i-2, 1); k <= min(j+2, len(seq)-1); k++ {
+			profile = append(profile, fmt.Sprintf("%.2f", speed(k)))
+		}
+		out = append(out, dash{math.Hypot(dx, dz), fmt.Sprintf("%.2fs/%.0ft/%.1fb/%.0f°/y%.1f/[%s]",
+			float64(a.ms-seq[0].ms)/1000, float64(b.ms-a.ms)/50, math.Hypot(dx, dz), yaw, a.pos[1],
+			strings.Join(profile, " "))})
 		i = j
 	}
 	return out
@@ -279,17 +296,27 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		}
 		v := sum / float64(len(peaks))
 		return v, fmt.Sprintf("%.2f blocs au plus haut en moyenne (%v)", v, peaks)
-	case "dashes":
-		total := 0
+	case "dashes", "large_dashes":
+		total, large := 0, 0
 		var log []string
 		for _, id := range ids {
 			for _, d := range dashes(tracks[id], from) {
 				total++
-				log = append(log, d)
+				if d.distance >= largeDash {
+					large++
+				}
+				log = append(log, d.text)
 			}
 		}
-		v := float64(total) / minutes / float64(max(len(ids), 1))
-		return v, fmt.Sprintf("%.2f ruée par minute et par entité (%d ruées, %d entités : %v)", v, total, len(ids), log)
+		perEntity := minutes * float64(max(len(ids), 1))
+		v := float64(total) / perEntity
+		summary := fmt.Sprintf("%.2f ruée par minute et par entité (%d ruées, %d entités : %v)", v, total, len(ids), log)
+		if m.Stat == "large_dashes" {
+			v = float64(large) / perEntity
+			summary = fmt.Sprintf("%.2f grande ruée (%.0f blocs ou plus) par minute et par entité (%d) ; toutes : %s",
+				v, largeDash, large, summary)
+		}
+		return v, summary
 	case "speed":
 		var dist, span float64
 		var each []string

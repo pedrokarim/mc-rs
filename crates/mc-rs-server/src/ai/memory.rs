@@ -78,6 +78,11 @@ pub struct Memory {
     pub charged: bool,
     /// Ticks de jeu depuis le dernier tir du wither, comptés aussi sans cible (`FlyShootExecutor`).
     pub shot_clock: u32,
+    /// Set by `FlyShootExecutor` when the alternate shot of a series leaves (the wither's blue skull), read and
+    /// cleared by the wither's dash (`ai::wither`).
+    pub series_done: bool,
+    /// No shot while set: the wither waits for its dash, dashes or rests (`ai::wither`).
+    pub shots_held: bool,
     /// Arbalète du pillard : étape du chargement et du tir, recopiée par `mob_entities`
     /// (`mob_crossbow::sync`).
     pub crossbow: Option<crate::mob_crossbow::Stage>,

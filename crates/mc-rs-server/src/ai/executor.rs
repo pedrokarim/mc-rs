@@ -1191,21 +1191,24 @@ impl Executor for FlyShootExecutor {
         let Some(target_id) = ctx.memory.target() else {
             return false;
         };
-        // Nouvelle cible après un premier tir : au moins `cooldown` ticks avant le suivant (BDS 1.26.70.3,
-        // `wither/attaque` : vache tuée au tick 452, la suivante prise au tick 459, crâne au tick 479 et pas 459 ; la
-        // pause qui suit un crâne bleu reste due).
+        // With an alternate shot (wither), the shots follow a fixed clock, as BDS's skull timer (update 0xbbbd900)
+        // restarts every `cooldown` ticks whether a skull leaves or not. A target taken on the tick of a slot misses
+        // it: BDS takes its targets after the skulls (`wither/attaque`: cow killed at tick 452, the next one taken at
+        // tick 459, skull at tick 479 and not 459).
         let switched =
             self.alternate.is_some() && self.last_target.replace(target_id) != Some(target_id);
-        if switched && self.shots > 0 {
-            let left = self.wait.saturating_sub(ctx.memory.shot_clock);
-            self.wait = left.max(self.cooldown);
-            ctx.memory.shot_clock = 0;
-        }
-        let elapsed = if self.alternate.is_some() {
+        let mut elapsed = if self.alternate.is_some() {
             ctx.memory.shot_clock
         } else {
             self.tick
         };
+        if self.alternate.is_some() && elapsed > self.wait {
+            // Slots passed without a target: back on the clock's grid.
+            let late = (elapsed - self.wait) % self.cooldown;
+            ctx.memory.shot_clock = if late == 0 { self.cooldown } else { late };
+            self.wait = self.cooldown;
+            elapsed = ctx.memory.shot_clock;
+        }
         let Some(tpos) = player_pos(ctx.players, target_id) else {
             return false;
         };
@@ -1224,8 +1227,12 @@ impl Executor for FlyShootExecutor {
                 ctx.base.position[1] as f64,
                 ctx.base.position[2] as f64,
             ]);
-            // Tir périodique vers les yeux du joueur.
-            if elapsed >= self.wait {
+            // Held shot (wither dash): the slot passes, the clock starts again for the next one, as BDS resets its
+            // skull timer every 20 ticks whether a skull leaves or not.
+            if elapsed >= self.wait && (ctx.memory.shots_held || (switched && self.shots > 0)) {
+                ctx.memory.shot_clock = 0;
+                self.wait = self.cooldown;
+            } else if elapsed >= self.wait {
                 self.tick = 0;
                 ctx.memory.shot_clock = 0;
                 self.wait = self.cooldown;
@@ -1243,6 +1250,7 @@ impl Executor for FlyShootExecutor {
                 let (actor_type, factor) = match self.alternate {
                     Some(a) if self.shots.is_multiple_of(a.every) => {
                         self.wait = a.pause;
+                        ctx.memory.series_done = true;
                         (a.projectile, a.speed_factor)
                     }
                     _ => (self.fireball_type, 1.0),

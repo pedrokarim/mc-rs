@@ -180,10 +180,10 @@
      "command": "/kill @e[type=!player]"
     },
     {
-     "command": "/fill -12 196 -12 12 199 12 stone"
+     "command": "/fill -12 196 -12 20 199 12 bedrock"
     },
     {
-     "command": "/fill -12 200 -12 12 215 12 air"
+     "command": "/fill -12 200 -12 20 215 12 air"
     },
     {
      "command": "/fill -3 196 -36 3 199 -30 stone"
@@ -245,10 +245,10 @@
       "actor_type": "minecraft:wither",
       "stat": "peak"
      },
-     "tolerance": 0.4
+     "tolerance": 0.45
     }
    ],
-   "known": "Ruées horizontales du wither (environ 0,85 bloc par tick pendant une seconde, toutes les 6 s environ) non portées ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
+   "known": "Le plus haut point varie chez BDS d'une passe à l'autre (5,9 à 11,1 blocs sur douze passes du 18 décembre 2026, mc-rs 6,4 à 6,7) ; d'où la tolérance."
   },
   {
    "name": "vol-loin",
@@ -259,10 +259,10 @@
      "command": "/kill @e[type=!player]"
     },
     {
-     "command": "/fill -12 196 -12 20 199 12 stone"
+     "command": "/fill -12 196 -12 28 199 12 bedrock"
     },
     {
-     "command": "/fill -12 200 -12 20 215 12 air"
+     "command": "/fill -12 200 -12 28 215 12 air"
     },
     {
      "command": "/fill -3 196 -36 3 199 -30 stone"
@@ -324,10 +324,10 @@
       "actor_type": "minecraft:wither",
       "stat": "peak"
      },
-     "tolerance": 0.4
+     "tolerance": 0.45
     }
    ],
-   "known": "Ruées du wither non portées (harnais ruees) ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
+   "known": "Le plus haut point varie chez BDS d'une passe à l'autre (5,9 à 11,1 blocs sur douze passes du 18 décembre 2026, mc-rs 6,4 à 6,7) ; d'où la tolérance."
   },
   {
    "name": "sans-cible",
@@ -556,16 +556,16 @@
   {
    "name": "ruees",
    "domain": "mobs",
-   "description": "Comme vol-loin, vache à 16 blocs pendant 40 s : ruées horizontales du wither (plus de 0,5 bloc par tick), leur nombre, leur durée, leur longueur et leur cap.",
+   "description": "Comme vol-loin (sol de bedrock jusqu'à x 28, que les crânes bleus ne percent pas), vache à 16 blocs pendant 11 s : première ruée du wither, 40 ticks après le crâne bleu (ruées de 10 blocs ou plus ; toutes les ruées, leurs vitesses et leur cap au journal). La fenêtre s'arrête avant la deuxième : sur 40 s, BDS en fait 5 ou 6 toutes les 160 ticks, comme mc-rs, ou s'arrête après la deuxième sans jamais finir son but (une passe sur trois le 18 décembre 2026).",
    "prepare": [
     {
      "command": "/kill @e[type=!player]"
     },
     {
-     "command": "/fill -12 196 -12 20 199 12 stone"
+     "command": "/fill -12 196 -12 28 199 12 bedrock"
     },
     {
-     "command": "/fill -12 200 -12 20 215 12 air"
+     "command": "/fill -12 200 -12 28 215 12 air"
     },
     {
      "command": "/fill -3 196 -36 3 199 -30 stone"
@@ -594,7 +594,7 @@
      "command": "/effect @e[type=cow] resistance 90 255 true"
     },
     {
-     "wait": "40s"
+     "wait": "11s"
     },
     {
      "command": "/kill @e[type=wither]"
@@ -611,26 +611,25 @@
     {
      "motion": {
       "actor_type": "minecraft:wither",
-      "stat": "dashes"
+      "stat": "large_dashes"
      },
      "tolerance": 0.5
     }
-   ],
-   "known": "Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié de la vie, wither_random_attack_pos_goal le mène par un chemin, vitesse de déplacement multipliée par 15, à 10 blocs de la cible du côté d'un point tiré au hasard, à sa propre hauteur ; en dessous, 20 ticks de préparation puis 10 ticks à deux fois la direction de la cible à l'horizontale. Sur BDS 1.26.70.3, les ruées varient d'une passe à l'autre (1 à 2 blocs par tick, 20 à 40 blocs)."
+   ]
   },
   {
    "name": "ruees-sans-cible",
    "domain": "mobs",
-   "description": "Wither invoqué seul, joueur en créatif à 33 blocs, pendant 50 s : ruées horizontales (plus de 0,5 bloc par tick).",
+   "description": "Wither invoqué seul, joueur en créatif à 33 blocs, pendant 50 s : aucune ruée sans cible (déplacements de 10 blocs ou plus à plus de 0,5 bloc par tick).",
    "prepare": [
     {
      "command": "/kill @e[type=!player]"
     },
     {
-     "command": "/fill -12 196 -12 20 199 12 stone"
+     "command": "/fill -12 196 -12 28 199 12 bedrock"
     },
     {
-     "command": "/fill -12 200 -12 20 215 12 air"
+     "command": "/fill -12 200 -12 28 215 12 air"
     },
     {
      "command": "/fill -3 196 -36 3 199 -30 stone"
@@ -661,12 +660,12 @@
     {
      "motion": {
       "actor_type": "minecraft:wither",
-      "stat": "dashes"
+      "stat": "large_dashes"
      },
      "tolerance": 0.5
     }
    ],
-   "known": "Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié de la vie, wither_random_attack_pos_goal le mène par un chemin, vitesse de déplacement multipliée par 15, à 10 blocs de la cible du côté d'un point tiré au hasard, à sa propre hauteur ; en dessous, 20 ticks de préparation puis 10 ticks à deux fois la direction de la cible à l'horizontale. Sur BDS 1.26.70.3, les ruées varient d'une passe à l'autre (1 à 2 blocs par tick, 20 à 40 blocs)."
+   "known": "Sans cible, pas de ruée ; BDS promène parfois le wither au sol par pas de 4 à 10 blocs à 0,7 ou 0,8 bloc par tick (une passe sur cinq le 18 décembre 2026, un pas de 10,3 blocs compté comme une ruée), mc-rs marche plus lentement."
   }
  ]
 }
