@@ -48,7 +48,10 @@ son suivi.
 
 - [`01-SERVER-CORE.md`](01-SERVER-CORE.md) : cœur du serveur
 - [`10-EVENT-SYSTEM.md`](10-EVENT-SYSTEM.md) : événements
-- [`11-PLUGIN-SYSTEM.md`](11-PLUGIN-SYSTEM.md) : plugins
+- [`11-PLUGIN-SYSTEM.md`](11-PLUGIN-SYSTEM.md) : système de plugins de PocketMine-MP (sa partie « Équivalent Rust »
+  n'a jamais été réalisée)
+- [`plugins/`](plugins/README.md) : cadrage de la plateforme de plugins (état des lieux, langage, ce que le client
+  accepte, contenu ajouté, comportements, packs et add-ons, travail à faire)
 - [`12-COMMAND-SYSTEM.md`](12-COMMAND-SYSTEM.md) : commandes
 - [`13-SCHEDULER-ASYNC.md`](13-SCHEDULER-ASYNC.md) : planificateur et tâches asynchrones
 - [`40-PERFORMANCE.md`](40-PERFORMANCE.md) : mc-rs sous charge contre BDS (`bds-capture load`), ce qui
