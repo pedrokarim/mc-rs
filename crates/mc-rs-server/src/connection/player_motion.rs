@@ -8,7 +8,8 @@
 //! position the client reports:
 //!
 //! - a horizontal axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate, and the height
-//!   does when the whole body is that close, unless a wall stopped the body on that axis in this input;
+//!   does when the whole body is that close, unless a wall stopped the body on that axis in this input, or, for the
+//!   height, the body is over the top of scaffolding that the client is under;
 //! - farther than the acceptance threshold (compared with the squared distance), the client is corrected to the body
 //!   at once, at most once every 6 inputs;
 //! - an offset that lasts 10 inputs is corrected; an offset only counts from 6 inputs after a correction, so that a
@@ -20,13 +21,16 @@
 //! ten-thousandth. In water the body follows the vanilla water physics (`LivingEntity.travel`): acceleration of 0.02,
 //! friction of 0.8 on every axis, 0.04 up per input with the jump key held, 0.005 down; in lava the same with a
 //! friction of 0.5 and 0.02 down. A player sprinting forward in water swims (`Player.travel`): its vertical velocity
-//! goes toward the vertical of its look, with a horizontal friction of 0.9 and no sink. Where it is not measured, the
-//! body follows the client (`trusts_client`).
+//! goes toward the vertical of its look, with a horizontal friction of 0.9 and no sink. In scaffolding the body goes up
+//! 0.15 per input with the jump key and down 0.15 with the sneak key; it stands on the top of a scaffolding block it is
+//! above unless it sneaks, and passes through its sides. Where it is not measured, the body follows the client
+//! (`trusts_client`).
 
 use mc_rs_proto::packets::packet_id;
 
 use super::Connection;
 use crate::attribute::ids;
+use crate::block::families::scaffolding;
 use crate::effects::EffectKind;
 use crate::liquids;
 use crate::mob_physics;
@@ -63,6 +67,8 @@ const CLIMB_MAX_FALL: f32 = 0.2;
 /// Vertical velocity of a player who pushes against a wall while on a ladder or a vine, after gravity: BDS moves it up
 /// 0.2 per input and corrects it with that velocity.
 const CLIMB_SPEED: f32 = 0.2;
+/// In scaffolding: vertical velocity of a player holding the jump or the sneak key, and largest fall of the others.
+const SCAFFOLDING_CLIMB_SPEED: f32 = 0.15;
 /// Jump boost: 0.1 more jump velocity per level (vanilla `getJumpBoostPower`).
 // shortcut: au saut II tenu par un client immobile, la troisième correction de BDS place le corps 0,35 plus haut que
 // celle de mc-rs, à la même vitesse (suite `effets-mouvement`, `saut-2`) ; à reprendre avec la règle de reprise de la
@@ -247,6 +253,11 @@ impl Connection {
             && in_water.is_some_and(|f| {
                 body.swimming || f.height > PLAYER_EYE_HEIGHT - EYE_IN_FLUID_MARGIN
             });
+        let feet_block = cache.get_block(
+            body.feet[0].floor() as i32,
+            body.feet[1].floor() as i32,
+            body.feet[2].floor() as i32,
+        );
         let effects = &self.player.effects;
         let effect_level = |kind| effects.get(kind).map(|e| e.effect_level() as f32);
         let motion = Motion {
@@ -258,12 +269,13 @@ impl Connection {
             sneaking: self.is_sneaking,
             jumping: (input.input_flags >> JUMP_DOWN) & 1 == 1
                 || (input.input_flags >> JUMPING) & 1 == 1,
-            climbing: fluid.is_none()
-                && is_climbable(cache.get_block(
-                    body.feet[0].floor() as i32,
-                    body.feet[1].floor() as i32,
-                    body.feet[2].floor() as i32,
-                )),
+            climbing: fluid.is_none() && is_climbable(feet_block),
+            // BDS takes a sneaking player standing on the top of scaffolding down it from the first input.
+            scaffolding: fluid.is_none()
+                && (scaffolding::is_scaffolding(feet_block)
+                    || (self.is_sneaking
+                        && body.on_ground
+                        && scaffolding::is_scaffolding(block_below(&mut cache, body.feet)))),
             jump_boost: effect_level(EffectKind::JumpBoost)
                 .map_or(0.0, |level| level * JUMP_BOOST_PER_LEVEL),
             levitation: effect_level(EffectKind::Levitation),
@@ -274,7 +286,9 @@ impl Connection {
         if since_correction > CORRECTION_INTERVAL {
             pull_toward(&mut body.velocity, body.feet, body.client_feet);
         }
-        let blocked = move_body(&mut cache, body, motion);
+        let mut blocked = move_body(&mut cache, body, motion);
+        blocked[1] =
+            !motion.sneaking && over_scaffolding_top(&mut cache, body.feet, client_feet[1]);
         drop(cache);
 
         let offset_sq: f32 = (0..3)
@@ -324,9 +338,9 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles, échafaudage, lianes du
-        // Nether et des grottes, toiles, sable des âmes, rebond sur le slime et glissade contre le miel ne sont pas
-        // relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // shortcut: vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles, lianes du Nether et des
+        // grottes, toiles, sable des âmes, rebond sur le slime et glissade contre le miel ne sont pas relevés sur BDS ;
+        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -346,6 +360,17 @@ impl Connection {
         let Ok(mut cache) = self.chunk_cache.lock() else {
             return true;
         };
+        let on_scaffolding = [0.0, -mob_physics::STEP_HEIGHT].iter().any(|dy| {
+            scaffolding::is_scaffolding(cache.get_block(
+                feet[0].floor() as i32,
+                (f64::from(feet[1]) + dy).floor() as i32,
+                feet[2].floor() as i32,
+            ))
+        });
+        // Over scaffolding, the sneaking player goes down it: BDS does not hold it back (suite `echafaudage-mouvement`).
+        if on_scaffolding {
+            return false;
+        }
         let reach = f64::from(PLAYER_WIDTH) / 2.0;
         [(-reach, 0.0), (reach, 0.0), (0.0, -reach), (0.0, reach)]
             .iter()
@@ -412,8 +437,7 @@ fn is_special(name: &str) -> bool {
     let name = name.strip_prefix("minecraft:").unwrap_or(name);
     matches!(
         name,
-        "scaffolding"
-            | "web"
+        "web"
             | "powder_snow"
             | "sweet_berry_bush"
             | "soul_sand"
@@ -450,6 +474,9 @@ struct Motion {
     jumping: bool,
     /// On a ladder or a vine, out of any liquid.
     climbing: bool,
+    /// In scaffolding (feet block), or sneaking on its top, out of a liquid: climbed with the jump key, gone down by
+    /// sneaking.
+    scaffolding: bool,
     /// Velocity added to a jump from the ground.
     jump_boost: f32,
     /// Level of the levitation effect.
@@ -481,7 +508,9 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
     let yaw = input.yaw.to_radians();
     let forward = [-yaw.sin(), yaw.cos()];
     let swims_up = fluid.is_some_and(|f| !body.on_ground || f.height > WATER_JUMP_THRESHOLD);
-    if jump && swims_up {
+    if jump && motion.scaffolding {
+        // Climbed at the move (move_body), in place of the jump.
+    } else if jump && swims_up {
         body.velocity[1] += WATER_JUMP;
     } else if jump && body.on_ground {
         let jump_factor = if is_honey(block_below(cache, body.feet)) {
@@ -560,16 +589,30 @@ fn input_acceleration(move_vector: [f32; 2], yaw: f32, speed: f32) -> [f32; 2] {
 
 /// The move with collisions, then gravity and friction from the ground state at the start of the input; in a liquid
 /// (`fluid`, from the start of the input too) its friction and sink; on a ladder or a vine the climb (vanilla
-/// `handleOnClimbable`, with the speeds of BDS). Returns the horizontal axes on which a wall stopped the body: BDS keeps
-/// its own coordinate there even within [`TAKE_CLIENT_AXIS`] of the client (a player pushing against a ladder stays
-/// 0.0125 from where the client stands, suite `echelles`).
+/// `handleOnClimbable`, with the speeds of BDS) and the scaffolding. Returns the horizontal axes on which a wall stopped
+/// the body: BDS keeps its own coordinate there even within [`TAKE_CLIENT_AXIS`] of the client (a player pushing against
+/// a ladder stays 0.0125 from where the client stands, suite `echelles`).
 fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [bool; 3] {
     let Motion {
         fluid,
         water_sprint,
         ..
     } = motion;
-    if motion.climbing {
+    // shortcut: dans l'échafaudage, le joueur qui pousse contre un mur, le saut depuis le haut d'une tour et les blocs
+    // sans appui (forme du bas de Java) ne sont pas relevés sur BDS ; à reprendre avec des harnais de la suite
+    // `echafaudage-mouvement` (doc 44, « Joueur à pied »).
+    if motion.scaffolding {
+        // BDS 1.26.70.3 moves a player in scaffolding 0.15 per input up with the jump key and down with the sneak
+        // key, and caps any other fall there at 0.15 (suite `echafaudage-mouvement`); it does not slow it on the
+        // horizontal as it does on a ladder.
+        body.velocity[1] = if motion.jumping {
+            SCAFFOLDING_CLIMB_SPEED
+        } else if motion.sneaking {
+            -SCAFFOLDING_CLIMB_SPEED
+        } else {
+            body.velocity[1].max(-SCAFFOLDING_CLIMB_SPEED)
+        };
+    } else if motion.climbing {
         for axis in [0, 2] {
             body.velocity[axis] = body.velocity[axis].clamp(-CLIMB_MAX_SPEED, CLIMB_MAX_SPEED);
         }
@@ -595,13 +638,17 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
         None => mob_physics::AIR_FRICTION,
     };
     let v = body.velocity;
-    let outcome = mob_physics::move_with_collisions(
+    let outcome = mob_physics::move_player_with_collisions(
         cache,
         body.feet.map(f64::from),
         PLAYER_WIDTH as f64,
         PLAYER_HEIGHT as f64,
         was_on_ground,
         v.map(f64::from),
+        mob_physics::PlayerContext {
+            feet_y: body.feet[1] as f64,
+            descending: motion.sneaking,
+        },
     );
     body.feet = outcome.position.map(|c| c as f32);
     // In a liquid, a body on the ground that does not move vertically stays on it: BDS 1.26.70.3 reports a swimmer
@@ -632,7 +679,10 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
             }
             None => body.velocity[1] - gravity,
         } * mob_physics::VERTICAL_DRAG;
-        if motion.climbing && (outcome.horizontal_collision || motion.jumping) {
+        if motion.scaffolding && motion.sneaking && !motion.jumping {
+            // BDS corrects a player going down scaffolding with a velocity of −0.15 × 0.98: no gravity.
+            body.velocity[1] = v[1] * mob_physics::VERTICAL_DRAG;
+        } else if motion.climbing && (outcome.horizontal_collision || motion.jumping) {
             body.velocity[1] = CLIMB_SPEED;
         }
         if body.on_ground && !motion.sneaking && body.velocity[1] < STEP_ON_MAX_VY {
@@ -765,6 +815,22 @@ fn honey_beside(cache: &mut ChunkCache, feet: [f32; 3]) -> bool {
     );
     (x0..=x1).any(|x| (z0..=z1).any(|z| (y0..=y1).any(|y| is_honey(cache.get_block(x, y, z)))))
 }
+
+/// The body is over the top of a scaffolding block that the client's feet are under: BDS 1.26.70.3 keeps the body's
+/// height there, even within [`TAKE_CLIENT_AXIS`] of the client, and lands it on the top (suite
+/// `echafaudage-mouvement`). Over the top, that client would stand in the board that holds the body up.
+fn over_scaffolding_top(cache: &mut ChunkCache, feet: [f32; 3], client_y: f32) -> bool {
+    let top = (feet[1] + SCAFFOLDING_TOP_MARGIN).floor();
+    client_y < top
+        && scaffolding::is_scaffolding(cache.get_block(
+            feet[0].floor() as i32,
+            top as i32 - 1,
+            feet[2].floor() as i32,
+        ))
+}
+
+/// How far under the top of scaffolding a body's feet still count as on it: the rounding of the f32 positions.
+const SCAFFOLDING_TOP_MARGIN: f32 = 1.0e-3;
 
 fn block_below(cache: &mut ChunkCache, feet: [f32; 3]) -> u32 {
     cache.get_block(

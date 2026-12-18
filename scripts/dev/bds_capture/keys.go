@@ -25,7 +25,8 @@ type keysStep struct {
 	Idle float64 `json:"idle"`
 	// Sprint: the sprint key is held with the move keys (SprintDown, Sprinting, StartSprinting on the first input).
 	Sprint bool `json:"sprint"`
-	// Jump: the jump key is held with the move keys (JumpDown, Jumping, StartJumping on the first input).
+	// Jump: the jump key is held for the step's seconds, with the move keys or alone (JumpDown, Jumping, StartJumping on
+	// the first input).
 	Jump bool `json:"jump"`
 	// Sneak: the sneak key is held from the first input of the step to the end of the move keys (SneakDown,
 	// Sneaking, StartSneaking on the first input, StopSneaking on the first input after).
@@ -51,6 +52,9 @@ type keysStep struct {
 	// Climb: with Predict, the bot stands against a ladder or a vine and climbs it as the client does (keysClimb),
 	// down to the height it starts the step at.
 	Climb bool `json:"climb"`
+	// Descend: with Climb, the bot goes down this far each input while the keys are held, as a client going down
+	// scaffolding faster than the server lets it.
+	Descend float32 `json:"descend"`
 	// Levitate, SlowFall: with Predict, the bot stays in place horizontally and moves up or down as the client does
 	// under the levitation effect of that level or under slow falling (keysAir), down to Ground at most.
 	Levitate int  `json:"levitate"`
@@ -77,6 +81,7 @@ type keysState struct {
 	floor   bool
 	slip    float32
 	sticky  bool
+	descend float32
 	lava    bool
 	climb   bool
 	// levitate, slowFall: the air physics of keysAir.
@@ -99,7 +104,9 @@ type keysState struct {
 
 // keysHold: keys held for a number of inputs.
 type keysHold struct {
-	move   mgl32.Vec2
+	move mgl32.Vec2
+	// keys: the hold of the step's seconds, when the jump key is held even with no move key.
+	keys   bool
 	inputs int
 }
 
@@ -107,11 +114,11 @@ type keysHold struct {
 func (b *botSession) keys(k keysStep) string {
 	var plan []keysHold
 	if n := inputsOf(k.Before); n > 0 {
-		plan = append(plan, keysHold{mgl32.Vec2{}, n})
+		plan = append(plan, keysHold{mgl32.Vec2{}, false, n})
 	}
-	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
-	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sticky: k.Sticky, slip: k.Slip, sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, levitate: k.Levitate, slowFall: k.SlowFall, ground: k.Ground, scale: k.Scale}
+	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, true, inputsOf(k.Seconds)})
+	plan = append(plan, keysHold{mgl32.Vec2{}, false, inputsOf(k.Idle)})
+	s := &keysState{descend: k.Descend, sticky: k.Sticky, slip: k.Slip, sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, levitate: k.Levitate, slowFall: k.SlowFall, ground: k.Ground, scale: k.Scale}
 	if k.Sneak {
 		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
 	}
@@ -183,14 +190,22 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 			s.plan = s.plan[1:]
 		}
 	}
-	move, was := hold.move, s.held.move
+	move, was, wasKeys := hold.move, s.held.move, s.held.keys
 	s.held = hold
+	jumping := s.jump && hold.keys
+	if jumping {
+		flags.Set(packet.InputFlagJumpDown)
+		flags.Set(packet.InputFlagJumping)
+		if !wasKeys {
+			flags.Set(packet.InputFlagStartJumping)
+		}
+	}
 	b.keysSneak(s, flags)
 	switch {
 	case s.predict && s.swim:
 		b.keysSwim(s, move, pk)
 	case s.predict && s.climb:
-		b.keysClimb(s, move, pk)
+		b.keysClimb(s, move, jumping, pk)
 	case s.predict && (s.levitate > 0 || s.slowFall):
 		b.keysAir(s, pk)
 	case s.predict:
@@ -230,13 +245,6 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 			if s.swim && !s.lava {
 				flags.Set(packet.InputFlagStartSwimming)
 			}
-		}
-	}
-	if s.jump {
-		flags.Set(packet.InputFlagJumpDown)
-		flags.Set(packet.InputFlagJumping)
-		if first {
-			flags.Set(packet.InputFlagStartJumping)
 		}
 	}
 }
@@ -390,11 +398,14 @@ const (
 )
 
 // keysClimb moves the bot by one input of its own climb and reports the velocity in Delta; called with mu held.
-func (b *botSession) keysClimb(s *keysState, move mgl32.Vec2, pk *packet.PlayerAuthInput) {
+func (b *botSession) keysClimb(s *keysState, move mgl32.Vec2, jumping bool, pk *packet.PlayerAuthInput) {
 	if s.ground == 0 {
 		s.ground = b.pos.Y()
 	}
 	s.vy = max(s.vy, -keysClimbMaxFall)
+	if s.descend != 0 && s.held.keys {
+		s.vy = -s.descend
+	}
 	y := b.pos.Y() + s.vy
 	if y < s.ground {
 		y, s.vy = s.ground, 0
@@ -402,7 +413,7 @@ func (b *botSession) keysClimb(s *keysState, move mgl32.Vec2, pk *packet.PlayerA
 	b.pos = mgl32.Vec3{b.pos.X(), y, b.pos.Z()}
 	pk.Position = b.pos
 	s.vy = (s.vy - keysGravity) * keysVerticalDrag
-	if move != (mgl32.Vec2{}) {
+	if move != (mgl32.Vec2{}) || jumping {
 		s.vy = keysClimbSpeed
 	}
 	pk.Delta = mgl32.Vec3{0, s.vy, 0}

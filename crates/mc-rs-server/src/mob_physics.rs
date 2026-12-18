@@ -17,6 +17,7 @@
 //! Le déplacement et ses collisions sont le port de PMMP `Entity::move` (boîtes de collision de chaque
 //! état de bloc, `projectile::ray::collision_boxes`, marche automatique comprise).
 
+use crate::block::families::scaffolding;
 use crate::projectile::ray::{collision_boxes, Aabb};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
@@ -90,7 +91,7 @@ pub struct MoveOutcome {
 
 /// Boîtes de collision des blocs qui touchent `area`, en coordonnées du monde (PMMP
 /// `World::getBlockCollisionBoxes`, une couche de plus en dessous pour les clôtures et les murs).
-fn block_boxes(cache: &mut ChunkCache, area: &Aabb) -> Vec<Aabb> {
+fn block_boxes(cache: &mut ChunkCache, area: &Aabb, player: Option<PlayerContext>) -> Vec<Aabb> {
     let min = [
         area.min[0].floor() as i32,
         area.min[1].floor() as i32 - 1,
@@ -120,6 +121,19 @@ fn block_boxes(cache: &mut ChunkCache, area: &Aabb) -> Vec<Aabb> {
                     continue;
                 }
                 let origin = [x as f64, y as f64, z as f64];
+                if let Some(player) = player {
+                    if scaffolding::is_scaffolding(id) {
+                        if player.stands_on_scaffolding(y) {
+                            out.extend(
+                                SCAFFOLDING_STABLE
+                                    .iter()
+                                    .map(|b| b.offset(origin))
+                                    .filter(|b| b.intersects(area)),
+                            );
+                        }
+                        continue;
+                    }
+                }
                 for b in collision_boxes(id) {
                     let world = b.offset(origin);
                     if world.intersects(area) {
@@ -225,7 +239,66 @@ pub fn move_with_collisions(
     on_ground: bool,
     wanted: [f64; 3],
 ) -> MoveOutcome {
-    resolve_movement(cache, feet, width, height, on_ground, wanted, STEP_HEIGHT)
+    resolve_movement(
+        cache,
+        feet,
+        width,
+        height,
+        on_ground,
+        wanted,
+        STEP_HEIGHT,
+        None,
+    )
+}
+
+/// What the scaffolding a player moves through depends on (vanilla `EntityCollisionContext`): the height of its feet
+/// before the move and whether it descends (sneak key held).
+#[derive(Debug, Clone, Copy)]
+pub struct PlayerContext {
+    pub feet_y: f64,
+    pub descending: bool,
+}
+
+impl PlayerContext {
+    /// Vanilla `ScaffoldingBlock.getCollisionShape`: a player that does not descend stands on a scaffolding block whose
+    /// top is under its feet (`isAbove`); otherwise it passes through. Vanilla's margin is 1e-5, under the rounding of
+    /// the f32 positions of mc-rs ([`CONTACT_EPSILON`]): a player standing on the top would fall through it.
+    fn stands_on_scaffolding(self, block_y: i32) -> bool {
+        !self.descending && self.feet_y > block_y as f64 + 1.0 - CONTACT_EPSILON
+    }
+}
+
+/// Vanilla `ScaffoldingBlock.STABLE_SHAPE`: the top board, two pixels thick, and the four corner posts. BDS 1.26.70.3
+/// gives scaffolding no collision box of its own (Allay's dump of `collisionShape`), and a player stands on its top
+/// and walks through its sides as in Java (suite `echafaudage-mouvement`).
+const SCAFFOLDING_STABLE: [Aabb; 5] = [
+    Aabb::new([0.0, 0.875, 0.0], [1.0, 1.0, 1.0]),
+    Aabb::new([0.0, 0.0, 0.0], [0.125, 1.0, 0.125]),
+    Aabb::new([0.875, 0.0, 0.0], [1.0, 1.0, 0.125]),
+    Aabb::new([0.0, 0.0, 0.875], [0.125, 1.0, 1.0]),
+    Aabb::new([0.875, 0.0, 0.875], [1.0, 1.0, 1.0]),
+];
+
+/// [`move_with_collisions`] for a player, whose collisions with scaffolding depend on it ([`PlayerContext`]).
+pub fn move_player_with_collisions(
+    cache: &mut ChunkCache,
+    feet: [f64; 3],
+    width: f64,
+    height: f64,
+    on_ground: bool,
+    wanted: [f64; 3],
+    player: PlayerContext,
+) -> MoveOutcome {
+    resolve_movement(
+        cache,
+        feet,
+        width,
+        height,
+        on_ground,
+        wanted,
+        STEP_HEIGHT,
+        Some(player),
+    )
 }
 
 pub fn fly_with_collisions(
@@ -235,9 +308,10 @@ pub fn fly_with_collisions(
     height: f64,
     wanted: [f64; 3],
 ) -> MoveOutcome {
-    resolve_movement(cache, feet, width, height, false, wanted, 0.0)
+    resolve_movement(cache, feet, width, height, false, wanted, 0.0, None)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn resolve_movement(
     cache: &mut ChunkCache,
     feet: [f64; 3],
@@ -246,15 +320,16 @@ fn resolve_movement(
     on_ground: bool,
     wanted: [f64; 3],
     step_height: f64,
+    player: Option<PlayerContext>,
 ) -> MoveOutcome {
     let start = Aabb::of_entity(feet, width, height);
-    let boxes = block_boxes(cache, &start.add_coord(wanted));
+    let boxes = block_boxes(cache, &start.add_coord(wanted), player);
     let (mut bb, mut d) = clip(start, &boxes, wanted);
     let falling_flag = on_ground || (d[1] != wanted[1] && wanted[1] < 0.0);
 
     if step_height > 0.0 && falling_flag && (d[0] != wanted[0] || d[2] != wanted[2]) {
         let step_wanted = [wanted[0], step_height, wanted[2]];
-        let step_boxes = block_boxes(cache, &start.add_coord(step_wanted));
+        let step_boxes = block_boxes(cache, &start.add_coord(step_wanted), player);
         let (step_bb, mut sd) = clip(start, &step_boxes, step_wanted);
         let mut down = -sd[1];
         for b in &step_boxes {
@@ -380,7 +455,9 @@ fn vertical_velocity(velocity: f32, slow_falling: bool) -> f32 {
 /// Un mob de cette taille tient-il en `feet` sans toucher une boîte de collision ?
 pub fn fits(cache: &mut ChunkCache, feet: [f64; 3], width: f64, height: f64) -> bool {
     let bb = Aabb::of_entity(feet, width, height);
-    block_boxes(cache, &bb).iter().all(|b| !b.intersects(&bb))
+    block_boxes(cache, &bb, None)
+        .iter()
+        .all(|b| !b.intersects(&bb))
 }
 
 /// Recul d'un coup (`Living::knockBack` de PMMP) : la moitié de la vitesse gardée, plus `force` à

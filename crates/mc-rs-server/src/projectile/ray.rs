@@ -65,7 +65,7 @@ fn intermediate(start: Vec3, end: Vec3, axis: usize, value: f64) -> Option<Vec3>
 }
 
 impl Aabb {
-    pub fn new(min: Vec3, max: Vec3) -> Self {
+    pub const fn new(min: Vec3, max: Vec3) -> Self {
         Self { min, max }
     }
 
