@@ -58,7 +58,21 @@ impl Connection {
             return out;
         }
         self.tick = pkt.tick;
+        let motion_input = super::player_motion::MotionInput {
+            tick: pkt.tick,
+            position: pkt.position,
+            yaw: pkt.yaw,
+            pitch: pkt.pitch,
+            move_vector: pkt.analogue_move_vector,
+            input_flags: pkt.input_flags,
+            delta: pkt.delta,
+            riding: false,
+            before_teleport: false,
+        };
         if self.stale_teleport_input(pkt.position) {
+            if self.config.movement.simulate_players && self.knockback.is_none() {
+                self.player_motion_before_teleport(&motion_input);
+            }
             return Vec::new();
         }
 
@@ -148,14 +162,9 @@ impl Connection {
         // aussitôt et des relevés BDS refaits (doc 44, « Joueur à pied »).
         let moved = if self.config.movement.simulate_players && self.knockback.is_none() {
             self.player_motion_input(&super::player_motion::MotionInput {
-                tick: pkt.tick,
                 position: reported,
-                yaw: pkt.yaw,
-                pitch: pkt.pitch,
-                move_vector: pkt.analogue_move_vector,
-                input_flags: pkt.input_flags,
-                delta: pkt.delta,
                 riding: riding != 0,
+                ..motion_input
             })
         } else {
             self.knockback_input(&input)

@@ -83,7 +83,11 @@ impl Connection {
         // shortcut: BDS also waits two inputs in about one teleport out of six (network jitter) and then
         // corrects the older one; mc-rs always corrects the last, which changes only the tick. To revisit if a
         // harness compares the ticks.
-        let correction = self.waiting_input_correction(destination, [0.0; 3], on_ground);
+        let correction = self.waiting_input_correction(
+            destination,
+            self.teleport_velocity(destination),
+            on_ground,
+        );
         if correction.is_some() {
             self.place_player_body(destination, on_ground, Some(self.last_input_tick));
         }

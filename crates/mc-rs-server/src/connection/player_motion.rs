@@ -31,6 +31,7 @@ use mc_rs_proto::packets::packet_id;
 use super::Connection;
 use crate::attribute::ids;
 use crate::block::families::scaffolding;
+use crate::block::state;
 use crate::effects::EffectKind;
 use crate::liquids;
 use crate::mob_physics;
@@ -150,6 +151,7 @@ pub(crate) struct PlayerBody {
 }
 
 /// Client input as the simulation reads it.
+#[derive(Clone, Copy)]
 pub(super) struct MotionInput {
     pub tick: u64,
     pub position: [f32; 3],
@@ -160,6 +162,8 @@ pub(super) struct MotionInput {
     pub input_flags: u128,
     pub delta: [f32; 3],
     pub riding: bool,
+    /// Sent before the client received a server teleport: its position is not the player's.
+    pub before_teleport: bool,
 }
 
 impl Connection {
@@ -176,15 +180,43 @@ impl Connection {
             return;
         }
         let feet = feet_of(eyes);
+        let velocity = self.teleport_velocity(eyes);
         self.player_body = Some(PlayerBody {
             feet,
-            velocity: [0.0; 3],
+            velocity,
             on_ground,
             client_feet: feet,
             kept_eyes: eyes,
             last_correction: corrected,
             offset_since: None,
             swimming: false,
+        });
+    }
+
+    /// Velocity of the body a teleport puts at `eyes`: the push of the bubble columns there, from rest. BDS 1.26.70.3
+    /// applies it in the teleport's input and sends it in the correction (0.12 in an upward column, 2 blocks × 0.06,
+    /// suite `bulles`); elsewhere it is zero.
+    pub(super) fn teleport_velocity(&self, eyes: [f32; 3]) -> [f32; 3] {
+        if !self.config.movement.simulate_players {
+            return [0.0; 3];
+        }
+        let Ok(mut cache) = self.chunk_cache.lock() else {
+            return [0.0; 3];
+        };
+        [0.0, bubble_push(&mut cache, feet_of(eyes), 0.0), 0.0]
+    }
+
+    /// Input the client sent before it received a server teleport (`stale_teleport_input`). BDS 1.26.70.3 still moves
+    /// the body by it, from the destination: in a bubble column, the first correction after the teleport is 6 moves
+    /// away, this input included (suite `bulles`). Neither its position nor a correction comes into it.
+    pub(super) fn player_motion_before_teleport(&mut self, input: &MotionInput) {
+        let Some(eyes) = self.player_body.as_ref().map(|b| b.kept_eyes) else {
+            return;
+        };
+        let _ = self.player_motion_input(&MotionInput {
+            position: eyes,
+            before_teleport: true,
+            ..*input
         });
     }
 
@@ -211,6 +243,9 @@ impl Connection {
             .as_ref()
             .is_none_or(|b| b.kept_eyes != self.position);
         if trusted || moved_by_server || !around_is_loaded(&mut cache, client_feet) {
+            if input.before_teleport {
+                return None;
+            }
             // The body follows the client where the model is not measured.
             let body = self.player_body.get_or_insert(PlayerBody {
                 feet: client_feet,
@@ -290,6 +325,9 @@ impl Connection {
         blocked[1] =
             !motion.sneaking && over_scaffolding_top(&mut cache, body.feet, client_feet[1]);
         drop(cache);
+        if input.before_teleport {
+            return None;
+        }
 
         let offset_sq: f32 = (0..3)
             .map(|i| (client_feet[i] - body.feet[i]).powi(2))
@@ -316,6 +354,9 @@ impl Connection {
         let lasting = body
             .offset_since
             .is_some_and(|t| input.tick.saturating_sub(t) >= OFFSET_LIFETIME);
+        // shortcut: dans une colonne de bulles, BDS espace ses corrections de 7 à 26 entrées quand le corps saute hors
+        // de l'eau et retarde de deux entrées celle de l'arrivée au fond (suite `bulles`, harnais monte-surface et
+        // descend-haut) ; règle à relever avec un client qui bouge, quand le banc en aura un dans les colonnes.
         let correct = differs
             && ((distance_sq > threshold && since_correction >= CORRECTION_INTERVAL) || lasting);
         if correct {
@@ -338,9 +379,9 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles, lianes du Nether et des
-        // grottes, toiles, sable des âmes, rebond sur le slime et glissade contre le miel ne sont pas relevés sur BDS ;
-        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // shortcut: vol, vol plané, monture, accroupi au bord d'un vide, lianes du Nether et des grottes, toiles,
+        // sable des âmes, rebond sur le slime et glissade contre le miel ne sont pas relevés sur BDS ; le serveur y suit
+        // le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -413,7 +454,7 @@ impl Connection {
                 for y in y0..=y1 {
                     let id = cache.get_block(x, y, z);
                     if id == BLOCKS.air
-                        || liquids::water_height_percent(id).is_some()
+                        || water_height_percent(id).is_some()
                         || liquids::lava_height_percent(id).is_some()
                     {
                         continue;
@@ -441,7 +482,6 @@ fn is_special(name: &str) -> bool {
             | "powder_snow"
             | "sweet_berry_bush"
             | "soul_sand"
-            | "bubble_column"
             | "twisting_vines"
             | "weeping_vines"
             | "cave_vines"
@@ -541,7 +581,7 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
             cache.get_liquid(chest[0], chest[1], chest[2]),
         ]
         .into_iter()
-        .any(|id| liquids::water_height_percent(id).is_some());
+        .any(|id| water_height_percent(id).is_some());
         if look_y <= 0.0 || jump || chest_in_water {
             let approach = if look_y < SWIM_DIVE_LOOK {
                 SWIM_DIVE_APPROACH
@@ -679,6 +719,7 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
             }
             None => body.velocity[1] - gravity,
         } * mob_physics::VERTICAL_DRAG;
+        push_by_bubble_columns(cache, body);
         if motion.scaffolding && motion.sneaking && !motion.jumping {
             // BDS corrects a player going down scaffolding with a velocity of −0.15 × 0.98: no gravity.
             body.velocity[1] = v[1] * mob_physics::VERTICAL_DRAG;
@@ -707,6 +748,7 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     if fluid.lava {
         body.velocity[1] -= LAVA_SINK;
     }
+    push_by_bubble_columns(cache, body);
     // Against a wall with room above, the swimmer climbs out (`travel`: `horizontalCollision && isFree`).
     if outcome.horizontal_collision {
         let above = [
@@ -726,9 +768,71 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     blocked
 }
 
+/// [`liquids::water_height_percent`], with a bubble column as a water source: it is one in vanilla, and BDS 1.26.70.3
+/// slows a body in it as in water (suite `bulles`).
+fn water_height_percent(id: u32) -> Option<f32> {
+    liquids::water_height_percent(id)
+        .or_else(|| is_bubble_column(id).then_some(SOURCE_HEIGHT_PERCENT))
+}
+
+/// [`liquids::water_height_percent`] of a source, (0 + 1) / 9: the water fills 8/9 of its block.
+const SOURCE_HEIGHT_PERCENT: f32 = 1.0 / 9.0;
+
+fn is_bubble_column(id: u32) -> bool {
+    BLOCKS.name_for(id) == Some("minecraft:bubble_column")
+}
+
+/// Each bubble column block the body overlaps after the move pushes it once (vanilla `BubbleColumnBlock.entityInside`),
+/// after the friction and the sink of the input: BDS 1.26.70.3 moves an armor stand that way, three column blocks at a
+/// time (0.8 × v − 0.02 + 3 × 0.06 per input in an upward column, suite `bulles`). A column whose block above is air
+/// pushes harder up and lets the body fall faster down.
+fn push_by_bubble_columns(cache: &mut ChunkCache, body: &mut PlayerBody) {
+    body.velocity[1] = bubble_push(cache, body.feet, body.velocity[1]);
+}
+
+/// Vertical velocity `vy` of a body at `feet` after the bubble columns it overlaps ([`push_by_bubble_columns`]).
+fn bubble_push(cache: &mut ChunkCache, feet: [f32; 3], mut vy: f32) -> f32 {
+    let half = PLAYER_WIDTH / 2.0 - BUBBLE_BOX_DEFLATE;
+    let blocks = |from: f32, to: f32| (from.floor() as i32)..=(to.floor() as i32);
+    let [x, y, z] = feet;
+    for bx in blocks(x - half, x + half) {
+        for bz in blocks(z - half, z + half) {
+            for by in blocks(
+                y + BUBBLE_BOX_DEFLATE,
+                y + PLAYER_HEIGHT - BUBBLE_BOX_DEFLATE,
+            ) {
+                let id = cache.get_block(bx, by, bz);
+                if !is_bubble_column(id) {
+                    continue;
+                }
+                let top = cache.get_block(bx, by + 1, bz) == BLOCKS.air;
+                let down = state::get_bool(id, "drag_down") == Some(true);
+                vy = match (down, top) {
+                    (false, false) => (vy + BUBBLE_UP).min(BUBBLE_UP_MAX),
+                    (false, true) => (vy + BUBBLE_UP_TOP).min(BUBBLE_UP_TOP_MAX),
+                    (true, false) => (vy - BUBBLE_DOWN).max(-BUBBLE_DOWN_MAX),
+                    (true, true) => (vy - BUBBLE_DOWN).max(-BUBBLE_DOWN_TOP_MAX),
+                };
+            }
+        }
+    }
+    vy
+}
+
+/// Bubble columns (vanilla `BubbleColumnBlock`): push per input and its bound, up in a column, up at its top (air above),
+/// down in a column and down at its top; the body's box is 1e-5 smaller on every side (`checkInsideBlocks`).
+const BUBBLE_UP: f32 = 0.06;
+const BUBBLE_UP_MAX: f32 = 0.7;
+const BUBBLE_UP_TOP: f32 = 0.1;
+const BUBBLE_UP_TOP_MAX: f32 = 1.8;
+const BUBBLE_DOWN: f32 = 0.03;
+const BUBBLE_DOWN_MAX: f32 = 0.3;
+const BUBBLE_DOWN_TOP_MAX: f32 = 0.9;
+const BUBBLE_BOX_DEFLATE: f32 = 1.0e-5;
+
 /// The liquid around the body: water, then lava, as [`liquid_above_feet`] finds them.
 fn fluid_above_feet(cache: &mut ChunkCache, feet: [f32; 3]) -> Option<InFluid> {
-    if let Some(height) = liquid_above_feet(cache, feet, liquids::water_height_percent) {
+    if let Some(height) = liquid_above_feet(cache, feet, water_height_percent) {
         return Some(InFluid {
             lava: false,
             height,

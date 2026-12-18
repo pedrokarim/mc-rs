@@ -1,0 +1,346 @@
+{
+ "suite": "bulles",
+ "description": "Joueur dans les colonnes de bulles, mc-rs avec [movement] simulate_players : trois puits d'une colonne de dix blocs posée par /fill au-dessus de sa base (sable des âmes pour les deux colonnes montantes, dont une couverte de pierre, magma pour la descendante). Le bot tient les touches sans bouger (étape stay : il ne tombe pas), est téléporté dans une colonne et les serveurs le corrigent. La formation des colonnes n'est pas mesurée ici. mc-rs passe par RakNet.",
+ "world": {
+  "transport": "raknet",
+  "mcrs_movement": {
+   "simulate_players": true
+  }
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -20 199 -20 20 199 20 stone"
+  },
+  {
+   "command": "/fill -20 200 -20 20 205 20 air"
+  },
+  {
+   "command": "/tp @s 0.5 200 0.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "wait": "1s"
+  },
+  {
+   "wait": "1s"
+  },
+  {
+   "command": "/fill 9 189 -1 11 199 1 stone"
+  },
+  {
+   "command": "/fill 10 190 0 10 199 0 water"
+  },
+  {
+   "command": "/setblock 10 189 0 soul_sand"
+  },
+  {
+   "command": "/fill 9 189 13 11 199 15 stone"
+  },
+  {
+   "command": "/fill 10 190 14 10 199 14 water"
+  },
+  {
+   "command": "/setblock 10 189 14 magma"
+  },
+  {
+   "command": "/fill 9 189 27 11 200 29 stone"
+  },
+  {
+   "command": "/fill 10 190 28 10 199 28 water"
+  },
+  {
+   "command": "/setblock 10 189 28 soul_sand"
+  },
+  {
+   "wait": "3s"
+  },
+  {
+   "command": "/fill 10 190 0 10 199 0 bubble_column [\"drag_down\"=false]"
+  },
+  {
+   "command": "/fill 10 190 14 10 199 14 bubble_column [\"drag_down\"=true]"
+  },
+  {
+   "command": "/fill 10 190 28 10 199 28 bubble_column [\"drag_down\"=false]"
+  },
+  {
+   "wait": "1s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "monte-plafond",
+   "domain": "joueur",
+   "description": "Le bot immobile est téléporté au bas d'une colonne montante couverte de pierre : les serveurs le montent jusqu'au plafond et le corrigent en chemin.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 193 28.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "monte-plafond-haut",
+   "domain": "joueur",
+   "description": "Même colonne couverte, le bot téléporté à deux blocs du plafond : une seule correction avant qu'il le touche.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 197 28.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "monte-surface",
+   "domain": "joueur",
+   "description": "Le bot immobile est téléporté en haut d'une colonne montante à l'air libre : le corps saute hors de l'eau et y retombe, plusieurs fois.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 198.5 0.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ],
+   "known": "Quand le corps saute hors d'une colonne montante et retombe, BDS espace ses corrections de 7 à 26 entrées et mc-rs de 6, par une règle non relevée (doc 44, « Colonnes de bulles »)."
+  },
+  {
+   "name": "descend-bas",
+   "domain": "joueur",
+   "description": "Le bot immobile est téléporté près du fond d'une colonne descendante : les serveurs le descendent jusqu'au bloc de magma.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 192.5 14.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "descend-milieu",
+   "domain": "joueur",
+   "description": "Le bot immobile est téléporté au milieu d'une colonne descendante : le corps tombe à 0,3 bloc par entrée jusqu'au fond.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 196 14.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "descend-haut",
+   "domain": "joueur",
+   "description": "Le bot immobile est téléporté en haut d'une colonne descendante, sous le bloc du sommet : le corps tombe jusqu'au fond.",
+   "prepare": [
+    {
+     "stay": true
+    },
+    {
+     "command": "/tp @s 0.5 200 0.5 -90 0"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "keys": {
+      "move": [
+       0,
+       0
+      ],
+      "seconds": 2,
+      "idle": 1,
+      "command": "tp @s 10.5 197.5 14.5 -90 0"
+     }
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "CorrectPlayerMovePrediction"
+     ],
+     "ignore": [
+      "Tick"
+     ]
+    }
+   ],
+   "known": "Au fond d'une colonne descendante, BDS envoie sa dernière correction deux entrées plus tard que mc-rs, avec un corps 0,009 au-dessus du sol, par une règle non relevée (doc 44, « Colonnes de bulles »)."
+  }
+ ]
+}

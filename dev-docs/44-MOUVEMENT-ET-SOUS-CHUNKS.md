@@ -250,8 +250,7 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
 - un recul reste suivi par `knockback.rs`, la marche reprend après lui. Le corps commun reprend la hauteur du client, et
   la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
 - mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
-- le serveur suit le client en vol, en vol plané, en monture, dans une colonne de bulles, sur les lianes du Nether et
-  des grottes, dans une toile, sur le sable des âmes, au rebond sur le slime, contre le flanc du miel et près d'un
+- le serveur suit le client en vol, en vol plané, en monture, sur les lianes du Nether et des grottes, dans une toile, sur le sable des âmes, au rebond sur le slime, contre le flanc du miel et près d'un
   chunk pas chargé : rien de cela n'est relevé.
 
 Joueur dans l'eau et dans la lave, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bassins de 11 × 11 blocs et 10 de
@@ -275,8 +274,7 @@ autres sont des écarts connus, tous avec un bot immobile qui tient les touches�
   commence une entrée plus tôt et ne reprend pas toujours le x du client pendant la montée.
 
 Un écart touche la correction qui suit un `/tp` hors de la lave : BDS l'envoie avec `OnGround` faux, mc-rs avec l'état
-du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ. Restent suivies
-comme avant : les colonnes de bulles.
+du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ.
 
 Nage en sprint, relevés du 18 décembre 2026 sur BDS 1.26.70.3. BDS fait nager un joueur qui court vers l'avant dans
 l'eau sans attendre le `StartSwimming` du client : à la première entrée de sprint, il lève le drapeau `SWIMMING` (bit
@@ -345,6 +343,30 @@ mc-rs simule l'échafaudage depuis le 18 décembre 2026, derrière `simulate_pla
 immobile qui descend accroupi est corrigé par BDS tous les 0,75 de hauteur et par mc-rs tous les 0,9, alors que les deux
 le descendent de 0,15 par entrée ; c'est encore la règle d'un client immobile. Le joueur qui pousse contre un mur dans
 l'échafaudage, le saut depuis le haut d'une tour et les blocs sans appui (forme du bas de Java) ne sont pas relevés.
+
+Colonnes de bulles, relevés du 18 décembre 2026 sur BDS 1.26.70.3. La poussée vient du suivi d'un porte-armure
+(`MoveActorDelta`) dans une colonne montante et dans une descendante : après le mouvement, chaque bloc de colonne que
+touche la boîte (réduite de 1e-5 de chaque côté) agit une fois sur la vitesse verticale, après le frottement de l'eau
+(0,8) et l'enfoncement. Une colonne montante ajoute 0,06 jusqu'à 0,7, et 0,1 jusqu'à 1,8 dans son bloc du sommet (de
+l'air au-dessus) ; une descendante retire 0,03 jusqu'à −0,3, et jusqu'à −0,9 dans son bloc du sommet. Ce sont les
+valeurs de `BubbleColumnBlock` de Java. Le porte-armure touche trois blocs de colonne à la fois (0,8 × v + 0,16 par
+entrée en montant), le joueur deux ou trois selon sa hauteur. Pour le frottement, BDS traite la colonne comme une source
+d'eau.
+
+Une téléportation dans une colonne donne déjà au corps la poussée d'une entrée : BDS envoie la correction du `/tp` avec
+une vitesse de 0,12 en montant (0,16 quand le corps touche le bloc du sommet), de −0,06 ou −0,09 en descendant. L'entrée
+que le client envoie encore depuis son ancienne place après le `/tp` fait bouger le corps elle aussi : la correction
+suivante arrive 6 mouvements plus loin, cette entrée comprise. mc-rs ignorait cette entrée ; il fait maintenant avancer
+le corps sans lire sa position, où que mène la téléportation.
+
+mc-rs simule les colonnes depuis le 18 décembre 2026, derrière `simulate_players`. Suite `bulles`
+(`harnesses/96-bulles.json`, colonnes posées par `/fill` au-dessus de leur base) : 4 harnais sur 6. Les deux autres sont
+des écarts connus, avec un bot immobile : quand le corps saute hors d'une colonne montante et retombe, BDS espace ses
+corrections de 7 à 26 entrées et mc-rs de 6 ; au fond d'une colonne descendante, il envoie la dernière deux entrées plus
+tard que mc-rs, avec un corps 0,009 au-dessus du sol. Les deux se reproduisent à l'identique d'un relevé à l'autre. Ne
+sont pas relevés : un client qui bouge dans une colonne, et la formation des colonnes. mc-rs n'en forme aucune, BDS en
+forme une en moins de 3 s au-dessus du sable des âmes ou du magma et la retire quand la base part ; ce travail revient
+au chantier des ticks, des chunks et des liquides.
 
 Une correction tombée dans les 5 entrées qui suivent une autre n'est pas envoyée par BDS, même celle d'un `/tp` (harnais
 `echelle-monte`) ; mc-rs fait de même quand son corps simulé vient d'être corrigé.
