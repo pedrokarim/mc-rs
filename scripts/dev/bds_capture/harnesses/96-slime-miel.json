@@ -1,0 +1,524 @@
+{
+  "suite": "slime-miel",
+  "description": "Joueur sur une bande de slime et une bande de miel, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot marche comme le client (option sticky) : aucun des deux serveurs ne le corrige. Dans les harnais trop-vite-*, il marche à la vitesse de la pierre : les deux serveurs le corrigent. Dans les autres, le bot tient les touches sans bouger. mc-rs passe par RakNet.",
+  "world": {
+    "transport": "raknet",
+    "mcrs_movement": {
+      "simulate_players": true
+    }
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -20 199 -20 20 199 20 stone"
+    },
+    {
+      "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    },
+    {
+      "command": "/fill 1 199 4 20 199 4 slime"
+    },
+    {
+      "command": "/fill 1 199 8 20 199 8 honey_block"
+    },
+    {
+      "command": "/effect @s resistance 100000 4 true"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "suivre-slime",
+      "domain": "joueur",
+      "description": "Le bot marche 2 s sur le slime comme le client (glissement 0,8, ralentissement du pas).",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 4.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true,
+            "sticky": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-miel",
+      "domain": "joueur",
+      "description": "Le bot marche 2 s sur le miel comme le client.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true,
+            "sticky": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-slime-sprint",
+      "domain": "joueur",
+      "description": "Le bot court 2 s sur le slime comme le client.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 4.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true,
+            "sticky": true,
+            "sprint": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-miel-sprint",
+      "domain": "joueur",
+      "description": "Le bot court 2 s sur le miel comme le client.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true,
+            "sticky": true,
+            "sprint": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trop-vite-slime",
+      "domain": "joueur",
+      "description": "Le bot marche sur le slime aussi vite que sur la pierre : les deux serveurs le ramènent à la vitesse du slime.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 4.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trop-vite-miel",
+      "domain": "joueur",
+      "description": "Le bot marche sur le miel aussi vite que sur la pierre.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "predict": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "miel-chute",
+      "domain": "joueur",
+      "description": "Le bot tombe de 4 blocs sur le miel sans bouger.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 204 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 2
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "slime",
+      "domain": "joueur",
+      "description": "Le bot immobile tient la touche avant 2 s sur le slime.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 4.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "miel",
+      "domain": "joueur",
+      "description": "Le bot immobile tient la touche avant 2 s sur le miel.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "miel-saut",
+      "domain": "joueur",
+      "description": "Le bot immobile tient avant et saut 2 s sur le miel : saut de 0,252 chez les deux serveurs.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 8.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1,
+            "jump": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "slime-chute",
+      "domain": "joueur",
+      "description": "Le bot tombe de 4 blocs sur le slime sans bouger.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 204 4.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 2
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "le rebond sur le slime n'est pas relevé : mc-rs suit le client tant qu'il se dit en l'air au-dessus du slime, alors que BDS fait rebondir le corps d'un bot immobile (doc 44, Joueur à pied)."
+    }
+  ]
+}

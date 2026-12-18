@@ -76,7 +76,18 @@ const SLOW_FALL_GRAVITY: f32 = 0.01;
 const CORRECTION_INTERVAL: u64 = 6;
 /// Block frictions the model covers, measured on BDS 1.26.70.3: most blocks (0.6), ice, packed and frosted ice (0.98),
 /// blue ice (0.989). The acceleration on the ground is × 0.216 / friction³ and the ground friction friction × 0.91.
-const SIMULATED_FRICTIONS: [f32; 3] = [0.6, 0.98, 0.989];
+const SIMULATED_FRICTIONS: [f32; 4] = [0.6, 0.8, 0.98, 0.989];
+/// Friction of the slime and honey blocks on BDS: a player walks on honey as on slime.
+const STICKY_FRICTION: f32 = 0.8;
+/// Slime and honey (`stepOn`, vtable slot 117 of BDS 1.26.52.3 for Linux): a player who is not sneaking and whose
+/// vertical velocity is under 0.1 has its horizontal velocity × (0.4 + 0.2 |vy|).
+const STEP_ON_SLOW: f32 = 0.4;
+const STEP_ON_SLOW_PER_VY: f32 = 0.2;
+const STEP_ON_MAX_VY: f32 = 0.1;
+/// Jump from a honey block: × 0.6 of the jump (0.252, measured on BDS 1.26.70.3).
+const HONEY_JUMP_FACTOR: f32 = 0.6;
+/// Margin around the player's box within which a block touches its side.
+const SIDE_CONTACT: f32 = 0.01;
 /// Inputs an offset lasts before it is corrected.
 const OFFSET_LIFETIME: u64 = 10;
 /// Velocity added at most per input to bring the body toward the client.
@@ -274,8 +285,9 @@ impl Connection {
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
         // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles,
-        // échafaudage, lianes du Nether et des grottes, toiles, slime, miel et sable des âmes ne sont pas relevés sur
-        // BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // échafaudage, lianes du Nether et des grottes, toiles, sable des âmes, rebond sur le slime et glissade contre
+        // le miel ne sont pas relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à
+        // pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -284,7 +296,10 @@ impl Connection {
             || self.player.gliding
             || !self.is_alive()
             || !matches!(self.gamemode, 0 | 2)
-            || self.special_blocks_around(feet_of(input.position))
+            || self.special_blocks_around(
+                feet_of(input.position),
+                (input.input_flags >> VERTICAL_COLLISION) & 1 == 0,
+            )
     }
 
     /// Some side of the player has nothing under it down to a step: BDS holds back a sneaking player there, by a rule
@@ -312,8 +327,9 @@ impl Connection {
     }
 
     /// Climbable blocks and blocks that change the movement, at the feet, the head or under the player. Water, lava,
-    /// ladders, vines and the ices are simulated.
-    fn special_blocks_around(&self, feet: [f32; 3]) -> bool {
+    /// ladders, vines, the ices, and slime and honey under a player on the ground are simulated. Over slime, a player
+    /// the client reports in the air bounces, and against the side of a honey block it slides: neither is measured.
+    fn special_blocks_around(&self, feet: [f32; 3], airborne: bool) -> bool {
         let Ok(mut cache) = self.chunk_cache.lock() else {
             return true;
         };
@@ -341,14 +357,15 @@ impl Connection {
                     }
                     let name = BLOCKS.name_for(id).unwrap_or("");
                     if is_special(name)
-                        || !SIMULATED_FRICTIONS.contains(&mob_physics::block_friction(id))
+                        || !SIMULATED_FRICTIONS.contains(&ground_friction(id))
+                        || (airborne && is_slime(id))
                     {
                         return true;
                     }
                 }
             }
         }
-        false
+        honey_beside(&mut cache, feet)
     }
 }
 
@@ -361,7 +378,6 @@ fn is_special(name: &str) -> bool {
             | "web"
             | "powder_snow"
             | "sweet_berry_bush"
-            | "honey_block"
             | "soul_sand"
             | "bubble_column"
             | "twisting_vines"
@@ -427,7 +443,12 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
     if jump && swims_up {
         body.velocity[1] += WATER_JUMP;
     } else if jump && body.on_ground {
-        body.velocity[1] = mob_physics::JUMP_VELOCITY + motion.jump_boost;
+        let jump_factor = if is_honey(block_below(cache, body.feet)) {
+            HONEY_JUMP_FACTOR
+        } else {
+            1.0
+        };
+        body.velocity[1] = mob_physics::JUMP_VELOCITY * jump_factor + motion.jump_boost;
         if sprinting {
             body.velocity[0] += forward[0] * 0.2;
             body.velocity[2] += forward[1] * 0.2;
@@ -436,7 +457,7 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
     let speed = if fluid.is_some() {
         WATER_SPEED
     } else if body.on_ground {
-        let friction = mob_physics::block_friction(block_below(cache, body.feet));
+        let friction = ground_friction(block_below(cache, body.feet));
         speed * (0.216 / (friction * friction * friction))
     } else {
         air_speed
@@ -499,7 +520,7 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
         Some(_) if sprinting => WATER_SPRINT_FRICTION,
         Some(_) => WATER_FRICTION,
         None if was_on_ground => {
-            mob_physics::block_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
+            ground_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
         }
         None => mob_physics::AIR_FRICTION,
     };
@@ -540,6 +561,14 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
         } * mob_physics::VERTICAL_DRAG;
         if motion.climbing && (outcome.horizontal_collision || motion.jumping) {
             body.velocity[1] = CLIMB_SPEED;
+        }
+        if body.on_ground && !motion.sneaking && body.velocity[1] < STEP_ON_MAX_VY {
+            let below = block_below(cache, body.feet);
+            if is_slime(below) || is_honey(below) {
+                let slow = STEP_ON_SLOW + body.velocity[1].abs() * STEP_ON_SLOW_PER_VY;
+                body.velocity[0] *= slow;
+                body.velocity[2] *= slow;
+            }
         }
         return blocked;
     };
@@ -626,6 +655,42 @@ fn liquid_above_feet(
         }
     }
     height
+}
+
+/// Friction of the block a player stands on: that of [`mob_physics::block_friction`], with honey at
+/// [`STICKY_FRICTION`] as on BDS.
+fn ground_friction(id: u32) -> f32 {
+    if is_honey(id) {
+        STICKY_FRICTION
+    } else {
+        mob_physics::block_friction(id)
+    }
+}
+
+fn is_honey(id: u32) -> bool {
+    BLOCKS.name_for(id) == Some("minecraft:honey_block")
+}
+
+fn is_slime(id: u32) -> bool {
+    BLOCKS.name_for(id) == Some("minecraft:slime")
+}
+
+/// A honey block touches the side of the player's box (box widened by [`SIDE_CONTACT`]), from the feet to the head.
+fn honey_beside(cache: &mut ChunkCache, feet: [f32; 3]) -> bool {
+    let reach = PLAYER_WIDTH / 2.0 + SIDE_CONTACT;
+    let (x0, x1) = (
+        (feet[0] - reach).floor() as i32,
+        (feet[0] + reach).floor() as i32,
+    );
+    let (z0, z1) = (
+        (feet[2] - reach).floor() as i32,
+        (feet[2] + reach).floor() as i32,
+    );
+    let (y0, y1) = (
+        feet[1].floor() as i32,
+        (feet[1] + PLAYER_HEIGHT).floor() as i32,
+    );
+    (x0..=x1).any(|x| (z0..=z1).any(|z| (y0..=y1).any(|y| is_honey(cache.get_block(x, y, z)))))
 }
 
 fn block_below(cache: &mut ChunkCache, feet: [f32; 3]) -> u32 {
