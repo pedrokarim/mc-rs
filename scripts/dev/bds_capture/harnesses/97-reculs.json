@@ -264,8 +264,7 @@
         {
           "position": true
         }
-      ],
-      "known": "mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la verticale plafonné à 0,4 (Recul I : 0,66 et 0,338 ; Recul II : 1,12 et 0,4). Les corrections suivent la même règle des deux côtés."
+      ]
     },
     {
       "name": "coup-ignore-recul-2",
@@ -335,8 +334,7 @@
         {
           "position": true
         }
-      ],
-      "known": "mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la verticale plafonné à 0,4 (Recul I : 0,66 et 0,338 ; Recul II : 1,12 et 0,4). Les corrections suivent la même règle des deux côtés."
+      ]
     }
   ]
 }

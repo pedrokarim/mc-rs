@@ -31,7 +31,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Règles d'apparition | 61 | 1 | 60 | 0 | 0 | 0 | 100 % |
 | Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
-| Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
+| Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
 | Mécaniques : Joueur | 20 | 19 | 0 | 1 | 0 | 0 | 95 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
@@ -83,6 +83,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Tables de butin
 
 - `chests/abandoned_camp_common_chest` (partiel) : écart avec BDS : NBT minecraft:filled_map:15 : map_display_players, map_regenerate : BDS 0 tirages sur 300, mc-rs 45 sur 300 (p = 5.7e-14)
+
+### Enchantements
+
+- `minecraft:knockback` (partiel) : joueur touché comme chez BDS 1.26.70.3 (recul du coup divisé par deux, plus 0,46 par niveau à l'horizontale et 0,138 à la verticale plafonnée à 0,4, envoyé deux fois ; reculs/coup-ignore-recul-1 et -2) ; reste le mob touché, calculé comme PMMP (force 0,5 × niveau), non mesuré
 
 ### Mécaniques : Monde
 

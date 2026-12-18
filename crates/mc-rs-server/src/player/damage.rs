@@ -106,6 +106,9 @@ pub struct DamageSource {
     modifiers: Vec<(DamageModifier, f32)>,
     pub knockback: f32,
     pub vertical_knockback_limit: f32,
+    /// Level of the Knockback enchantment of the weapon that hit a player, added to the hit's knockback
+    /// ([`enchanted_knockback`]).
+    pub knockback_enchantment: u8,
     pub attack_cooldown: i32,
     pub attacker: Option<Attacker>,
     pub child: Option<ChildProjectile>,
@@ -138,6 +141,7 @@ impl DamageSource {
             attacker: None,
             child: None,
             knockback_from: None,
+            knockback_enchantment: 0,
             block: None,
             falling_anvil: false,
             disables_shield: false,
@@ -414,6 +418,27 @@ pub fn knockback_motion(
     Some(motion)
 }
 
+/// Knockback of a player hit by a weapon with the Knockback enchantment, as BDS 1.26.70.3 gives it
+/// (`reculs/coup-ignore-recul-1` and `-2`): a second knockback on top of the hit's own `base`, which it halves, of
+/// 0.46 per level horizontally and 0.138 per level vertically, capped at 0.4. Level I from (-0.4, 0.4) gives
+/// (-0.66, 0.338), level II (-1.12, 0.4).
+pub fn enchanted_knockback(base: [f32; 3], dx: f32, dz: f32, level: u8) -> [f32; 3] {
+    const HORIZONTAL_PER_LEVEL: f32 = 0.46;
+    const VERTICAL_PER_LEVEL: f32 = 0.138;
+    let f = (dx * dx + dz * dz).sqrt();
+    let (x, z) = if f > 0.0 {
+        (dx / f, dz / f)
+    } else {
+        (0.0, 0.0)
+    };
+    let level = f32::from(level);
+    [
+        base[0] / 2.0 + x * HORIZONTAL_PER_LEVEL * level,
+        (base[1] / 2.0 + VERTICAL_PER_LEVEL * level).min(DEFAULT_KNOCKBACK_VERTICAL_LIMIT),
+        base[2] / 2.0 + z * HORIZONTAL_PER_LEVEL * level,
+    ]
+}
+
 /// `PlayerDeathEvent::deriveMessage`: translation key and parameters. The `starve` and
 /// `freeze` keys (causes PMMP leaves to the generic message or does not know) are vanilla's.
 pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<String>) {
@@ -493,6 +518,16 @@ pub fn death_message(name: &str, cause: Option<&DamageSource>) -> (String, Vec<S
 
 #[cfg(test)]
 mod tests {
+    /// The values BDS sends for a punch from two blocks east with Knockback I and II.
+    #[test]
+    fn enchanted_knockback_matches_bds() {
+        let base = [-0.4, 0.4, 0.0];
+        let one = super::enchanted_knockback(base, -2.0, 0.0, 1);
+        assert!((one[0] + 0.66).abs() < 1e-6 && (one[1] - 0.338).abs() < 1e-6 && one[2] == 0.0);
+        let two = super::enchanted_knockback(base, -2.0, 0.0, 2);
+        assert!((two[0] + 1.12).abs() < 1e-6 && (two[1] - 0.4).abs() < 1e-6);
+    }
+
     use super::*;
     use crate::enchantments::EnchantmentKind as E;
 

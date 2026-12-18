@@ -805,8 +805,8 @@
       "description": "projectilesCanBreakBlocks à vrai : distributeurs chargés d'une boule de neige et d'un œuf, tournés vers un pot décoré ; les deux partent en projectiles et brisent chacun leur pot (quatre briques).",
       "steps": [
         {"command": "/kill @e[type=item]"},
-        {"command": "/fill 9 196 40 16 199 48 stone"},
-        {"command": "/fill 9 200 40 16 203 48 air"},
+        {"command": "/fill 9 196 36 16 199 48 stone"},
+        {"command": "/fill 9 200 36 16 203 48 air"},
         {"command": "/setblock 12 200 42 decorated_pot"},
         {"command": "/setblock 12 200 46 decorated_pot"},
         {"command": "/setblock 10 200 42 dispenser [\"facing_direction\"=5]"},

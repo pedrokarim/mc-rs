@@ -50,6 +50,11 @@ harness = "effets/vitesse-des-ames"
 status = "vérifié"
 detail = "modificateur de vitesse (0,03 × (1 + 0,35 × niveau)) envoyé avec l'attribut comme chez BDS ; usure des bottes non portée"
 
+[measured_enchantments.knockback]
+harness = "reculs/coup-ignore-recul-1"
+status = "partiel"
+detail = "joueur touché comme chez BDS 1.26.70.3 (recul du coup divisé par deux, plus 0,46 par niveau à l'horizontale et 0,138 à la verticale plafonnée à 0,4, envoyé deux fois ; reculs/coup-ignore-recul-1 et -2) ; reste le mob touché, calculé comme PMMP (force 0,5 × niveau), non mesuré"
+
 [measured_enchantments.lunge]
 harness = "armes/lance-ruee"
 status = "vérifié"

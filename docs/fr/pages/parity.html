@@ -278,9 +278,9 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Où en est MC-RS</h2>
 
-<p>Le banc compte 101 suites. 60 ont un rapport de lancement complet dans le dépôt :
-1 017 harnais sur 1 040 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
-le dernier lancement complet et le date du jour où son rapport a été écrit. Les 41 autres ont été
+<p>Le banc compte 103 suites. 61 ont un rapport de lancement complet dans le dépôt :
+1 019 harnais sur 1 043 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
+le dernier lancement complet et le date du jour où son rapport a été écrit. Les 42 autres ont été
 lancées pendant leur chantier, mais leur résultat n'est écrit qu'en texte, dans <code>dev-docs/38-PARITE-BDS.md</code> :
 elles sont listées sans chiffre.</p>
 
@@ -452,7 +452,7 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Autres suites<span class="cfg-count">90 harnais identiques sur 95</span></summary>
+<summary>Autres suites<span class="cfg-count">92 harnais identiques sur 98</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
@@ -466,9 +466,11 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>camera</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>17 décembre</td></tr>
 <tr><td><code>ramassage</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>17 décembre</td></tr>
 <tr><td><code>mouvement</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
-<tr><td><code>reculs</code></td><td class="num"><span class="state state--warn">3 / 5</span></td><td>18 décembre<ul class="bench__gaps"><li><code>coup-ignore-recul-1</code> : mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la…</li><li><code>coup-ignore-recul-2</code> : mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la…</li></ul></td></tr>
+<tr><td><code>reculs</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 <tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>17 décembre<ul class="bench__gaps"><li><code>bruler</code> : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.</li></ul></td></tr>
+<tr><td><code>montures</code></td><td class="num"><span class="state state--warn">0 / 3</span></td><td>18 décembre<ul class="bench__gaps"><li><code>monter</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>avancer</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>immobile</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li></ul></td></tr>
 <tr><td><code>pinceau</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
+<tr class="bench__none"><td><code>butin-petits</code></td><td class="num">2 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>reglages-serveur-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>18 décembre</td></tr>
 <tr><td><code>reglages-serveur</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 </tbody>

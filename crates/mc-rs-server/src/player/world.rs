@@ -15,7 +15,7 @@ use tracing::info;
 
 use super::damage::{
     weakness_damage_multiplier, Attacker, AttackerKind, ChildProjectile, DamageCause,
-    DamageModifier, DamageSource, DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
+    DamageModifier, DamageSource,
 };
 use super::WorldRequest;
 use crate::connection::Connection;
@@ -431,6 +431,7 @@ impl World<'_> {
         match target_player {
             Some(addr) => {
                 if let Some(target) = self.connections.get_mut(&addr) {
+                    source.knockback_enchantment = knockback_level;
                     target.attack(&mut source);
                 }
             }
@@ -527,20 +528,14 @@ impl World<'_> {
             let force = f32::from(knockback_level) * 0.5;
             match target_player.and_then(|a| self.connections.get_mut(&a)) {
                 Some(target) => {
-                    if knockback_level > 0 {
-                        let feet = target.feet_position();
-                        target.knock_back(
-                            feet[0] - attacker_feet[0],
-                            feet[2] - attacker_feet[2],
-                            force,
-                            DEFAULT_KNOCKBACK_VERTICAL_LIMIT,
-                        );
-                    }
+                    // The Knockback enchantment came with the hit's own knockback (`DamageSource::knockback_enchantment`).
                     if fire_aspect > 0 {
                         target.set_on_fire(i32::from(fire_aspect) * 4);
                     }
                 }
                 None => {
+                    // shortcut: a mob hit with Knockback gets PMMP's second knockback (force 0.5 per level), the
+                    // player's BDS rule is not measured on mobs; to measure with a zombie hit by a Knockback sword.
                     if knockback_level > 0 {
                         self.mob_entities
                             .apply_knockback(target_runtime_id, attacker_feet, force);

@@ -97,11 +97,11 @@ la correction dépend du tick où son entrée croise le recul (réseau), aucun h
 Depuis le 18 décembre 2026, mc-rs fait de même (`connection/knockback.rs`, réglage `[movement] correct_knockback`,
 en marche) : le corps part au `SetActorMotion` envoyé au joueur (coup reçu, `set_motion` des charges de vent et des
 explosions), avancé par la physique des mobs (`mob_physics::travel`, collisions comprises). La suite `reculs` passe
-pour le coup de poing, de face et en diagonale. Les harnais de l'enchantement Recul échouent sur le recul lui-même :
-mc-rs le calcule comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau), BDS envoie deux fois le recul
-combiné, 0,2 + 0,46 × niveau à l'horizontale et 0,2 + 0,138 × niveau à la verticale, plafonné à 0,4 (relevé sur
-les niveaux 1 et 2) ; c'est le calcul du coup (`player/world.rs`), les corrections suivent la même règle des deux
-côtés. Le corps n'est plus suivi, et le client fait foi, quand le joueur marche ou saute pendant le recul, nage,
+pour le coup de poing, de face et en diagonale, et pour l'enchantement Recul (5 harnais sur 5). BDS ajoute au recul
+du coup, divisé par deux, un second recul de 0,46 par niveau à l'horizontale et de 0,138 par niveau à la verticale,
+plafonné à 0,4 : (-0,66 ; 0,338) pour Recul I, (-1,12 ; 0,4) pour Recul II, envoyé deux fois. mc-rs le calculait
+comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau) ; il fait comme BDS depuis le 18 décembre 2026
+(`damage::enchanted_knockback`). Le corps n'est plus suivi, et le client fait foi, quand le joueur marche ou saute pendant le recul, nage,
 vole, plane, monte une entité ou entre dans l'eau ou la lave (`shortcut:` dans le code, jusqu'à la simulation des
 entrées du joueur). Restent l'eau qui pousse le joueur (`survie-liquides`, 6 corrections), les effets (`effets` 4,
 `nuages` 3) et les montures.

@@ -430,7 +430,11 @@ impl Connection {
                     .map(|origin| (feet[0] - origin[0], feet[2] - origin[2])),
             };
             if let Some((dx, dz)) = direction.filter(|_| source.knockback != 0.0) {
-                self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
+                if source.knockback_enchantment > 0 {
+                    self.knock_back_enchanted(dx, dz, source);
+                } else {
+                    self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
+                }
             }
             if self.is_alive() {
                 self.broadcast_actor_event(
@@ -480,6 +484,37 @@ impl Connection {
             self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
             self.follow_knockback(motion);
         }
+    }
+
+    /// Knockback of a hit from a weapon with the Knockback enchantment: BDS 1.26.70.3 sends the hit's knockback and
+    /// the enchantment's combined, twice (`damage::enchanted_knockback`).
+    fn knock_back_enchanted(&mut self, dx: f32, dz: f32, source: &DamageSource) {
+        let resistance = self
+            .attributes
+            .must_get(ids::KNOCKBACK_RESISTANCE)
+            .current_value;
+        let roll: f32 = rand::thread_rng().gen();
+        // shortcut: a knockback resistance roll that cancels the hit's knockback cancels the enchantment's too,
+        // never measured on BDS; to measure with a netherite armour on the target.
+        let Some(base) = damage::knockback_motion(
+            dx,
+            dz,
+            source.knockback,
+            source.vertical_knockback_limit,
+            resistance,
+            [0.0; 3],
+            roll,
+        ) else {
+            return;
+        };
+        let motion = damage::enchanted_knockback(base, dx, dz, source.knockback_enchantment);
+        self.player.tick_motion = Some((self.player.game_tick, motion));
+        for _ in 0..2 {
+            let payload =
+                combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
+            self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+        }
+        self.follow_knockback(motion);
     }
 
     /// `Living::applyPostDamageEffects` puis `Human::applyPostDamageEffects`.

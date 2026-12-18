@@ -89,8 +89,8 @@
   },
   "Enchantements": {
    "vérifié": 4,
-   "fait": 38,
-   "partiel": 0,
+   "fait": 37,
+   "partiel": 1,
    "à évaluer": 0,
    "absent": 0
   },
@@ -35239,9 +35239,9 @@
   {
    "domain": "Enchantements",
    "id": "minecraft:knockback",
-   "status": "fait",
-   "detail": "appliqué dans player/world.rs",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "joueur touché comme chez BDS 1.26.70.3 (recul du coup divisé par deux, plus 0,46 par niveau à l'horizontale et 0,138 à la verticale plafonnée à 0,4, envoyé deux fois ; reculs/coup-ignore-recul-1 et -2) ; reste le mob touché, calculé comme PMMP (force 0,5 × niveau), non mesuré",
+   "evidence": "banc : reculs/coup-ignore-recul-1"
   },
   {
    "domain": "Enchantements",
