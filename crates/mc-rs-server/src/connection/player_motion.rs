@@ -61,6 +61,17 @@ const CLIMB_MAX_FALL: f32 = 0.2;
 /// Vertical velocity of a player who pushes against a wall while on a ladder or a vine, after gravity: BDS moves it up
 /// 0.2 per input and corrects it with that velocity.
 const CLIMB_SPEED: f32 = 0.2;
+/// Jump boost: 0.1 more jump velocity per level (vanilla `getJumpBoostPower`).
+// shortcut: au saut II tenu par un client immobile, la troisième correction de BDS place le corps 0,35 plus haut que
+// celle de mc-rs, à la même vitesse (suite `effets-mouvement`, `saut-2`) ; à reprendre avec la règle de reprise de la
+// marche lente, qui décide aussi de la chute après une correction en l'air.
+const JUMP_BOOST_PER_LEVEL: f32 = 0.1;
+/// Levitation: the vertical velocity moves a fifth of the way to 0.05 per level instead of falling (vanilla
+/// `travelInAir`).
+const LEVITATION_PER_LEVEL: f32 = 0.05;
+const LEVITATION_APPROACH: f32 = 0.2;
+/// Slow falling: gravity while not rising (vanilla `getEffectiveGravity`).
+const SLOW_FALL_GRAVITY: f32 = 0.01;
 /// Inputs between two corrections, and after a correction before the body is drawn toward the client again.
 const CORRECTION_INTERVAL: u64 = 6;
 /// Inputs an offset lasts before it is corrected.
@@ -192,6 +203,8 @@ impl Connection {
             .last_correction
             .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
         let fluid = fluid_above_feet(&mut cache, body.feet);
+        let effects = &self.player.effects;
+        let effect_level = |kind| effects.get(kind).map(|e| e.effect_level() as f32);
         let motion = Motion {
             speed,
             air_speed,
@@ -205,6 +218,10 @@ impl Connection {
                     body.feet[1].floor() as i32,
                     body.feet[2].floor() as i32,
                 )),
+            jump_boost: effect_level(EffectKind::JumpBoost)
+                .map_or(0.0, |level| level * JUMP_BOOST_PER_LEVEL),
+            levitation: effect_level(EffectKind::Levitation),
+            slow_falling: self.player.effects.has(EffectKind::SlowFalling),
             fluid,
         };
         step(&mut cache, body, input, motion);
@@ -253,10 +270,9 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, effets de vitesse, de
-        // lenteur, de saut, de lévitation et de chute lente, colonnes de bulles, échafaudage, lianes du Nether et des
-        // grottes, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ; le serveur y suit le client, à
-        // relever un par un (doc 44, « Joueur à pied »).
+        // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles,
+        // échafaudage, lianes du Nether et des grottes, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ;
+        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -265,15 +281,6 @@ impl Connection {
             || self.player.gliding
             || !self.is_alive()
             || !matches!(self.gamemode, 0 | 2)
-            || [
-                EffectKind::Speed,
-                EffectKind::Slowness,
-                EffectKind::JumpBoost,
-                EffectKind::Levitation,
-                EffectKind::SlowFalling,
-            ]
-            .iter()
-            .any(|e| self.player.effects.has(*e))
             || self.special_blocks_around(feet_of(input.position))
     }
 
@@ -381,6 +388,11 @@ struct Motion {
     jumping: bool,
     /// On a ladder or a vine, out of any liquid.
     climbing: bool,
+    /// Velocity added to a jump from the ground.
+    jump_boost: f32,
+    /// Level of the levitation effect.
+    levitation: Option<f32>,
+    slow_falling: bool,
     /// The liquid the body is in, if any.
     fluid: Option<InFluid>,
 }
@@ -410,7 +422,7 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
     if jump && swims_up {
         body.velocity[1] += WATER_JUMP;
     } else if jump && body.on_ground {
-        body.velocity[1] = mob_physics::JUMP_VELOCITY;
+        body.velocity[1] = mob_physics::JUMP_VELOCITY + motion.jump_boost;
         if sprinting {
             body.velocity[0] += forward[0] * 0.2;
             body.velocity[2] += forward[1] * 0.2;
@@ -472,6 +484,11 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
         }
     }
     let was_on_ground = body.on_ground;
+    let gravity = if motion.slow_falling && body.velocity[1] <= 0.0 {
+        SLOW_FALL_GRAVITY
+    } else {
+        mob_physics::GRAVITY
+    };
     let friction = match fluid {
         Some(f) if f.lava => LAVA_FRICTION,
         Some(_) if sprinting => WATER_SPRINT_FRICTION,
@@ -509,7 +526,13 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     body.velocity[0] *= friction;
     body.velocity[2] *= friction;
     let Some(fluid) = fluid else {
-        body.velocity[1] = (body.velocity[1] - mob_physics::GRAVITY) * mob_physics::VERTICAL_DRAG;
+        body.velocity[1] = match motion.levitation {
+            Some(level) => {
+                body.velocity[1]
+                    + (LEVITATION_PER_LEVEL * level - body.velocity[1]) * LEVITATION_APPROACH
+            }
+            None => body.velocity[1] - gravity,
+        } * mob_physics::VERTICAL_DRAG;
         if motion.climbing && (outcome.horizontal_collision || motion.jumping) {
             body.velocity[1] = CLIMB_SPEED;
         }
@@ -646,6 +669,7 @@ fn pull_toward(velocity: &mut [f32; 3], body: [f32; 3], client: [f32; 3]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::f32::consts::FRAC_1_SQRT_2;
 
     fn close(a: [f32; 2], b: [f32; 2]) -> bool {
         (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4
@@ -668,7 +692,7 @@ mod tests {
             [0.0, -0.098]
         ));
         assert!(close(
-            input_acceleration([0.7071, 0.7071], -90.0, 0.1),
+            input_acceleration([FRAC_1_SQRT_2, FRAC_1_SQRT_2], -90.0, 0.1),
             [0.0693, -0.0693]
         ));
         // A vector longer than 1 is brought back to 1.

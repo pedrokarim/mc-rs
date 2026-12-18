@@ -246,6 +246,7 @@ fn keys(input: &BoatInput) -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::f32::consts::FRAC_1_SQRT_2;
 
     fn rows(body: &mut BoatBody, x: f32, z: f32, inputs: usize) -> Vec<[f32; 2]> {
         (0..inputs).map(|_| body.row([x, z])).collect()
@@ -272,7 +273,7 @@ mod tests {
     fn row_steps_follow_the_move_vector() {
         for ([x, z], [left, right]) in [
             ([1.0, 1.0], [0.013_422_2, 0.049_145_7]),
-            ([0.707_106_8, 0.707_106_8], [0.013_422_2, 0.049_145_7]),
+            ([FRAC_1_SQRT_2, FRAC_1_SQRT_2], [0.013_422_2, 0.049_145_7]),
             ([0.0, -1.0], [-0.004_812_5, -0.004_812_5]),
             ([1.0, -1.0], [-0.004_812_5, -0.000_437_3]),
             ([0.5, 0.0], [0.008_937_5, 0.019_25]),

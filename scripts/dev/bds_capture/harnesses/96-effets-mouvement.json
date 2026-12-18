@@ -1,0 +1,602 @@
+{
+  "suite": "effets-mouvement",
+  "description": "Joueur sous les effets de vitesse, de lenteur, de saut, de lévitation et de chute lente, sur une plateforme de pierre, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot se déplace lui-même avec la physique de Java (lévitation, chute lente) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet.",
+  "world": {
+    "transport": "raknet",
+    "mcrs_movement": {
+      "simulate_players": true
+    }
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -20 199 -20 20 199 20 stone"
+    },
+    {
+      "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    },
+    {
+      "command": "/effect @s resistance 100000 4 true"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "vitesse-1",
+      "domain": "joueur",
+      "description": "Vitesse I, touche avant tenue sans bouger : les deux serveurs mènent le joueur 20 % plus vite (attribut de vitesse × 1,2) et le corrigent toutes les 6 entrées.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s speed 60 0 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vitesse-2",
+      "domain": "joueur",
+      "description": "Vitesse II : 40 % plus vite.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s speed 60 1 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lenteur-1",
+      "domain": "joueur",
+      "description": "Lenteur I : 15 % moins vite.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s slowness 60 0 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lenteur-3",
+      "domain": "joueur",
+      "description": "Lenteur III : 45 % moins vite.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s slowness 60 2 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saut-2",
+      "domain": "joueur",
+      "description": "Saut II, touches avant et saut tenues sans bouger : saut de 0,62 (0,42 + 0,1 par niveau), comme le montrent les deux premières corrections.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s jump_boost 60 1 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1,
+            "jump": true
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "à la troisième correction, le corps de BDS est 0,35 plus haut que celui de mc-rs, à la même vitesse : la chute qui suit une correction en l'air n'est pas expliquée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "chute-lente",
+      "domain": "joueur",
+      "description": "Chute lente à 4 blocs du sol, sans touche : aucune correction.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "command": "/effect @s slow_falling 60 0 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 204 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "levitation",
+      "domain": "joueur",
+      "description": "Lévitation I posée par l'étape de touches, sans touche : les serveurs font monter le joueur et le corrigent.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 1,
+            "command": "effect @s levitation 60 0 true"
+          }
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "mc-rs reprend toujours un client immobile qui monte de moins de 0,1 par entrée ; BDS le reprend un temps, puis le corrige toutes les 16 entrées (règle de la marche lente, doc 44, Joueur à pied)."
+    },
+    {
+      "name": "suivre-levitation-1",
+      "domain": "joueur",
+      "description": "Le bot reçoit la lévitation I juste avant ses entrées et monte lui-même (vitesse verticale rapprochée d'un cinquième de 0,05 par niveau à chaque entrée, puis × 0,98) : aucune correction ; puis /tp au sol.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 0,
+            "predict": true,
+            "ground": 201.62,
+            "command": "effect @s levitation 60 0 true",
+            "levitate": 1
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-levitation-3",
+      "domain": "joueur",
+      "description": "Comme suivre-levitation-1, lévitation III pendant 1,5 s.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 1.5,
+            "idle": 0,
+            "predict": true,
+            "ground": 201.62,
+            "command": "effect @s levitation 60 2 true",
+            "levitate": 3
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-chute-lente",
+      "domain": "joueur",
+      "description": "Le bot tombe lui-même de 4 blocs sous chute lente (gravité de 0,01 tant qu'il ne monte pas) jusqu'au sol : aucune correction.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s resistance 100000 4 true"
+        },
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 0.5 204 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 0,
+            "predict": true,
+            "ground": 201.62,
+            "command": "effect @s slow_falling 60 0 true",
+            "slow_fall": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    }
+  ]
+}

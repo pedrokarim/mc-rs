@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/go-gl/mathgl/mgl32"
+	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -44,6 +45,16 @@ type keysStep struct {
 	// Climb: with Predict, the bot stands against a ladder or a vine and climbs it as the client does (keysClimb),
 	// down to the height it starts the step at.
 	Climb bool `json:"climb"`
+	// Levitate, SlowFall: with Predict, the bot stays in place horizontally and moves up or down as the client does
+	// under the levitation effect of that level or under slow falling (keysAir), down to Ground at most.
+	Levitate int  `json:"levitate"`
+	SlowFall bool `json:"slow_fall"`
+	// Ground: eye height of the floor under the bot, for Levitate and SlowFall.
+	Ground float32 `json:"ground"`
+	// Command: a command (without its slash) the bot sends just before the first input of the step, without waiting
+	// for its answer: the server applies it (an effect, for example) one input before the bot's own simulation starts,
+	// where a command step would leave about 6 inputs between them.
+	Command string `json:"command"`
 	// Sync: the step starts with the next player correction (keys from the third input after it), so that the
 	// corrections fall on the same ticks of the step on both servers.
 	Sync bool `json:"sync"`
@@ -60,6 +71,9 @@ type keysState struct {
 	floor   bool
 	lava    bool
 	climb   bool
+	// levitate, slowFall: the air physics of keysAir.
+	levitate int
+	slowFall bool
 	// ground: with Climb, the height the bot started the step at, where it stops sliding down.
 	ground float32
 	// sneak: inputs left with the sneak key held, sneaking: it was held at the previous input.
@@ -89,7 +103,7 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
 	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, scale: k.Scale}
+	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, levitate: k.Levitate, slowFall: k.SlowFall, ground: k.Ground, scale: k.Scale}
 	if k.Sneak {
 		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
 	}
@@ -115,6 +129,13 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	s.plan, s.start = plan, start
 	b.mu.Unlock()
+	if k.Command != "" {
+		b.conn.WritePacket(&packet.CommandRequest{
+			CommandLine:   k.Command,
+			CommandOrigin: protocol.CommandOrigin{Origin: protocol.CommandOriginPlayer, UUID: uuid.NewSHA1(uuid.NameSpaceOID, []byte(k.Command))},
+			Version:       "latest",
+		})
+	}
 	for {
 		time.Sleep(10 * time.Millisecond)
 		b.mu.Lock()
@@ -129,11 +150,15 @@ func (b *botSession) keys(k keysStep) string {
 	}
 }
 
-// keysCorrect notes a player correction for a Sync step; called with mu held.
+// keysCorrect notes a player correction for a Sync step and, with Predict, goes on from its velocity as the client
+// does; called with mu held.
 func (b *botSession) keysCorrect(p *packet.CorrectPlayerMovePrediction) {
 	if s := b.keysHeld; s != nil && p.PredictionType == packet.PredictionTypePlayer {
 		s.corrections++
 		s.correctionTick = p.Tick
+		if s.predict {
+			s.vx, s.vy, s.vz = p.Delta[0], p.Delta[1], p.Delta[2]
+		}
 	}
 }
 
@@ -158,6 +183,8 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 		b.keysSwim(s, move, pk)
 	case s.predict && s.climb:
 		b.keysClimb(s, move, pk)
+	case s.predict && (s.levitate > 0 || s.slowFall):
+		b.keysAir(s, pk)
 	case s.predict:
 		b.keysWalk(s, move, pk)
 	}
@@ -331,5 +358,35 @@ func (b *botSession) keysClimb(s *keysState, move mgl32.Vec2, pk *packet.PlayerA
 	if move != (mgl32.Vec2{}) {
 		s.vy = keysClimbSpeed
 	}
+	pk.Delta = mgl32.Vec3{0, s.vy, 0}
+}
+
+// In the air under an effect, the vanilla physics (LivingEntity.travelInAir) that mc-rs simulates in
+// connection/player_motion.rs: the move, then, with levitation, a fifth of the way from the vertical velocity to 0.05
+// per level, or else gravity, 0.01 under slow falling while not rising; then a drag of 0.98.
+const (
+	keysLevitationPerLevel = 0.05
+	keysLevitationApproach = 0.2
+	keysSlowFallGravity    = 0.01
+)
+
+// keysAir moves the bot by one input in the air and reports the velocity in Delta; called with mu held.
+func (b *botSession) keysAir(s *keysState, pk *packet.PlayerAuthInput) {
+	gravity := float32(keysGravity)
+	if s.slowFall && s.vy <= 0 {
+		gravity = keysSlowFallGravity
+	}
+	y := b.pos.Y() + s.vy
+	if y < s.ground {
+		y, s.vy = s.ground, 0
+	}
+	b.pos = mgl32.Vec3{b.pos.X(), y, b.pos.Z()}
+	pk.Position = b.pos
+	if s.levitate > 0 {
+		s.vy += (keysLevitationPerLevel*float32(s.levitate) - s.vy) * keysLevitationApproach
+	} else {
+		s.vy -= gravity
+	}
+	s.vy *= keysVerticalDrag
 	pk.Delta = mgl32.Vec3{0, s.vy, 0}
 }

@@ -363,7 +363,7 @@ mod tests {
 
         let mut stored = to_stored(&live, StoredWeight::Real);
         let nbt = crate::item_extra_data::nbt_of(&stored).unwrap();
-        assert!(nbt.get(ID_KEY).is_none());
+        assert!(!nbt.contains_key(ID_KEY));
         assert_eq!(nbt.get(WEIGHT_KEY), Some(&NbtTag::Int(4 + 3 + 8)));
         assert!(matches!(nbt.get(CONTENT_KEY), Some(NbtTag::List(l)) if l.len() == SLOTS));
         let thrown = to_stored(&live, StoredWeight::Thrown);
@@ -383,7 +383,7 @@ mod tests {
         assert!(back[1].is_air());
         assert_eq!(back[2].count, 2);
         assert!(crate::item_extra_data::nbt_of(&stored)
-            .is_some_and(|nbt| nbt.get(CONTENT_KEY).is_none() && nbt.get(WEIGHT_KEY).is_none()));
+            .is_some_and(|nbt| !nbt.contains_key(CONTENT_KEY) && !nbt.contains_key(WEIGHT_KEY)));
         // A live bundle stays as it is.
         assert!(!make_live(&mut stored));
     }

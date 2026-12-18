@@ -1,6 +1,6 @@
 {
   "suite": "nage",
-  "description": "Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet.",
+  "description": "Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet. Dans les harnais suivre-*, la seule correction est celle du /tp de fin, comparée sans OnGround : BDS l'envoie vrai ou faux selon le nombre d'entrées immobiles qui précèdent la téléportation (4 ou 5 dans deux passes du 18 décembre 2026), à entrées du bot identiques.",
   "world": {
     "transport": "raknet",
     "mcrs_movement": {
@@ -108,7 +108,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -157,7 +158,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -207,7 +209,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -256,7 +259,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -305,7 +309,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -355,7 +360,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]
@@ -405,7 +411,8 @@
             "CorrectPlayerMovePrediction"
           ],
           "ignore": [
-            "Tick"
+            "Tick",
+            "OnGround"
           ]
         }
       ]

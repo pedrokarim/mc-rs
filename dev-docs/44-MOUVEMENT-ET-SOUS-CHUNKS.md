@@ -252,8 +252,7 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
 - mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
 - le serveur suit le client à la nage (sprint dans l'eau), en vol, en vol plané, en monture, dans une colonne de bulles,
   sur un échafaudage, les lianes du Nether et des grottes, dans une toile, sur la glace, le slime et les blocs qui
-  freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas
-  chargé : rien de cela n'est relevé.
+  freinent, et près d'un chunk pas chargé : rien de cela n'est relevé.
 
 Joueur dans l'eau et dans la lave, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bassins de 11 × 11 blocs et 10 de
 profondeur ; l'étape `stay` empêche le bot de tomber comme dans l'air). Les vitesses sont celles de Java
@@ -297,6 +296,27 @@ Bedrock, restent suivis.
 
 Une correction tombée dans les 5 entrées qui suivent une autre n'est pas envoyée par BDS, même celle d'un `/tp` (harnais
 `echelle-monte`) ; mc-rs fait de même quand son corps simulé vient d'être corrigé.
+
+Joueur sous un effet, relevés du 18 décembre 2026 sur BDS 1.26.70.3. Vitesse et lenteur passent par l'attribut de
+vitesse, que mc-rs changeait déjà (× 1,2 et × 1,4 pour vitesse I et II, × 0,85 et × 0,55 pour lenteur I et III) : avec
+la marche simulée, les corrections d'un bot immobile sont celles de BDS. Le saut amplifié est celui de Java (0,42 + 0,1
+par niveau), comme le montrent les deux premières corrections du harnais `saut-2`. La lévitation et la chute lente
+suivent aussi Java (`travelInAir`) : la vitesse verticale se rapproche à chaque entrée d'un cinquième de 0,05 par niveau,
+sans gravité, et la gravité vaut 0,01 sous chute lente tant que le joueur ne monte pas, puis × 0,98. Un bot qui
+monte ou tombe lui-même avec ce modèle (étape `keys` avec `predict` et `levitate` ou `slow_fall`) n'est corrigé par
+aucun des deux serveurs.
+
+Pour ces harnais, l'effet doit commencer avec les entrées du bot : après une étape `command`, le bot attend 300 ms sans
+réponse, et BDS fait déjà léviter le joueur pendant ces 6 entrées. L'étape `keys` envoie donc la commande (`command`)
+juste avant sa première entrée. Le bot reprend aussi la vitesse d'une correction reçue pendant une étape `predict`,
+comme le vrai client.
+
+Suite `effets-mouvement` (`harnesses/96-effets-mouvement.json`) : 8 harnais sur 10. Écarts connus :
+
+- en lévitation, BDS reprend un temps un client immobile puis le corrige toutes les 16 entrées ; mc-rs le reprend
+  toujours (règle de la marche lente) ;
+- au saut II, touches tenues par un bot immobile, la troisième correction de BDS place le corps 0,35 plus haut que celle
+  de mc-rs, à la même vitesse : la chute qui suit une correction en l'air n'est pas expliquée.
 
 Règle de correction de BDS, lue le 18 décembre 2026 dans BDS 1.26.52.3 pour Linux (noms de types Itanium, projet Ghidra
 importé sans analyse, voir la doc 34). `ServerPlayerMovementCorrectionSystem` (tick par joueur 0x740b4e0) appelle la
