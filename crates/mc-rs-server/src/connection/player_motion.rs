@@ -16,13 +16,16 @@
 //!   by 0.005 block of velocity at most per input.
 //!
 //! The model gives every correction of the survey (walking, sprinting, sideways, diagonally, jump held) to the
-//! ten-thousandth. Where it is not measured, the body follows the client (`trusts_client`).
+//! ten-thousandth. In water the body follows the vanilla water physics (`LivingEntity.travel`): acceleration of 0.02,
+//! friction of 0.8 on every axis, 0.04 up per input with the jump key held, 0.005 down; in lava the same with a
+//! friction of 0.5 and 0.02 down. Where it is not measured, the body follows the client (`trusts_client`).
 
 use mc_rs_proto::packets::packet_id;
 
 use super::Connection;
 use crate::attribute::ids;
 use crate::effects::EffectKind;
+use crate::liquids;
 use crate::mob_physics;
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
@@ -35,6 +38,21 @@ const PLAYER_HEIGHT: f32 = 1.8;
 const INPUT_DAMPING: f32 = 0.98;
 /// Acceleration in the air, per unit of move vector.
 const AIR_SPEED: f32 = 0.02;
+/// Acceleration in water, per unit of move vector (vanilla `LivingEntity.travel`).
+const WATER_SPEED: f32 = 0.02;
+/// Friction in water on every axis, horizontal friction when sprinting.
+const WATER_FRICTION: f32 = 0.8;
+const WATER_SPRINT_FRICTION: f32 = 0.9;
+/// Velocity a held jump key adds in water (`jumpInLiquid`), and the sink of each input (gravity / 16).
+const WATER_JUMP: f32 = 0.04;
+const WATER_SINK: f32 = 0.005;
+/// Water above the feet beyond which the jump key swims up even on the ground (`getFluidJumpThreshold`).
+const WATER_JUMP_THRESHOLD: f32 = 0.4;
+/// Vertical velocity of a swimmer pushing against a wall with free room 0.6 above (`travel`, `isFree`).
+const WATER_WALL_CLIMB: f32 = 0.3;
+/// Friction in lava on every axis (deeper than [`WATER_JUMP_THRESHOLD`]), and the sink of each input (gravity / 4).
+const LAVA_FRICTION: f32 = 0.5;
+const LAVA_SINK: f32 = 0.02;
 /// Inputs between two corrections, and after a correction before the body is drawn toward the client again.
 const CORRECTION_INTERVAL: u64 = 6;
 /// Inputs an offset lasts before it is corrected.
@@ -159,19 +177,23 @@ impl Connection {
             .last_correction
             .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
         let sneaking = self.is_sneaking;
+        let fluid = fluid_above_feet(&mut cache, body.feet);
         step(
             &mut cache,
             body,
             input,
-            speed,
-            air_speed,
-            self.is_sprinting,
-            sneaking,
+            Motion {
+                speed,
+                air_speed,
+                sprinting: self.is_sprinting,
+                sneaking,
+                fluid,
+            },
         );
         if since_correction > CORRECTION_INTERVAL {
             pull_toward(&mut body.velocity, body.feet, body.client_feet);
         }
-        move_body(&mut cache, body);
+        move_body(&mut cache, body, fluid, self.is_sprinting);
         drop(cache);
 
         for axis in 0..3 {
@@ -213,9 +235,10 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: nage, vol, vol plané, monture, accroupi au bord d'un vide, effets de vitesse, de lenteur, de saut,
-        // de lévitation et de chute lente, liquides, échelles, toiles et blocs qui freinent ou glissent ne sont pas
-        // relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, effets de vitesse, de
+        // lenteur, de saut, de lévitation et de chute lente, lave, colonnes de bulles, échelles, toiles et blocs qui
+        // freinent ou glissent ne sont pas relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44,
+        // « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -260,7 +283,8 @@ impl Connection {
             })
     }
 
-    /// Liquids, climbable blocks and blocks that change the movement, at the feet, the head or under the player.
+    /// Climbable blocks and blocks that change the movement, at the feet, the head or under the player. Water and
+    /// lava are simulated.
     fn special_blocks_around(&self, feet: [f32; 3]) -> bool {
         let Ok(mut cache) = self.chunk_cache.lock() else {
             return true;
@@ -281,7 +305,10 @@ impl Connection {
             for z in z0..=z1 {
                 for y in y0..=y1 {
                     let id = cache.get_block(x, y, z);
-                    if id == BLOCKS.air {
+                    if id == BLOCKS.air
+                        || liquids::water_height_percent(id).is_some()
+                        || liquids::lava_height_percent(id).is_some()
+                    {
                         continue;
                     }
                     let name = BLOCKS.name_for(id).unwrap_or("");
@@ -298,50 +325,70 @@ impl Connection {
 /// Block names whose movement the model does not cover.
 fn is_special(name: &str) -> bool {
     let name = name.strip_prefix("minecraft:").unwrap_or(name);
-    name.ends_with("water")
-        || name.ends_with("lava")
-        || matches!(
-            name,
-            "ladder"
-                | "vine"
-                | "scaffolding"
-                | "web"
-                | "powder_snow"
-                | "sweet_berry_bush"
-                | "honey_block"
-                | "soul_sand"
-                | "bubble_column"
-                | "twisting_vines"
-                | "weeping_vines"
-                | "cave_vines"
-                | "cave_vines_body_with_berries"
-                | "cave_vines_head_with_berries"
-                | "bed"
-        )
-        || name.ends_with("_bed")
+    matches!(
+        name,
+        "ladder"
+            | "vine"
+            | "scaffolding"
+            | "web"
+            | "powder_snow"
+            | "sweet_berry_bush"
+            | "honey_block"
+            | "soul_sand"
+            | "bubble_column"
+            | "twisting_vines"
+            | "weeping_vines"
+            | "cave_vines"
+            | "cave_vines_body_with_berries"
+            | "cave_vines_head_with_berries"
+            | "bed"
+    ) || name.ends_with("_bed")
 }
 
-/// Velocity of one input before the move: jump, then the move keys.
-fn step(
-    cache: &mut ChunkCache,
-    body: &mut PlayerBody,
-    input: &MotionInput,
+/// The player's state an input is simulated with.
+struct Motion {
+    /// Movement speed attribute (0.1 walking).
     speed: f32,
     air_speed: f32,
     sprinting: bool,
     sneaking: bool,
-) {
+    /// The liquid the body is in, if any.
+    fluid: Option<InFluid>,
+}
+
+/// Liquid around the body: water first, as vanilla `travel` tests it before lava.
+#[derive(Clone, Copy)]
+struct InFluid {
+    lava: bool,
+    /// Height of the liquid above the feet.
+    height: f32,
+}
+
+/// Velocity of one input before the move: jump, then the move keys.
+fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, motion: Motion) {
+    let Motion {
+        speed,
+        air_speed,
+        sprinting,
+        sneaking,
+        fluid,
+    } = motion;
     let yaw = input.yaw.to_radians();
     let forward = [-yaw.sin(), yaw.cos()];
     let jump = (input.input_flags >> JUMP_DOWN) & 1 == 1 || (input.input_flags >> JUMPING) & 1 == 1;
-    if jump && body.on_ground {
+    let swims_up = fluid.is_some_and(|f| !body.on_ground || f.height > WATER_JUMP_THRESHOLD);
+    if jump && swims_up {
+        body.velocity[1] += WATER_JUMP;
+    } else if jump && body.on_ground {
         body.velocity[1] = mob_physics::JUMP_VELOCITY;
         if sprinting {
             body.velocity[0] += forward[0] * 0.2;
             body.velocity[2] += forward[1] * 0.2;
         }
     }
-    let speed = if body.on_ground {
+    let speed = if fluid.is_some() {
+        WATER_SPEED
+    } else if body.on_ground {
         let friction = mob_physics::block_friction(block_below(cache, body.feet));
         speed * (0.216 / (friction * friction * friction))
     } else {
@@ -375,13 +422,23 @@ fn input_acceleration(move_vector: [f32; 2], yaw: f32, speed: f32) -> [f32; 2] {
     ]
 }
 
-/// The move with collisions, then gravity and friction from the ground state at the start of the input.
-fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody) {
+/// The move with collisions, then gravity and friction from the ground state at the start of the input; in a liquid
+/// (`fluid`, from the start of the input too) its friction and sink.
+fn move_body(
+    cache: &mut ChunkCache,
+    body: &mut PlayerBody,
+    fluid: Option<InFluid>,
+    sprinting: bool,
+) {
     let was_on_ground = body.on_ground;
-    let friction = if was_on_ground {
-        mob_physics::block_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
-    } else {
-        mob_physics::AIR_FRICTION
+    let friction = match fluid {
+        Some(f) if f.lava => LAVA_FRICTION,
+        Some(_) if sprinting => WATER_SPRINT_FRICTION,
+        Some(_) => WATER_FRICTION,
+        None if was_on_ground => {
+            mob_physics::block_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
+        }
+        None => mob_physics::AIR_FRICTION,
     };
     let v = body.velocity;
     let outcome = mob_physics::move_with_collisions(
@@ -403,9 +460,94 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody) {
     if outcome.vertical_collision {
         body.velocity[1] = 0.0;
     }
-    body.velocity[1] = (body.velocity[1] - mob_physics::GRAVITY) * mob_physics::VERTICAL_DRAG;
     body.velocity[0] *= friction;
     body.velocity[2] *= friction;
+    let Some(fluid) = fluid else {
+        body.velocity[1] = (body.velocity[1] - mob_physics::GRAVITY) * mob_physics::VERTICAL_DRAG;
+        return;
+    };
+    if fluid.lava && fluid.height > WATER_JUMP_THRESHOLD {
+        body.velocity[1] *= LAVA_FRICTION;
+    } else {
+        // Water, and lava up to the jump threshold, whose horizontal friction stays that of lava (`travel`).
+        body.velocity[1] *= WATER_FRICTION;
+        if !sprinting {
+            body.velocity[1] -= WATER_SINK;
+        }
+    }
+    if fluid.lava {
+        body.velocity[1] -= LAVA_SINK;
+    }
+    // Against a wall with room above, the swimmer climbs out (`travel`: `horizontalCollision && isFree`).
+    if outcome.horizontal_collision {
+        let above = [
+            f64::from(body.feet[0] + body.velocity[0]),
+            f64::from(body.feet[1] + body.velocity[1]) + 0.6 - (outcome.moved[1] - f64::from(v[1])),
+            f64::from(body.feet[2] + body.velocity[2]),
+        ];
+        if mob_physics::fits(
+            cache,
+            above,
+            f64::from(PLAYER_WIDTH),
+            f64::from(PLAYER_HEIGHT),
+        ) {
+            body.velocity[1] = WATER_WALL_CLIMB;
+        }
+    }
+}
+
+/// The liquid around the body: water, then lava, as [`liquid_above_feet`] finds them.
+fn fluid_above_feet(cache: &mut ChunkCache, feet: [f32; 3]) -> Option<InFluid> {
+    if let Some(height) = liquid_above_feet(cache, feet, liquids::water_height_percent) {
+        return Some(InFluid {
+            lava: false,
+            height,
+        });
+    }
+    liquid_above_feet(cache, feet, liquids::lava_height_percent)
+        .map(|height| InFluid { lava: true, height })
+}
+
+/// Height of a liquid above the feet when the body (0.001 smaller on every side, as vanilla `updateFluidHeight`)
+/// touches it with its surface above the feet: each liquid block, in either layer, fills its block up to
+/// (8 − decay) / 9 (`height_percent` gives the part left empty).
+fn liquid_above_feet(
+    cache: &mut ChunkCache,
+    feet: [f32; 3],
+    height_percent: fn(u32) -> Option<f32>,
+) -> Option<f32> {
+    let half = PLAYER_WIDTH / 2.0 - 0.001;
+    let bottom = feet[1] + 0.001;
+    let (x0, x1) = (
+        (feet[0] - half).floor() as i32,
+        (feet[0] + half).floor() as i32,
+    );
+    let (z0, z1) = (
+        (feet[2] - half).floor() as i32,
+        (feet[2] + half).floor() as i32,
+    );
+    let (y0, y1) = (
+        bottom.floor() as i32,
+        (feet[1] + PLAYER_HEIGHT - 0.001).floor() as i32,
+    );
+    let mut height: Option<f32> = None;
+    for x in x0..=x1 {
+        for z in z0..=z1 {
+            for y in y0..=y1 {
+                let missing = height_percent(cache.get_block(x, y, z))
+                    .or_else(|| height_percent(cache.get_liquid(x, y, z)));
+                let Some(missing) = missing else {
+                    continue;
+                };
+                let surface = y as f32 + 1.0 - missing;
+                if surface >= bottom {
+                    let above = surface - bottom;
+                    height = Some(height.map_or(above, |h| h.max(above)));
+                }
+            }
+        }
+    }
+    height
 }
 
 fn block_below(cache: &mut ChunkCache, feet: [f32; 3]) -> u32 {

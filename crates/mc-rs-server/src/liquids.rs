@@ -8,8 +8,17 @@
 /// `flowing_water`, et la palette range ses états dans l'ordre des valeurs : l'état se lit par
 /// décalage depuis le premier runtime ID du bloc (vérifié par le test `water_states_follow_liquid_depth`).
 pub fn water_height_percent(runtime_id: u32) -> Option<f32> {
+    height_percent(runtime_id, ["minecraft:water", "minecraft:flowing_water"])
+}
+
+/// Same as [`water_height_percent`] for lava, whose 16 states follow `liquid_depth` in the same order.
+pub fn lava_height_percent(runtime_id: u32) -> Option<f32> {
+    height_percent(runtime_id, ["minecraft:lava", "minecraft:flowing_lava"])
+}
+
+fn height_percent(runtime_id: u32, names: [&str; 2]) -> Option<f32> {
     use crate::world::block_registry::BLOCKS;
-    let depth = ["minecraft:water", "minecraft:flowing_water"]
+    let depth = names
         .into_iter()
         .map(|name| BLOCKS.get(name))
         .find(|&first| (first..first + 16).contains(&runtime_id))

@@ -1,0 +1,788 @@
+{
+  "suite": "nage",
+  "description": "Joueur dans l'eau et dans la lave, bassins de 11 × 11 blocs et 10 de profondeur, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot nage lui-même avec la physique de Java (eau, lave) et annonce sa position : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger (étape stay : il ne tombe pas) et les serveurs le corrigent. mc-rs passe par RakNet.",
+  "world": {
+    "transport": "raknet",
+    "mcrs_movement": {
+      "simulate_players": true
+    }
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -20 199 -20 20 199 20 stone"
+    },
+    {
+      "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    },
+    {
+      "command": "/effect @s resistance 100000 4 true"
+    },
+    {
+      "command": "/fill 4 189 -6 16 199 6 stone"
+    },
+    {
+      "command": "/fill 5 190 -5 15 199 5 water"
+    },
+    {
+      "command": "/fill 4 189 8 16 199 20 stone"
+    },
+    {
+      "command": "/fill 5 190 9 15 199 19 lava"
+    },
+    {
+      "command": "/effect @s fire_resistance 100000 0 true"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "suivre-avant",
+      "domain": "joueur",
+      "description": "Le bot nage en avant en pleine eau avec la physique de l'eau (0,02 d'accélération, frottement de 0,8, 0,005 vers le bas) et annonce sa position : aucun des deux serveurs ne le corrige ; puis /tp hors de l'eau.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 194 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-gauche",
+      "domain": "joueur",
+      "description": "Comme suivre-avant, touche gauche.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 194 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              1,
+              0
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-montee",
+      "domain": "joueur",
+      "description": "Touche avant et saut tenus depuis le fond (0,04 de plus par entrée) : le bot monte de lui-même, sans correction ; une seconde sans touche avant le /tp.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 191 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.5,
+            "idle": 1,
+            "predict": true,
+            "swim": true,
+            "jump": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-coule",
+      "domain": "joueur",
+      "description": "Sans touche, le bot coule de lui-même en pleine eau jusqu'à 0,025 par entrée, sans correction.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 196 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-coule-surface",
+      "domain": "joueur",
+      "description": "Comme suivre-coule, en partant les yeux au-dessus de la surface.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 199 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-fond",
+      "domain": "joueur",
+      "description": "Touche avant tenue sur le fond du bassin : le bot avance de lui-même à la vitesse de la pleine eau, sans correction.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true,
+            "floor": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-fond-gauche",
+      "domain": "joueur",
+      "description": "Comme suivre-fond, touche gauche.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              1,
+              0
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true,
+            "floor": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-lave-avant",
+      "domain": "joueur",
+      "description": "Le bot nage en avant dans la lave (0,02 d'accélération, frottement de 0,5, 0,02 vers le bas), sans correction ; puis /tp hors de la lave, dont la correction n'est comparée que sans OnGround (BDS faux, mc-rs vrai, écart connu de la doc 44).",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 194 14.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true,
+            "lava": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick",
+            "OnGround"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-lave-montee",
+      "domain": "joueur",
+      "description": "Touche avant et saut tenus depuis le fond de la lave, sans correction ; OnGround non comparé comme dans suivre-lave-avant.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 191 14.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 1.5,
+            "idle": 1,
+            "predict": true,
+            "swim": true,
+            "jump": true,
+            "lava": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick",
+            "OnGround"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-lave-coule",
+      "domain": "joueur",
+      "description": "Sans touche, le bot coule de lui-même dans la lave jusqu'à 0,04 par entrée, sans correction ; OnGround non comparé comme dans suivre-lave-avant.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 196 14.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true,
+            "lava": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick",
+            "OnGround"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-lave-fond",
+      "domain": "joueur",
+      "description": "Touche avant tenue sur le fond de la lave, sans correction ; OnGround non comparé comme dans suivre-lave-avant.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 14.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 0,
+            "predict": true,
+            "swim": true,
+            "floor": true,
+            "lava": true
+          }
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick",
+            "OnGround"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fond-immobile",
+      "domain": "joueur",
+      "description": "Sur le fond, sans touche, le bot ne bouge pas : aucune correction.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fond-avant",
+      "domain": "joueur",
+      "description": "Sur le fond, touche avant tenue, le bot ne bouge pas : BDS le reprend un temps puis le corrige.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau)."
+    },
+    {
+      "name": "fond-avant-saut",
+      "domain": "joueur",
+      "description": "Touche avant et saut tenus depuis le fond, le bot ne bouge pas : les deux serveurs le corrigent toutes les 6 entrées pendant la montée, aux mêmes vitesses.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 190 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 2,
+            "jump": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). BDS ne reprend pas toujours le x du client pendant la montée, mc-rs si."
+    },
+    {
+      "name": "surface-immobile",
+      "domain": "joueur",
+      "description": "Près de la surface, sans touche, le bot ne bouge pas : BDS le reprend 16 entrées puis le corrige, encore et encore.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 6.5 198 0.5 -90 0"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 3,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau)."
+    }
+  ]
+}

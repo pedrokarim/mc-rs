@@ -250,24 +250,54 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
 - un recul reste suivi par `knockback.rs`, la marche reprend après lui. Le corps commun reprend la hauteur du client, et
   la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
 - mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
-- le serveur suit le client à la nage, en vol, en vol plané, en monture, dans un liquide, sur une échelle, une liane, un
-  échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de lenteur,
-  de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.
+- le serveur suit le client à la nage (sprint dans l'eau), en vol, en vol plané, en monture, dans une colonne de bulles,
+  sur une échelle, une liane, un échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un
+  effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela
+  n'est relevé.
 
-Joueur dans l'eau, relevés du 18 décembre 2026 sur BDS seul (bassin de 11 × 11 blocs et 10 de profondeur, bot immobile
-qui ne tombe plus grâce à l'étape `stay`). Les vitesses établies sont celles de Java pour l'eau : en pleine eau, touche
-avant tenue, 0,0784 par entrée (accélération de 0,02 × 0,98, frottement de 0,8) ; touche de saut tenue, montée de 0,135
-par entrée (+0,04 par entrée, × 0,8, puis −0,005) ; sans touche, chute qui tend vers −0,025 par entrée (× 0,8 puis
-−0,005). L'écart à la vitesse établie diminue de 0,8 par entrée. Ce qui ne colle pas encore :
+Joueur dans l'eau et dans la lave, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bassins de 11 × 11 blocs et 10 de
+profondeur ; l'étape `stay` empêche le bot de tomber comme dans l'air). Les vitesses sont celles de Java
+(`LivingEntity.travel`). Dans l'eau : accélération de 0,02 × 0,98, frottement de 0,8 sur les trois axes, +0,04 par
+entrée touche de saut tenue (sur le sol, seulement avec plus de 0,4 d'eau au-dessus des pieds ; sinon saut ordinaire),
+puis −0,005 ; en pleine eau, 0,0784 par entrée en avant, montée de 0,135, chute qui tend vers −0,025. Dans la lave plus
+profonde que 0,4 : frottement de 0,5 sur les trois axes, puis −0,02. Un bot qui nage lui-même avec ce modèle (étape
+`keys` avec `predict` et `swim`) n'est corrigé par aucun des deux serveurs : en pleine eau en avant et de côté, en
+montant, en coulant (même en partant les yeux hors de l'eau), en marchant sur le fond, et de même dans la lave.
 
-- au départ du fond, la montée et l'avance ont environ une entrée et demie de retard sur ce modèle (première correction
-  à l'entrée 7, hauteur 0,728, vitesse verticale 0,097) ;
-- posé au fond, le joueur avance à 0,061 par entrée au moment des corrections, et non 0,0784 ;
-- à la surface, un client immobile est corrigé toutes les 16 entrées pour un enfoncement de quelques millièmes, alors
-  qu'un écart de moins de 0,1 est repris ailleurs.
+mc-rs simule l'eau et la lave depuis le 18 décembre 2026, derrière le même réglage `simulate_players`. Un bloc d'eau ou
+de lave, dans l'une ou l'autre couche, remplit son bloc jusqu'à (8 − déclin) / 9 ; le corps est dans le liquide quand il
+en touche un dont la surface dépasse ses pieds. Suite `nage` (`harnesses/96-nage.json`) : 12 harnais sur 15. Les trois
+autres sont des écarts connus, tous avec un bot immobile qui tient les touches :
 
-Les deux derniers points relèvent de la même règle de reprise que la marche lente. mc-rs suit toujours le client dans un
-liquide.
+- sur le fond, touche avant tenue, et à la surface sans touche, BDS reprend la position du client un temps puis le
+  corrige (toutes les 16 entrées à la surface, pour un enfoncement de quelques millièmes) ; mc-rs le reprend toujours.
+  C'est la règle de la marche lente ;
+- touche de saut tenue depuis le fond, les deux serveurs corrigent toutes les 6 entrées aux mêmes vitesses, mais BDS
+  commence une entrée plus tôt et ne reprend pas toujours le x du client pendant la montée.
+
+Un écart touche la correction qui suit un `/tp` hors de la lave : BDS l'envoie avec `OnGround` faux, mc-rs avec l'état
+du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ. Restent suivis
+comme avant : la nage en sprint (`StartSwimming`) et les colonnes de bulles.
+
+Règle de correction de BDS, lue le 18 décembre 2026 dans BDS 1.26.52.3 pour Linux (noms de types Itanium, projet Ghidra
+importé sans analyse, voir la doc 34). `ServerPlayerMovementCorrectionSystem` (tick par joueur 0x740b4e0) appelle la
+décision de `ServerCorrectionPolicy` (table virtuelle 0xefc22c8, décision 0x71897a0, réglages copiés en 0x7182820). À
+chaque entrée, avec d l'écart du client au corps et c un compteur :
+
+- dans les 5 ticks après une correction : rien, c = 0 ;
+- sinon, |d|² > 0,5, ou c ≥ 10 avec |d|² > 10⁻⁷ : correction ;
+- sinon, hors des 20 ticks qui suivent un appel de l'entrée 4 de la table virtuelle (une téléportation, sans doute),
+  |d|² ≥ 0,01 : la vitesse reçoit 0,005 vers le client et c augmente de 1 (en mode strict, correction tout de suite) ;
+- sinon : le corps reprend le client, c = 0.
+
+Avant cette décision, si un drapeau du joueur est levé et que |d|² ne dépasse pas un seuil propre au joueur, la position
+du client est prise telle quelle ; l'auteur du drapeau n'est pas trouvé. Le modèle de mc-rs était juste sur 0,5, les 6
+entrées, les 10 entrées d'un écart qui dure et la poussée de 0,005. BDS 1.26.70.3 ne suit pourtant pas cette version à
+la lettre : au saut, il reprend le x du client alors que y s'écarte de plus de 0,1 (une reprise sur la distance en 3D
+fait tomber la suite `marche` à 15 sur 18, mc-rs reprend donc axe par axe), et la marche lente (vecteur analogique 0,3 à
+0,5, client immobile) est reprise un temps avant d'être lâchée, ce que la décision lue ne fait pas ; au vecteur 0,7,
+elle donne les corrections de BDS à la décimale près. La règle de la marche lente est sans doute ailleurs, ou propre à
+1.26.70.
 
 ### Travail à prévoir
 

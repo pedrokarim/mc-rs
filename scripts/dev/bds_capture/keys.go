@@ -35,6 +35,12 @@ type keysStep struct {
 	// Predict: the bot walks itself on flat ground as the client does (keysWalk) and reports its position, which
 	// the server should never correct.
 	Predict bool `json:"predict"`
+	// Swim: with Predict, the bot moves itself with the water physics (keysSwim) instead of walking.
+	Swim bool `json:"swim"`
+	// Floor: with Swim, the bot stays on the pool's floor (no vertical move, the ground stops the sink).
+	Floor bool `json:"floor"`
+	// Lava: with Swim, the bot moves with the lava physics (friction of 0.5, 0.02 down) instead of water's.
+	Lava bool `json:"lava"`
 	// Sync: the step starts with the next player correction (keys from the third input after it), so that the
 	// corrections fall on the same ticks of the step on both servers.
 	Sync bool `json:"sync"`
@@ -47,12 +53,15 @@ type keysState struct {
 	sprint  bool
 	jump    bool
 	predict bool
+	swim    bool
+	floor   bool
+	lava    bool
 	// sneak: inputs left with the sneak key held, sneaking: it was held at the previous input.
 	sneak    int
 	sneaking bool
 	scale    [3]float32
-	// vx, vz: horizontal velocity of the bot's own walk (Predict), after the friction of the tick.
-	vx, vz float32
+	// vx, vy, vz: velocity of the bot's own move (Predict), after the friction of the tick; vy only when swimming.
+	vx, vy, vz float32
 	// held: the keys of the previous input, for the Start and Stop flags.
 	held keysHold
 	// corrections: player corrections received during the step, the last one for the input correctionTick.
@@ -74,7 +83,7 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
 	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, scale: k.Scale}
+	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, scale: k.Scale}
 	if k.Sneak {
 		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
 	}
@@ -138,7 +147,10 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 	move, was := hold.move, s.held.move
 	s.held = hold
 	b.keysSneak(s, flags)
-	if s.predict {
+	switch {
+	case s.predict && s.swim:
+		b.keysSwim(s, move, pk)
+	case s.predict:
 		b.keysWalk(s, move, pk)
 	}
 	if move == (mgl32.Vec2{}) {
@@ -240,4 +252,47 @@ func (b *botSession) keysWalk(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 	pk.Position = b.pos
 	s.vx, s.vz = s.vx*keysGroundFriction, s.vz*keysGroundFriction
 	pk.Delta = mgl32.Vec3{s.vx, 0, s.vz}
+}
+
+// Swimming in open water, the vanilla water physics (LivingEntity.travel) that mc-rs simulates in
+// connection/player_motion.rs: the move vector, at most 1 long, × 0.98 × 0.02 along the yaw, 0.04 up with the jump key
+// held, then a friction of 0.8 on every axis and 0.005 down; in deep lava a friction of 0.5 and 0.02 down. The bot
+// never touches the pool's walls.
+const (
+	keysSwimSpeed    = 0.02
+	keysSwimFriction = 0.8
+	keysSwimJump     = 0.04
+	keysSwimSink     = 0.005
+	keysLavaFriction = 0.5
+	keysLavaSink     = 0.02
+)
+
+// keysSwim moves the bot by one input of its own swim and reports the velocity after friction in Delta; called with
+// mu held.
+func (b *botSession) keysSwim(s *keysState, move mgl32.Vec2, pk *packet.PlayerAuthInput) {
+	x, z := move[0], move[1]
+	if l := float32(math.Hypot(float64(x), float64(z))); l > 1 {
+		x, z = x/l, z/l
+	}
+	yaw := float64(b.yaw) * math.Pi / 180
+	fx, fz := float32(-math.Sin(yaw)), float32(math.Cos(yaw))
+	lx, lz := float32(math.Cos(yaw)), float32(math.Sin(yaw))
+	a := float32(keysSwimSpeed * keysInputDamping)
+	s.vx += (fx*z + lx*x) * a
+	s.vz += (fz*z + lz*x) * a
+	if s.jump && move != (mgl32.Vec2{}) {
+		s.vy += keysSwimJump
+	}
+	b.pos = b.pos.Add(mgl32.Vec3{s.vx, s.vy, s.vz})
+	pk.Position = b.pos
+	friction, sink := float32(keysSwimFriction), float32(keysSwimSink)
+	if s.lava {
+		friction, sink = keysLavaFriction, keysLavaSink
+	}
+	s.vx, s.vz = s.vx*friction, s.vz*friction
+	s.vy = s.vy*friction - sink
+	if s.floor {
+		s.vy = 0
+	}
+	pk.Delta = mgl32.Vec3{s.vx, s.vy, s.vz}
 }
