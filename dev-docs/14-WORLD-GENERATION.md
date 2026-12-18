@@ -1045,6 +1045,35 @@ de fleurs et plaines inchangées. La taïga enneigée suit la même règle, sans
 Restent les fougères, les buissons de baies sucrées, les champignons et l’herbe de la taïga, la grove (règles
 `grove_*`, hauteur `query.above_top_solid` et itérations en `Math.Random`) et la méga-taïga.
 
+### Savane : acacias
+
+`savanna_surface_trees_feature` pose les arbres de la savane et du plateau de savane (`LegacyTreeFeature` de type 12,
+un arbre par chunk) ; son sélecteur (ELF `0x51eb290`) donne `savanna_tree_feature` quand `nextInt(5)` est au-dessus
+de 0, sinon le chêne de `select_oak_tree_feature`.
+
+L’acacia, lu dans le code 1.26.52.3 :
+
+- tronc (`AcaciaTreeTrunk`, ELF `0xd2d0ae0`) : hauteur `5 + nextInt(3) + nextInt(3)` (base plus un tirage par
+  intervalle, ELF `0xd2d1d40`), test du volume, bloc de base, puis direction `nextInt(4)` (pas en x et en z lus dans
+  les tables `0x1adfed0` et `0x1adfee0`), `lean_height` et `lean_steps`. La bûche de rang `i` se décale d’un bloc
+  dans la direction tant qu’il reste des pas, à partir de `hauteur − lean_height` ;
+- feuillage (`AcaciaTreeCanopy`, ELF `0xd2d0440`), sans tirage, sur la dernière bûche : un carré de 3 × 3 un bloc
+  au-dessus avec quatre feuilles à deux blocs du centre, puis le carré de rayon `canopy_size` sans ses coins à la
+  hauteur de la bûche. Une feuille n’est posée que sur un bloc de `may_replace` ;
+- branche : une seconde direction `nextInt(4)` ; quand elle diffère de la première, `branch_position` et
+  `branch_length` sont tirés et la branche monte d’un bloc et avance d’un bloc par rang à partir de
+  `hauteur − lean_height − branch_position`, sous la hauteur du tronc. Son feuillage simplifié (sans les quatre
+  feuilles) se pose sur sa dernière bûche. La chance de branche du pack vaut 100, sans tirage.
+
+Savane de la graine 4817747595384169343, chunks (-6, -6) à (1, 1), 16 384 colonnes de ce biome, comparée à BDS
+1.26.70.3 : 81,3 % des cases d’arbres au bloc de BDS (6,1 % avant), 47 troncs d’acacia sur 53 dans leur colonne
+(1 avant), 14 chênes sur 14. Un acacia placé comme chez BDS a ses feuilles identiques ; les autres écarts sont des
+arbres que mc-rs pose et que BDS refuse (volume pris par un voisin, voir « Forêt »). Les tirages par arbre
+concordent. Taïga, plaines enneigées, forêt, forêt de bouleaux, forêt de fleurs et plaines inchangées.
+
+Restent l’herbe, les fleurs et les doubles herbes de la savane (31 % des cases de plantes), et la savane modifiée
+(type 13, deux arbres, sélecteur `0x51eb3b0`).
+
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.
 

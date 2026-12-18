@@ -42,6 +42,7 @@ RULES = [
     'minecraft:plains_surface_trees_feature',
     'minecraft:taiga_surface_trees_feature',
     'minecraft:ice_surface_trees_feature',
+    'minecraft:savanna_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
@@ -121,6 +122,14 @@ NATIVE = {
         'legacy_trees': {'count': 10.0, 'selector': 'one_in_three', 'trees': [
             'minecraft:pine_tree_feature',
             'minecraft:select_spruce_tree_feature',
+        ]},
+    },
+    # Case 12 (savanna): one tree; the selector (`0x51eb290`) gives the acacia when `nextInt(5)` is above 0, otherwise
+    # the oak.
+    'minecraft:legacy:savanna_tree_feature': {
+        'legacy_trees': {'count': 1.0, 'selector': 'four_in_five', 'trees': [
+            'minecraft:savanna_tree_feature',
+            'minecraft:select_oak_tree_feature',
         ]},
     },
     # Case 7 (snowy plains and mountains): a tenth of a tree, the spruce of its one-tree list without a draw
@@ -338,9 +347,11 @@ def decoration(value, ident):
 
 
 def tree(ident, body, tags, pack, out, java_tags):
-    """A `tree_feature` with a simple, fallen or fancy trunk and a simple, pine, spruce or fancy canopy."""
-    allowed = {'description', 'trunk', 'fallen_trunk', 'fancy_trunk', 'canopy', 'pine_canopy', 'spruce_canopy',
-               'fancy_canopy', 'may_grow_on', 'base_block', 'may_grow_through', 'may_replace'}
+    """A `tree_feature` with a simple, fallen, acacia or fancy trunk and a simple, pine, spruce, acacia or fancy
+    canopy."""
+    allowed = {'description', 'trunk', 'fallen_trunk', 'acacia_trunk', 'fancy_trunk', 'canopy', 'pine_canopy',
+               'spruce_canopy', 'acacia_canopy', 'fancy_canopy', 'may_grow_on', 'base_block', 'may_grow_through',
+               'may_replace'}
     if set(body) - allowed:
         raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
     result = {
@@ -364,6 +375,34 @@ def tree(ident, body, tags, pack, out, java_tags):
         }}
         result['canopy'] = {'fancy': {'height': canopy['height'], 'radius': canopy['radius'],
                                       'leaf': block_ref(canopy['leaf_block'])}}
+    elif 'acacia_trunk' in body:
+        trunk, canopy = body['acacia_trunk'], body['acacia_canopy']
+        lean, branches = trunk['trunk_lean'], trunk['branches']
+        height = trunk['trunk_height']
+        # The lean length, the height under which no log holds the canopy and the decoration keep their defaults, as
+        # for every acacia of the pack; the branch chance is a percentage.
+        if (set(trunk) - {'trunk_width', 'trunk_height', 'trunk_block', 'trunk_lean', 'branches'}
+                or trunk['trunk_width'] != 1 or set(height) - {'base', 'intervals'}
+                or set(lean) - {'allow_diagonal_growth', 'lean_height', 'lean_steps'}
+                or not lean['allow_diagonal_growth']
+                or set(branches) - {'branch_chance', 'branch_length', 'branch_position', 'branch_canopy'}
+                or not isinstance(branches['branch_chance'], (int, float))
+                or set(branches['branch_canopy']) != {'acacia_canopy'}):
+            raise ValueError(f'{ident}: unsupported acacia trunk {trunk}')
+        def acacia_canopy(c):
+            if set(c) - {'canopy_size', 'leaf_block', 'simplify_canopy'}:
+                raise ValueError(f'{ident}: unsupported acacia canopy {c}')
+            return {'size': c['canopy_size'], 'leaf': block_ref(c['leaf_block']),
+                    'simplify': bool(c.get('simplify_canopy', False))}
+        result['trunk'] = {'acacia': {
+            'base': height['base'], 'intervals': height['intervals'], 'block': block_ref(trunk['trunk_block']),
+            'lean_height': int_range(lean['lean_height'], ident), 'lean_steps': int_range(lean['lean_steps'], ident),
+            'branch_chance': float(branches['branch_chance']),
+            'branch_length': int_range(branches['branch_length'], ident),
+            'branch_position': int_range(branches['branch_position'], ident),
+            'branch_canopy': acacia_canopy(branches['branch_canopy']['acacia_canopy']),
+        }}
+        result['canopy'] = {'acacia': acacia_canopy(canopy)}
     elif 'trunk' in body:
         trunk = body['trunk']
         if set(trunk) - {'trunk_height', 'height_modifier', 'trunk_block', 'trunk_decoration'}:

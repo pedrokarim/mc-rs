@@ -233,6 +233,29 @@
    ]
   },
   {
+   "id": "minecraft:savanna_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:savanna_tree_feature",
+   "biomes": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau"
+   ]
+  },
+  {
    "id": "minecraft:overworld_after_surface_bush_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -1042,6 +1065,16 @@
     ]
    }
   },
+  "minecraft:legacy:savanna_tree_feature": {
+   "legacy_trees": {
+    "count": 1.0,
+    "selector": "four_in_five",
+    "trees": [
+     "minecraft:savanna_tree_feature",
+     "minecraft:select_oak_tree_feature"
+    ]
+   }
+  },
   "minecraft:legacy:taiga_tree_feature": {
    "legacy_trees": {
     "count": 10.0,
@@ -1566,6 +1599,99 @@
   "minecraft:red_mushroom_feature": {
    "mushroom": {
     "block": "minecraft:red_mushroom"
+   }
+  },
+  "minecraft:savanna_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "trunk": {
+     "acacia": {
+      "base": 5,
+      "intervals": [
+       3,
+       3
+      ],
+      "block": "minecraft:acacia_log",
+      "lean_height": [
+       1,
+       5
+      ],
+      "lean_steps": [
+       1,
+       4
+      ],
+      "branch_chance": 100.0,
+      "branch_length": [
+       1,
+       4
+      ],
+      "branch_position": [
+       1,
+       3
+      ],
+      "branch_canopy": {
+       "size": 2,
+       "leaf": "minecraft:acacia_leaves",
+       "simplify": true
+      }
+     }
+    },
+    "canopy": {
+     "acacia": {
+      "size": 3,
+      "leaf": "minecraft:acacia_leaves",
+      "simplify": false
+     }
+    }
    }
   },
   "minecraft:scatter_birch_forest_wildflowers_feature": {

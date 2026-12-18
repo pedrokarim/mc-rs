@@ -211,6 +211,17 @@ enum RawTrunk {
         log_decoration: Option<String>,
         decoration: Option<RawDecoration>,
     },
+    Acacia {
+        base: i32,
+        intervals: Vec<i32>,
+        block: String,
+        lean_height: (i32, i32),
+        lean_steps: (i32, i32),
+        branch_chance: f32,
+        branch_length: (i32, i32),
+        branch_position: (i32, i32),
+        branch_canopy: RawAcaciaCanopy,
+    },
     Fancy {
         base: i32,
         variance: i32,
@@ -223,6 +234,13 @@ enum RawTrunk {
         width_scale: f32,
         foliage_altitude: f32,
     },
+}
+
+#[derive(Deserialize)]
+struct RawAcaciaCanopy {
+    size: i32,
+    leaf: String,
+    simplify: bool,
 }
 
 #[derive(Deserialize)]
@@ -250,6 +268,7 @@ enum RawCanopy {
         radius: (i32, i32),
         leaf: String,
     },
+    Acacia(RawAcaciaCanopy),
     Fancy {
         height: i32,
         radius: i32,
@@ -311,8 +330,36 @@ enum Trunk {
         log_decoration: Option<usize>,
         decoration: Option<Decoration>,
     },
+    /// `AcaciaTreeTrunk` (ELF `0xd2d0ae0`): the leaning trunk of the acacia and its branch.
+    Acacia(Box<AcaciaTrunk>),
     /// `FancyTreeTrunk` (ELF `0xd2d4490`): the branched trunk of the fancy oak.
     Fancy(Box<FancyTrunk>),
+}
+
+/// `AcaciaTreeTrunk` with a width of 1, diagonal growth and the default lean length (none of the pack sets them
+/// otherwise).
+struct AcaciaTrunk {
+    /// Height `base + nextInt(i)` for each interval `i` (ELF `0xd2d1d40`).
+    base: i32,
+    intervals: Vec<i32>,
+    log: u32,
+    lean_height: (i32, i32),
+    lean_steps: (i32, i32),
+    /// Percentage chance of the branch, drawn with `nextFloat()` below 100.
+    branch_chance: f32,
+    branch_length: (i32, i32),
+    branch_position: (i32, i32),
+    branch_canopy: AcaciaCanopy,
+}
+
+/// `AcaciaTreeCanopy` (ELF `0xd2d0440`), without a draw: a 3 × 3 square one block above `top` (with four more
+/// leaves two blocks away from the centre unless `simplify`), then the square of radius `size` at `top` without its
+/// corners. A leaf goes on a block of `may_replace`.
+#[derive(Clone, Copy)]
+struct AcaciaCanopy {
+    size: i32,
+    leaf: u32,
+    simplify: bool,
 }
 
 /// `FancyTreeTrunk`, in the order of its fields (`+0x8` base to `+0x24` foliage altitude, width scale at `+0xd0`).
@@ -363,8 +410,13 @@ enum Canopy {
         radius: (i32, i32),
         leaf: u32,
     },
+    Acacia(AcaciaCanopy),
     /// `FancyTreeCanopy` (ELF `0xd2d40f0`): `height` discs (ELF `0xd2d4250`) above each foliage node.
-    Fancy { height: i32, radius: i32, leaf: u32 },
+    Fancy {
+        height: i32,
+        radius: i32,
+        leaf: u32,
+    },
 }
 
 enum Feature {
@@ -464,6 +516,8 @@ enum Selector {
     /// `nextInt(3) == 0` gives the first tree, otherwise the second (plains, ELF `0x51eb170`; taiga, ELF
     /// `0x51eb4d0`).
     OneInThree,
+    /// `nextInt(5) > 0` gives the first tree, otherwise the second (savanna, ELF `0x51eb290`).
+    FourInFive,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -821,6 +875,16 @@ impl SurfaceDecor {
                             }
                         })
                     };
+                    let leaf = |b: &str| {
+                        let id = block(b);
+                        let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
+                        state::with_bool(id, "update_bit", false).unwrap_or(id)
+                    };
+                    let acacia = |c: &RawAcaciaCanopy| AcaciaCanopy {
+                        size: c.size,
+                        leaf: leaf(&c.leaf),
+                        simplify: c.simplify,
+                    };
                     let trunk = match &t.trunk {
                         RawTrunk::Simple {
                             height,
@@ -869,11 +933,27 @@ impl SurfaceDecor {
                             width_scale: *width_scale,
                             logs: logs(b),
                         })),
-                    };
-                    let leaf = |b: &str| {
-                        let id = block(b);
-                        let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
-                        state::with_bool(id, "update_bit", false).unwrap_or(id)
+                        RawTrunk::Acacia {
+                            base,
+                            intervals,
+                            block: b,
+                            lean_height,
+                            lean_steps,
+                            branch_chance,
+                            branch_length,
+                            branch_position,
+                            branch_canopy,
+                        } => Trunk::Acacia(Box::new(AcaciaTrunk {
+                            base: *base,
+                            intervals: intervals.clone(),
+                            log: block(b),
+                            lean_height: *lean_height,
+                            lean_steps: *lean_steps,
+                            branch_chance: *branch_chance,
+                            branch_length: *branch_length,
+                            branch_position: *branch_position,
+                            branch_canopy: acacia(branch_canopy),
+                        })),
                     };
                     Feature::Tree(Box::new(Tree {
                         may_grow_on: block_names(&t.may_grow_on),
@@ -913,6 +993,7 @@ impl SurfaceDecor {
                                 radius: *radius,
                                 leaf: leaf(l),
                             },
+                            RawCanopy::Acacia(c) => Canopy::Acacia(acacia(c)),
                             RawCanopy::Fancy {
                                 height,
                                 radius,
@@ -935,6 +1016,7 @@ impl SurfaceDecor {
                         "first" => Selector::First,
                         "forest" => Selector::Forest,
                         "one_in_three" => Selector::OneInThree,
+                        "four_in_five" => Selector::FourInFive,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -1329,6 +1411,8 @@ impl SurfaceDecor {
                         Selector::Forest => trees[2],
                         Selector::OneInThree if ctx.rng.next_int(3) == 0 => trees[0],
                         Selector::OneInThree => trees[1],
+                        Selector::FourInFive if ctx.rng.next_int(5) > 0 => trees[0],
+                        Selector::FourInFive => trees[1],
                     };
                     let z = p[2] + ctx.rng.next_int(14) + 1;
                     let x = p[0] + ctx.rng.next_int(14) + 1;
@@ -1450,7 +1534,156 @@ impl SurfaceDecor {
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
                 true
             }
+            Trunk::Acacia(acacia) => self.place_acacia(index, tree, acacia, p, ctx),
             Trunk::Fancy(fancy) => self.place_fancy(index, tree, fancy, p, ctx),
+        }
+    }
+
+    /// `AcaciaTreeTrunk::placeTrunk` (ELF `0xd2d0ae0`). The trunk leans `lean_steps` blocks toward a direction drawn
+    /// with `nextInt(4)` from `lean_height` blocks under its top, its canopy sits on the last log, then a branch grows
+    /// from `branch_position` blocks under the lean toward a second direction, when it differs from the first.
+    fn place_acacia(
+        &self,
+        index: usize,
+        tree: &Tree,
+        acacia: &AcaciaTrunk,
+        p: [i32; 3],
+        ctx: &mut Context,
+    ) -> bool {
+        // x and z steps of the four directions (ELF `0x1adfed0` and `0x1adfee0`).
+        const DX: [i32; 4] = [0, -1, 0, 1];
+        const DZ: [i32; 4] = [1, 0, -1, 0];
+        let mut height = acacia.base;
+        for &interval in &acacia.intervals {
+            height += ctx.rng.next_int(interval);
+        }
+        if !fits(tree, p, height, ctx.proxy) {
+            return false;
+        }
+        let log_at = |ctx: &mut Context, q: [i32; 3], write: Write| {
+            ctx.out.push(Attempt {
+                pos: q,
+                block: if write == Write::Base {
+                    tree.base
+                } else {
+                    acacia.log
+                },
+                feature: index as u32,
+                write,
+            });
+            if write != Write::Base {
+                ctx.proxy.put(q, acacia.log, true);
+            }
+        };
+        log_at(ctx, [p[0], p[1] - 1, p[2]], Write::Base);
+        let dir = ctx.rng.next_int(4) as usize;
+        let lean_height = draw_range(ctx.rng, acacia.lean_height.0, acacia.lean_height.1);
+        let mut steps = draw_range(ctx.rng, acacia.lean_steps.0, acacia.lean_steps.1);
+        let lean_start = height - lean_height;
+        let (mut x, mut z) = (p[0], p[2]);
+        let mut top = None;
+        for i in 0..height {
+            if i >= lean_start && steps > 0 {
+                x += DX[dir];
+                z += DZ[dir];
+                steps -= 1;
+            }
+            let q = [x, p[1] + i, z];
+            if ctx.proxy.replaceable(q, &tree.may_replace) {
+                log_at(ctx, q, Write::Log);
+                top = Some(q);
+            }
+        }
+        // shortcut: with no log placed BDS puts the canopy at the origin of the world; skipped here, to revisit if a
+        // measured acacia shows leaves without a trunk.
+        if let (Some(top), Some(Canopy::Acacia(canopy))) = (top, &tree.canopy) {
+            self.place_acacia_canopy(index, tree, canopy, top, ctx);
+        }
+        let branch = ctx.rng.next_int(4) as usize;
+        if branch == dir {
+            return true;
+        }
+        let chance = acacia.branch_chance;
+        if chance < 100.0 && !(chance > 0.0 && ctx.rng.next_float() * 100.0 < chance) {
+            return true;
+        }
+        let position = draw_range(ctx.rng, acacia.branch_position.0, acacia.branch_position.1);
+        let mut length = draw_range(ctx.rng, acacia.branch_length.0, acacia.branch_length.1);
+        let mut i = lean_start - position;
+        if i >= height || length <= 0 {
+            return true;
+        }
+        let (mut x, mut z) = (p[0], p[2]);
+        let mut last = None;
+        loop {
+            if i >= 1 {
+                x += DX[branch];
+                z += DZ[branch];
+                let q = [x, p[1] + i, z];
+                if ctx.proxy.replaceable(q, &tree.may_replace) {
+                    log_at(ctx, q, Write::Log);
+                    last = Some(q[1]);
+                }
+            }
+            if i + 1 >= height || length < 2 {
+                break;
+            }
+            length -= 1;
+            i += 1;
+        }
+        if let Some(y) = last {
+            self.place_acacia_canopy(index, tree, &acacia.branch_canopy, [x, y, z], ctx);
+        }
+        true
+    }
+
+    /// `AcaciaTreeCanopy::placeCanopy` (ELF `0xd2d0440`).
+    fn place_acacia_canopy(
+        &self,
+        index: usize,
+        tree: &Tree,
+        canopy: &AcaciaCanopy,
+        top: [i32; 3],
+        ctx: &mut Context,
+    ) {
+        let mut cells = Vec::new();
+        // The upper square: radius `max(size, 1) - 1` when simplified, otherwise `max(size, 2) - 2` and four leaves
+        // `max(size, 1) - 1` blocks away.
+        let r = if canopy.simplify {
+            canopy.size.max(1) - 1
+        } else {
+            canopy.size.max(2) - 2
+        };
+        for dx in -r..=r {
+            for dz in -r..=r {
+                cells.push([top[0] + dx, top[1] + 1, top[2] + dz]);
+            }
+        }
+        if !canopy.simplify {
+            let far = canopy.size.max(1) - 1;
+            cells.push([top[0] + far, top[1] + 1, top[2]]);
+            cells.push([top[0] - far, top[1] + 1, top[2]]);
+            cells.push([top[0], top[1] + 1, top[2] + far]);
+            cells.push([top[0], top[1] + 1, top[2] - far]);
+        }
+        let size = canopy.size;
+        for dx in -size..=size {
+            for dz in -size..=size {
+                if dx.abs() != size || dz.abs() != size {
+                    cells.push([top[0] + dx, top[1], top[2] + dz]);
+                }
+            }
+        }
+        for q in cells {
+            if ctx.proxy.replaceable(q, &tree.may_replace) {
+                ctx.out.push(Attempt {
+                    pos: q,
+                    block: canopy.leaf,
+                    feature: index as u32,
+                    write: Write::Leaf,
+                });
+                ctx.proxy.put(q, canopy.leaf, true);
+            }
         }
     }
 
@@ -1780,7 +2013,9 @@ impl SurfaceDecor {
                 }
                 return;
             }
-            Canopy::Fancy { .. } => unreachable!("a fancy canopy goes with a fancy trunk"),
+            Canopy::Fancy { .. } | Canopy::Acacia(_) => {
+                unreachable!("fancy and acacia canopies go with their own trunks")
+            }
         };
         // shortcut: radius 1 and slope 0.5 are the values a birch of BDS shows (the canopy of the pack gives none);
         // to read in the constructor of `SimpleTreeCanopy` when a canopy differs.
@@ -2193,6 +2428,57 @@ mod tests {
     }
 
     /// The lines of the fancy oak truncate their offsets toward zero: -1.33 + 0.5 stays at 0.
+    /// An acacia draws its height (two intervals), its lean direction, height and steps, then a branch direction, and
+    /// the branch position and length only when that direction differs from the lean.
+    #[test]
+    fn acacia_draws_its_branch_only_off_the_lean() {
+        let names = ["minecraft:savanna", "minecraft:savanna_plateau"].map(String::from);
+        let decor = SurfaceDecor::load(&names);
+        for biome in &names {
+            assert!(decor.covers(biome, DecorKind::Trees), "{biome}");
+        }
+        let acacia = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Tree(t) if matches!(t.trunk, Trunk::Acacia(_))))
+            .expect("acacia");
+        let top_of = |_: i32, _: i32| 70;
+        let mut branches = [0; 2];
+        for seed in 0..20 {
+            let mut rng = BedrockRandom::new(seed);
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            assert!(decor.run_feature(
+                acacia,
+                [8, 71, 8],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                },
+            ));
+            assert!(out.iter().any(|a| a.write == Write::Leaf));
+            let mut replay = BedrockRandom::new(seed);
+            replay.next_u32();
+            replay.next_u32();
+            let lean = replay.next_int(4);
+            replay.next_u32();
+            replay.next_u32();
+            let branch = replay.next_int(4) != lean;
+            branches[usize::from(branch)] += 1;
+            let next = rng.next_u32();
+            let mut fresh = BedrockRandom::new(seed);
+            let draws = (0..).find(|_| fresh.next_u32() == next);
+            assert_eq!(draws, Some(if branch { 8 } else { 6 }), "seed {seed}");
+        }
+        assert!(branches[0] > 0 && branches[1] > 0, "{branches:?}");
+    }
+
     /// On a BDS 1.26.70.3 taiga a pine takes 3 draws (trunk, canopy height, radius) and a spruce 8: the fallen tree and
     /// vine chances, the trunk, its modifier, then the two offsets, the radius and the first ring of its canopy.
     #[test]
