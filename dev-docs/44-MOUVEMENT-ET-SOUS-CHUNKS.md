@@ -318,6 +318,37 @@ Suite `effets-mouvement` (`harnesses/96-effets-mouvement.json`) : 8 harnais sur
 - au saut II, touches tenues par un bot immobile, la troisième correction de BDS place le corps 0,35 plus haut que celle
   de mc-rs, à la même vitesse : la chute qui suit une correction en l'air n'est pas expliquée.
 
+Joueur sur la glace, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bandes de glace, de glace compacte et de glace
+bleue). Les corrections d'un bot immobile suivent la formule de Java : au sol, l'accélération des touches est multipliée
+par 0,216 / g³ (g, le glissement du bloc sous le joueur) et la vitesse par g × 0,91 à chaque entrée. Entre deux
+corrections, l'écart à la vitesse limite est divisé par 0,8918⁶ sur la glace et la glace compacte, par 0,9⁶ sur la glace
+bleue, et les vitesses limites à la marche sont de 0,1854 et 0,1969. mc-rs simule ces blocs depuis le 18 décembre 2026
+(glissement 0,98 de la glace, de la glace compacte et de la glace de givre, 0,989 de la glace bleue). L'étape `keys` du
+bot a une option `slip`, le glissement du bloc sous lui : un bot qui marche ou court lui-même sur la glace, puis glisse
+jusqu'à l'arrêt, n'est corrigé par aucun des deux serveurs.
+
+Suite `glace` (`harnesses/96-glace.json`) : 4 harnais sur 6. Les deux autres sont un écart connu : BDS reprend un temps
+le bot immobile qui démarre, puis le lâche, et sa première correction a une vitesse un peu différente de celle de mc-rs
+(0,1166 contre 0,1180 sur la glace, 0,1213 contre 0,1202 sur la glace bleue). Les corrections suivantes ont les mêmes
+paliers. C'est encore la règle de la marche lente.
+
+Slime et miel, lus le 18 décembre 2026 dans BDS 1.26.52.3 pour Linux. Les deux blocs redéfinissent la même méthode,
+appelée quand une entité marche dessus (entrée 117 de la table virtuelle, 0xcf28780 pour le slime, 0xc54eaf0 pour le
+miel) : si l'entité n'est pas accroupie et que sa vitesse verticale est sous 0,1, vx et vz sont multipliés par 0,4 +
+|vy| × 0,2. L'entrée 125 vaut 1 pour le slime et −1 pour le miel, sans doute le rebond. Au sol, vy vaut −0,0784, d'où un
+facteur de 0,4157. Avec le glissement de 0,8 du slime et ce facteur posé après le frottement, la vitesse de la
+correction de BDS (0,0158, bot immobile) est retrouvée à la quatrième décimale ; la position diffère de 0,09, à cause de
+la reprise de la marche lente. Le miel donne à la marche les mêmes corrections que le slime : son glissement vaut donc
+aussi 0,8 chez BDS. Un bot qui marche lui-même ne départage pas les modèles, BDS reprenant le client à chaque entrée
+sous 0,1 d'écart. Le rebond du slime, le saut sur le miel (0,1686 en montée, 0,42 sur la pierre) et la glissade le long
+du miel ne sont pas relevés.
+
+Sable des âmes : ses quatre méthodes propres ne portent que sa forme (0,875 de haut) et la colonne de bulles. Son
+ralentissement (0,0613 par entrée, 0,1179 sur la pierre, corrections toutes les 7 entrées) n'est pas dans sa table
+virtuelle et n'est pas trouvé ; aucun facteur simple, sur la vitesse ou sur le déplacement, ne redonne à la fois la
+vitesse et la distance de ses corrections. La toile n'est pas encore étudiée (une correction de BDS à x 1,512, vitesse
+horizontale nulle). mc-rs suit toujours le client sur le slime, le miel, le sable des âmes et la toile.
+
 Règle de correction de BDS, lue le 18 décembre 2026 dans BDS 1.26.52.3 pour Linux (noms de types Itanium, projet Ghidra
 importé sans analyse, voir la doc 34). `ServerPlayerMovementCorrectionSystem` (tick par joueur 0x740b4e0) appelle la
 décision de `ServerCorrectionPolicy` (table virtuelle 0xefc22c8, décision 0x71897a0, réglages copiés en 0x7182820). À

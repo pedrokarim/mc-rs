@@ -1,0 +1,316 @@
+{
+  "suite": "glace",
+  "description": "Joueur sur des bandes de glace, de glace compacte et de glace bleue, mc-rs avec [movement] simulate_players. Dans les harnais suivre-*, le bot marche comme le client avec le glissement du bloc (option slip) : aucun des deux serveurs ne le corrige. Dans les autres, le bot tient les touches sans bouger : les deux serveurs le corrigent. mc-rs passe par RakNet.",
+  "world": {
+    "transport": "raknet",
+    "mcrs_movement": {
+      "simulate_players": true
+    }
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -20 199 -20 20 199 20 stone"
+    },
+    {
+      "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    },
+    {
+      "command": "/fill 1 199 -8 20 199 -8 ice"
+    },
+    {
+      "command": "/fill 1 199 -6 20 199 -6 packed_ice"
+    },
+    {
+      "command": "/fill 1 199 -4 20 199 -4 blue_ice"
+    },
+    {
+      "command": "/effect @s resistance 100000 4 true"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "suivre-glace",
+      "domain": "joueur",
+      "description": "Le bot marche 2 s sur la glace comme le client (glissement 0,98), puis glisse jusqu'à l'arrêt.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -7.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 3,
+            "predict": true,
+            "slip": 0.98
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-glace-compacte",
+      "domain": "joueur",
+      "description": "Le bot marche 2 s sur la glace compacte comme le client (glissement 0,98).",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -5.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 3,
+            "predict": true,
+            "slip": 0.98
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-glace-bleue",
+      "domain": "joueur",
+      "description": "Le bot marche 2 s sur la glace bleue comme le client (glissement 0,989).",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -3.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 3,
+            "predict": true,
+            "slip": 0.989
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-glace-sprint",
+      "domain": "joueur",
+      "description": "Le bot court 2 s sur la glace comme le client.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -7.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 3,
+            "predict": true,
+            "slip": 0.98,
+            "sprint": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "glace",
+      "domain": "joueur",
+      "description": "Le bot immobile tient la touche avant 2 s sur la glace : les deux serveurs le font glisser et le corrigent.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -7.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "au départ d'un bot immobile, BDS reprend le client un temps puis le lâche : sa première correction a une vitesse un peu différente de celle de mc-rs (0,1166 contre 0,1180 sur la glace), puis les suivantes ont les mêmes paliers (glissement 0,8918 puis 0,9 par entrée). C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "glace-bleue",
+      "domain": "joueur",
+      "description": "Le bot immobile tient la touche avant 2 s sur la glace bleue.",
+      "prepare": [
+        {
+          "stay": true
+        },
+        {
+          "command": "/tp @s 1.5 200 -3.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "au départ d'un bot immobile, BDS reprend le client un temps puis le lâche : sa première correction a une vitesse un peu différente de celle de mc-rs (0,1166 contre 0,1180 sur la glace), puis les suivantes ont les mêmes paliers (glissement 0,8918 puis 0,9 par entrée). C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied)."
+    }
+  ]
+}

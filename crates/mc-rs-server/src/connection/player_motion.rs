@@ -74,6 +74,9 @@ const LEVITATION_APPROACH: f32 = 0.2;
 const SLOW_FALL_GRAVITY: f32 = 0.01;
 /// Inputs between two corrections, and after a correction before the body is drawn toward the client again.
 const CORRECTION_INTERVAL: u64 = 6;
+/// Block frictions the model covers, measured on BDS 1.26.70.3: most blocks (0.6), ice, packed and frosted ice (0.98),
+/// blue ice (0.989). The acceleration on the ground is × 0.216 / friction³ and the ground friction friction × 0.91.
+const SIMULATED_FRICTIONS: [f32; 3] = [0.6, 0.98, 0.989];
 /// Inputs an offset lasts before it is corrected.
 const OFFSET_LIFETIME: u64 = 10;
 /// Velocity added at most per input to bring the body toward the client.
@@ -271,8 +274,8 @@ impl Connection {
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
         // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, colonnes de bulles,
-        // échafaudage, lianes du Nether et des grottes, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ;
-        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // échafaudage, lianes du Nether et des grottes, toiles, slime, miel et sable des âmes ne sont pas relevés sur
+        // BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -309,7 +312,7 @@ impl Connection {
     }
 
     /// Climbable blocks and blocks that change the movement, at the feet, the head or under the player. Water, lava,
-    /// ladders and vines are simulated.
+    /// ladders, vines and the ices are simulated.
     fn special_blocks_around(&self, feet: [f32; 3]) -> bool {
         let Ok(mut cache) = self.chunk_cache.lock() else {
             return true;
@@ -337,7 +340,9 @@ impl Connection {
                         continue;
                     }
                     let name = BLOCKS.name_for(id).unwrap_or("");
-                    if is_special(name) || mob_physics::block_friction(id) != 0.6 {
+                    if is_special(name)
+                        || !SIMULATED_FRICTIONS.contains(&mob_physics::block_friction(id))
+                    {
                         return true;
                     }
                 }

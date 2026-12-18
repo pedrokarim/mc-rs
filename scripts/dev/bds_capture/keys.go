@@ -36,6 +36,9 @@ type keysStep struct {
 	// Predict: the bot walks itself on flat ground as the client does (keysWalk) and reports its position, which
 	// the server should never correct.
 	Predict bool `json:"predict"`
+	// Slip: with Predict, the friction of the block the bot walks on (0.98 ice, 0.989 blue ice), 0.6 (stone) when
+	// zero.
+	Slip float32 `json:"slip"`
 	// Swim: with Predict, the bot moves itself with the water physics (keysSwim) instead of walking.
 	Swim bool `json:"swim"`
 	// Floor: with Swim, the bot stays on the pool's floor (no vertical move, the ground stops the sink).
@@ -69,6 +72,7 @@ type keysState struct {
 	predict bool
 	swim    bool
 	floor   bool
+	slip    float32
 	lava    bool
 	climb   bool
 	// levitate, slowFall: the air physics of keysAir.
@@ -103,7 +107,7 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
 	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, levitate: k.Levitate, slowFall: k.SlowFall, ground: k.Ground, scale: k.Scale}
+	s := &keysState{slip: k.Slip, sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, levitate: k.Levitate, slowFall: k.SlowFall, ground: k.Ground, scale: k.Scale}
 	if k.Sneak {
 		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
 	}
@@ -253,14 +257,16 @@ func (b *botSession) keysSneak(s *keysState, flags *protocol.InputFlags) {
 
 // Walking on flat ground, measured on BDS 1.26.70.3 (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »), the
 // model of connection/player_motion.rs in mc-rs: the move vector, at most 1 long, × 0.98 × the movement speed (0.1,
-// × 1.3 sprinting, × 0.3 sneaking) along the yaw, then the ground friction of stone (0.6 × 0.91). The bot does not
-// stop at the edge of a block when sneaking.
+// × 1.3 sprinting, × 0.3 sneaking) along the yaw, then the ground friction of stone (0.6 × 0.91). On a block of
+// another friction (Slip), the acceleration is × 0.216 / friction³ and the ground friction friction × 0.91. The bot
+// does not stop at the edge of a block when sneaking.
 const (
-	keysInputDamping   = 0.98
-	keysWalkSpeed      = 0.1
-	keysSprintFactor   = 1.3
-	keysSneakFactor    = 0.3
-	keysGroundFriction = 0.546
+	keysInputDamping  = 0.98
+	keysWalkSpeed     = 0.1
+	keysSprintFactor  = 1.3
+	keysSneakFactor   = 0.3
+	keysBlockFriction = 0.6
+	keysAirFriction   = 0.91
 )
 
 // keysWalk moves the bot by one input of its own walk and reports the velocity after friction in Delta; called with
@@ -280,12 +286,17 @@ func (b *botSession) keysWalk(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 	yaw := float64(b.yaw) * math.Pi / 180
 	fx, fz := float32(-math.Sin(yaw)), float32(math.Cos(yaw))
 	lx, lz := float32(math.Cos(yaw)), float32(math.Sin(yaw))
-	a := speed * keysInputDamping
+	slip := float32(keysBlockFriction)
+	if s.slip != 0 {
+		slip = s.slip
+	}
+	a := speed * keysInputDamping * 0.216 / (slip * slip * slip)
 	s.vx += (fx*z + lx*x) * a
 	s.vz += (fz*z + lz*x) * a
 	b.pos = b.pos.Add(mgl32.Vec3{s.vx, 0, s.vz})
 	pk.Position = b.pos
-	s.vx, s.vz = s.vx*keysGroundFriction, s.vz*keysGroundFriction
+	friction := slip * keysAirFriction
+	s.vx, s.vz = s.vx*friction, s.vz*friction
 	pk.Delta = mgl32.Vec3{s.vx, 0, s.vz}
 }
 
