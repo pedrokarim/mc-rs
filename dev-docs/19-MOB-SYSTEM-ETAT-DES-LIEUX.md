@@ -625,9 +625,19 @@ prêtre guéri, joueur sous Héros du village V, soit 55 % de remise). 32 chair
 32 − 17 = 15, puis 15 − 6 ; dans l'autre ordre, 26 − 14 = 12. Les 22 verrues du Nether valent 4, les 9 fioles 1.
 mc-rs applique cet ordre, à l'écran comme au paiement.
 
-Restent : la poursuite d'un
-villageois qui fuit, que le noyé et le zombie de mc-rs manquent parfois en 6 s quand ceux de BDS frappent en 1 à
-2 s (`noye-nuit`) ; les golems et bébés tortues comme cibles des zombies.
+Le villageois fuit les morts-vivants et les illageois (`avoid_mob_type` de `villager_v2.json` : familles zombie,
+zombie_villager, illager, vex et zoglin, à moins de 8 blocs, vitesse × 0,6). Mesuré sur huit essais par
+`poursuite-noye` et `poursuite-zombie` (cage de 17 × 17 sous un plafond, le mort-vivant à 5 blocs, de nuit) : le
+villageois fuit à 3,1 blocs/s chez BDS et 3,3 chez mc-rs, le noyé et le zombie le suivent à 2,2 sur les deux
+serveurs. Le point de fuite est tiré comme dans `AvoidMobTypeGoal::canUse` de BDS 1.26.52.3 : dans un angle de 90°
+autour de la direction opposée à la menace, à 16 blocs au plus sur chaque axe, dix essais, plus loin de la menace
+que le villageois ; la fuite suivante s'enchaîne à l'arrivée (`canContinueToUse`).
+
+Restent : la pause du villageois de BDS entre deux fuites, alors que le mort-vivant est à moins de 5 blocs. Il
+reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché), celui de mc-rs n'est pas
+touché en 12 s. Le but de BDS n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du
+villageois, à chercher parmi ceux de la nuit (sommeil, abri). Restent aussi les golems et bébés tortues comme
+cibles des zombies.
 
 ## Mobs ajoutés en 1.26.70
 

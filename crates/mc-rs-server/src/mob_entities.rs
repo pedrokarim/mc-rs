@@ -3820,6 +3820,24 @@ impl MobEntityManager {
         } else {
             Vec::new()
         };
+        // Living mobs the villagers flee (`ai::species::villager_avoids`), if there is a villager.
+        let villager_threats: Vec<[f32; 3]> = if self
+            .entities
+            .values()
+            .any(|e| e.kind == MobKind::Villager && e.base.dimension == dimension)
+        {
+            self.entities
+                .values()
+                .filter(|e| {
+                    e.base.dimension == dimension
+                        && e.health() > 0.0
+                        && crate::ai::species::villager_avoids(e.kind)
+                })
+                .map(|e| e.base.position)
+                .collect()
+        } else {
+            Vec::new()
+        };
         // Effets de statut (`mob_effects`), un tick de jeu pour chaque mob.
         for id in &ids {
             let Some(entity) = self.entities.get_mut(id) else {
@@ -4071,6 +4089,9 @@ impl MobEntityManager {
                 } else {
                     players
                 };
+                if entity.kind == MobKind::Villager {
+                    ai.memory.threats.clone_from(&villager_threats);
+                }
                 if entity.kind == MobKind::EnderDragon {
                     ai.memory.end_crystals = (entity.base.dimension == 2).then_some(end_crystals);
                     ai.memory.mob_griefing = mob_griefing;

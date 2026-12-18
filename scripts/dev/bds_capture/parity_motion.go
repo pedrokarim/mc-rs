@@ -172,6 +172,8 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 	switch m.Stat {
 	case "first_target":
 		return firstTarget(m.ActorType, pks, from, to)
+	case "first_hurt":
+		return firstHurt(m.ActorType, pks, from, to)
 	case "launch_pitch":
 		return launchPitch(m.ActorType, pks, from, to)
 	}
@@ -387,6 +389,65 @@ func firstTarget(actorType string, pks []decodedPacket, from, to uint64) (float6
 	}
 	v := sum / float64(len(order))
 	return v, fmt.Sprintf("cible prise en %.2f s en moyenne (%d entités : %v)", v, len(order), delays)
+}
+
+// firstHurt : délai moyen entre l'apparition de chaque entité du type et le premier coup qu'elle reçoit (ActorEvent 2),
+// borné par sa disparition ou par la fin de la fenêtre si elle n'est pas touchée. Mesure une poursuite sur plusieurs
+// essais sans dépendre d'un seul tirage.
+func firstHurt(actorType string, pks []decodedPacket, from, to uint64) (float64, string) {
+	born := map[uint64]uint64{}
+	hurt := map[uint64]uint64{}
+	removed := map[uint64]uint64{}
+	runtimeOf := map[int64]uint64{}
+	var order []uint64
+	for _, p := range pks {
+		if p.ms < from || p.ms > to {
+			continue
+		}
+		switch a := p.raw.(type) {
+		case *packet.AddActor:
+			if a.EntityType == actorType {
+				born[a.EntityRuntimeID] = p.ms
+				runtimeOf[a.EntityUniqueID] = a.EntityRuntimeID
+				order = append(order, a.EntityRuntimeID)
+			}
+		case *packet.ActorEvent:
+			if _, ok := born[a.EntityRuntimeID]; ok && a.EventType == packet.ActorEventHurt {
+				if _, seen := hurt[a.EntityRuntimeID]; !seen {
+					hurt[a.EntityRuntimeID] = p.ms
+				}
+			}
+		case *packet.RemoveActor:
+			if id, ok := runtimeOf[a.EntityUniqueID]; ok {
+				if _, seen := removed[id]; !seen {
+					removed[id] = p.ms
+				}
+			}
+		}
+	}
+	if len(order) == 0 {
+		return 0, "aucune entité"
+	}
+	var sum float64
+	delays := make([]string, 0, len(order))
+	for _, id := range order {
+		end, ok := hurt[id]
+		if !ok {
+			end = to
+			if gone, out := removed[id]; out {
+				end = gone
+			}
+		}
+		s := float64(end-born[id]) / 1000
+		sum += s
+		if ok {
+			delays = append(delays, fmt.Sprintf("%.2f", s))
+		} else {
+			delays = append(delays, fmt.Sprintf(">%.2f", s))
+		}
+	}
+	v := sum / float64(len(order))
+	return v, fmt.Sprintf("premier coup reçu en %.2f s en moyenne (%d entités : %v)", v, len(order), delays)
 }
 
 // launchPitch : angle moyen de la vitesse de départ des entités du type apparues dans la fenêtre.

@@ -4,10 +4,10 @@
 use super::behavior::{AlwaysEvaluator, Behavior, ClosureEvaluator, FnEvaluator};
 use super::controller::{FlyController, LookController, WalkController};
 use super::executor::{
-    AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor, CreeperSwellExecutor,
-    FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor, GuardianLaserExecutor,
-    IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor, RangedSpec, RoutineExecutor,
-    TemptExecutor,
+    AvoidMobExecutor, AvoidPlayerExecutor, BowAttackExecutor, BreedExecutor, CreakingExecutor,
+    CreeperSwellExecutor, FlatRandomRoamExecutor, FlyAttackExecutor, FlyRoamExecutor,
+    GuardianLaserExecutor, IdleLookExecutor, LookParams, MeleeAttackExecutor, PanicExecutor,
+    RangedSpec, RoutineExecutor, TemptExecutor,
 };
 use super::sensor::NearestPlayerSensor;
 use super::{BehaviorGroup, Controller, Sensor};
@@ -153,6 +153,47 @@ fn behavior_number(kind: MobKind, behavior: &str, key: &str) -> Option<f64> {
         .get(behavior)?
         .get(key)?
         .as_f64()
+}
+
+/// First entry of `minecraft:behavior.avoid_mob_type` in the vanilla definition of the species.
+fn avoid_entry(kind: MobKind) -> Option<&'static serde_json::Value> {
+    crate::mob_definitions::get(kind.actor_type())
+        .and_then(|d| d.behaviors.get("avoid_mob_type"))
+        .and_then(|b| b.get("entity_types"))
+        .and_then(|t| t.as_array())
+        .and_then(|t| t.first())
+}
+
+/// `max_dist` and `walk_speed_multiplier` of the species' `avoid_mob_type` (8 blocks and × 1 if absent).
+fn avoid_params(kind: MobKind) -> (f64, f64) {
+    let avoid = avoid_entry(kind);
+    let num = |key: &str, default: f64| {
+        avoid
+            .and_then(|a| a.get(key))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(default)
+    };
+    (num("max_dist", 8.0), num("walk_speed_multiplier", 1.0))
+}
+
+/// Whether the villager flees `kind`: one of the families of the `any_of` filter of its `avoid_mob_type`
+/// (`villager_v2.json`: zombie, zombie_villager, illager, vex, zoglin).
+pub fn villager_avoids(kind: MobKind) -> bool {
+    static FAMILIES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let families = FAMILIES.get_or_init(|| {
+        avoid_entry(MobKind::Villager)
+            .and_then(|a| a.pointer("/filters/any_of"))
+            .and_then(|f| f.as_array())
+            .map(|tests| {
+                tests
+                    .iter()
+                    .filter(|t| t.get("test").and_then(|v| v.as_str()) == Some("is_family"))
+                    .filter_map(|t| t.get("value").and_then(|v| v.as_str()).map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    families.iter().any(|f| kind.has_family(f))
 }
 
 fn beh_speed(kind: MobKind, behaviors: &[&str]) -> f32 {
@@ -607,6 +648,18 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
                 ));
             }
             if kind == MobKind::Villager {
+                let (max_dist, multiplier) = avoid_params(kind);
+                normal.push(Behavior::new(
+                    Box::new(ClosureEvaluator(Box::new(AvoidMobExecutor::should_flee(
+                        max_dist as f32,
+                    )))),
+                    Box::new(AvoidMobExecutor::new(
+                        kind.movement_speed() * multiplier as f32,
+                        max_dist as f32,
+                    )),
+                    PRIO_PANIC,
+                    1,
+                ));
                 normal.push(Behavior::new(
                     Box::new(FnEvaluator(RoutineExecutor::active)),
                     Box::new(RoutineExecutor::default()),
@@ -679,24 +732,13 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
         AiProfile::Spellcaster => {
             // Évocateur : fuit le joueur à moins de `max_dist` (`avoid_mob_type`), sinon erre. Les sorts sont
             // lancés par `mob_spells`, qui l'immobilise pendant le sort.
-            let avoid = crate::mob_definitions::get(kind.actor_type())
-                .and_then(|d| d.behaviors.get("avoid_mob_type"))
-                .and_then(|b| b.get("entity_types"))
-                .and_then(|t| t.as_array())
-                .and_then(|t| t.first());
-            let num = |key: &str, default: f64| {
-                avoid
-                    .and_then(|a| a.get(key))
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(default)
-            };
-            let max_dist = num("max_dist", 8.0);
+            let (max_dist, multiplier) = avoid_params(kind);
             let flee = Behavior::new(
                 Box::new(ClosureEvaluator(Box::new(
                     AvoidPlayerExecutor::should_flee(max_dist),
                 ))),
                 Box::new(AvoidPlayerExecutor::new(
-                    speed * num("walk_speed_multiplier", 1.0) as f32,
+                    speed * multiplier as f32,
                     max_dist,
                 )),
                 PRIO_PANIC,
@@ -727,6 +769,31 @@ fn species_behavior_group(kind: MobKind) -> BehaviorGroup {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn villager_flees_the_families_of_its_definition() {
+        for kind in [
+            MobKind::Zombie,
+            MobKind::Drowned,
+            MobKind::Husk,
+            MobKind::ZombieVillager,
+            MobKind::Vindicator,
+            MobKind::Pillager,
+            MobKind::Vex,
+            MobKind::Zoglin,
+        ] {
+            assert!(villager_avoids(kind), "{kind:?}");
+        }
+        for kind in [
+            MobKind::Skeleton,
+            MobKind::Creeper,
+            MobKind::Cow,
+            MobKind::Villager,
+        ] {
+            assert!(!villager_avoids(kind), "{kind:?}");
+        }
+        assert_eq!(avoid_params(MobKind::Villager), (8.0, 0.6));
+    }
+
     use super::*;
 
     #[test]

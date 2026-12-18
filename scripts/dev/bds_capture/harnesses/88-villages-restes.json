@@ -136,7 +136,7 @@
     }
    ],
    "description": "La nuit, le même noyé frappe le villageois au sec.",
-   "known": "Le noyé de mc-rs ne rattrape pas le villageois qui fuit en 6 s (BDS : premier coup 1,5 s après l'apparition) ; le zombie de mc-rs le manque aussi parfois. La poursuite d'un villageois par un mort-vivant reste à mesurer."
+   "known": "Un seul essai, tiré au hasard des deux côtés : le villageois de BDS fuit puis s'arrête et le noyé le touche vers 6 s ; celui de mc-rs fuit sans s'arrêter. La poursuite est mesurée sur huit essais par `poursuite-noye`."
   },
   {
    "name": "guerison-prix",
@@ -344,6 +344,344 @@
      "order": "sequence"
     }
    ]
+  },
+  {
+   "name": "poursuite-noye",
+   "domain": "villages",
+   "description": "Poursuite d'un villageois par un noyé, de nuit, au sec, dans une cage de 17 × 17 sous un plafond : huit essais de 10 s, le noyé à 5 blocs du villageois. Délai du premier coup reçu par le villageois et vitesse du noyé.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/time set 18000"
+    },
+    {
+     "command": "/tp @s 4100.5 -60 -8.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 4092 -60 -8 4108 -56 8 air"
+    },
+    {
+     "command": "/fill 4092 -55 -8 4108 -55 8 stone"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon drowned 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:villager_v2",
+      "stat": "first_hurt"
+     },
+     "tolerance": 0.35
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:drowned",
+      "stat": "speed"
+     },
+     "tolerance": 0.15
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:villager_v2",
+      "stat": "speed"
+     },
+     "tolerance": 0.15
+    }
+   ],
+   "known": "Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites et n'est pas touché en 12 s. Le but `avoid_mob_type` de BDS 1.26.52.3 (canUse, canContinueToUse, stop, recherche de la menace) n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du villageois, pas encore trouvé. Vitesses du villageois et du mort-vivant égales à celles de BDS."
+  },
+  {
+   "name": "poursuite-zombie",
+   "domain": "villages",
+   "description": "Poursuite d'un villageois par un zombie, de nuit, au sec, dans une cage de 17 × 17 sous un plafond : huit essais de 10 s, le zombie à 5 blocs du villageois. Délai du premier coup reçu par le villageois et vitesse du zombie.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/time set 18000"
+    },
+    {
+     "command": "/tp @s 4100.5 -60 -8.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 4092 -60 -8 4108 -56 8 air"
+    },
+    {
+     "command": "/fill 4092 -55 -8 4108 -55 8 stone"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/summon villager 4100.5 -60 0.5 0 0 minecraft:become_farmer"
+    },
+    {
+     "command": "/summon zombie 4105.5 -60 0.5"
+    },
+    {
+     "wait": "10s"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:villager_v2",
+      "stat": "first_hurt"
+     },
+     "tolerance": 0.35
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:zombie",
+      "stat": "speed"
+     },
+     "tolerance": 0.15
+    },
+    {
+     "motion": {
+      "actor_type": "minecraft:villager_v2",
+      "stat": "speed"
+     },
+     "tolerance": 0.15
+    }
+   ],
+   "known": "Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites et n'est pas touché en 12 s. Le but `avoid_mob_type` de BDS 1.26.52.3 (canUse, canContinueToUse, stop, recherche de la menace) n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du villageois, pas encore trouvé. Vitesses du villageois et du mort-vivant égales à celles de BDS."
   }
  ]
 }
