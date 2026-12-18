@@ -881,7 +881,7 @@ pour de l’herbe (commentaire `shortcut:`). Le tapis de feuilles de `decoration
 posent les arbres.
 
 Restent dans ce biome : l’herbe, les fleurs, les champignons et les citrouilles de la passe
-`after_surface_pass`, la ruche (`beehive_search_feature`, non portée) et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
+`after_surface_pass` et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
 
 ### Forêt : chênes, chênes à branches, lianes, tapis de feuilles et fleurs doubles
 
@@ -932,7 +932,42 @@ sur 38 (0). Plaines inchangées (74,2 % des plantes). Générateur `noise` sur 
 alternance : 13,4 s pour 797 chunks avant, 13,2 s après.
 
 Restent dans la forêt l’herbe, les fleurs, les champignons, les citrouilles et le buisson à lucioles de la passe
-`after_surface_pass`, la ruche, et les écarts de relief.
+`after_surface_pass`, et les écarts de relief.
+
+### Plaines : chênes et nids d’abeilles
+
+`plains_surface_trees_feature` pose les arbres des plaines et des plaines à tournesols : `LegacyTreeFeature` de
+type 11, un vingtième d’arbre par chunk. Son sélecteur (ELF `0x51eb170`) donne le chêne à branches qui peut porter un
+nid quand `nextInt(3)` vaut 0, sinon `select_oak_tree_feature` ; le troisième arbre de la liste,
+`oak_tree_with_beehive_feature`, n’est jamais tiré.
+
+Le nid est une chaîne de features du pack, portée pour tous les arbres qui en ont un :
+
+- `optional_beehive_feature` : chance de 5 % dans les plaines, 3 % en forêt de fleurs, 0,035 % en forêt et en forêt
+  de bouleaux ;
+- `beehive_search_feature` (`SearchFeature`, ELF `0xd305930`) : essaie le nid à chaque hauteur, du pied de l’arbre
+  jusqu’à 12 blocs au-dessus, et s’arrête à la première réussite. Le pack 1.19.0 donne 12, et il passe avant le 6 de
+  `definitions/features` ;
+- `select_beehive_feature` (`WeightedRandomFeature`, ELF `0xd325480`) : un `nextInt(3)` choisit l’ordre des côtés
+  (est, sud, ouest, ou l’une de ses deux rotations) ; le premier côté qui réussit garde le nid ;
+- `beehive_feature` (`SingleBlockFeature`, ELF `0xd30bc80`) : tire un entier, puis pose le nid sur l’air quand le
+  bloc du dessus est une feuille de chêne, de bouleau, de palétuvier ou de cerisier et que deux des quatre côtés
+  touchent ce qu’ils demandent (une bûche au nord, à l’est ou à l’ouest, de l’air au sud). Les blocs `leaves` et
+  `log` du pack, à l’ancien nom, passent par les schémas de mise à jour de PocketMine-MP.
+
+Relevé sur BDS 1.26.70.3 : 60 arbres posés par `/place feature` sur un sol plat (chêne, bouleau et chêne à branches avec
+nid) donnent 60 nids `direction=0`, tous contre le tronc (20 à l’est, 24 au sud, 16 à l’ouest) et juste sous la
+première feuille de leur colonne. BDS les enregistre avec un `Beehive` à `ShouldSpawnBees: 0` et sort deux ou trois
+abeilles par nid (142 en tout, dont 8 petites). mc-rs pose le nid et son `Beehive`, sans les abeilles (commentaire
+`shortcut:`).
+
+Les arbres des plaines sont rares : trois rectangles de 8 × 8 chunks de la graine 4817747595384169343 en ont trois,
+tous dans la colonne de BDS, deux à la même hauteur et le troisième un bloc plus haut (relief). Cases d’arbres des
+plaines au bloc de BDS : 94 sur 119 dans le rectangle (-45, -109) et 87 sur 87 dans le rectangle (-45, -118), aucune
+avant. Aucun nid dans ces relevés. Forêt (68,1 % des cases d’arbres, 44,0 % des plantes) et forêt de bouleaux
+(70,8 % et 55,6 %) inchangées.
+
+Restent les abeilles des nids générés.
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.

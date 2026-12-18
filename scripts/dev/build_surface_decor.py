@@ -37,6 +37,7 @@ RULES = [
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
     'minecraft:forest_surface_trees_feature',
+    'minecraft:plains_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_tall_grass_feature_rules',
@@ -83,13 +84,21 @@ NATIVE = {
         'forest_foliage': {'offset': -3, 'points': 5, 'tries': 64,
                            'plants': ['minecraft:lilac', 'minecraft:rose_bush', 'minecraft:peony']},
     },
+    # Case 11 (plains): a twentieth of a tree; the selector (`0x51eb170`) gives the fancy oak when `nextInt(3)` is 0,
+    # otherwise the oak (the third tree of the list is never drawn).
+    'minecraft:legacy:plains_tree_feature': {
+        'legacy_trees': {'count': 0.05, 'selector': 'plains', 'trees': [
+            'minecraft:fancy_oak_tree_with_optional_beehive_feature',
+            'minecraft:select_oak_tree_feature',
+            'minecraft:oak_tree_with_beehive_feature',
+        ]},
+    },
     # `FlowerBedFeature` like the wildflowers (BDS forest: growth 0 to 3, four directions).
     'minecraft:leaf_litter_feature': {'flower_bed': {'block': 'minecraft:leaf_litter'}},
     # `MushroomFeature` (`0x49b9020`), one try.
     'minecraft:brown_mushroom_feature': {'mushroom': {'block': 'minecraft:brown_mushroom'}},
     'minecraft:red_mushroom_feature': {'mushroom': {'block': 'minecraft:red_mushroom'}},
     # Search for a spot along the trunk then `weighted_random_feature` of three orders of sides: not ported.
-    'minecraft:beehive_search_feature': {'unported': {}},
 }
 
 HEIGHTMAP = 'query.heightmap(variable.worldx, variable.worldz)'
@@ -223,6 +232,37 @@ def block_ref(value):
     return value['name']
 
 
+UPGRADE_SCHEMAS = os.path.join(bup.ROOT, '.reference', 'PocketMine-MP', 'vendor', 'pocketmine',
+                               'bedrock-block-upgrade-schema', 'nbt_upgrade_schema')
+
+
+def flattened():
+    """`flattenedProperties` of the block upgrade schemas: old name to (prefix, property, suffix)."""
+    out = {}
+    for name in sorted(os.listdir(UPGRADE_SCHEMAS)):
+        schema = json.load(open(os.path.join(UPGRADE_SCHEMAS, name), encoding='utf-8'))
+        for old, rule in schema.get('flattenedProperties', {}).items():
+            out[old] = (rule['prefix'], rule['flattenedProperty'], rule['suffix'])
+    return out
+
+
+FLATTENED = flattened()
+
+
+def modern_name(value):
+    """Name of an old block reference (`minecraft:leaves` with `old_leaf_type`) after the upgrade schemas."""
+    if isinstance(value, str):
+        return value
+    states = dict(value.get('states', {}))
+    name = value['name']
+    if name in FLATTENED:
+        prefix, prop, suffix = FLATTENED[name]
+        name = prefix + states.pop(prop) + suffix
+    if states:
+        raise ValueError(f'unsupported states: {value}')
+    return name
+
+
 TAG = re.compile(r"^query\.any_tag\('([a-z_:]+)'\)$")
 
 
@@ -339,13 +379,38 @@ def feature_tree(ident, pack, out, tags, java_tags):
         }}
         feature_tree(body['places_feature'], pack, out, tags, java_tags)
     elif kind == 'minecraft:single_block_feature':
-        if body.get('may_attach_to') or not body.get('enforce_survivability_rules'):
+        if not body.get('enforce_survivability_rules'):
             raise ValueError(f'{ident}: unsupported single_block')
         replace = body.get('may_replace', [])
+        placed = body['places_block']
+        states = placed.get('states', {}) if isinstance(placed, dict) else {}
+        attach = body.get('may_attach_to')
+        if attach:
+            if attach.get('auto_rotate') or set(attach) - {'auto_rotate', 'min_sides_must_attach', 'top', 'bottom',
+                                                            'north', 'south', 'east', 'west', 'sides', 'diagonal'}:
+                raise ValueError(f'{ident}: unsupported may_attach_to {attach}')
+            attach = {
+                'min_sides': attach.get('min_sides_must_attach', 1),
+                'sides': {side: [modern_name(b) for b in (v if isinstance(v, list) else [v])]
+                          for side, v in attach.items() if side in ('top', 'bottom', 'north', 'south', 'east', 'west')},
+            }
         out[ident] = {'single_block': {
-            'block': block_ref(body['places_block']),
+            'block': placed if isinstance(placed, str) else placed['name'],
+            'states': states,
             'may_replace': [block_ref(b) for b in (replace if isinstance(replace, list) else [replace])],
+            'attach': attach,
         }}
+    elif kind == 'minecraft:search_feature':
+        volume, axis = body['search_volume'], body['search_axis']
+        if axis != '+y' or volume['min'][0] != volume['max'][0] or volume['min'][2] != volume['max'][2]:
+            raise ValueError(f'{ident}: unsupported search {volume} {axis}')
+        out[ident] = {'search': {'from': volume['min'], 'to': volume['max'],
+                                 'required': body.get('required_successes', 1), 'feature': body['places_feature']}}
+        feature_tree(body['places_feature'], pack, out, tags, java_tags)
+    elif kind == 'minecraft:weighted_random_feature':
+        out[ident] = {'weighted': {'features': body['features']}}
+        for child, _ in body['features']:
+            feature_tree(child, pack, out, tags, java_tags)
     elif kind == 'minecraft:aggregate_feature':
         out[ident] = {'aggregate': {'early_out': body.get('early_out', 'none'), 'features': body['features']}}
         for child in body['features']:

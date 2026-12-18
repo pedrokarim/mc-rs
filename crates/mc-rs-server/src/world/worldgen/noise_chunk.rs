@@ -1012,7 +1012,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 6c) Grass, tall grass, flowers and bushes of the surface rules of BDS, which run after the structures, from this
     // chunk and from its neighbours. Their draws read the heightmap of the noise (`chunk_surfaces`), the same from
     // every chunk.
-    {
+    let decor_entities = {
         let surfaces: std::cell::RefCell<HashMap<(i32, i32), SurfaceGrid>> =
             std::cell::RefCell::new(HashMap::new());
         let top_of = |x: i32, z: i32| -> i32 {
@@ -1022,8 +1022,8 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                 .or_insert_with(|| chunk_surfaces(seed, &router, x >> 4, z >> 4));
             s[(x & 15) as usize][(z & 15) as usize]
         };
-        SURFACE_DECOR.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of, &top_of);
-    }
+        SURFACE_DECOR.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of, &top_of)
+    };
     // 6d) Snow and ice of the cold biomes, which BDS lays after the structures.
     super::decoration::freeze_top_layer(&mut grid, &biome_idx, &BIOMES.names);
     let mut block_entities: Vec<_> = structures
@@ -1031,6 +1031,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
         .filter(|b| !carved.contains(&b.position))
         .collect();
     block_entities.extend(dungeon_entities);
+    block_entities.extend(decor_entities);
 
     let waterlogged: Box<[bool]> = grid
         .iter()

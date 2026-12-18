@@ -39,6 +39,7 @@ use super::ore_features::{fnv1_64, rule_seed, ChunkBiomes, Coordinate};
 use crate::block::behavior::is_replaceable_default;
 use crate::block::state;
 use crate::block::support::is_flower_soil;
+use crate::block_entities::{BlockEntity, BlockEntityKind};
 use crate::world::block_registry::BLOCKS;
 use crate::world::legacy_noise::LegacySimplexNoise;
 
@@ -121,7 +122,19 @@ enum RawFeature {
     },
     SingleBlock {
         block: String,
+        #[serde(default)]
+        states: HashMap<String, serde_json::Value>,
         may_replace: Vec<String>,
+        attach: Option<RawAttach>,
+    },
+    Search {
+        from: [i32; 3],
+        to: [i32; 3],
+        required: i32,
+        feature: String,
+    },
+    Weighted {
+        features: Vec<(String, f32)>,
     },
     DoublePlant {
         block: String,
@@ -153,7 +166,13 @@ enum RawFeature {
         tries: i32,
         plants: Vec<String>,
     },
-    Unported {},
+}
+
+/// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
+#[derive(Deserialize)]
+struct RawAttach {
+    min_sides: i32,
+    sides: HashMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -325,6 +344,20 @@ enum Feature {
         block: u32,
         may_replace: Vec<u32>,
     },
+    /// `SingleBlockFeature` with `may_attach_to` (ELF `0xd30bc80`), placed on air.
+    Attached(Box<Attached>),
+    /// `SearchFeature` (ELF `0xd305930`) along `+y`: the feature at each height from `from` to `to`, until it
+    /// succeeds.
+    Search {
+        from: [i32; 3],
+        to: i32,
+        feature: usize,
+    },
+    /// `WeightedRandomFeature` (ELF `0xd325480`): `nextInt` of the sum of the weights, then the feature whose
+    /// cumulative weight passes it.
+    Weighted {
+        features: Vec<(usize, f32)>,
+    },
     DoublePlant {
         lower: u32,
         upper: u32,
@@ -361,8 +394,17 @@ enum Feature {
         tries: i32,
         plants: Vec<(u32, u32)>,
     },
-    /// A feature mc-rs does not place: it fails without drawing.
-    Unported,
+}
+
+/// A block that must touch others: names each side accepts (`None` when the side is free), and how many of the four
+/// horizontal sides must match.
+struct Attached {
+    block: u32,
+    top: Option<Vec<&'static str>>,
+    bottom: Option<Vec<&'static str>>,
+    /// North (z − 1), south (z + 1), west (x − 1), east (x + 1).
+    sides: [Option<Vec<&'static str>>; 4],
+    min_sides: i32,
 }
 
 /// Tree choice of a `LegacyTreeFeature` (the `std::function` its constructor builds per type, ELF `0x51d3ea0`).
@@ -373,6 +415,8 @@ enum Selector {
     /// `nextInt(5) == 0` gives the first tree, otherwise `nextInt(10) == 0` the second, otherwise the third (forest,
     /// ELF `0x51eabe0`).
     Forest,
+    /// `nextInt(3) == 0` gives the first tree, otherwise the second (plains, ELF `0x51eb170`).
+    Plains,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -388,6 +432,8 @@ enum Write {
     Beside,
     /// The block under a trunk, over the blocks its tree may grow on.
     Base,
+    /// A block that touches others (bee nest), over air.
+    Attached,
 }
 
 struct Rule {
@@ -596,10 +642,63 @@ impl SurfaceDecor {
                 }
                 RawFeature::SingleBlock {
                     block: b,
+                    states,
                     may_replace,
-                } => Feature::SingleBlock {
-                    block: block(b),
-                    may_replace: blocks(may_replace),
+                    attach,
+                } => {
+                    let id = states.iter().fold(block(b), |id, (key, value)| {
+                        match value {
+                            serde_json::Value::Bool(v) => state::with_bool(id, key, *v),
+                            serde_json::Value::Number(v) => {
+                                state::with_int(id, key, v.as_i64().unwrap_or_default() as i32)
+                            }
+                            serde_json::Value::String(v) => state::with_str(id, key, v),
+                            _ => None,
+                        }
+                        .unwrap_or_else(|| panic!("state {key} of {b} in {name}"))
+                    });
+                    match attach {
+                        None => Feature::SingleBlock {
+                            block: id,
+                            may_replace: blocks(may_replace),
+                        },
+                        Some(a) => {
+                            assert!(
+                                may_replace.is_empty(),
+                                "may_replace of attached block {name}"
+                            );
+                            let side = |s: &str| a.sides.get(s).map(|list| block_names(list));
+                            Feature::Attached(Box::new(Attached {
+                                block: id,
+                                top: side("top"),
+                                bottom: side("bottom"),
+                                sides: [side("north"), side("south"), side("west"), side("east")],
+                                min_sides: a.min_sides,
+                            }))
+                        }
+                    }
+                }
+                RawFeature::Search {
+                    from,
+                    to,
+                    required,
+                    feature,
+                } => {
+                    // A search that needs more than one success keeps the blocks of the first ones only when the
+                    // count is reached; mc-rs writes them at once.
+                    assert_eq!(*required, 1, "required_successes of {name}");
+                    assert_eq!((from[0], from[2]), (to[0], to[2]), "search axis of {name}");
+                    Feature::Search {
+                        from: *from,
+                        to: to[1],
+                        feature: index[feature.as_str()],
+                    }
+                }
+                RawFeature::Weighted { features } => Feature::Weighted {
+                    features: features
+                        .iter()
+                        .map(|(f, w)| (index[f.as_str()], *w))
+                        .collect(),
                 },
                 RawFeature::DoublePlant {
                     block: b,
@@ -760,6 +859,7 @@ impl SurfaceDecor {
                     selector: match selector.as_str() {
                         "first" => Selector::First,
                         "forest" => Selector::Forest,
+                        "plains" => Selector::Plains,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -785,7 +885,6 @@ impl SurfaceDecor {
                         })
                         .collect(),
                 },
-                RawFeature::Unported {} => Feature::Unported,
             })
             .collect();
         let rules: Vec<Rule> = raw
@@ -829,7 +928,8 @@ impl SurfaceDecor {
     }
 
     /// Places in `grid` (chunk `(cx, cz)`) the vegetation of this chunk and of its neighbours. `biomes_of` gives the
-    /// biomes of any chunk, `top_of` the highest solid block of the noise at any world column.
+    /// biomes of any chunk, `top_of` the highest solid block of the noise at any world column. Returns the block
+    /// entities of the blocks placed (bee nests).
     pub(super) fn place(
         &self,
         grid: &mut [u32],
@@ -838,16 +938,18 @@ impl SurfaceDecor {
         cz: i32,
         biomes_of: &dyn Fn(i32, i32) -> Arc<ChunkBiomes>,
         top_of: &dyn Fn(i32, i32) -> i32,
-    ) {
+    ) -> Vec<BlockEntity> {
         let seeds = ChunkSeeds::new(seed);
+        let mut entities = Vec::new();
         // shortcut: BDS decorates the chunks in the order they load and the first plant keeps its block; here the
         // origin chunks go from north-west to south-east, to revisit if a load order of BDS can be reproduced.
         for oz in cz - 1..=cz + 1 {
             for ox in cx - 1..=cx + 1 {
                 let plan = self.plan(seed, &seeds, ox, oz, biomes_of, top_of);
-                self.write(grid, cx, cz, &plan);
+                self.write(grid, cx, cz, &plan, &mut entities);
             }
         }
+        entities
     }
 
     fn plan(
@@ -995,6 +1097,35 @@ impl SurfaceDecor {
                 }
                 ok
             }
+            Feature::Attached(a) => {
+                // The block list draws first, then the sides are checked.
+                ctx.rng.next_u32();
+                if !ctx.proxy.air(p) || !attaches(a, p, ctx.proxy) {
+                    return false;
+                }
+                ctx.out.push(attempt(p, a.block, Write::Attached));
+                ctx.proxy.put(p, a.block, true);
+                true
+            }
+            Feature::Search { from, to, feature } => (from[1]..=*to).any(|dy| {
+                let q = [p[0] + from[0], p[1] + dy, p[2] + from[2]];
+                self.run_feature(*feature, q, ctx)
+            }),
+            Feature::Weighted { features } => {
+                let total = features.iter().fold(0, |t, (_, w)| (t as f32 + w) as i32);
+                let mut pick = if total == 0 {
+                    0
+                } else {
+                    ctx.rng.next_int(total)
+                };
+                for &(f, w) in features {
+                    pick = (pick as f32 - w) as i32;
+                    if pick < 0 {
+                        return self.run_feature(f, p, ctx);
+                    }
+                }
+                false
+            }
             Feature::DoublePlant { lower, upper, .. } => {
                 ctx.rng.next_u32();
                 ctx.out.push(attempt(p, *lower, Write::Plant));
@@ -1103,6 +1234,8 @@ impl SurfaceDecor {
                         Selector::Forest if ctx.rng.next_int(5) == 0 => trees[0],
                         Selector::Forest if ctx.rng.next_int(10) == 0 => trees[1],
                         Selector::Forest => trees[2],
+                        Selector::Plains if ctx.rng.next_int(3) == 0 => trees[0],
+                        Selector::Plains => trees[1],
                     };
                     let z = p[2] + ctx.rng.next_int(14) + 1;
                     let x = p[0] + ctx.rng.next_int(14) + 1;
@@ -1126,7 +1259,6 @@ impl SurfaceDecor {
                 }
                 ok
             }
-            Feature::Unported => false,
         }
     }
 
@@ -1491,7 +1623,14 @@ impl SurfaceDecor {
     }
 
     /// Writes in the chunk `(cx, cz)` the attempts of a plan that fall in it and that its grid allows.
-    fn write(&self, grid: &mut [u32], cx: i32, cz: i32, plan: &[Attempt]) {
+    fn write(
+        &self,
+        grid: &mut [u32],
+        cx: i32,
+        cz: i32,
+        plan: &[Attempt],
+        entities: &mut Vec<BlockEntity>,
+    ) {
         for a in plan {
             let (lx, lz) = (a.pos[0] - cx * 16, a.pos[2] - cz * 16);
             let y = a.pos[1];
@@ -1530,6 +1669,15 @@ impl SurfaceDecor {
                 Write::Base => {
                     if tree().may_grow_on.contains(&state::name(here)) {
                         grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Attached => {
+                    if here == BLOCKS.air {
+                        grid[at] = a.block;
+                        if let Some(be) = block_entity(a.block, [a.pos[0], y, a.pos[2]]) {
+                            entities.push(be);
+                        }
                     }
                     continue;
                 }
@@ -1674,6 +1822,43 @@ fn plains_flower(rng: &mut BedrockRandom, p: [i32; 3]) -> u32 {
 }
 
 /// Marks in `kinds` the plants a feature and the features it calls place.
+/// Whether a block at `p` touches what `a` asks: the top and the bottom when listed, and `min_sides` of the four
+/// horizontal sides (ELF `0xd30bc80`). A side lists block names; `minecraft:air` matches air.
+fn attaches(a: &Attached, p: [i32; 3], proxy: &Proxy) -> bool {
+    let matches = |q: [i32; 3], names: &[&str]| match proxy.placed.get(&q) {
+        Some(b) => names.contains(&state::name(b.block)),
+        None => proxy.air(q) && names.contains(&"minecraft:air"),
+    };
+    let [x, y, z] = p;
+    if a.top.as_ref().is_some_and(|t| !matches([x, y + 1, z], t))
+        || a.bottom
+            .as_ref()
+            .is_some_and(|b| !matches([x, y - 1, z], b))
+    {
+        return false;
+    }
+    let around = [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]];
+    let touching = around
+        .iter()
+        .zip(&a.sides)
+        .filter(|(q, side)| side.as_ref().is_some_and(|names| matches(**q, names)))
+        .count();
+    touching as i32 >= a.min_sides
+}
+
+/// Block entity of a block the rules place: a bee nest gets a `Beehive`, saved by BDS 1.26.70.3 as
+/// `ShouldSpawnBees: 0` once its bees are out.
+// shortcut: the two or three bees BDS puts out of each nest it places (measured with `/place feature`) are not spawned,
+// to revisit with the bees of the generated nests.
+fn block_entity(block: u32, pos: [i32; 3]) -> Option<BlockEntity> {
+    (state::short_name(block) == "bee_nest").then(|| {
+        let mut be = BlockEntity::new(BlockEntityKind::Beehive, pos);
+        be.extra_nbt
+            .insert("ShouldSpawnBees".into(), mc_rs_nbt::NbtTag::Byte(0));
+        be
+    })
+}
+
 fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
     match &features[index] {
         Feature::Scatter { feature, .. } => collect_kinds(features, *feature, kinds),
@@ -1684,10 +1869,16 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         }
         Feature::FlowerBed { .. } => kinds[DecorKind::Flowers as usize] = true,
         Feature::LegacyTrees { .. } => kinds[DecorKind::Trees as usize] = true,
+        Feature::Search { feature, .. } => collect_kinds(features, *feature, kinds),
+        Feature::Weighted { features: f } => {
+            for &(i, _) in f {
+                collect_kinds(features, i, kinds);
+            }
+        }
         Feature::Tree(_)
+        | Feature::Attached(_)
         | Feature::Mushroom { .. }
-        | Feature::ForestFoliage { .. }
-        | Feature::Unported => {}
+        | Feature::ForestFoliage { .. } => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -1738,7 +1929,7 @@ mod tests {
         assert!(decor.covers("minecraft:birch_forest", DecorKind::Trees));
         assert!(decor.covers("minecraft:birch_forest", DecorKind::Flowers));
         assert!(decor.covers("minecraft:forest", DecorKind::Trees));
-        assert!(!decor.covers("minecraft:plains", DecorKind::Trees));
+        assert!(decor.covers("minecraft:plains", DecorKind::Trees));
         let beehive = decor
             .features
             .iter()
@@ -1783,6 +1974,65 @@ mod tests {
     }
 
     /// The lines of the fancy oak truncate their offsets toward zero: -1.33 + 0.5 stays at 0.
+    #[test]
+    fn beehive_hangs_under_the_first_leaves_beside_the_trunk() {
+        let decor = SurfaceDecor::load(&["minecraft:plains".to_string()]);
+        let search = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Search { .. }))
+            .expect("beehive_search_feature");
+        let with_hive = decor
+            .features
+            .iter()
+            .position(
+                |f| matches!(f, Feature::Aggregate { features, .. } if features.contains(&search)),
+            )
+            .expect("oak_tree_with_beehive_feature");
+        let top_of = |_: i32, _: i32| 70;
+        let mut nests = 0;
+        for seed in 0..20 {
+            let mut rng = BedrockRandom::new(seed);
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let placed = decor.run_feature(
+                with_hive,
+                [8, 71, 8],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                },
+            );
+            if !placed {
+                continue;
+            }
+            let nest = out
+                .iter()
+                .find(|a| a.write == Write::Attached)
+                .expect("a nest");
+            assert_eq!(state::short_name(nest.block), "bee_nest");
+            let [x, y, z] = nest.pos;
+            // East, south or west of the trunk, right under the lowest leaf of its column, like the 60 nests BDS
+            // 1.26.70.3 placed with `/place feature`.
+            assert!([[9, 8], [8, 9], [7, 8]].contains(&[x, z]));
+            let leaf = |y: i32| {
+                proxy
+                    .placed
+                    .get(&[x, y, z])
+                    .is_some_and(|b| state::short_name(b.block).ends_with("leaves"))
+            };
+            assert!(leaf(y + 1));
+            assert!((71..=y).all(|y| !leaf(y)));
+            nests += 1;
+        }
+        assert!(nests > 10, "{nests} trees placed");
+    }
+
     #[test]
     fn fancy_lines_truncate_toward_zero() {
         let blocks: Vec<_> = line([0, 0, 0], [3, 1, -2]).collect();

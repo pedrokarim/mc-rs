@@ -121,6 +121,29 @@
    ]
   },
   {
+   "id": "minecraft:plains_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:plains_tree_feature",
+   "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains"
+   ]
+  },
+  {
    "id": "minecraft:overworld_after_surface_bush_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -218,8 +241,161 @@
   }
  ],
  "features": {
+  "minecraft:beehive_east_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": null,
+    "order": "xyz",
+    "x": [
+     "uniform",
+     1,
+     1
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:beehive_feature"
+   }
+  },
+  "minecraft:beehive_esw_order_feature": {
+   "aggregate": {
+    "early_out": "first_success",
+    "features": [
+     "minecraft:beehive_east_feature",
+     "minecraft:beehive_south_feature",
+     "minecraft:beehive_west_feature"
+    ]
+   }
+  },
+  "minecraft:beehive_feature": {
+   "single_block": {
+    "block": "minecraft:bee_nest",
+    "states": {
+     "direction": 0
+    },
+    "may_replace": [],
+    "attach": {
+     "min_sides": 2,
+     "sides": {
+      "top": [
+       "minecraft:oak_leaves",
+       "minecraft:birch_leaves",
+       "minecraft:mangrove_leaves",
+       "minecraft:cherry_leaves"
+      ],
+      "west": [
+       "minecraft:oak_log",
+       "minecraft:birch_log",
+       "minecraft:mangrove_roots",
+       "minecraft:cherry_log"
+      ],
+      "north": [
+       "minecraft:oak_log",
+       "minecraft:birch_log",
+       "minecraft:mangrove_roots",
+       "minecraft:cherry_log"
+      ],
+      "east": [
+       "minecraft:oak_log",
+       "minecraft:birch_log",
+       "minecraft:mangrove_roots",
+       "minecraft:cherry_log"
+      ],
+      "south": [
+       "minecraft:air"
+      ]
+     }
+    }
+   }
+  },
   "minecraft:beehive_search_feature": {
-   "unported": {}
+   "search": {
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "to": [
+     0,
+     12,
+     0
+    ],
+    "required": 1,
+    "feature": "minecraft:select_beehive_feature"
+   }
+  },
+  "minecraft:beehive_south_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": null,
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     1,
+     1
+    ],
+    "feature": "minecraft:beehive_feature"
+   }
+  },
+  "minecraft:beehive_swe_order_feature": {
+   "aggregate": {
+    "early_out": "first_success",
+    "features": [
+     "minecraft:beehive_south_feature",
+     "minecraft:beehive_west_feature",
+     "minecraft:beehive_east_feature"
+    ]
+   }
+  },
+  "minecraft:beehive_wes_order_feature": {
+   "aggregate": {
+    "early_out": "first_success",
+    "features": [
+     "minecraft:beehive_west_feature",
+     "minecraft:beehive_east_feature",
+     "minecraft:beehive_south_feature"
+    ]
+   }
+  },
+  "minecraft:beehive_west_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": null,
+    "order": "xyz",
+    "x": [
+     "uniform",
+     -1,
+     -1
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:beehive_feature"
+   }
   },
   "minecraft:birch_tree_feature": {
    "tree": {
@@ -329,9 +505,11 @@
   "minecraft:bush_feature": {
    "single_block": {
     "block": "minecraft:bush",
+    "states": {},
     "may_replace": [
      "minecraft:air"
-    ]
+    ],
+    "attach": null
    }
   },
   "minecraft:fallen_birch_tree_feature": {
@@ -635,6 +813,17 @@
     "tries": 1
    }
   },
+  "minecraft:legacy:plains_tree_feature": {
+   "legacy_trees": {
+    "count": 0.05,
+    "selector": "plains",
+    "trees": [
+     "minecraft:fancy_oak_tree_with_optional_beehive_feature",
+     "minecraft:select_oak_tree_feature",
+     "minecraft:oak_tree_with_beehive_feature"
+    ]
+   }
+  },
   "minecraft:oak_tree_feature": {
    "tree": {
     "may_grow_on": [
@@ -724,6 +913,15 @@
       "leaf": "minecraft:oak_leaves"
      }
     }
+   }
+  },
+  "minecraft:oak_tree_with_beehive_feature": {
+   "aggregate": {
+    "early_out": "first_failure",
+    "features": [
+     "minecraft:oak_tree_feature",
+     "minecraft:beehive_search_feature"
+    ]
    }
   },
   "minecraft:oak_tree_with_optional_beehive_feature": {
@@ -1122,6 +1320,24 @@
      7
     ],
     "feature": "minecraft:tall_grass_feature"
+   }
+  },
+  "minecraft:select_beehive_feature": {
+   "weighted": {
+    "features": [
+     [
+      "minecraft:beehive_esw_order_feature",
+      1
+     ],
+     [
+      "minecraft:beehive_swe_order_feature",
+      1
+     ],
+     [
+      "minecraft:beehive_wes_order_feature",
+      1
+     ]
+    ]
    }
   },
   "minecraft:select_birch_tree_feature": {

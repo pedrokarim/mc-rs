@@ -35457,8 +35457,8 @@
    "domain": "Mécaniques : Monde",
    "id": "Décor : arbres, fleurs, herbes",
    "status": "partiel",
-   "detail": "herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; bouleaux et fleurs sauvages de la forêt de bouleaux (70,8 % des cases d'arbres et 55,6 % des plantes au même bloc) ; chênes, chênes à branches, lianes, tapis de feuilles et fleurs doubles de la forêt (68,1 % des cases d'arbres et 44,0 % des plantes, 53 troncs de chêne sur 74 dans leur colonne) ; arbres et plantes des autres biomes pas encore",
-   "evidence": "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règles de BDS ; Forêt de bouleaux ; Forêt) ; bancs : chunks, structures"
+   "detail": "herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; bouleaux et fleurs sauvages de la forêt de bouleaux (70,8 % des cases d'arbres et 55,6 % des plantes au même bloc) ; chênes, chênes à branches, lianes, tapis de feuilles et fleurs doubles de la forêt (68,1 % des cases d'arbres et 44,0 % des plantes, 53 troncs de chêne sur 74 dans leur colonne) ; chênes des plaines (3 troncs sur 3 dans leur colonne) et nids d'abeilles, sans leurs abeilles ; arbres et plantes des autres biomes pas encore",
+   "evidence": "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règles de BDS ; Forêt de bouleaux ; Forêt ; Plaines) ; bancs : chunks, structures"
   },
   {
    "domain": "Mécaniques : Monde",
@@ -35604,8 +35604,8 @@
    "domain": "Mécaniques : Joueur",
    "id": "Mouvement du joueur tenu par le serveur",
    "status": "partiel",
-   "detail": "téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu et accroupi menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suite marche 16 harnais sur 18 ; restent la marche lente d'un client immobile, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client à la nage, en vol, dans un liquide, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente",
-   "evidence": "banc : mouvement (8 harnais), reculs (5), marche (18) ; dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md (État de mc-rs, Joueur à pied)"
+   "detail": "téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 12 sur 15 ; restent la marche lente d'un client immobile (sur le sol et dans l'eau), l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client à la nage en sprint, en vol, dans une colonne de bulles, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente",
+   "evidence": "banc : mouvement (8 harnais), reculs (5), marche (18), nage (15) ; dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md (État de mc-rs, Joueur à pied)"
   },
   {
    "domain": "Mécaniques : Joueur",
