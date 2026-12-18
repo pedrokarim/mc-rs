@@ -78,12 +78,12 @@ impl Dweller {
 }
 
 #[derive(Clone, Debug)]
-struct Village {
-    id: u64,
+pub(super) struct Village {
+    pub(super) id: u64,
     /// Identifiant de ses clés `VILLAGE_<dimension>_<uuid>_*` ; BDS en tire un nouveau à chaque relecture.
     uuid: uuid::Uuid,
-    min: BlockPos,
-    max: BlockPos,
+    pub(super) min: BlockPos,
+    pub(super) max: BlockPos,
     /// Points enregistrés, dans l'ordre d'enregistrement : BDS donne les lits libres dans cet ordre, quel que
     /// soit l'habitant qui les a découverts (`v-two`, `join96`, `closest` : le premier habitant à passer prend
     /// le premier lit enregistré).
@@ -96,9 +96,24 @@ struct Village {
     held: Vec<Point>,
     /// Cloche du rassemblement, reprise des habitants à chaque passage.
     bell: Option<BlockPos>,
+    /// Game tick of the next cat check (`super::births`); 0 checks on the first tick.
+    pub(super) next_cat_check: u64,
+    /// Last game tick each villager worked at its job site, by runtime ID (`super::births`).
+    pub(super) worked: Vec<(u64, u64)>,
+    /// Iron golems the village spawned, by runtime ID: its defenders.
+    pub(super) golems: Vec<u64>,
 }
 
 impl Village {
+    /// Beds of the village, free or held.
+    pub(super) fn beds(&self) -> usize {
+        self.points
+            .iter()
+            .chain(&self.held)
+            .filter(|point| point.kind == Kind::Bed)
+            .count()
+    }
+
     fn founded(id: u64, bed: BlockPos) -> Self {
         Self {
             id,
@@ -111,10 +126,13 @@ impl Village {
             }],
             held: Vec::new(),
             bell: None,
+            next_cat_check: 0,
+            worked: Vec::new(),
+            golems: Vec::new(),
         }
     }
 
-    fn area(&self) -> VillageArea {
+    pub(super) fn area(&self) -> VillageArea {
         VillageArea {
             id: self.id,
             min: self.min,
@@ -282,6 +300,30 @@ impl Villages {
             .map(Village::area)
     }
 
+    /// Villages of the dimension, for the births of `super::births`.
+    pub(super) fn list_mut(&mut self) -> &mut [Village] {
+        &mut self.list
+    }
+
+    /// The villager `villager` worked at its job site at the game tick `tick` (BDS 1.26.52.3, 0xbd1d0f0): kept by
+    /// its village only.
+    pub(super) fn record_work(&mut self, village: u64, villager: u64, tick: u64) {
+        let Some(village) = self.get_mut(village) else {
+            return;
+        };
+        match village.worked.iter_mut().find(|(id, _)| *id == villager) {
+            Some(entry) => entry.1 = tick,
+            None => village.worked.push((villager, tick)),
+        }
+    }
+
+    /// Iron golem `golem` spawned by the village `village`.
+    pub(super) fn add_golem(&mut self, village: u64, golem: u64) {
+        if let Some(village) = self.get_mut(village) {
+            village.golems.push(golem);
+        }
+    }
+
     fn get_mut(&mut self, id: u64) -> Option<&mut Village> {
         self.list.iter_mut().find(|village| village.id == id)
     }
@@ -447,6 +489,11 @@ impl Villages {
                 points: Vec::new(),
                 held,
                 bell: None,
+                next_cat_check: 0,
+                worked: Vec::new(),
+                // shortcut: the golems of a village are not saved, a reloaded village counts none; revisit with a
+                // restart case that reads the golem dwellers BDS writes.
+                golems: Vec::new(),
             });
         }
         villages

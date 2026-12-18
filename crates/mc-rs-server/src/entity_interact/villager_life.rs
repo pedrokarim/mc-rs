@@ -26,6 +26,7 @@
 //! Rejoué sur mc-rs avec les mêmes scénarios (`vill1`, `vill2`, `vill3`, `vill5`) : mêmes paquets, mêmes
 //! positions de sommeil et de réveil, mêmes délais à une seconde près (tirages au hasard des deux côtés).
 
+mod births;
 mod mingle;
 pub(crate) mod poi;
 
@@ -96,6 +97,8 @@ pub struct Life {
     pub sleeping: Option<[i32; 3]>,
     /// Arrivé au poste pendant la période de travail en cours.
     at_work: bool,
+    /// Game ticks spent at the job site since arriving, for the work records of the village (`births`).
+    work_ticks: u32,
     /// Montée de niveau pendant le commerce en cours.
     levelled: bool,
     /// Ticks de jeu avant la Régénération de la montée de niveau.
@@ -588,6 +591,8 @@ struct Outcome {
     keys: Vec<u32>,
     claimed: Option<[i32; 3]>,
     angry: bool,
+    /// The villager worked at its job site this tick (`births`).
+    worked: bool,
 }
 
 /// Un tick de jeu de la vie des villageois.
@@ -601,6 +606,10 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
                 .or_default()
                 .push((mob.base.entity_runtime_id, Outcome::default()));
         }
+    }
+    // A village without villagers still ticks: BDS removes it once its beds are gone and keeps its cat clock.
+    for dimension in ctx.mobs.villages.keys() {
+        dimensions.entry(*dimension).or_default();
     }
     for (dimension, mut residents) in dimensions {
         let Some(cache) = ctx
@@ -623,10 +632,29 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
             &mut residents,
             game_tick,
         );
+        let births = births::update(
+            &mut villages,
+            ctx.mobs,
+            &cache_guard,
+            dimension,
+            game_tick,
+            &mut rand::thread_rng(),
+        );
+        let difficulty = cache_guard.block_updates.rules.difficulty;
         ctx.mobs.villages.insert(dimension, villages);
         for (id, outcome) in &mut residents {
             if let Some(mob) = ctx.mobs.get_mut(*id) {
                 update_schedule(mob, &cache_guard, time, outcome);
+            }
+            let village = ctx
+                .mobs
+                .get(*id)
+                .and_then(|mob| mob.state.villager.as_ref())
+                .and_then(|data| data.life.dweller.village());
+            if let (true, Some(village)) = (outcome.worked, village) {
+                if let Some(villages) = ctx.mobs.villages.get_mut(&dimension) {
+                    villages.record_work(village, *id, game_tick);
+                }
             }
         }
         mingle::update(ctx.mobs, &residents, game_tick);
@@ -638,6 +666,9 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
             ctx.mobs.set_routine(*id, routine);
         }
         drop(cache_guard);
+        for birth in births {
+            spawn_birth(ctx, dimension, birth, difficulty);
+        }
         for (id, outcome) in residents {
             level_up_regen(ctx, id);
             let Some(mob) = ctx.mobs.get(id) else {
@@ -654,6 +685,31 @@ pub fn tick(ctx: &mut Ctx, game_tick: u64) {
             if !outcome.keys.is_empty() {
                 ctx.sync_mob(id, &outcome.keys);
             }
+        }
+    }
+}
+
+/// A golem or a cat the village spawns (`births`); a cat takes the coat of its spawn event, a golem joins the
+/// village as its defender.
+fn spawn_birth(ctx: &mut Ctx, dimension: i32, birth: births::Birth, difficulty: i32) {
+    let mut mob = MobEntity::spawn(birth.kind, birth.feet);
+    mob.base.dimension = dimension;
+    mob.spawned_in_world(&[], difficulty);
+    if birth.kind == MobKind::Cat {
+        let variant = crate::structure_mobs::cat_variant(birth.midnight, &mut rand::thread_rng());
+        set_meta(
+            &mut mob.base,
+            keys::VARIANT,
+            types::INT,
+            MetadataValue::Int(variant),
+        );
+    }
+    let id = mob.base.entity_runtime_id;
+    ctx.mobs.insert(mob);
+    ctx.mobs.set_dimension(id, dimension);
+    if birth.kind == MobKind::IronGolem {
+        if let Some(villages) = ctx.mobs.villages.get_mut(&dimension) {
+            villages.add_golem(birth.village, id);
         }
     }
 }
@@ -759,6 +815,16 @@ fn update_schedule(
                     resupply(mob);
                     if let Some(data) = mob.state.villager.as_mut() {
                         data.life.at_work = true;
+                        data.life.work_ticks = 0;
+                    }
+                    out.worked = true;
+                } else if at_work {
+                    if let Some(data) = mob.state.villager.as_mut() {
+                        data.life.work_ticks += 1;
+                        out.worked = data
+                            .life
+                            .work_ticks
+                            .is_multiple_of(births::WORK_RECORD_INTERVAL);
                     }
                 }
             }

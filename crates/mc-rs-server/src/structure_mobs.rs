@@ -115,6 +115,15 @@ const VILLAGE_CAT_VARIANTS: [i32; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
 /// Robe du chat noir de la cabane de sorcière (`minecraft:spawn_midnight_cat`, groupe `cat_black`).
 const BLACK_CAT_VARIANT: i32 = 9;
 
+/// Coat of a cat spawned by `minecraft:spawn_midnight_cat` (`midnight`) or `minecraft:spawn_from_village`.
+pub(crate) fn cat_variant(midnight: bool, rng: &mut impl Rng) -> i32 {
+    if midnight {
+        BLACK_CAT_VARIANT
+    } else {
+        VILLAGE_CAT_VARIANTS[rng.gen_range(0..VILLAGE_CAT_VARIANTS.len())]
+    }
+}
+
 /// Applique ce que l'événement d'apparition de la créature `mob` règle dans sa définition vanilla de 1.26.60
 /// (`.reference/bedrock-samples`), en plus du petit ([`baby_chance`]) : robe du chat, métier, apparence et type
 /// de biome du villageois et du zombie-villageois.
@@ -128,16 +137,11 @@ fn apply_spawn_event(
     use mc_rs_proto::packets::player::MetadataValue;
     match (mob.identifier.as_str(), mob.event.as_deref()) {
         ("minecraft:cat", Some("minecraft:spawn_from_village")) => {
-            let variant = VILLAGE_CAT_VARIANTS[rng.gen_range(0..VILLAGE_CAT_VARIANTS.len())];
-            set_meta(
-                &mut entity.base,
-                keys::VARIANT,
-                types::INT,
-                MetadataValue::Int(variant),
-            );
+            let variant = MetadataValue::Int(cat_variant(false, rng));
+            set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
         }
         ("minecraft:cat", Some("minecraft:spawn_midnight_cat")) => {
-            let variant = MetadataValue::Int(BLACK_CAT_VARIANT);
+            let variant = MetadataValue::Int(cat_variant(true, rng));
             set_meta(&mut entity.base, keys::VARIANT, types::INT, variant);
         }
         ("minecraft:villager_v2", Some("minecraft:spawn_from_village")) => {

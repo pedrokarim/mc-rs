@@ -360,6 +360,47 @@ pour la vie du village, ne sont donnés à personne d’autre et ne rentrent pas
 les redécouvre. Un habitant les reprend quand son NBT est relu, retrouvé par l’`UniqueID` de `_DWELLERS`, et les
 garde quand il part avec son chunk. Les sept harnais passent sur mc-rs.
 
+### Naissances des golems et des chats (BDS 1.26.70.3)
+
+Règles lues dans le tick des villages de BDS 1.26.52.3 Linux (fonction à 0xbd0f8c0, lue en assembleur par morceaux,
+et ses appels décompilés un à un), puis mesurées sur BDS 1.26.70.3 par la suite `villages-naissances`
+(`harnesses/99-villages-naissances.json`, quatre harnais sur quatre, rapport
+[`inventaire/banc-villages-naissances.md`](inventaire/banc-villages-naissances.md)). Les deux naissances demandent
+la règle `doMobSpawning`.
+
+- Golem de fer, à chaque tick : au moins 20 lits et pas moins de lits que de villageois, les trois quarts des
+  villageois passés à leur poste dans les 24 000 derniers ticks, moins de golems du village que le dixième de ses
+  villageois, puis une chance sur 700. Un villageois compte comme passé au poste au premier tick où son
+  comportement de travail (`WorkGoal`) l'y trouve, puis toutes les 1200 ticks tant qu'il y reste ; BDS le note dans
+  son village s'il en est habitant (0xbd1d0f0). Le golem naît avec `minecraft:from_village` et devient l'habitant
+  défenseur du village. `golem` (vingt lits, dix composteurs, dix villageois aux heures de travail) : un golem à
+  47,5 s, 71,2 s puis 88,8 s selon la passe ; `golem-19-lits` : aucun.
+- Chat, toutes les 1200 ticks : un chat de plus tant que le village compte moins de chats que le quart de ses
+  villageois et moins de cinq, dans une boîte de 48 blocs autour du centre de ses bornes. Un village sans
+  villageois ne fait naître aucun chat, quels que soient ses lits (`chats-lits` : sept lits, un villageois). Le
+  premier contrôle tombe à la fondation du village ; `chats-villageois` (huit villageois, deux lits) donne un chat
+  60,3 s puis 120,2 s après l'arrivée des villageois, mc-rs 60,2 s et 120,2 s. Les jours de pleine lune (jour
+  divisible par 8), quand le ciel est assombri de 4 au moins, un chat sur deux est noir
+  (`minecraft:spawn_midnight_cat`), les autres prennent une robe de village (`minecraft:spawn_from_village`).
+- Place : dix colonnes tirées à 8 blocs au plus du centre des bornes sur x et z, gardées si elles sont dans les
+  bornes 6 blocs au-dessus du centre, parcourues de 6 au-dessus à 6 au-dessous. Le premier bloc libre (air ou
+  matériau remplaçable) posé sur un matériau solide qui n'est pas un liquide arrête la colonne ; la naissance y a
+  lieu au centre du bloc si rien ne gêne le nouveau mob, sinon BDS passe à la colonne suivante.
+
+mc-rs suit ces règles (`entity_interact/villager_life/births.rs`). Il faisait vivre les villages seulement dans une
+dimension qui avait des villageois : un village sans habitant gardait ses lits cassés et son horloge, et un village
+reconstruit au même endroit faisait naître son premier chat trop tôt. Les villages tiquent maintenant comme chez
+BDS, même sans villageois. Restent :
+
+- les autres entités qui gênent la naissance, que mc-rs ne regarde pas (seulement les liquides) ;
+- un second test du niveau (appel virtuel à +0x3b0, octet 2 du résultat) qui arrête les naissances chez BDS, vrai
+  dans tous les relevés et non identifié ;
+- les golems du village, que mc-rs oublie au redémarrage ;
+- une première version de `golem` posait les vingt lits en une rangée de 39 blocs : BDS a fait naître un golem,
+  mc-rs n'avait trouvé que 17 lits, les trois derniers étant hors de la recherche de ses villageois (15 blocs
+  autour des pieds). La découverte de ces lits par BDS n'est pas expliquée ; le harnais pose maintenant les lits
+  en deux rangées à portée.
+
 ## Apparition naturelle des slimes
 
 Le pack `vanilla_1.19.0` de BDS 1.26.66.1 donne une condition de surface ou de grotte et un poids
@@ -662,9 +703,8 @@ squelette, caravane du lama de marchand.
 - Métadonnées des autres mobs : mc-rs garde le drapeau NO_AI. L’effet sur le vrai client reste à vérifier.
 - Villages : l’ordre de prise des postes de BDS vient d’un conteneur interne, mc-rs le remplace par un
   tirage uniforme (`cx-jobs-pairs`). La reprise d’un lit perdu dans un village prend en moyenne 1,05 s contre
-  1,62 s chez BDS (`relit`). Ni les golems ni les chats ne sont rattachés aux villages comme habitants : chez BDS, ce
-  rattachement sert au compte des golems et des chats qui naissent du village, que mc-rs ne fait pas naître, et le
-  client ne le voit pas ; il attend ces naissances. L’ordre des postes attend une décompilation du gestionnaire de
+  1,62 s chez BDS (`relit`). Les golems nés du village sont comptés comme ses défenseurs ; les chats sont comptés dans une
+  boîte autour du village, comme chez BDS (« Naissances des golems et des chats »). L’ordre des postes attend une décompilation du gestionnaire de
   villages : deux passes du même relevé donnent deux postes différents, aucune loi ne se tire du réseau.
   Non mesurés : le village qui reçoit un point découvert par un habitant loin du sien (mc-rs : le plus
   proche à portée du point), la fin d’un village dont tous les habitants sont morts, et, après un redémarrage,
