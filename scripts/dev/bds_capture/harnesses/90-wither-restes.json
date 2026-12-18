@@ -327,7 +327,7 @@
      "tolerance": 0.4
     }
    ],
-   "known": "Ruées horizontales du wither (environ 0,85 bloc par tick pendant une seconde, toutes les 6 s environ) non portées ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
+   "known": "Ruées du wither non portées (harnais ruees) ; le plus haut point varie chez BDS d'une passe à l'autre (6,6 à 10,2 blocs sur quatre passes), d'où la tolérance."
   },
   {
    "name": "sans-cible",
@@ -552,6 +552,121 @@
      "tolerance": 0.01
     }
    ]
+  },
+  {
+   "name": "ruees",
+   "domain": "mobs",
+   "description": "Comme vol-loin, vache à 16 blocs pendant 40 s : ruées horizontales du wither (plus de 0,5 bloc par tick), leur nombre, leur durée, leur longueur et leur cap.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 20 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 20 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "11s"
+    },
+    {
+     "command": "/summon cow 16.5 200 0.5"
+    },
+    {
+     "command": "/effect @e[type=cow] slowness 90 255 true"
+    },
+    {
+     "command": "/effect @e[type=cow] resistance 90 255 true"
+    },
+    {
+     "wait": "40s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "command": "/kill @e[type=cow]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "dashes"
+     },
+     "tolerance": 0.5
+    }
+   ],
+   "known": "Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié de la vie, wither_random_attack_pos_goal le mène par un chemin, vitesse de déplacement multipliée par 15, à 10 blocs de la cible du côté d'un point tiré au hasard, à sa propre hauteur ; en dessous, 20 ticks de préparation puis 10 ticks à deux fois la direction de la cible à l'horizontale. Sur BDS 1.26.70.3, les ruées varient d'une passe à l'autre (1 à 2 blocs par tick, 20 à 40 blocs)."
+  },
+  {
+   "name": "ruees-sans-cible",
+   "domain": "mobs",
+   "description": "Wither invoqué seul, joueur en créatif à 33 blocs, pendant 50 s : ruées horizontales (plus de 0,5 bloc par tick).",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 196 -12 20 199 12 stone"
+    },
+    {
+     "command": "/fill -12 200 -12 20 215 12 air"
+    },
+    {
+     "command": "/fill -3 196 -36 3 199 -30 stone"
+    },
+    {
+     "command": "/fill -3 200 -36 3 204 -30 air"
+    },
+    {
+     "console": "tp @a 0.5 200 -33 facing 0.5 202 0.5"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon wither 0.5 200 0.5"
+    },
+    {
+     "wait": "50s"
+    },
+    {
+     "command": "/kill @e[type=wither]"
+    },
+    {
+     "wait": "12s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:wither",
+      "stat": "dashes"
+     },
+     "tolerance": 0.5
+    }
+   ],
+   "known": "Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié de la vie, wither_random_attack_pos_goal le mène par un chemin, vitesse de déplacement multipliée par 15, à 10 blocs de la cible du côté d'un point tiré au hasard, à sa propre hauteur ; en dessous, 20 ticks de préparation puis 10 ticks à deux fois la direction de la cible à l'horizontale. Sur BDS 1.26.70.3, les ruées varient d'une passe à l'autre (1 à 2 blocs par tick, 20 à 40 blocs)."
   }
  ]
 }

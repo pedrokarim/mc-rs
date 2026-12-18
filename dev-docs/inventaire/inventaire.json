@@ -35968,8 +35968,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Wither",
    "status": "partiel",
-   "detail": "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes), coups des morts-vivants et effet Wither sans dégâts (wither/insensible) ; restent les ruées horizontales (0,85 bloc par tick pendant une seconde, toutes les 6 s environ)",
-   "evidence": "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque, wither/insensible, wither-restes/vie-facile, wither-restes/vie-difficile, wither-restes/vol, wither-restes/sans-cible-long, wither-restes/blocs-casses ; dev-docs/18-MOB-AI.md (Wither)"
+   "detail": "construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes), coups des morts-vivants et effet Wither sans dégâts (wither/insensible) ; restent les ruées : règle lue dans BDS (ruée directe sous la moitié de la vie, wither_random_attack_pos_goal au-dessus, voir 18-MOB-AI), mesurées par wither-restes/ruees et ruees-sans-cible, pas encore portées",
+   "evidence": "banc : wither/construction, wither/invocation, wither/mi-vie, wither/mort, wither/attaque, wither/insensible, wither-restes/vie-facile, wither-restes/vie-difficile, wither-restes/vol, wither-restes/sans-cible-long, wither-restes/blocs-casses ; dev-docs/18-MOB-AI.md (Wither), wither-restes/ruees, wither-restes/ruees-sans-cible"
   },
   {
    "domain": "Mécaniques : Mobs",

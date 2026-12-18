@@ -30,7 +30,9 @@ type motionSpec struct {
 	//   - "rise" : hauteur moyenne des entités du type au-dessus de leur point d'apparition pendant la fenêtre,
 	//     pondérée par le temps ; la trajectoire (hauteur, puis écart sur x et z) part au journal ;
 	//   - "peak" : plus grande hauteur moyenne atteinte au-dessus du point d'apparition par les entités du type
-	//     apparues dans la fenêtre.
+	//     apparues dans la fenêtre ;
+	//   - "dashes" : ruées par minute et par entité, une ruée étant une suite de déplacements à plus de 0,5 bloc
+	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap).
 	Stat   string  `json:"stat"`
 	Radius float64 `json:"radius"`
 	// Step : pas de la trajectoire écrite au journal par "rise", en millisecondes (1000 par défaut).
@@ -111,6 +113,36 @@ func takeoffs(seq []motionPoint) []uint64 {
 		if q[1] < rest-0.02 {
 			rest = q[1]
 		}
+	}
+	return out
+}
+
+// dashes : ruées d'une trajectoire après `from` (déplacements à plus de 0,5 bloc par tick à l'horizontale), sous la
+// forme « début en secondes depuis l'apparition / durée en ticks / distance / cap en degrés (0 vers +z, 90 vers -x) ».
+func dashes(seq []motionPoint, from uint64) []string {
+	const fast = 0.5
+	var out []string
+	for i := 1; i < len(seq); i++ {
+		if seq[i].ms < from {
+			continue
+		}
+		speed := func(k int) float64 {
+			ticks := math.Max(float64(seq[k].ms-seq[k-1].ms)/50, 1)
+			return horizontal(seq[k].pos, seq[k-1].pos) / ticks
+		}
+		if speed(i) <= fast {
+			continue
+		}
+		j := i
+		for j+1 < len(seq) && speed(j+1) > fast {
+			j++
+		}
+		a, b := seq[i-1], seq[j]
+		dx, dz := float64(b.pos[0]-a.pos[0]), float64(b.pos[2]-a.pos[2])
+		yaw := math.Atan2(-dx, dz) * 180 / math.Pi
+		out = append(out, fmt.Sprintf("%.2fs/%.0ft/%.1fb/%.0f°", float64(a.ms-seq[0].ms)/1000,
+			float64(b.ms-a.ms)/50, math.Hypot(dx, dz), yaw))
+		i = j
 	}
 	return out
 }
@@ -242,6 +274,17 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		}
 		v := sum / float64(len(peaks))
 		return v, fmt.Sprintf("%.2f blocs au plus haut en moyenne (%v)", v, peaks)
+	case "dashes":
+		total := 0
+		var log []string
+		for _, id := range ids {
+			for _, d := range dashes(tracks[id], from) {
+				total++
+				log = append(log, d)
+			}
+		}
+		v := float64(total) / minutes / float64(max(len(ids), 1))
+		return v, fmt.Sprintf("%.2f ruée par minute et par entité (%d ruées, %d entités : %v)", v, total, len(ids), log)
 	case "spread":
 		var sum float64
 		for _, id := range ids {

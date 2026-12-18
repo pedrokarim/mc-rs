@@ -992,8 +992,32 @@ dans l'arène de la suite `wither`, joueur en créatif à 35 blocs.
   `undead`) : BDS répond « commands.damage.failed » à un `/damage` dont l'auteur est un zombie, et casse quand même
   les blocs 20 ticks plus tard. Le wither qui passe dans son propre crâne n'est donc pas blessé. L'effet Wither se
   pose sur lui par `/effect` sans lui retirer de point (suite `wither`, harnais `insensible`).
-- Reste : des ruées horizontales d'environ 0,85 bloc par tick pendant une seconde, à la fin de la charge puis à
-  peu près toutes les 6 s, dans une direction qui n'est pas celle de la cible.
+- Reste : les ruées, pas encore portées (harnais `wither-restes/ruees` et `ruees-sans-cible`, écarts connus).
+  Mesurées sur BDS 1.26.70.3 par la statistique `dashes` du banc (déplacements à plus de 0,5 bloc par tick à
+  l'horizontale) : 1 à 2 blocs par tick, 20 à 40 blocs, le wither gardant sa hauteur ; d'une passe à l'autre, de
+  une ruée suivie d'allers-retours contre un obstacle à cinq grandes ruées espacées de 160 ticks.
+
+Règle des ruées, lue dans BDS 1.26.52.3 pour Linux (projet Ghidra `bds-1.26.52.3-linux`, adresses de l'ELF) :
+
+- `WitherBoss` (constructeur 0xbbb9840) : crânes de la tête centrale toutes les 20 ticks (+0x4d0), délai de ruée
+  de 40 ticks (+0x4f0, doublé sous la moitié de la vie), distance de déclenchement de 30 blocs (+0x504).
+- Mise à jour 0xbbbd900 : chaque quatrième crâne tiré sur la cible arme le délai de ruée (+0x4dc = +0x4f0) ; une
+  série de quatre sur deux, au contraire, l'annule et pose 60 ticks de repos (+0x4fc). Aucun crâne pendant le
+  délai, la ruée ou le repos. Le délai écoulé, la donnée d'entité 52 (`WITHER_AERIAL_ATTACK`) choisit la ruée :
+  à 1 (au-dessus de la moitié de la vie), le drapeau +0x4e0 autorise `wither_random_attack_pos_goal` ; à 0, ruée
+  directe : direction de la cible normalisée en trois dimensions et notée, 20 ticks de préparation (tête baissée
+  à 90°), puis 10 ticks où la vitesse horizontale vaut deux fois cette direction, en cassant les blocs et en
+  blessant les entités de la boîte (fonction 0xbbbd200, non lue), puis 20 ticks de repos.
+- Coup reçu (0xbbc0780) : si l'auteur est la cible et qu'il est à plus de 30 blocs, le délai passe à 1 : ruée au
+  tick suivant.
+- `WitherRandomAttackPosGoal` (vtable 0xeecb038) : `canUse` demande une cible et le drapeau +0x4e0, tire un point
+  au hasard autour du wither (même tirage que `random_stroll`, 10 essais), et vise la cible décalée de 10 blocs
+  (portée horizontale du but) dans la direction du wither vers ce point, à la hauteur du wither ; `start`
+  multiplie l'attribut de vitesse par 15 et demande un chemin ; le but s'arrête au bout du chemin, divise la
+  vitesse par 15, efface le drapeau et pose 20 ticks de repos.
+
+Restent à lire avant de porter : la casse et les dégâts de la ruée directe (0xbbbd200), et le mouvement d'un
+wither qui suit un chemin à quinze fois sa vitesse (`movement` 0,25), que mc-rs ne sait pas encore faire voler.
 
 ## Blaze, ghast et phantom (`ai/blaze.rs`, `ai/ghast.rs`, `ai/phantom.rs`, `ai/charged_shot.rs`)
 
