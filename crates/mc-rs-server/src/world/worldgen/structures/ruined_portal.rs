@@ -217,11 +217,11 @@ impl View {
                     }
                     Terrain::Overworld(grid)
                 }
-                // shortcut: terrain brut du Nether (relief, surfaces, grottes), sans forteresses, bastions ni
-                // décoration. Sur le portail du chunk (9, 1) de la suite `structures` (65 % des blocs), BDS ne pose
-                // pas le netherrack sur le fond de la mer de lave là où mc-rs le pose, cause non relevée (sans
-                // doute la décoration du plafond des chunks voisins, déjà posée chez BDS, qui change la hauteur
-                // lue) ; à reprendre en relevant ces colonnes entières sur BDS.
+                // shortcut: raw Nether terrain (relief, surfaces, caves), without fortresses, bastions or decoration.
+                // On the portal of chunk (9, 1) of the `structures` suite (89.7 %), the terrain read is the same as
+                // BDS (whole columns recorded around it, 99.8 % outside the netherrack diamond) but the draws
+                // already differ at the first magma of the diamond; to read in the diamond loop of 0x4e88070 for a
+                // portal over the lava sea
                 Dimension::Nether => Terrain::Nether(
                     crate::world::nether_generator::base_chunk(seed, cx, cz)
                         .as_ref()

@@ -216,7 +216,7 @@ Mesure (73 chunks, BDS modifié par un pack qui remplit les tunnels d'éponge et
 401 710 cases creusées des deux côtés, 11 901 par mc-rs seul, 27 585 par BDS seul, 98,17 % d'accord. Sur le monde
 vanilla autour du spawn, les classes de blocs identiques passent de 95,37 % à 98,16 % avec les tunnels. Restent la
 liste exacte des blocs creusables (0x4a8ab80, non identifiée : mc-rs creuse tout sauf l'air, l'eau, la lave et
-le bedrock) et le support que Bedrock pose sous les blocs qui tombent.
+le bedrock) et le support que Bedrock pose sous les blocs qui tombent. Liste laissée ouverte le 18 décembre : les cases que creuse un seul des deux serveurs dans les boîtes des villages du banc sont presque toutes en surface (herbe, feuilles, neige), trop peu pour la trancher ; il faudrait refaire le relevé au BDS modifié qui remplit les tunnels d'éponge.
 
 ### Canyons
 
@@ -319,7 +319,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Ruines sous-marines | 6 relevées : gabarit, rotation et origine exacts ; 3 identiques ; les 3 autres décalées en hauteur d'un ou deux blocs (92,6 %, 95,0 % et 41,2 % une fois le décalage retiré) | noyés, coffre non inondé, butin des blocs suspects |
 | Avant-poste | 3 relevés : 15 pièces et hauteur de la tour exactes, 95 à 95,7 % des blocs de l'emprise | coffre de la tour envahie |
 | Portail en ruine (Overworld) | 10 relevés : gabarit, rotation et miroir 10/10, hauteur 8/10, 3 identiques ; 69 à 85 % pour les autres. Suite `structures`, 8 portails : 2 identiques, 5 de 88,7 à 99,8 % des blocs du portail, le dernier à 64,7 % ; les écarts viennent du terrain (herbe, épaisseur de terre), qui déplace les tirages du netherrack, et du décor (colonnes de bulles, herbiers, coraux, spéléothèmes) | forme des murets |
-| Portail en ruine (Nether) | Suite `structures`, 6 portails : 3 identiques sur toutes les cases du portail, 99,9 % (2 blocs de sable des âmes du terrain), 87,6 % (un bloc flottant du relief de mc-rs déplace l'étalement du netherrack) et 64,9 % ; grille et `/locate` : 55 réponses de BDS sur 55 | portail posé dans la mer de lave du chunk (9, 1) |
+| Portail en ruine (Nether) | Suite `structures`, 6 portails, blocs identiques dans la boîte du harnais (dump hors ligne contre le relevé de BDS, 18 décembre) : 4 à 100 %, 97,3 % (36, -38) et 89,7 % (9, 1), détail dans le paragraphe des portails du Nether ; grille et `/locate` : 55 réponses de BDS sur 55 | portail posé dans la mer de lave du chunk (9, 1) |
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
@@ -914,6 +914,8 @@ polie, leur version fissurée ou leur escalier (`nextInt(3)`), l'escalier de bri
 ceux de briques de pierre noire polie, les barreaux de fer par une chaîne. Pour l'étalement du netherrack, la hauteur
 d'une colonne se lit sous le plafond : le plafond plein est passé, puis la recherche descend jusqu'au premier bloc
 plein (la lave ne compte pas). Cette règle a rendu identiques les portails des chunks (0, −46) et (37, 3).
+
+Portail du chunk (9, 1), posé dans la mer de lave (89,7 % de la boîte) : les colonnes entières du Nether relevées sur BDS autour du portail (x 118 à 154, z -10 à 26, y 0 à 40) sont identiques à 99,80 % hors du losange de netherrack, et le reste est de la décoration posée par BDS après le portail (blocs de verrues, nylium) ; le terrain lu par le portail est donc le même. L'écart vient des tirages du portail lui-même : 809 laves et magmas échangés, 95 netherracks et magmas échangés dans la boîte, et le premier magma de l'étalement, dans l'ordre de la boucle (x puis z), diffère déjà en (126, 6, 20). Les tirages divergent donc dès le début de l'étalement en losange (décalage `shift`, ou test de hauteur qui décide si une case tire), sur ce seul portail au-dessus de la mer de lave ; les cinq autres sont à 97,3 % ou plus. À relire dans la boucle d'étalement de 0x4e88070 pour un portail sur la lave.
 
 Le portail en ruine régénère 4 × 4 chunks pour être calculé (BDS lit et écrit les chunks voisins) ; il est gardé en
 cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
