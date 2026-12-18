@@ -567,6 +567,7 @@ impl Connection {
             let Ok((pkt_id, _, _)) = codec::decode_packet_header(&mut reader) else {
                 continue;
             };
+            dump_incoming_packet(pkt_id, reader.remaining_bytes());
 
             let response_packets = self.handle_packet(pkt_id, &mut reader);
             for resp in response_packets {
@@ -913,6 +914,8 @@ impl Connection {
 /// `full` = en plus, paquets complets dans `pkt_sent.bin`, enregistrements
 /// `[u64 ms][u32 id][u32 len][payload]` little-endian, rejouables dans un
 /// décodeur (gophertunnel) pour trouver un paquet refusé par le client.
+/// With `full`, the packets received from the clients go to `pkt_recv.bin` in the same format
+/// (`bds-capture decode -direction c2s`), to record the inputs of the real client.
 /// C'est de l'I/O synchrone à chaque paquet (~150 µs) : désactivé par défaut.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PacketDumpMode {
@@ -969,6 +972,28 @@ pub fn dump_outgoing_packet(pkt_id: u32, payload: &[u8]) {
         record.extend_from_slice(payload);
         append("pkt_sent.bin", &record);
     }
+}
+
+/// Packets received, in `pkt_recv.bin` with `MCRS_DUMP_PACKETS=full` (see [`PacketDumpMode`]). The `Login` packet is
+/// left out: it carries the identity chain of the player's account.
+fn dump_incoming_packet(pkt_id: u32, payload: &[u8]) {
+    if packet_dump_mode() != PacketDumpMode::Full || pkt_id == packet_id::LOGIN {
+        return;
+    }
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
+    let mut record = Vec::with_capacity(16 + payload.len());
+    record.extend_from_slice(&now_ms.to_le_bytes());
+    record.extend_from_slice(&pkt_id.to_le_bytes());
+    record.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    record.extend_from_slice(payload);
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("pkt_recv.bin")
+        .and_then(|mut f| std::io::Write::write_all(&mut f, &record));
 }
 
 /// Diagnostic : paquets de pré-spawn à remplacer par une version vide, lus une

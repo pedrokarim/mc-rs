@@ -167,7 +167,9 @@ confronter au schéma `SerializedSkin.json` si un skin particulier fait de nouve
 
 - `MCRS_DUMP_PACKETS=1` : hexdump de chaque paquet émis dans le log ; `MCRS_DUMP_PACKETS=full` écrit en
   plus `pkt_sent.bin` dans le dossier d’exécution (`run/`) (enregistrements `[u64 ms][u32 id][u32 longueur][payload]`, little-endian), que l’on
-  peut rejouer dans les décodeurs de gophertunnel.
+  peut rejouer dans les décodeurs de gophertunnel. Depuis le 18 décembre 2026, `full` écrit aussi les paquets reçus
+  des clients dans `pkt_recv.bin`, au même format, sauf `Login` (chaîne d’identité du compte) : c’est le relevé des
+  entrées du vrai client, à lire avec `bds-capture decode -direction c2s -in run/pkt_recv.bin`.
 - `MCRS_EMPTY_PRESPAWN=creative,crafting,playerlist` : envoie vides (ou n’envoie pas) les paquets de
   pré-spawn nommés, pour bisecter un rejet côté client. Le serveur le signale par un `WARN`
   « DIAGNOSTIC » dans son log.
