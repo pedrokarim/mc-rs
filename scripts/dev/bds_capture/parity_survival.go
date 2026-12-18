@@ -12,6 +12,7 @@ import (
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 	"golang.org/x/oauth2"
 )
@@ -25,6 +26,8 @@ type survivalState struct {
 	// Paramètres de connexion, repris par redial.
 	network, addr string
 	token         oauth2.TokenSource
+	// offline: connection without an Xbox account (token nil), under the name and identity of the first dial.
+	offline bool
 	// Chute en cours (étape fall, recul) et vitesse verticale, en blocs par tick.
 	falling bool
 	vy      float32
@@ -368,12 +371,17 @@ func (b *botSession) redial(pause time.Duration) string {
 	// Adresse du serveur pour cet essai : destination du premier paquet, que le client envoie
 	// (RequestNetworkSettings).
 	var attemptRemote string
+	offline, name, identity := b.surv.offline, b.name, b.identity
 	dialer := minecraft.Dialer{TokenSource: src, PacketFunc: func(h packet.Header, payload []byte, from, to net.Addr) {
 		if attemptRemote == "" {
 			attemptRemote = to.String()
 		}
 		b.recordPacket(h, payload, from, to)
 	}}
+	if offline {
+		// The same player as before the reconnection: gophertunnel would draw a new identity and name it Steve.
+		dialer.IdentityData = login.IdentityData{DisplayName: name, Identity: identity}
+	}
 	var conn *minecraft.Conn
 	var err error
 	refused := false

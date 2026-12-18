@@ -194,7 +194,7 @@ func dialBot(target, network, addr string, src oauth2.TokenSource, hashes bool, 
 	for _, e := range gd.Items {
 		b.itemNames[int32(e.RuntimeID)] = e.Name
 	}
-	b.surv.network, b.surv.addr, b.surv.token = network, addr, src
+	b.surv.network, b.surv.addr, b.surv.token, b.surv.offline = network, addr, src, len(offlineName) > 0
 	b.feed.open(b.remote, shieldID(gd.Items))
 	go b.dispatch()
 	go b.readLoop()

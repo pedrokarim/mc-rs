@@ -9,7 +9,18 @@ normalisés puis comparés champ par champ ; chaque harnais réussit ou échoue
 
 Prérequis : une copie de BDS à soi dans `run/bds/` (jamais celle de `.reference/`), le binaire de mc-rs en
 release, `bds-capture` construit (voir [`scripts/dev/bds_capture/README.md`](../scripts/dev/bds_capture/README.md))
-et le jeton Xbox de `bds-capture` (première connexion : code à saisir sur https://www.microsoft.com/link).
+et, pour les suites qui exigent l'authentification, le jeton Xbox de `bds-capture` (première connexion : code à
+saisir sur https://www.microsoft.com/link).
+
+Le joueur du banc se connecte hors ligne, sous le nom `BancMcrs`, sans aucune requête à Microsoft ni à Xbox
+Live : BDS 1.26.70.3 le reçoit en NetherNet quand `online-mode` est à faux, mc-rs en RakNet. Seules les suites dont
+`world` porte `"online_mode": true` (`refus-hors-ligne`, `liste-autorisation`) chargent le jeton, à leur première
+connexion ; `-xbox` connecte le joueur avec le compte dans toutes les suites, et `-mcrs-network nethernet` aussi
+(mc-rs exige en NetherNet l'identité signée d'un compte). Hors ligne, le joueur n'a ni XUID ni `PlayFabID`, et les
+relevés de BDS gardés le sont à part de ceux faits avec le compte. Mesuré le 18 décembre 2026 sur des relevés neufs
+de BDS : `ramassage`, `inventaire`, `administration` (`op` et `deop` par le nom) et `connexion` donnent les mêmes
+verdicts qu'avec le compte, sauf deux écarts de mc-rs que seul un joueur hors ligne montre (le `PlayFabID` de
+PlayerList et la sauvegarde du joueur, suite `survie-sauvegarde`).
 
 ```powershell
 cargo build --release -p mc-rs-server
@@ -1687,7 +1698,7 @@ protocole 2259, version `1.26.70`, monde, joueurs, maximum, mode de jeu, monde d
 comptes Xbox acceptés, identité auto-signée acceptée seulement hors ligne, nonce de seize chiffres hexadécimaux tiré
 au démarrage, type de connexion 4 (signalisation par le réseau local). mc-rs envoie la même réponse.
 `max_players` est écrit à chaque suite (4 sans valeur dans `world`), sans quoi BDS garde celui de la suite
-précédente. Le joueur du banc est authentifié par Xbox : dans `refus-hors-ligne`, mc-rs vérifie son jeton
+précédente. Dans ces suites, le joueur du banc est authentifié par Xbox : dans `refus-hors-ligne`, mc-rs vérifie son jeton
 auprès des services de Minecraft (`xbox_auth.rs`), et la suite demande un accès HTTPS sortant. Le 6 décembre
 2026, les trois suites passent : 6 harnais sur 6.
 

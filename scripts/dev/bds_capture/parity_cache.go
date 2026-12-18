@@ -97,8 +97,11 @@ func newBDSCache(cfg parityConfig, s *suite) bdsCache {
 		World        worldConfig     `json:"world"`
 		Setup        []step          `json:"setup"`
 		Harnesses    []playedHarness `json:"harnesses"`
+		// Offline: records of the bot without an Xbox account (no XUID, no PlayFabID); left out when online, so
+		// the keys of the records made with the account stay the same.
+		Offline bool `json:"offline,omitempty"`
 	}{bdsCacheFormat, bdsExe, captureExe, paletteFile, [3]int{cfg.bds.port, cfg.bds.portV6, cfg.bds.udpPort},
-		cfg.bds.viewDistance, cfg.bdsHashes, s.Suite, s.World, s.Setup, played})
+		cfg.bds.viewDistance, cfg.bdsHashes, s.Suite, s.World, s.Setup, played, !cfg.botOnline(s)})
 	if err != nil {
 		log.Fatalf("clé des relevés de BDS : %v", err)
 	}
@@ -297,11 +300,18 @@ func saveAccount(cfg parityConfig, name string) {
 // sans nom gardé (toute première passe), BDS joue d'abord.
 func playPair(cfg parityConfig, s *suite, cache bdsCache, cached *targetRun, bds, mcrs *serverProc,
 	bdsNetwork, bdsAddr, mcrsNetwork, mcrsAddr, out string) (ref, mine *targetRun) {
+	online := cfg.botOnline(s)
 	if cached != nil {
-		saveAccount(cfg, cached.opName())
+		if online {
+			saveAccount(cfg, cached.opName())
+		}
 		return cached, playTarget(cfg, s, "mcrs", mcrs, mcrsNetwork, mcrsAddr, false, out, cached.opName())
 	}
-	name := knownAccount(cfg)
+	// Hors ligne, le nom du joueur est connu d'avance ; avec le compte, c'est celui que BDS a vu la dernière fois.
+	name := offlineBotName
+	if online {
+		name = knownAccount(cfg)
+	}
 	if name == "" {
 		ref = playTarget(cfg, s, "bds", bds, bdsNetwork, bdsAddr, cfg.bdsHashes, out, "")
 		mine = playTarget(cfg, s, "mcrs", mcrs, mcrsNetwork, mcrsAddr, false, out, ref.opName())
@@ -321,7 +331,9 @@ func playPair(cfg parityConfig, s *suite, cache bdsCache, cached *targetRun, bds
 			mine.err = fmt.Sprintf("joueur du banc changé (%s, gardé : %s) : relancer la suite", got, name)
 		}
 	}
-	saveAccount(cfg, ref.opName())
+	if online {
+		saveAccount(cfg, ref.opName())
+	}
 	cache.save(s, ref, out)
 	return ref, mine
 }

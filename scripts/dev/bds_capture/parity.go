@@ -31,9 +31,12 @@ type parityConfig struct {
 	mcrsNetwork string
 	mcrsAddr    string
 	outDir      string
-	token       oauth2.TokenSource
-	palette     *blockPalette
-	bdsHashes   bool
+	// token: the Microsoft token, loaded at the first dial of a suite that needs the Xbox account (botAccount).
+	token *lazyToken
+	// xbox: the bot logs in with the Xbox account in every suite (-xbox), not only in those with online_mode.
+	xbox      bool
+	palette   *blockPalette
+	bdsHashes bool
 	// refreshBDS : BDS rejoue les suites même quand leur relevé est gardé (parity_cache.go).
 	refreshBDS bool
 }
@@ -75,6 +78,7 @@ func parity(args []string) {
 	bdsUDP := fs.Int("bds-udp", 19152, "port UDP WebRTC de BDS (server-udp-ports)")
 	report := fs.String("report", "", "rapport Markdown (défaut : dev-docs/38-PARITE-BDS.md si toutes les suites sont jouées)")
 	tokenPath := fs.String("token", defaultTokenPath(), "jeton Microsoft enregistré (hors du dépôt)")
+	xbox := fs.Bool("xbox", false, "joueur du banc connecté avec le compte Xbox dans toutes les suites (défaut : seulement celles en online_mode)")
 	refreshBDS := fs.Bool("refresh-bds", false, "rejouer BDS même pour les suites dont le relevé est gardé (avec -only : celles-là seulement)")
 	fs.Parse(args)
 
@@ -118,9 +122,8 @@ func parity(args []string) {
 	if cfg.palette, err = loadPalette(r); err != nil {
 		log.Fatalf("palette : %v", err)
 	}
-	if cfg.token, err = tokenSource(*tokenPath); err != nil {
-		log.Fatalf("authentification : %v", err)
-	}
+	cfg.xbox = *xbox
+	cfg.token = &lazyToken{path: *tokenPath}
 	for _, exe := range []string{cfg.bds.exe, cfg.mcrs.exe} {
 		if _, err := os.Stat(exe); err != nil {
 			log.Fatalf("%v", err)
@@ -464,7 +467,16 @@ func playTarget(cfg parityConfig, s *suite, target string, server *serverProc, n
 		}
 		setup = setup[1:]
 	}
-	b, err := dialBot(target, network, addr, cfg.token, hashes)
+	var b *botSession
+	var err error
+	if cfg.botOnline(s) {
+		var src oauth2.TokenSource
+		if src, err = cfg.token.get(); err == nil {
+			b, err = dialBot(target, network, addr, src, hashes)
+		}
+	} else {
+		b, err = dialBot(target, network, addr, nil, hashes, offlineBotName)
+	}
 	if err != nil {
 		run.err = err.Error()
 		return run

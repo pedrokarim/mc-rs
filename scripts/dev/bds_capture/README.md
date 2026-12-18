@@ -122,12 +122,17 @@ bds-capture nethernet -target mcrs -n 300 -parallel 10
   changements de voisins passent par `/setblock`. Le joueur est en survie et téléporté près des blocs à poser.
   Lecture et comparaison :
   `scripts/dev/check_connections.py`.
-- La première connexion demande un code sur https://www.microsoft.com/link (compte Microsoft du jeu) : BDS
-  exige une identité Xbox Live en NetherNet, même avec `online-mode=false`. `bds-capture login` fait seulement
-  cette étape, sans se connecter à un serveur. Le bot se présente à Xbox Live comme le Minecraft d'iOS
-  (`xblConfig`, `auth.go`) : depuis le 16 décembre 2026, Xbox Live refuse les appareils Android de la machine. Le
-  jeton est enregistré dans `%APPDATA%\mc-rs\bds-capture-token-ios.json`, et l'appareil Xbox Live (valable
-  14 jours, partagé par tous les processus du banc) dans `bds-capture-device-ios.json`, hors du dépôt. La session
+- `parity` connecte son joueur hors ligne (`BancMcrs`), sans jeton ni requête à Xbox Live : BDS 1.26.70.3 accepte
+  en NetherNet un joueur sans compte quand `online-mode` est à faux (mesuré le 18 décembre 2026), et mc-rs le
+  reçoit en RakNet. Le compte ne sert qu'aux suites en `"online_mode": true`, avec `-xbox` (toutes les suites) et
+  avec `-mcrs-network nethernet`. Les autres commandes (`capture`, `drops`, `demo`, `genbench`, `scenario` sans
+  `-offline`) se connectent toujours avec le compte.
+- La première connexion avec le compte demande un code sur https://www.microsoft.com/link (compte Microsoft du
+  jeu). `bds-capture login` fait seulement cette étape, sans se connecter à un serveur. Le bot se présente à
+  Xbox Live comme le Minecraft d'iOS (`xblConfig`, `auth.go`) : depuis le 16 décembre 2026, Xbox Live refuse
+  les appareils Android de la machine. Le jeton est enregistré dans
+  `%APPDATA%\mc-rs\bds-capture-token-ios.json`, et l'appareil Xbox Live (valable 14 jours, partagé par tous les
+  processus du banc) dans `bds-capture-device-ios.json`, hors du dépôt. La session
   Xbox Live (jetons utilisateur, titre et XSTS) est gardée à côté de son jeton (`bds-capture-token-ios-session.json`,
   un fichier par jeton) et reprise par les bancs suivants tant que ses jetons sont valides ; un échec
   d'authentification l'efface, et la connexion suivante repart de zéro. La chaîne Minecraft
