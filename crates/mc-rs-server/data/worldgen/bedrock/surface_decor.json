@@ -25,6 +25,28 @@
    ]
   },
   {
+   "id": "minecraft:flower_forest_first_foliage_feature",
+   "pass": "first_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:flower_forest_foliage_feature",
+   "biomes": [
+    "minecraft:flower_forest"
+   ]
+  },
+  {
    "id": "minecraft:plains_first_double_plant_grass_feature",
    "pass": "first_pass",
    "iterations": {
@@ -121,6 +143,28 @@
    ]
   },
   {
+   "id": "minecraft:flower_forest_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:flower_forest_tree_feature",
+   "biomes": [
+    "minecraft:flower_forest"
+   ]
+  },
+  {
    "id": "minecraft:plains_surface_trees_feature",
    "pass": "surface_pass",
    "iterations": {
@@ -176,6 +220,31 @@
     "minecraft:windswept_forest",
     "minecraft:windswept_gravelly_hills",
     "minecraft:windswept_hills"
+   ]
+  },
+  {
+   "id": "minecraft:flower_forest_after_surface_flowers_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 3
+   },
+   "scatter_chance": [
+    1,
+    2
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_flower_forest_flower_feature",
+   "biomes": [
+    "minecraft:flower_forest"
    ]
   },
   {
@@ -784,6 +853,35 @@
     ]
    }
   },
+  "minecraft:legacy:flower_forest_flower_feature": {
+   "legacy_flower": {
+    "kind": "flower_forest",
+    "tries": 1
+   }
+  },
+  "minecraft:legacy:flower_forest_foliage_feature": {
+   "forest_foliage": {
+    "offset": -1,
+    "points": 5,
+    "tries": 64,
+    "plants": [
+     "minecraft:lilac",
+     "minecraft:rose_bush",
+     "minecraft:peony"
+    ]
+   }
+  },
+  "minecraft:legacy:flower_forest_tree_feature": {
+   "legacy_trees": {
+    "count": 6.0,
+    "selector": "forest",
+    "trees": [
+     "minecraft:select_birch_tree_feature",
+     "minecraft:fancy_oak_tree_with_optional_beehive_feature",
+     "minecraft:oak_tree_with_optional_beehive_feature"
+    ]
+   }
+  },
   "minecraft:legacy:forest_foliage_feature": {
    "forest_foliage": {
     "offset": -3,
@@ -1251,6 +1349,29 @@
      5
     ],
     "feature": "minecraft:bush_feature"
+   }
+  },
+  "minecraft:scatter_flower_forest_flower_feature": {
+   "scatter": {
+    "iterations": 96,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -6,
+     6
+    ],
+    "y": [
+     "triangle",
+     -2,
+     2
+    ],
+    "z": [
+     "triangle",
+     -6,
+     6
+    ],
+    "feature": "minecraft:legacy:flower_forest_flower_feature"
    }
   },
   "minecraft:scatter_leaf_litter_feature": {

@@ -33,12 +33,15 @@ BLOCK_TAGS = os.path.join(bup.ROOT, '.reference', 'Allay', 'data', 'resources', 
 # their blocks. The order of the bush and the flowers changes no block of that world.
 RULES = [
     'minecraft:forest_first_foliage_feature',
+    'minecraft:flower_forest_first_foliage_feature',
     'minecraft:plains_first_double_plant_grass_feature',
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
     'minecraft:forest_surface_trees_feature',
+    'minecraft:flower_forest_surface_trees_feature',
     'minecraft:plains_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
+    'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_tall_grass_feature_rules',
 ]
@@ -59,6 +62,10 @@ NATIVE = {
     # and of their species.
     'minecraft:legacy:plains_flower_feature': {
         'legacy_flower': {'kind': 'plains', 'tries': 1},
+    },
+    # Kind 0 (`0xd2d6c50`), without a draw: the flower of the noise at (x / 48, z / 48). One try, as in the plains.
+    'minecraft:legacy:flower_forest_flower_feature': {
+        'legacy_flower': {'kind': 'flower_forest', 'tries': 1},
     },
     # `FlowerBedFeature` (`0x51c0110`): growth then direction, `nextInt(4)` each, then the block where the origin
     # is air and the flower survives (500 wildflowers of a BDS birch forest out of 500 at their block and state).
@@ -84,6 +91,19 @@ NATIVE = {
         'forest_foliage': {'offset': -3, 'points': 5, 'tries': 64,
                            'plants': ['minecraft:lilac', 'minecraft:rose_bush', 'minecraft:peony']},
     },
+    # Case 4 (flower forest), without the leaf litter: six trees; its selector (`0x51ea9a0`) draws like the forest one.
+    'minecraft:legacy:flower_forest_tree_feature': {
+        'legacy_trees': {'count': 6.0, 'selector': 'forest', 'trees': [
+            'minecraft:select_birch_tree_feature',
+            'minecraft:fancy_oak_tree_with_optional_beehive_feature',
+            'minecraft:oak_tree_with_optional_beehive_feature',
+        ]},
+    },
+    # Type 0 (flower forest): `nextInt(5) - 1` rounds, the same plants.
+    'minecraft:legacy:flower_forest_foliage_feature': {
+        'forest_foliage': {'offset': -1, 'points': 5, 'tries': 64,
+                           'plants': ['minecraft:lilac', 'minecraft:rose_bush', 'minecraft:peony']},
+    },
     # Case 11 (plains): a twentieth of a tree; the selector (`0x51eb170`) gives the fancy oak when `nextInt(3)` is 0,
     # otherwise the oak (the third tree of the list is never drawn).
     'minecraft:legacy:plains_tree_feature': {
@@ -98,7 +118,6 @@ NATIVE = {
     # `MushroomFeature` (`0x49b9020`), one try.
     'minecraft:brown_mushroom_feature': {'mushroom': {'block': 'minecraft:brown_mushroom'}},
     'minecraft:red_mushroom_feature': {'mushroom': {'block': 'minecraft:red_mushroom'}},
-    # Search for a spot along the trunk then `weighted_random_feature` of three orders of sides: not ported.
 }
 
 HEIGHTMAP = 'query.heightmap(variable.worldx, variable.worldz)'

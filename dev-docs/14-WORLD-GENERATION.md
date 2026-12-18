@@ -944,7 +944,7 @@ nid quand `nextInt(3)` vaut 0, sinon `select_oak_tree_feature` ; le troisième 
 Le nid est une chaîne de features du pack, portée pour tous les arbres qui en ont un :
 
 - `optional_beehive_feature` : chance de 5 % dans les plaines, 3 % en forêt de fleurs, 0,035 % en forêt et en forêt
-  de bouleaux ;
+  de bouleaux, nulle et sans tirage tant qu’aucune dispersion n’a tourné dans la passe (voir « Forêt de fleurs ») ;
 - `beehive_search_feature` (`SearchFeature`, ELF `0xd305930`) : essaie le nid à chaque hauteur, du pied de l’arbre
   jusqu’à 12 blocs au-dessus, et s’arrête à la première réussite. Le pack 1.19.0 donne 12, et il passe avant le 6 de
   `definitions/features` ;
@@ -968,6 +968,44 @@ avant. Aucun nid dans ces relevés. Forêt (68,1 % des cases d’arbres, 44,0 
 (70,8 % et 55,6 %) inchangées.
 
 Restent les abeilles des nids générés.
+
+### Forêt de fleurs : arbres, lilas et fleurs du bruit
+
+La forêt de fleurs a ses propres règles dans le pack :
+
+- `flower_forest_first_foliage_feature`, à la passe `first_pass` : `forest_foliage` de type 0 (ELF `0x51d1e10`),
+  `nextInt(5) - 1` tours, avec les lilas, rosiers et pivoines de la forêt ;
+- `flower_forest_surface_trees_feature` : `LegacyTreeFeature` de type 4 (constructeur ELF `0x51d3ea0`), six arbres.
+  Son sélecteur (ELF `0x51ea9a0`) tire comme celui de la forêt. Sa liste, lue dans le binaire, est
+  `select_birch_tree_feature`, `fancy_oak_tree_with_optional_beehive_feature` et
+  `oak_tree_with_optional_beehive_feature`, sans tapis de feuilles ;
+- `flower_forest_after_surface_flowers_feature_rules`, à la passe `after_surface_pass` : trois tours, chacun à une
+  chance sur deux, de `scatter_flower_forest_flower_feature` (96 essais, x et z en triangle de ± 6, y à ± 2) vers
+  `legacy:flower_forest_flower_feature`. La règle `flower_forest_surface_flowers_feature` porte le tag `deprecated`
+  et ne tourne pas.
+
+La fleur (`LegacyFlowerFeature`, ELF `0x51d18f0`, choix en `0xd2d6c50`, sorte 0) ne fait aucun tirage : elle vient du
+bruit des fleurs en (x / 48, z / 48), ramené entre 0 et 0,9999 par `(bruit + 1) / 2`, qui désigne une case d’une table
+de onze fleurs relevée sur BDS : coquelicot (deux cases), allium, houstonie bleue, tulipes rouge, orange, blanche et
+rose, marguerite, bleuet et muguet. Aucun pissenlit.
+
+La chance du nid d’abeilles lit le biome par `query.has_biome_tag`. Les paramètres Molang naissent une fois par chunk
+et par passe (ELF `0xc7544e0`), sans source de blocs. Chaque `scatter_feature` (ELF `0xd2fd4e0`) les copie, pose la
+source de blocs dans l’original, puis évalue sa chance sur la copie : tant qu’aucune dispersion n’a tourné dans la
+passe, l’expression ne trouve aucun tag, vaut 0 et ne tire rien. Sur BDS 1.26.70.3, le premier chêne de chaque chunk
+de forêt de fleurs prend 13 tirages (la hauteur et les douze coins du feuillage), les suivants 14. Le bouleau et le
+chêne des plaines passent d’abord par la dispersion de leur arbre tombé et tirent toujours la chance. mc-rs applique
+la règle à toutes les dispersions ; un chêne à branches qui ouvre la passe dans les plaines ne tire donc pas la
+chance non plus (cas non relevé).
+
+Forêt de fleurs de la graine 4817747595384169343, chunks (-109, 51) à (-102, 58), comparée à BDS 1.26.70.3 sur les
+9 240 colonnes de ce biome : 73,9 % des cases d’arbres au bloc de BDS (5,2 % avant), 58,4 % des plantes (6,7 %),
+65 troncs de chêne sur 88 dans leur colonne (33 sans la règle de la chance du nid), 13 troncs de bouleau sur 19, et
+180 cases de fleurs doubles chez BDS pour 188 chez mc-rs, dont 121 au même endroit. Forêt, forêt de bouleaux et
+plaines inchangées (68,1 %, 70,8 % et 79,0 % des cases d’arbres).
+
+Restent les arbres que BDS refuse parce qu’un voisin déjà décoré occupe leur volume (ordre de chargement des chunks,
+voir « Forêt »), l’herbe et les écarts de relief.
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.

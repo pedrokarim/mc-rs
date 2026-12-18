@@ -249,8 +249,12 @@ enum Chance {
     /// Iterations when `num == den`, or when `nextInt(den) < num`.
     Ratio(u32, u32),
     /// Percentage by biome index: iterations at 100 or more, none at 0 or less, otherwise when
-    /// `nextFloat() * 100 < percent`.
-    Percent(Vec<f32>),
+    /// `nextFloat() * 100 < percent`. `without_source` is the value of the expression when no biome tag answers: the
+    /// one the scatters of a pass read until one of them has run (see `Context::source_set`).
+    Percent {
+        by_biome: Vec<f32>,
+        without_source: f32,
+    },
 }
 
 /// When an `aggregate_feature` stops (ELF `0xd4100e0`).
@@ -363,8 +367,9 @@ enum Feature {
         upper: u32,
         may_replace: Vec<u32>,
     },
-    /// `LegacyFlowerFeature` of the plains (kind 3).
-    PlainsFlower {
+    /// `LegacyFlowerFeature` (ELF `0x51d18f0`), the flower chosen by `kind`.
+    LegacyFlower {
+        kind: FlowerKind,
         tries: i32,
     },
     /// `FlowerBedFeature`: states by growth then direction.
@@ -405,6 +410,15 @@ struct Attached {
     /// North (z − 1), south (z + 1), west (x − 1), east (x + 1).
     sides: [Option<Vec<&'static str>>; 4],
     min_sides: i32,
+}
+
+/// Flower choice of a `LegacyFlowerFeature` (ELF `0xd2d6c50`, by kind).
+#[derive(Clone, Copy)]
+enum FlowerKind {
+    /// Kind 0: by the noise at `(x / 48, z / 48)`, without a draw.
+    FlowerForest,
+    /// Kind 3.
+    Plains,
 }
 
 /// Tree choice of a `LegacyTreeFeature` (the `std::function` its constructor builds per type, ELF `0x51d3ea0`).
@@ -624,12 +638,13 @@ impl SurfaceDecor {
                         iterations: *iterations,
                         chance: chance.as_ref().map(|c| match c {
                             RawChance::Ratio((num, den)) => Chance::Ratio(*num, *den),
-                            RawChance::Percent { default, biomes } => Chance::Percent(
-                                biome_names
+                            RawChance::Percent { default, biomes } => Chance::Percent {
+                                by_biome: biome_names
                                     .iter()
                                     .map(|b| biomes.get(b).copied().unwrap_or(*default))
                                     .collect(),
-                            ),
+                                without_source: *default,
+                            },
                         }),
                         order: [axis(o[0]), axis(o[1]), axis(o[2])],
                         coords: [
@@ -713,10 +728,14 @@ impl SurfaceDecor {
                         may_replace: blocks(may_replace),
                     }
                 }
-                RawFeature::LegacyFlower { kind, tries } => {
-                    assert_eq!(kind, "plains", "unsupported legacy flower kind in {name}");
-                    Feature::PlainsFlower { tries: *tries }
-                }
+                RawFeature::LegacyFlower { kind, tries } => Feature::LegacyFlower {
+                    kind: match kind.as_str() {
+                        "plains" => FlowerKind::Plains,
+                        "flower_forest" => FlowerKind::FlowerForest,
+                        other => panic!("unsupported legacy flower kind {other} in {name}"),
+                    },
+                    tries: *tries,
+                },
                 RawFeature::FlowerBed { block: b } => {
                     let base = block(b);
                     let mut states = [[base; 4]; 4];
@@ -986,12 +1005,19 @@ impl SurfaceDecor {
         };
         let mut out = Vec::new();
         for pass in 0..PASSES.len() {
+            // The Molang parameters of a pass, made once per chunk and pass (ELF `0xc7544e0`).
+            let mut source_set = false;
             for &biome in &unique {
                 for rule in self.rules.iter().filter(|r| {
                     r.pass == pass && r.biomes.get(biome as usize).copied().unwrap_or(false)
                 }) {
                     let check = (!single).then_some((&*biomes, biome));
-                    self.run_rule(rule, chunk_seed, ox, oz, biome, check, &mut proxy, &mut out);
+                    let mut world = World {
+                        proxy: &mut proxy,
+                        out: &mut out,
+                        source_set: &mut source_set,
+                    };
+                    self.run_rule(rule, chunk_seed, ox, oz, biome, check, &mut world);
                 }
             }
         }
@@ -1010,8 +1036,7 @@ impl SurfaceDecor {
         oz: i32,
         biome: u16,
         check: Option<(&ChunkBiomes, u16)>,
-        proxy: &mut Proxy,
-        out: &mut Vec<Attempt>,
+        world: &mut World,
     ) {
         let seed = rule_seed(chunk_seed, rule.hash);
         let mut scatter = BedrockRandom::new(seed);
@@ -1029,7 +1054,7 @@ impl SurfaceDecor {
             let (x, z) = (ox * 16 + lx, oz * 16 + lz);
             // shortcut: `query.heightmap` is read on the noise, without the trees and structures BDS has placed by
             // then; to revisit when the trees are at their BDS places.
-            let y = (proxy.top_of)(x, z) + 1;
+            let y = (world.proxy.top_of)(x, z) + 1;
             if let Some((biomes, biome)) = check {
                 let inside =
                     (MIN_Y..MAX_Y).contains(&y) && (0..16).contains(&lx) && (0..16).contains(&lz);
@@ -1043,9 +1068,10 @@ impl SurfaceDecor {
             let rng = feature.get_or_insert_with(|| BedrockRandom::new(seed));
             let mut ctx = Context {
                 rng,
-                proxy,
-                out,
+                proxy: world.proxy,
+                out: world.out,
                 biome,
+                source_set: world.source_set,
             };
             self.run_feature(rule.feature, [x, y, z], &mut ctx);
         }
@@ -1071,12 +1097,20 @@ impl SurfaceDecor {
                 let passes = match chance {
                     None => true,
                     Some(Chance::Ratio(num, den)) => num == den || ctx.rng.next_u32() % den < *num,
-                    Some(Chance::Percent(by_biome)) => {
-                        let percent = by_biome[ctx.biome as usize];
+                    Some(Chance::Percent {
+                        by_biome,
+                        without_source,
+                    }) => {
+                        let percent = if *ctx.source_set {
+                            by_biome[ctx.biome as usize]
+                        } else {
+                            *without_source
+                        };
                         percent >= 100.0
                             || (percent > 0.0 && ctx.rng.next_float() * 100.0 < percent)
                     }
                 };
+                *ctx.source_set = true;
                 let mut placed = false;
                 for _ in 0..if passes { *iterations } else { 0 } {
                     let mut d = [0i32; 3];
@@ -1160,11 +1194,14 @@ impl SurfaceDecor {
                 }
                 placed
             }
-            Feature::PlainsFlower { tries } => {
+            Feature::LegacyFlower { kind, tries } => {
                 if !ctx.proxy.air(p) {
                     return false;
                 }
-                let flower = plains_flower(ctx.rng, p);
+                let flower = match kind {
+                    FlowerKind::Plains => plains_flower(ctx.rng, p),
+                    FlowerKind::FlowerForest => flower_forest_flower(p),
+                };
                 let mut q = p;
                 let mut placed = false;
                 for _ in 0..*tries {
@@ -1716,13 +1753,20 @@ impl SurfaceDecor {
                         }
                     }
                 }
-                Feature::PlainsFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
+                Feature::LegacyFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
                     grid[at] = a.block;
                 }
                 _ => {}
             }
         }
     }
+}
+
+/// What the rules of a pass share in the origin chunk.
+struct World<'a, 'b> {
+    proxy: &'a mut Proxy<'b>,
+    out: &'a mut Vec<Attempt>,
+    source_set: &'a mut bool,
 }
 
 /// What the features of a rule share: the feature generator, the world of the origin chunk, the attempts, and the
@@ -1732,6 +1776,12 @@ struct Context<'a, 'b> {
     proxy: &'a mut Proxy<'b>,
     out: &'a mut Vec<Attempt>,
     biome: u16,
+    /// Whether the Molang parameters of the pass hold the block source. A `scatter_feature` (ELF `0xd2fd4e0`) copies
+    /// them, then sets their block source, then evaluates its chance on the copy: until one has run in the pass, a
+    /// `query.has_biome_tag` finds no biome. The first oak of a flower forest chunk thus draws no beehive chance on
+    /// BDS 1.26.70.3 (13 draws, 14 for the next ones), while the birch and the plains oak run the scatter of their
+    /// fallen tree first.
+    source_set: &'a mut bool,
 }
 
 /// `min + nextInt(max - min)` when the range holds more than one value (ELF `0xd298400`).
@@ -1821,6 +1871,31 @@ fn plains_flower(rng: &mut BedrockRandom, p: [i32; 3]) -> u32 {
     FLOWERS[5 + rng.next_int(4) as usize]
 }
 
+/// Flower of the flower forest (ELF `0xd2d6c50`, kind 0): `(noise(x / 48, z / 48) + 1) / 2`, kept within 0 and
+/// 0.9999, picks one of eleven flowers. BDS fills the table at start-up; its order is read on the flowers of a BDS
+/// 1.26.70.3 flower forest, each slot holding one flower only (558 flowers; slot 0, six poppies).
+fn flower_forest_flower(p: [i32; 3]) -> u32 {
+    static FLOWERS: LazyLock<[u32; 11]> = LazyLock::new(|| {
+        [
+            "poppy",
+            "poppy",
+            "allium",
+            "azure_bluet",
+            "red_tulip",
+            "orange_tulip",
+            "white_tulip",
+            "pink_tulip",
+            "oxeye_daisy",
+            "cornflower",
+            "lily_of_the_valley",
+        ]
+        .map(|n| BLOCKS.get(&format!("minecraft:{n}")))
+    });
+    let v = (query_noise(p[0] as f32 / 48.0, p[2] as f32 / 48.0) + 1.0) * 0.5;
+    let v = if v > 0.9999 { 0.9999 } else { v.max(0.0) };
+    FLOWERS[(v * FLOWERS.len() as f32) as usize]
+}
+
 /// Marks in `kinds` the plants a feature and the features it calls place.
 /// Whether a block at `p` touches what `a` asks: the top and the bottom when listed, and `min_sides` of the four
 /// horizontal sides (ELF `0xd30bc80`). A side lists block names; `minecraft:air` matches air.
@@ -1890,7 +1965,7 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
             }
         }
         Feature::DoublePlant { .. } => kinds[DecorKind::Grass as usize] = true,
-        Feature::PlainsFlower { .. } => kinds[DecorKind::Flowers as usize] = true,
+        Feature::LegacyFlower { .. } => kinds[DecorKind::Flowers as usize] = true,
     }
 }
 
@@ -1935,7 +2010,7 @@ mod tests {
             .iter()
             .find_map(|f| match f {
                 Feature::Scatter {
-                    chance: Some(Chance::Percent(p)),
+                    chance: Some(Chance::Percent { by_biome: p, .. }),
                     ..
                 } if p.iter().any(|&v| v != p[0]) => Some(p.clone()),
                 _ => None,
@@ -1974,6 +2049,56 @@ mod tests {
     }
 
     /// The lines of the fancy oak truncate their offsets toward zero: -1.33 + 0.5 stays at 0.
+    /// On BDS 1.26.70.3 the first oak of a flower forest chunk draws 13 times and the next ones 14: the chance of
+    /// `optional_beehive_feature` finds no biome tag, and draws nothing, until a scatter has run in the pass.
+    #[test]
+    fn beehive_chance_waits_for_a_scatter_of_the_pass() {
+        let decor = SurfaceDecor::load(&["minecraft:flower_forest".to_string()]);
+        let chance = decor
+            .features
+            .iter()
+            .position(|f| {
+                matches!(
+                    f,
+                    Feature::Scatter {
+                        chance: Some(Chance::Percent { by_biome, .. }),
+                        ..
+                    } if by_biome[0] == 3.0
+                )
+            })
+            .expect("optional_beehive_feature");
+        let top_of = |_: i32, _: i32| 70;
+        let draws = |seed: u32, source_set: bool| {
+            let mut rng = BedrockRandom::new(seed);
+            let mut set = source_set;
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let placed = decor.run_feature(
+                chance,
+                [8, 71, 8],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut set,
+                },
+            );
+            assert!(set, "a scatter sets the block source of the pass");
+            let next = rng.next_u32();
+            let mut fresh = BedrockRandom::new(seed);
+            (0..)
+                .find(|_| fresh.next_u32() == next)
+                .map(|n| (n, placed))
+        };
+        // Seed 1 draws a float above 3 % (no nest, no search).
+        assert_eq!(draws(1, false), Some((0, false)));
+        assert_eq!(draws(1, true), Some((1, false)));
+    }
+
     #[test]
     fn beehive_hangs_under_the_first_leaves_beside_the_trunk() {
         let decor = SurfaceDecor::load(&["minecraft:plains".to_string()]);
@@ -2006,6 +2131,7 @@ mod tests {
                     proxy: &mut proxy,
                     out: &mut out,
                     biome: 0,
+                    source_set: &mut false,
                 },
             );
             if !placed {
