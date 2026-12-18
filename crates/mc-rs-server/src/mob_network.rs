@@ -316,9 +316,16 @@ pub fn broadcast(
         }
         // shortcut: un seul intervalle par mob, celui du joueur le plus proche ; les joueurs plus loin
         // reçoivent donc plus de paquets que chez BDS, à séparer par joueur si un serveur peuplé le montre.
-        let Some(mut delta) = next_delta(&mob.base, &mut mob.net, update_interval(nearest)) else {
+        // The ender dragon goes out every tick it moves, at any distance, with `Ticks` at 0: 1451 of its 1478
+        // MoveActorDelta on BDS 1.26.70.3 (`dragon/vol`), one per tick.
+        let dragon = mob.kind == MobKind::EnderDragon;
+        let interval = if dragon { 1 } else { update_interval(nearest) };
+        let Some(mut delta) = next_delta(&mob.base, &mut mob.net, interval) else {
             continue;
         };
+        if dragon {
+            delta.ticks = 0;
+        }
         // cx-mounted-zombie-ranges-bds-01 : champ Ticks nul près du joueur, sans saut de paquet.
         // shortcut: seuil pris entre 10,39 et 10,62 blocs observés, à affiner par paliers.
         if (mob.kind == MobKind::ZombieHorse || mob.zombie_rider) && nearest < 10.5 {

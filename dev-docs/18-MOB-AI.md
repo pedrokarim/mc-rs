@@ -1131,6 +1131,13 @@ posée et celui de la charge depuis la pose restent à mi-hauteur du corps (2 bl
 deux serveurs. mc-rs suit cette règle (`ai::dragon::head_sound_position`). Le battement d'ailes (`flap`) est joué
 près du corps, 1,4 à 2,6 blocs au-dessus des pieds chez BDS et 2 blocs chez mc-rs.
 
+Mouvement envoyé. BDS envoie le dragon à chaque tick où il bouge, à toute distance du joueur, avec un champ
+`Ticks` à 0 (1451 de ses 1478 `MoveActorDelta` dans `dragon/vol`) ; les autres mobs suivent l'intervalle qui grandit
+avec la distance (`mob_network.rs`). mc-rs appliquait cet intervalle au dragon, souvent loin du joueur, et ne
+l'envoyait que tous les deux à cinq ticks ; il l'envoie maintenant à chaque tick, comme BDS. La hauteur du dragon
+posé ne diffère pas : il se pose dès qu'il passe à moins d'un bloc du podium, entre 64,03 et 64,36 chez BDS et entre
+64,18 et 64,36 chez mc-rs selon la trajectoire (`dragon/vol`, `dragon/flammes`).
+
 Restent :
 
 - le battement d'ailes, dont la hauteur chez BDS varie avec la pose du vol ;
