@@ -1,78 +1,83 @@
-# 02 – Langage des plugins
+# 02 – Langage des plugins : WASM
 
-## D'où viennent Lua et WASM
+Décision de Karim, le 18/12/2026 : les plugins de mc-rs sont des modules WebAssembly. Le premier langage
+pour les écrire est Rust. Lua est retiré de mc-rs. Un deuxième langage viendra beaucoup plus tard, quand le
+système WASM sera solide, et pas avant. Le cadre technique est dans [`08-WASM.md`](08-WASM.md).
 
-La fiche 11 a été écrite au début du projet par l'agent qui a posé l'architecture. Elle reprend un conseil
-général sur les plugins en Rust : Rust ne charge pas sans risque du code natif à chaud, donc on embarque un
-langage de script (Lua) et, pour la vitesse, un bac à sable WASM. Le conseil vaut pour n'importe quel
-programme en Rust ; il ne tient pas compte de Bedrock.
+## Historique
 
-Lua a été fait (plugins de `plugins/`), WASM jamais.
+La fiche 11, écrite au début du projet par l'agent qui a posé l'architecture, proposait Lua pour la logique
+simple et WASM pour la vitesse. Seul Lua a été fait (trois plugins d'exemple, sept événements). Le
+18/12/2026, le cadrage a d'abord recommandé JavaScript, pour suivre la Script API de Mojang. Karim a demandé
+de peser la performance avant la familiarité des créateurs : une bonne documentation, avec l'aide des IA,
+suffit pour apprendre une API. La comparaison ci-dessous a tranché pour WASM.
 
-## Langues du contenu Bedrock
+## Autres serveurs
 
-Le contenu Bedrock s'écrit en deux langues :
+Relevé du 18/12/2026.
 
-- du JSON pour les définitions (objets, blocs, entités, recettes, butin, génération), dans les packs de
-  comportement et de ressources ;
-- du JavaScript (ou du TypeScript compilé en JavaScript) pour la logique, avec la Script API de Mojang
-  (`@minecraft/server`, `@minecraft/server-ui`). BDS exécute ces scripts avec sa propre version de QuickJS,
-  sans compilation à la volée.
-
-Les créateurs, les tutoriels, les modèles et les add-ons publiés sont dans ces deux langues. Personne n'écrit
-de contenu Bedrock en Lua, et presque personne en WASM.
-
-## Les choix possibles
-
-| Choix | Ce qu'il donne | Ce qu'il coûte |
+| Serveur | Écrit en | Plugins |
 |---|---|---|
-| Lua, `mlua` (actuel) | léger, rapide à appeler, déjà en place | aucun créateur Bedrock ne l'utilise ; tout add-on existant serait à réécrire ; pas d'outillage de types |
-| JavaScript sur QuickJS, `rquickjs` | même moteur et même langage que BDS ; une API calquée sur la Script API laisse tourner des scripts écrits pour BDS ; TypeScript avec les types existants ; limites de mémoire et coupure d'une boucle sans fin prévues par le moteur | interprété, plus lent que V8 ; bibliothèque C à compiler (comme Lua aujourd'hui) |
-| JavaScript sur V8, `deno_core` | le plus rapide (JIT) | binaire lourd, compilation longue, intégration difficile hors de Deno ; un script rapide sur mc-rs peut être lent sur BDS |
-| JavaScript sur Boa | pur Rust | encore expérimental, plusieurs fois plus lent que QuickJS |
-| WASM, `wasmtime` ou Extism | isolé, rapide, plusieurs langages sources | l'auteur compile son plugin (Rust, AssemblyScript, Go…) ; chaque appel serveur passe une frontière à définir (WIT) ; aucun lien avec le contenu Bedrock existant ; le plus long à construire |
-| Rust compilé avec le serveur | aucune frontière, accès à tout | pas de chargement à chaud, une recompilation par changement ; réservé à qui maintient son propre serveur |
-| Python (`PyO3`), comme Endstone | langage connu | interpréteur lourd à embarquer, isolation faible, hors de l'univers Bedrock |
+| BDS (Mojang) | C++ | contenu JSON (add-ons), logique en JavaScript (Script API, QuickJS sans JIT) |
+| LeviLamina, sur BDS | C++ | C++, et par LegacyScriptEngine JavaScript (QuickJS ou Node.js), Lua, Python ; C# |
+| Endstone, sur BDS | C++ | C++ et Python |
+| PocketMine-MP | PHP | PHP |
+| Nukkit, PowerNukkitX | Java | Java ; JavaScript en plus chez PowerNukkitX |
+| Allay | Java | Java |
+| dragonfly | Go | pas de chargeur : bibliothèque autour de laquelle on écrit son serveur en Go |
+| SerenityJS | TypeScript, un peu de Rust | TypeScript et JavaScript |
+| Pumpkin | Rust | composants WASM décrits en WIT (`pumpkin-plugin-wit`, v0.2, paquets Bedrock compris), exécutés par wasmtime ; plugins Rust natifs en second |
 
-## Réponse sur Lua et WASM
+Les serveurs écrits dans un langage de script prennent leur propre langage pour les plugins. Les serveurs
+greffés sur BDS ajoutent des langages de script. Pumpkin, serveur en Rust comme mc-rs et actif (dernier
+commit le 18/12/2026), a fait le même choix que nous.
 
-Lua n'était pas un mauvais outil : il est léger, rapide et facile à embarquer. Il passe à côté du but : un
-plugin Lua ne profite de rien de ce qui existe pour Bedrock, et un add-on Bedrock ne se charge pas en Lua.
+## Critères du choix
 
-WASM était le plus mauvais choix des deux pour une première étape : le plus long à construire, le plus
-difficile à écrire pour un auteur de plugins, sans aucun lien avec Bedrock. Il peut resservir plus tard pour
-une tâche lourde et mesurée (un générateur de terrain écrit par un plugin, par exemple), pas comme langage
-principal.
+| Critère | WASM (wasmtime) | JavaScript QuickJS | JavaScript V8 | Lua |
+|---|---|---|---|---|
+| Vitesse d'un calcul | proche du natif, compilé par Cranelift | interprété | compilé à la volée, rapide | interprété |
+| Générateur de terrain écrit en plugin | possible | trop lent | possible | trop lent |
+| Isolation | bac à sable par conception, capacités WASI accordées une à une | à construire | à construire | partielle aujourd'hui, sans limite de mémoire ni de temps |
+| Limites de mémoire et de temps | `ResourceLimiter`, interruption par époques | prévues par le moteur | prévues par le moteur | absentes dans mc-rs |
+| Contrat entre serveur et plugin | WIT, typé, versionné, vérifié au chargement | à documenter à la main | à documenter à la main | à documenter à la main |
+| Langages pour l'auteur | Rust d'abord ; C#, Go, Python, JavaScript compilés en WASM plus tard | JavaScript, TypeScript | JavaScript, TypeScript | Lua |
+| Poids dans mc-rs | une crate Rust (wasmtime) | bibliothèque C | bibliothèque C++ lourde | bibliothèque C |
 
-## Recommandation
+Le point décisif : Karim veut que les plugins puissent changer la génération des mondes. Un chunk prend
+17 ms au générateur `noise` de mc-rs ; un générateur interprété serait plusieurs dizaines de fois plus lent et
+ne tiendrait pas le chargement des chunks mesuré contre BDS. Seuls WASM et V8 le permettent, et WASM le fait
+sans moteur JavaScript à embarquer, avec un contrat typé.
 
-JavaScript sur QuickJS (`rquickjs`), avec une API qui reprend les noms et les formes de la Script API de
-Mojang partout où elle existe : `world.afterEvents.playerJoin.subscribe(...)`, `system.runTimeout(...)`,
-`system.beforeEvents.startup` pour enregistrer composants et commandes, et ainsi de suite. Les auteurs écrivent
-en JavaScript ou en TypeScript ; mc-rs fournit les fichiers de types de ce qu'il ajoute à la Script API.
+Ce que WASM coûte, et comment on le compense :
 
-Ce que cela apporte :
+- l'auteur compile son plugin. On fournit un kit Rust (`mc-rs-plugin-sdk`), un modèle de plugin et une
+  documentation complète ;
+- un add-on Bedrock avec des scripts JavaScript ne tourne pas tel quel. Son contenu JSON se charge quand même
+  (document 06) ; ses scripts attendront le deuxième langage ;
+- chaque appel entre serveur et plugin traverse une frontière. L'API est dessinée pour en faire peu
+  (document 08, « Coût des appels »).
 
-- un script écrit pour BDS tourne sur mc-rs pour la part de l'API que mc-rs couvre, et cette part se mesure
-  au banc comme le reste ;
-- le même moteur que BDS : un script lent chez l'un l'est chez l'autre, pas de surprise de performance ;
-- les ajouts propres à mc-rs (paquets, mondes multiples, réglages réseau, ce que BDS ne permet pas) vivent dans
-  un module à part, par exemple `@mc-rs/server`, sans toucher aux noms de Mojang.
+## Lua
 
-Limites à connaître :
+Retiré complètement : `plugin.rs`, `plugin_events.rs`, la dépendance `mlua`, les trois plugins d'exemple, et
+toute mention dans la documentation, le site public et les scripts de release. Entre ce retrait et la phase
+P2 (document 07), mc-rs n'a pas de plugins ; aucune suite du banc n'en dépend.
 
-- la Script API change souvent et compte des centaines de classes. mc-rs n'en couvrira qu'une partie au
-  début, liste publiée et tenue à jour ;
-- un serveur de plugins a besoin de choses que la Script API ne donne pas (paquets, connexions, plusieurs
-  mondes) : elles vont dans le module propre à mc-rs.
+## Deuxième langage, plus tard
 
-Pour Lua : trois plugins d'exemple l'utilisent. Deux options, à trancher par Karim : le garder pendant la
-transition puis le retirer, ou le retirer dès que JavaScript couvre les mêmes fonctions. Le garder pour
-toujours oblige à maintenir deux API.
+Candidat naturel : JavaScript, pour faire tourner les scripts des add-ons écrits pour BDS. Deux voies, à
+choisir le moment venu : un moteur JavaScript compilé lui-même en WASM (il passe alors par le même contrat
+WIT et les mêmes limites), ou un moteur embarqué à côté. Rien n'est fait dans ce sens avant que les phases
+P1 à P5 soient terminées.
 
-## À vérifier avant de décider
+## Mesure avant le code
 
-- `rquickjs` : limite de mémoire, interruption d'une boucle sans fin, modules ES, coût d'un appel Rust vers
-  JavaScript et retour. Mesure sur un banc micro (`benchmarks/micro/`).
-- Un runtime par plugin ou un runtime partagé : mémoire par runtime, isolation entre plugins.
-- Version de QuickJS de BDS 1.26.70 (QuickJS d'origine ou QuickJS-NG) et différences de langage éventuelles.
+Un banc micro (`benchmarks/micro/`) écrit la même tâche en Rust natif et en WASM :
+
+- appel d'un gestionnaire d'événement vide, dans les deux sens (serveur vers plugin, plugin vers serveur) ;
+- bruit de terrain d'un chunk entier ;
+- lecture de 4 096 blocs, un par un puis en un seul appel groupé.
+
+Les chiffres fixent le budget par tick et la forme de l'API. Ils vont dans
+[`../40-PERFORMANCE.md`](../40-PERFORMANCE.md).

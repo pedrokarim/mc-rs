@@ -2,8 +2,9 @@
 
 > Cadrage actuel de la plateforme de plugins : [`plugins/`](plugins/README.md). Ce document garde la
 > description du système de PocketMine-MP ; sa partie « Équivalent Rust » (crates `mc-rs-plugin-api` et
-> `mc-rs-plugin-lua`, chargeur WASM) est une proposition du début du projet, jamais réalisée. Seuls les
-> plugins Lua de `plugins/` existent ([`plugins/01-ETAT-DES-LIEUX.md`](plugins/01-ETAT-DES-LIEUX.md)).
+> `mc-rs-plugin-lua`, chargeur WASM) est une proposition du début du projet, jamais réalisée. Le
+> 18/12/2026, Karim a choisi WASM et retiré Lua ([`plugins/02-LANGAGES.md`](plugins/02-LANGAGES.md),
+> [`plugins/08-WASM.md`](plugins/08-WASM.md)).
 
 ## PocketMine : Système de plugins
 
@@ -141,8 +142,8 @@ src/plugin/PluginLogger.php
 
 ### Approche : Plugins Lua + WASM
 
-> Jamais réalisée telle quelle (seul Lua existe). Le choix du langage est repris dans
-> [`plugins/02-LANGAGES.md`](plugins/02-LANGAGES.md).
+> Jamais réalisée telle quelle. Décision du 18/12/2026 : WASM seul, Lua retiré
+> ([`plugins/02-LANGAGES.md`](plugins/02-LANGAGES.md)).
 
 En Rust, on ne peut pas charger du code natif dynamiquement de manière sûre.
 Deux approches pour les plugins :

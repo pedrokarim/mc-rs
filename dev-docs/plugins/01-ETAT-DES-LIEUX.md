@@ -6,6 +6,9 @@ Relevé du 18/12/2026, sur `main`.
 
 ### Plugins Lua
 
+Retirés par décision de Karim le 18/12/2026, au profit de WASM ([`02-LANGAGES.md`](02-LANGAGES.md)). Relevé
+de ce qui existait avant le retrait :
+
 Moteur : `crates/mc-rs-server/src/plugin.rs` (1 956 lignes) et `plugin_events.rs` (523 lignes), Lua 5.4 par
 la crate `mlua`. Documentation pour les auteurs : [`plugins/README.md`](../../plugins/README.md).
 

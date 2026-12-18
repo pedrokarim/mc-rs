@@ -14,7 +14,7 @@ un système du jeu de base ou en interceptant le réseau, du plus léger au plus
 - Couverture visée : celle de la Script API (joueurs, blocs, entités, objets, combat, explosions, météo,
   commandes, chat, chargement de chunks), plus ce que PocketMine-MP offre et que la Script API n'a pas
   (connexion avant login, paquets, transfert).
-- Aujourd'hui : sept événements Lua (document 01).
+- Avant le retrait de Lua : sept événements (document 01).
 
 ## Composants
 
@@ -45,22 +45,23 @@ tant qu'aucun plugin ne remplace rien ; la parité acquise sert de filet.
 
 ## Réseau
 
-Un module propre à mc-rs (pas dans la Script API) donne : envoyer un paquet construit, lire ou bloquer un
+L'interface `network` du WIT, sous la permission `network.packets` (document 08), donne : envoyer un paquet construit, lire ou bloquer un
 paquet reçu, connaître la version et le transport du client, transférer un joueur vers un autre serveur.
 Réservé aux plugins qui savent ce qu'ils font : un paquet mal formé déconnecte le client (écran « Block »).
 
 ## Exécution
 
-- Les plugins s'exécutent sur la boucle principale, pendant le tick de jeu (20 par seconde), comme les
-  scripts de BDS. Un plugin qui a du travail long le découpe (`system.runJob` de la Script API, générateurs
-  JavaScript) ou le confie à une tâche asynchrone sans accès au monde.
-- Limites par plugin : mémoire, temps par tick, interruption d'une boucle sans fin, avec un message clair
-  dans le journal. Lua n'en a aucune aujourd'hui.
-- Erreur dans un plugin : journalisée, l'appel est abandonné, le serveur continue.
-- Permissions : un plugin déclare ce qu'il utilise (réseau, fichiers de son dossier, commandes) dans son
-  manifeste ; le reste lui est refusé.
-- Rechargement à chaud de la logique (scripts) sans redémarrer, quand aucun contenu n'a changé ; un contenu
-  changé demande la reconnexion des joueurs (document 04).
+Le détail (pile, limites, échéances, générateurs sur les threads de chunks) est dans
+[`08-WASM.md`](08-WASM.md).
+
+- les plugins s'exécutent sur la boucle principale, pendant le tick de jeu (20 par seconde), dans l'ordre de
+  chargement ; un travail long se découpe en tâches de l'ordonnanceur ;
+- chaque plugin a un plafond de mémoire et une échéance par appel ; une boucle sans fin est interrompue et
+  notée au journal ;
+- une erreur dans un plugin abandonne l'appel, le serveur continue ;
+- un plugin n'a que les capacités que son manifeste demande et que l'administrateur accorde ;
+- le `.wasm` se recharge sans redémarrer quand aucun contenu n'a changé ; un contenu changé demande la
+  reconnexion des joueurs (document 04).
 
 ## Interfaces
 

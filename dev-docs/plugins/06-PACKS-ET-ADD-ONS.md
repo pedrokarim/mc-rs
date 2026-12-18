@@ -36,7 +36,7 @@ ressources. mc-rs le charge ainsi :
 | `recipes/`, `loot_tables/`, `trading/`, `spawn_rules/` | lus comme les fichiers vanilla |
 | `feature_rules/`, `features/`, `biomes/`, `structures/` | génération (document 04) |
 | `functions/*.mcfunction` | exécutées par le moteur de commandes |
-| `scripts/` (JavaScript, Script API) | exécutés par le moteur JavaScript, si ce choix est retenu (document 02) |
+| `scripts/` (JavaScript, Script API) | non exécutés, signalés au chargement : JavaScript sera le deuxième langage, beaucoup plus tard (document 02) |
 | `animation_controllers/`, `animations/` côté comportement | à étudier : BDS les exécute sur le serveur |
 
 Ce que mc-rs ne comprend pas encore d'un add-on est signalé au chargement, avec le fichier et le composant

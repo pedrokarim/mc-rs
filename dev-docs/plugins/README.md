@@ -5,7 +5,8 @@ un plugin change ce que le joueur voit et la façon dont le jeu fonctionne, sans
 que ce soit. Rien n'y est encore implémenté ; ces documents disent ce qu'il faut vérifier, réparer et
 préparer avant d'écrire le code, et dans quel ordre.
 
-Brouillon ouvert le 18/12/2026. La décision sur le langage des plugins (document 02) attend Karim.
+Ouvert le 18/12/2026. Langage décidé le même jour par Karim : WASM, écrit d'abord en Rust ; Lua est retiré
+(documents 02 et 08).
 
 ## Portée visée
 
@@ -27,12 +28,14 @@ mc-rs lit déjà les données du jeu de base dans ce même format (règles de g�
 | Document | Contenu |
 |---|---|
 | [`01-ETAT-DES-LIEUX.md`](01-ETAT-DES-LIEUX.md) | Ce qui existe dans mc-rs aujourd'hui, ce que l'ancienne fiche 11 promettait sans l'avoir fait, et les obstacles déjà repérés dans le code |
-| [`02-LANGAGES.md`](02-LANGAGES.md) | Lua et WASM, d'où ils viennent, ce qu'ils valent pour Bedrock, les autres choix possibles et la recommandation |
+| [`02-LANGAGES.md`](02-LANGAGES.md) | Décision WASM, son historique, ce que font les autres serveurs, retrait de Lua |
 | [`03-CANAUX-DU-CLIENT.md`](03-CANAUX-DU-CLIENT.md) | Tout ce que le client vanilla accepte de recevoir d'un serveur, paquet par paquet et fichier par fichier, et ce que mc-rs en fait aujourd'hui |
 | [`04-CONTENU-PERSONNALISE.md`](04-CONTENU-PERSONNALISE.md) | Objets, blocs, entités, biomes, génération, dimensions, recettes, livres : ce que le serveur doit tenir pour chacun |
 | [`05-COMPORTEMENTS.md`](05-COMPORTEMENTS.md) | Événements, composants, remplacement des systèmes du jeu de base, exécution et limites |
 | [`06-PACKS-ET-ADD-ONS.md`](06-PACKS-ET-ADD-ONS.md) | Pack de ressources construit par le serveur, chargement des add-ons Bedrock, ce que mc-rs interprète et ce qu'il laisse au client |
 | [`07-CHANTIERS.md`](07-CHANTIERS.md) | La liste de travail : à vérifier sur BDS, à réparer dans mc-rs, à préparer, puis les phases |
+| [`08-WASM.md`](08-WASM.md) | Le cadre des plugins WASM : pile technique, paquet d'un plugin, contrat WIT, exécution et limites, versions, kit de l'auteur, sécurité |
+| [`09-PLUGINS-INITIAUX.md`](09-PLUGINS-INITIAUX.md) | Premiers plugins officiels, désactivés par défaut, à commencer par un anti-cheat |
 
 ## Principes
 
@@ -67,4 +70,7 @@ En ligne, le 18/12/2026 :
 - [Dimensions personnalisées](https://wiki.bedrock.dev/world-generation/dimensions) et [exemple de Microsoft](https://learn.microsoft.com/en-us/samples/microsoft/minecraft-samples/custom-dimensions-sample/)
 - [DDUI, interfaces data-driven](https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/intro-to-ddui)
 - [rquickjs](https://github.com/DelSkayn/rquickjs/), QuickJS pour Rust
+- [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin), serveur en Rust à plugins WASM (`crates/pumpkin-plugin-wit/`)
+- [LeviLamina](https://github.com/liteldev/levilamina) et [LegacyScriptEngine](https://github.com/LiteLDev/LegacyScriptEngine)
+- [SerenityJS](https://serenityjs.net/)
 - [Extism et le modèle de composants WASM](https://github.com/extism/extism/issues/666)

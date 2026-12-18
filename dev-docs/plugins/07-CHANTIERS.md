@@ -3,13 +3,35 @@
 Rien ne commence avant la fin des chantiers de parité en cours. Les décisions marquées « Karim » se
 prennent avant la phase concernée.
 
-## À décider
+## Décisions
 
-1. Langage des plugins (document 02) : JavaScript sur QuickJS recommandé. Karim.
-2. Sort de Lua : retiré quand JavaScript couvre ses fonctions, ou gardé pendant une transition. Karim.
+Prises le 18/12/2026 par Karim :
+
+1. Langage des plugins : WASM, écrit d'abord en Rust (documents 02 et 08). Un deuxième langage beaucoup plus
+   tard.
+2. Lua retiré complètement, sans attendre la fin des chantiers de parité (voir « Retrait de Lua »).
+
+À prendre :
+
 3. Sauvegarde des blocs : par nom et états comme BDS, ou identifiants hachés (document 04), après la mesure 2
    ci-dessous.
 4. Pack unique fusionné ou un pack par plugin (document 06).
+
+## Retrait de Lua
+
+Chantier court, indépendant du reste, confié à un onglet libre :
+
+1. Retirer `plugin.rs`, `plugin_events.rs`, leurs appels dans `main.rs` et `commands/mod.rs`, et la dépendance
+   `mlua` (`Cargo.toml` du workspace et de `mc-rs-server`).
+2. Retirer `plugins/example-lua`, `plugins/event-guard`, `plugins/test-zones` et `plugins/README.md` ; garder
+   le dossier `plugins/` vide avec une ligne qui renvoie à ce dossier de cadrage.
+3. Retirer Lua de `README.md`, `README.fr.md`, `AGENTS.md`, `dev-docs/00-PROJECT-OVERVIEW.md`,
+   `98-RUST-ARCHITECTURE.md`, `99-ROADMAP.md`, du site (`scripts/docs-site/content/{en,fr}/` et `i18n/`, puis
+   reconstruction de `docs/`) et des scripts de release (`scripts/release/`). La page « Plugins » du site dit
+   que le système est refait en WASM.
+4. Noter le retrait dans le journal de la prochaine version ([`43-VERSIONS.md`](../43-VERSIONS.md)) :
+   changement cassant pour qui avait des plugins Lua.
+5. `cargo fmt`, `clippy`, build et tests ; le banc n'en dépend pas.
 
 ## À vérifier sur BDS 1.26.70.3
 
@@ -35,18 +57,22 @@ formulaire DDUI. BDS le charge, `bds-capture` relève :
 2. Sauvegarde des objets par nom (`SavedItemStackData`), avec migration des sauvegardes de joueurs.
 3. Sauvegarde des blocs selon la décision 3, avec migration des mondes.
 4. Envoi de `DimensionData`.
-5. Fiche [`11-PLUGIN-SYSTEM.md`](../11-PLUGIN-SYSTEM.md) : la partie « Équivalent Rust » renvoie à ce dossier.
+
+## À mesurer
+
+Le banc micro du document 02 (appels à travers la frontière, bruit d'un chunk, lecture de blocs un par un
+ou groupée), avant d'écrire le WIT.
 
 ## À préparer
 
 1. Registres communs : objets, blocs, entités, biomes, générateurs, recettes, butin, commandes, composants. Le
    jeu de base s'y enregistre lui-même (principe 3 du [README](README.md)).
-2. Moteur de plugins : chargement, manifeste, dépendances, limites de mémoire et de temps, journal des
-   erreurs, rechargement des scripts.
+2. Moteur WASM selon [`08-WASM.md`](08-WASM.md) : wasmtime, paquet WIT `mc-rs:plugin` 0.1, manifeste,
+   dépendances, capacités, limites de mémoire et d'échéance, cache de compilation, rechargement.
 3. Constructeur de pack (document 06), à partir de celui de dragonfly.
 4. Lecteur d'add-ons : les lecteurs actuels du pack vanilla (génération, butin, échanges) généralisés à tout
    pack de comportement chargé.
-5. Fichiers de types TypeScript pour le module propre à mc-rs.
+5. Kit de l'auteur : crate `mc-rs-plugin-sdk`, modèle de plugin, hôte de test (document 08).
 6. Documentation publique pour les auteurs de plugins, sur le site (`scripts/docs-site/`), en anglais et en
    français.
 
@@ -54,14 +80,15 @@ formulaire DDUI. BDS le charge, `bds-capture` relève :
 
 | Phase | Contenu | Fin de phase |
 |---|---|---|
-| P0 | ce cadrage, décisions 1 à 4 | décisions prises |
+| P0 | ce cadrage, décisions 3 et 4, banc micro WASM | décisions prises, ordres de grandeur connus |
 | P1 | mesures sur BDS, encodeurs, sauvegardes par nom, `DimensionData` | banc inchangé sans plugin, mondes et joueurs migrés |
-| P2 | moteur de plugins et langage choisi, événements de la Script API les plus utilisés, données gardées par les plugins | les trois plugins d'exemple réécrits et fonctionnels |
+| P2 | moteur WASM, WIT 0.1, kit Rust, événements les plus utilisés, données gardées par les plugins | les trois anciens exemples Lua réécrits en Rust et fonctionnels |
 | P3 | objets et blocs ajoutés, pack construit par le serveur, composants personnalisés | l'objet et le bloc de l'add-on de test se comportent comme sur BDS |
 | P4 | entités ajoutées, IA lue depuis le JSON | l'entité de test apparaît, bouge et meurt comme sur BDS |
 | P5 | biomes, décor, générateurs, dimensions et mondes | la dimension de test et un générateur de plugin servis au client |
 | P6 | interfaces : DDUI, JSON UI des plugins, Menu Forge branché sur l'API | le formulaire de test identique à BDS |
 | P7 | remplacement des systèmes vanilla (document 05), réseau | un mode de jeu complet écrit en plugin |
+| P7 bis | premiers plugins officiels (document 09), anti-cheat d'abord | l'anti-cheat attrape les bots tricheurs du banc et laisse passer les parties normales |
 | P8 | chargement d'add-ons publiés, rapport de ce qui n'est pas compris | une liste d'add-ons publics qui se chargent, mesurés |
 
 Chaque phase a sa propre fiche dans ce dossier quand elle commence, avec le même découpage que les chantiers
