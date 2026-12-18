@@ -278,6 +278,28 @@
    ]
   },
   {
+   "id": "minecraft:swamp_surface_swamp_foliage_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:swamp_foliage_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
    "id": "minecraft:overworld_after_surface_bush_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -1159,6 +1181,9 @@
     "feature": "minecraft:grass_double_plant_feature"
    }
   },
+  "minecraft:huge_mushroom_feature": {
+   "huge_mushroom": {}
+  },
   "minecraft:jungle_bush_feature": {
    "tree": {
     "may_grow_on": [
@@ -1493,6 +1518,15 @@
     "trees": [
      "minecraft:savanna_tree_feature",
      "minecraft:select_oak_tree_feature"
+    ]
+   }
+  },
+  "minecraft:legacy:swamp_foliage_feature": {
+   "swamp_foliage": {
+    "seagrass": "minecraft:seagrass_feature",
+    "trees": [
+     "minecraft:huge_mushroom_feature",
+     "minecraft:swamp_tree_feature"
     ]
    }
   },
@@ -2608,6 +2642,12 @@
     "feature": "minecraft:tall_grass_feature"
    }
   },
+  "minecraft:seagrass_feature": {
+   "seagrass": {
+    "block": "minecraft:seagrass",
+    "chance": 0.6
+   }
+  },
   "minecraft:select_beehive_feature": {
    "weighted": {
     "features": [
@@ -2898,6 +2938,106 @@
        4
       ],
       "leaf": "minecraft:spruce_leaves"
+     }
+    }
+   }
+  },
+  "minecraft:swamp_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:water",
+     "minecraft:flowing_water",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [],
+    "trunk": {
+     "simple": {
+      "height": [
+       5,
+       9
+      ],
+      "modifier": null,
+      "block": "minecraft:oak_log",
+      "decoration": null
+     }
+    },
+    "canopy": {
+     "simple": {
+      "offset": [
+       -3,
+       0
+      ],
+      "variation": [
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "leaf": "minecraft:oak_leaves",
+      "min_width": 2,
+      "slope": [
+       1,
+       2
+      ],
+      "decoration": {
+       "block": "minecraft:vine",
+       "chance": {
+        "ratio": [
+         1,
+         4
+        ]
+       },
+       "steps": [
+        4,
+        4
+       ]
+      }
      }
     }
    }

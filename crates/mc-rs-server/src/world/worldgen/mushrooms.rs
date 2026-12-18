@@ -3,19 +3,15 @@
 //!
 //! Forme et tirages de `HugeMushroomFeature` (BDS 1.26.52.3 Linux, ELF 0xd2e7e20 et 0xd2e8090).
 //!
-//! shortcut: les règles de forêt sombre et de marais reviendront avec le port des arbres de BDS
-//! de ces biomes, dont elles partagent les tirages et les collisions.
+//! The huge mushroom of the swamp foliage is placed by `surface_decor.rs`, with [`Shape`].
+//!
+//! shortcut: the rule of the dark forest comes back with the port of its trees, whose draws and collisions it
+//! shares.
 //! - `roofed_forest_surface_roofed_tree_feature_rules` appelle `ScatterFeature` (ELF 0xd2fd4e0)
 //!   sur 16 positions (x et z par `nextInt(16)`, y par `query.heightmap`). `WeightedRandomFeature`
 //!   (0xd325480) tire `nextInt(1000)` avec les poids 75 champignon, 630 chêne sombre, 70 bouleau,
 //!   30 grand chêne et 195 chêne. Une pose réussie déclenche 96 positions de litière (`zxy`), puis
 //!   la règle tire 20 positions d'herbe (`zyx`) dans tous les cas, à deux tirages par axe.
-//! - `swamp_surface_swamp_foliage_feature` appelle `LegacySwampFoliageFeature` (ELF 0x51d39d0), qui
-//!   tire `int(2 * nextFloat())` essais si `nextInt(10) == 0`, sinon `max(7, nextInt(10)) - 5`.
-//!   Dix positions de zostères en x puis z (`nextInt(16)`), avec les tirages de `SeagrassFeature`
-//!   (0x49c2550 : quatre tirages de décalage par itération, `nextFloat()` sur un support valide).
-//!   Pour chaque essai (0x51d3d30), le sélecteur tire le chêne rare une fois sur 20
-//!   (0x51ea2f0), puis z et x valent `1 + nextInt(14)`. L'arbre passe avant le champignon de secours.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
@@ -27,7 +23,17 @@ use crate::block::{physics, state};
 use crate::world::block_registry::BLOCKS;
 
 const ISLAND_RULE: &str = "minecraft:mushroom_island_surface_huge_mushroom_feature";
-const MAX_RADIUS: i32 = 3;
+pub(super) const MAX_RADIUS: i32 = 3;
+
+/// Blocks a huge mushroom grows on.
+pub(super) const SOIL: [&str; 6] = [
+    "minecraft:grass_block",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:dirt_with_roots",
+];
 
 #[derive(Clone, Copy)]
 enum Kind {
@@ -36,9 +42,9 @@ enum Kind {
 }
 
 #[derive(Clone, Copy)]
-struct Shape {
+pub(super) struct Shape {
     kind: Kind,
-    height: i32,
+    pub(super) height: i32,
 }
 
 static CAPS: LazyLock<[[u32; 9]; 2]> = LazyLock::new(|| {
@@ -57,7 +63,7 @@ static STEM: LazyLock<u32> = LazyLock::new(|| {
 });
 
 impl Shape {
-    fn draw(rng: &mut BedrockRandom) -> Self {
+    pub(super) fn draw(rng: &mut BedrockRandom) -> Self {
         let kind = match rng.next_int(2) {
             0 => Kind::Brown,
             _ => Kind::Red,
@@ -69,7 +75,7 @@ impl Shape {
         Self { kind, height }
     }
 
-    fn blocks(self, [x, y, z]: [i32; 3], mut write: impl FnMut([i32; 3], u32)) {
+    pub(super) fn blocks(self, [x, y, z]: [i32; 3], mut write: impl FnMut([i32; 3], u32)) {
         let top = y + self.height;
         let (first, cap) = match self.kind {
             Kind::Brown => (top, &CAPS[0]),
@@ -105,10 +111,7 @@ impl Shape {
 }
 
 fn is_soil(id: u32) -> bool {
-    matches!(
-        state::short_name(id),
-        "grass_block" | "dirt" | "coarse_dirt" | "podzol" | "mycelium" | "dirt_with_roots"
-    )
+    SOIL.contains(&state::name(id))
 }
 
 fn has_room(id: u32) -> bool {

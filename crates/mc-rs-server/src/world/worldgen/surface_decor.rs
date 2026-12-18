@@ -34,6 +34,7 @@ use serde::Deserialize;
 
 use super::bedrock_random::{BedrockRandom, ChunkSeeds};
 use super::fifo_cache::FifoCache;
+use super::mushrooms::{Shape, MAX_RADIUS, SOIL};
 use super::noise_chunk::{grid_index, MAX_Y, MIN_Y, SEA_LEVEL};
 use super::ore_features::{fnv1_64, rule_seed, ChunkBiomes, Coordinate};
 use crate::block::behavior::is_replaceable_default;
@@ -169,6 +170,15 @@ enum RawFeature {
         tries: i32,
         plants: Vec<String>,
     },
+    SwampFoliage {
+        seagrass: String,
+        trees: Vec<String>,
+    },
+    Seagrass {
+        block: String,
+        chance: f32,
+    },
+    HugeMushroom {},
 }
 
 /// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
@@ -571,6 +581,20 @@ enum Feature {
         tries: i32,
         plants: Vec<(u32, u32)>,
     },
+    /// `LegacySwampFoliageFeature` (ELF `0x51d39d0`): ten tries of `seagrass`, then the tree loop of
+    /// `LegacyTreeFeature` with the swamp selector over `trees` (huge mushroom, swamp tree).
+    SwampFoliage {
+        seagrass: usize,
+        trees: [usize; 2],
+    },
+    /// `SeagrassFeature` (ELF `0x49c2550`) with one iteration: `states` are the single seagrass, then the lower and
+    /// upper halves of the tall one.
+    Seagrass {
+        states: [u32; 3],
+        chance: f32,
+    },
+    /// `HugeMushroomFeature` (ELF `0xd2e7e20`), shape and room as in `mushrooms.rs`.
+    HugeMushroom,
 }
 
 /// A block that must touch others: names each side accepts (`None` when the side is free), and how many of the four
@@ -667,6 +691,8 @@ enum Selector {
     /// `nextInt(10) == 0` gives the first tree, otherwise `nextInt(2) == 0` the second, otherwise `nextInt(3) == 0`
     /// the third, otherwise the fourth (jungle, ELF `0x51eae00`).
     Jungle,
+    /// `nextInt(20) == 0` gives the first tree, otherwise the second (swamp, ELF `0x51ea2f0`).
+    Swamp,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -684,6 +710,8 @@ enum Write {
     Base,
     /// A block that touches others (bee nest), over air.
     Attached,
+    /// A plant that grows in water (seagrass), over a water source.
+    Water,
 }
 
 struct Rule {
@@ -789,6 +817,9 @@ impl Proxy<'_> {
 
     // shortcut: the top block of the noise is taken as one the tree may grow on; stone of the slopes and sand differ,
     // to revisit when the surface blocks of the neighbouring chunks are known before their decoration.
+    // shortcut: a tree never grows on ground under water, where the swamp tree of BDS (`can_be_submerged`) starts
+    // its trunk up to two blocks down in the water; none of the 47 swamp trunks of the measured BDS area stands in
+    // water, to revisit with a swamp that has shallow water between its trees.
     fn grows_on(&self, p: [i32; 3], blocks: &[&str]) -> bool {
         match self.placed.get(&p) {
             Some(b) => blocks.contains(&state::name(b.block)),
@@ -1226,6 +1257,21 @@ impl SurfaceDecor {
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
                 },
                 RawFeature::Mushroom { block: b } => Feature::Mushroom { block: block(b) },
+                RawFeature::SwampFoliage { seagrass, trees } => Feature::SwampFoliage {
+                    seagrass: index[seagrass.as_str()],
+                    trees: match trees.as_slice() {
+                        [a, b] => [index[a.as_str()], index[b.as_str()]],
+                        _ => panic!("two trees of {name}"),
+                    },
+                },
+                RawFeature::Seagrass { block: b, chance } => Feature::Seagrass {
+                    states: ["default", "double_bot", "double_top"].map(|kind| {
+                        state::with_str(block(b), "sea_grass_type", kind)
+                            .unwrap_or_else(|| panic!("{kind} seagrass of {name}"))
+                    }),
+                    chance: *chance,
+                },
+                RawFeature::HugeMushroom {} => Feature::HugeMushroom,
                 RawFeature::ForestFoliage {
                     offset,
                     points,
@@ -1630,29 +1676,78 @@ impl SurfaceDecor {
                 } else {
                     i32::from(ctx.rng.next_float() < *count)
                 };
+                self.legacy_tree_loop(n, *selector, trees, p, ctx)
+            }
+            Feature::SwampFoliage { seagrass, trees } => {
+                let n = if ctx.rng.next_int(10) == 0 {
+                    (2.0 * ctx.rng.next_float()) as i32
+                } else {
+                    ctx.rng.next_int(10).max(7) - 5
+                };
+                for _ in 0..10 {
+                    let x = p[0] + ctx.rng.next_int(16);
+                    let z = p[2] + ctx.rng.next_int(16);
+                    self.run_feature(*seagrass, [x, p[1] + 54, z], ctx);
+                }
+                self.legacy_tree_loop(n, Selector::Swamp, trees, p, ctx)
+            }
+            Feature::Seagrass { states, chance } => {
+                // Down to the first solid block of the column, then up to its first water or air block. Water there
+                // that stands on the ground draws `nextFloat()`: the seagrass at `chance` or more, otherwise the tall
+                // seagrass when the block above is water too. The seagrass of a biome colder than 0.15 needs water
+                // above it, which no biome of these rules is.
+                let ground = (ctx.proxy.top_of)(p[0], p[2]);
+                let q = [p[0], ground + 1, p[2]];
+                let covered = (q[1]..p[1]).any(|y| {
+                    ctx.proxy
+                        .placed
+                        .get(&[p[0], y, p[2]])
+                        .is_some_and(|b| b.tree || y == q[1])
+                });
                 let mut placed = false;
-                for _ in 0..n {
-                    // The selector draws first, then z, then x (ELF `0x51d3d30`).
-                    let tree = match selector {
-                        Selector::First => trees[0],
-                        Selector::Forest if ctx.rng.next_int(5) == 0 => trees[0],
-                        Selector::Forest if ctx.rng.next_int(10) == 0 => trees[1],
-                        Selector::Forest => trees[2],
-                        Selector::OneInThree if ctx.rng.next_int(3) == 0 => trees[0],
-                        Selector::OneInThree => trees[1],
-                        Selector::FourInFive if ctx.rng.next_int(5) > 0 => trees[0],
-                        Selector::FourInFive => trees[1],
-                        Selector::Jungle if ctx.rng.next_int(10) == 0 => trees[0],
-                        Selector::Jungle if ctx.rng.next_int(2) == 0 => trees[1],
-                        Selector::Jungle if ctx.rng.next_int(3) == 0 => trees[2],
-                        Selector::Jungle => trees[3],
+                if q[1] < SEA_LEVEL && !covered {
+                    let blocks: &[u32] = if ctx.rng.next_float() >= *chance {
+                        &states[..1]
+                    } else if q[1] + 1 < SEA_LEVEL {
+                        &states[1..]
+                    } else {
+                        &[]
                     };
-                    let z = p[2] + ctx.rng.next_int(14) + 1;
-                    let x = p[0] + ctx.rng.next_int(14) + 1;
-                    let y = ctx.proxy.tree_height(x, z);
-                    placed |= self.run_feature(tree, [x, y, z], ctx);
+                    for (dy, &block) in blocks.iter().enumerate() {
+                        let at = [q[0], q[1] + dy as i32, q[2]];
+                        ctx.out.push(attempt(at, block, Write::Water));
+                        ctx.proxy.put(at, block, false);
+                        placed = true;
+                    }
+                }
+                // Four draws move the next iteration, drawn after the last one too.
+                for _ in 0..4 {
+                    ctx.rng.next_u32();
                 }
                 placed
+            }
+            Feature::HugeMushroom => {
+                let shape = Shape::draw(ctx.rng);
+                let proxy = &*ctx.proxy;
+                let room = |q: [i32; 3]| match proxy.placed.get(&q) {
+                    Some(b) => state::name(b.block).ends_with("_leaves"),
+                    None => proxy.air(q),
+                };
+                let fits = p[1] > MIN_Y
+                    && p[1] + shape.height + 1 < MAX_Y
+                    && proxy.grows_on([p[0], p[1] - 1, p[2]], &SOIL)
+                    && (0..=shape.height + 1).all(|dy| {
+                        let r = if dy > 3 { MAX_RADIUS } else { 0 };
+                        (-r..=r)
+                            .all(|dx| (-r..=r).all(|dz| room([p[0] + dx, p[1] + dy, p[2] + dz])))
+                    });
+                if fits {
+                    shape.blocks(p, |q, block| {
+                        ctx.out.push(attempt(q, block, Write::Leaf));
+                        ctx.proxy.put(q, block, true);
+                    });
+                }
+                fits
             }
             Feature::Mushroom { block } => {
                 let below = [p[0], p[1] - 1, p[2]];
@@ -1670,6 +1765,42 @@ impl SurfaceDecor {
                 ok
             }
         }
+    }
+
+    /// Tree loop of `LegacyTreeFeature` (ELF `0x51d3d30`): for each of the `n` trees, the selector draws first, then
+    /// z, then x.
+    fn legacy_tree_loop(
+        &self,
+        n: i32,
+        selector: Selector,
+        trees: &[usize],
+        p: [i32; 3],
+        ctx: &mut Context,
+    ) -> bool {
+        let mut placed = false;
+        for _ in 0..n {
+            let tree = match selector {
+                Selector::First => trees[0],
+                Selector::Forest if ctx.rng.next_int(5) == 0 => trees[0],
+                Selector::Forest if ctx.rng.next_int(10) == 0 => trees[1],
+                Selector::Forest => trees[2],
+                Selector::OneInThree if ctx.rng.next_int(3) == 0 => trees[0],
+                Selector::OneInThree => trees[1],
+                Selector::FourInFive if ctx.rng.next_int(5) > 0 => trees[0],
+                Selector::FourInFive => trees[1],
+                Selector::Jungle if ctx.rng.next_int(10) == 0 => trees[0],
+                Selector::Jungle if ctx.rng.next_int(2) == 0 => trees[1],
+                Selector::Jungle if ctx.rng.next_int(3) == 0 => trees[2],
+                Selector::Jungle => trees[3],
+                Selector::Swamp if ctx.rng.next_int(20) == 0 => trees[0],
+                Selector::Swamp => trees[1],
+            };
+            let z = p[2] + ctx.rng.next_int(14) + 1;
+            let x = p[0] + ctx.rng.next_int(14) + 1;
+            let y = ctx.proxy.tree_height(x, z);
+            placed |= self.run_feature(tree, [x, y, z], ctx);
+        }
+        placed
     }
 
     /// `VanillaTreeFeature::place` (ELF `0xd2e8de0`): the trunk draws its height, then places itself and its canopy.
@@ -1703,7 +1834,7 @@ impl SurfaceDecor {
                     if ctx.proxy.replaceable(q, &tree.may_replace) {
                         push(ctx, q, *log, Write::Log);
                         if let Some(d) = decoration {
-                            self.decorate(index, d, q, [true; 4], ctx);
+                            self.decorate(index, d, q, [true; 4], 0, ctx);
                         }
                     }
                 }
@@ -1762,7 +1893,7 @@ impl SurfaceDecor {
                 if ctx.proxy.replaceable(p, &tree.may_replace) {
                     push(ctx, p, logs[0], Write::Log);
                     if let Some(d) = decoration {
-                        self.decorate(index, d, p, [true; 4], ctx);
+                        self.decorate(index, d, p, [true; 4], 0, ctx);
                     }
                 }
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
@@ -1969,7 +2100,7 @@ impl SurfaceDecor {
                         log_at(ctx, q);
                         if let Some(d) = &mega.decoration {
                             let sides = [dx == 0, dx == w - 1, dz == 0, dz == w - 1];
-                            self.decorate(index, d, q, sides, ctx);
+                            self.decorate(index, d, q, sides, 0, ctx);
                         }
                     }
                 }
@@ -2283,12 +2414,18 @@ impl SurfaceDecor {
     /// `trunk_decoration` beside the log at `q` (ELF `0xd399270`): for x − 1, x + 1, z − 1 and z + 1, the chance
     /// (no draw at 100 or more), then the block where the side is air. Leaves placed later cover it, as on BDS where
     /// the vines of an oak stay only below its canopy.
+    ///
+    /// `extra` blocks hang below the steps: 1 for a canopy, whose free vines are five blocks long on BDS 1.26.70.3
+    /// with `num_steps` 4 (125 of 132 in a swamp, 168 of 199 in a jungle) where the 1.26.52.3 code (ELF `0xd299070`)
+    /// places four; 0 for a trunk, whose vines (`num_steps` 1) hang one block (710 free jungle vines of one block
+    /// against 318 of two).
     fn decorate(
         &self,
         index: usize,
         d: &Decoration,
         q: [i32; 3],
         sides: [bool; 4],
+        extra: i32,
         ctx: &mut Context,
     ) {
         const SIDES: [(i32, i32); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
@@ -2314,6 +2451,7 @@ impl SurfaceDecor {
             if max != min && min <= max {
                 steps += ctx.rng.next_int(max - min + 1);
             }
+            steps += extra;
             while steps > 0 {
                 ctx.out.push(Attempt {
                     pos: at,
@@ -2481,7 +2619,7 @@ impl SurfaceDecor {
                         .get(&q)
                         .is_some_and(|b| state::name(b.block) == name)
                     {
-                        self.decorate(index, d, q, [true; 4], ctx);
+                        self.decorate(index, d, q, [true; 4], 1, ctx);
                     }
                 }
             }
@@ -2544,6 +2682,12 @@ impl SurfaceDecor {
                         if let Some(be) = block_entity(a.block, [a.pos[0], y, a.pos[2]]) {
                             entities.push(be);
                         }
+                    }
+                    continue;
+                }
+                Write::Water => {
+                    if here == BLOCKS.water {
+                        grid[at] = a.block;
                     }
                     continue;
                 }
@@ -2786,7 +2930,9 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
             }
         }
         Feature::FlowerBed { .. } => kinds[DecorKind::Flowers as usize] = true,
-        Feature::LegacyTrees { .. } => kinds[DecorKind::Trees as usize] = true,
+        Feature::LegacyTrees { .. } | Feature::SwampFoliage { .. } => {
+            kinds[DecorKind::Trees as usize] = true
+        }
         Feature::Search { feature, .. } => collect_kinds(features, *feature, kinds),
         Feature::Weighted { features: f } => {
             for &(i, _) in f {
@@ -2796,7 +2942,9 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         Feature::Tree(_)
         | Feature::Attached(_)
         | Feature::Mushroom { .. }
-        | Feature::ForestFoliage { .. } => {}
+        | Feature::ForestFoliage { .. }
+        | Feature::Seagrass { .. }
+        | Feature::HugeMushroom => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3017,6 +3165,119 @@ mod tests {
             for (x, z) in [(9, 8), (8, 9), (9, 9)] {
                 assert_eq!(column(x, z), height - 1, "seed {seed}");
             }
+        }
+    }
+
+    /// The swamp chunk 52,98 of seed 4817747595384169343 grows its two BDS 1.26.70.3 trees, of six logs, at (3, 7) and
+    /// (14, 7) after its ten seagrass tries on dry ground; the vines under their canopies hang five blocks at most.
+    /// Under water, the seagrass goes on the ground: single at `nextFloat() >= 0.6`, tall otherwise.
+    #[test]
+    fn swamp_foliage_follows_bds() {
+        let names = ["minecraft:swamp".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        let foliage = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::SwampFoliage { .. }))
+            .expect("swamp foliage");
+        let hash = fnv1_64("minecraft:swamp_surface_swamp_foliage_feature") as u32;
+        let seed = rule_seed(ChunkSeeds::new(4817747595384169343).at(52, 98), hash);
+        let top_of = |_: i32, _: i32| 63;
+        let mut proxy = Proxy {
+            top_of: &top_of,
+            placed: HashMap::new(),
+        };
+        let mut out = Vec::new();
+        assert!(decor.run_feature(
+            foliage,
+            [52 * 16, 64, 98 * 16],
+            &mut Context {
+                rng: &mut BedrockRandom::new(seed),
+                proxy: &mut proxy,
+                out: &mut out,
+                biome: 0,
+                source_set: &mut true,
+                given: &mut None,
+            },
+        ));
+        let named = |p: [i32; 3], name: &str| {
+            proxy
+                .placed
+                .get(&p)
+                .is_some_and(|b| state::name(b.block) == name)
+        };
+        let mut trunks: Vec<_> = (0..16)
+            .flat_map(|x| (0..16).map(move |z| (x, z)))
+            .filter_map(|(x, z)| {
+                let (wx, wz) = (52 * 16 + x, 98 * 16 + z);
+                let logs = (64..80)
+                    .filter(|&y| named([wx, y, wz], "minecraft:oak_log"))
+                    .count();
+                (logs > 0).then_some((x, z, logs))
+            })
+            .collect();
+        trunks.sort();
+        assert_eq!(trunks, [(3, 7, 6), (14, 7, 6)]);
+        let vines: Vec<_> = proxy
+            .placed
+            .keys()
+            .filter(|&&p| {
+                named(p, "minecraft:vine") && !named([p[0], p[1] + 1, p[2]], "minecraft:vine")
+            })
+            .map(|&p| {
+                (0..)
+                    .take_while(|dy| named([p[0], p[1] - dy, p[2]], "minecraft:vine"))
+                    .count()
+            })
+            .collect();
+        assert_eq!(vines.iter().max(), Some(&5));
+
+        let seagrass = decor
+            .features
+            .iter()
+            .position(|f| matches!(f, Feature::Seagrass { .. }))
+            .expect("seagrass");
+        let Feature::Seagrass { states, .. } = &decor.features[seagrass] else {
+            unreachable!()
+        };
+        for (ground, seed) in [(59, 0..20), (70, 0..1)]
+            .into_iter()
+            .flat_map(|(g, s)| s.map(move |s| (g, s)))
+        {
+            let top_of = |_: i32, _: i32| ground;
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let mut rng = BedrockRandom::new(seed);
+            decor.run_feature(
+                seagrass,
+                [0, 120, 0],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            let mut replay = BedrockRandom::new(seed);
+            let expected: &[u32] = match ground {
+                59 if replay.next_float() >= 0.6 => &states[..1],
+                59 => &states[1..],
+                _ => &[],
+            };
+            let got: Vec<u32> = (60..63)
+                .filter_map(|y| proxy.placed.get(&[0, y, 0]).map(|b| b.block))
+                .collect();
+            assert_eq!(got, expected, "seed {seed}");
+            for _ in 0..4 {
+                replay.next_u32();
+            }
+            assert_eq!(rng.next_u32(), replay.next_u32(), "draws of seed {seed}");
         }
     }
 

@@ -44,6 +44,7 @@ RULES = [
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
     'minecraft:jungle_surface_trees_feature',
+    'minecraft:swamp_surface_swamp_foliage_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
@@ -143,6 +144,24 @@ NATIVE = {
             'minecraft:select_jungle_tree_feature',
         ]},
     },
+    # `LegacySwampFoliageFeature` (`0x51d39d0`): `int(2 * nextFloat())` trees when `nextInt(10)` is 0, otherwise
+    # `max(7, nextInt(10)) - 5`; ten seagrass tries at `nextInt(16)` in x then z, 54 blocks above the origin; then the
+    # tree loop of `LegacyTreeFeature` (`0x51d3d30`), whose selector (`0x51ea2f0`) gives the huge mushroom when
+    # `nextInt(20)` is 0, otherwise the swamp tree. The grass around each tree the constructor (`0x51d3480`) also
+    # sets is not placed on BDS 1.26.70.3: the grass of a swamp is not denser near its trunks (233 columns of 756
+    # within three blocks of a trunk, which cover 1946 of the 6563 columns).
+    'minecraft:legacy:swamp_foliage_feature': {
+        'swamp_foliage': {'seagrass': 'minecraft:seagrass_feature', 'trees': [
+            'minecraft:huge_mushroom_feature',
+            'minecraft:swamp_tree_feature',
+        ]},
+    },
+    # `SeagrassFeature` (`0x49c2550`) with the one iteration of 1.26.70.3: the first tree of every swamp chunk of
+    # BDS comes after 62 draws, six per seagrass try. On the ground under water, `nextFloat()` gives the seagrass at
+    # `chance` (`+0x24`, 0.6) or more, otherwise the tall seagrass where two blocks of water stand.
+    'minecraft:seagrass_feature': {'seagrass': {'block': 'minecraft:seagrass', 'chance': 0.6}},
+    # `HugeMushroomFeature` (`0xd2e7e20`), ported in `mushrooms.rs`.
+    'minecraft:huge_mushroom_feature': {'huge_mushroom': {}},
     # Case 7 (snowy plains and mountains): a tenth of a tree, the spruce of its one-tree list without a draw
     # (`0x51ead10`).
     'minecraft:legacy:ice_tree_feature': {
@@ -454,7 +473,8 @@ def tree(ident, body, tags, pack, out, java_tags):
         result['canopy'] = {'acacia': acacia_canopy(canopy)}
     elif 'trunk' in body:
         trunk = body['trunk']
-        if set(trunk) - {'trunk_height', 'height_modifier', 'trunk_block', 'trunk_decoration'}:
+        # `can_be_submerged` (the swamp tree) lets the trunk start under water: not kept, see `Proxy::grows_on`.
+        if set(trunk) - {'trunk_height', 'height_modifier', 'trunk_block', 'trunk_decoration', 'can_be_submerged'}:
             raise ValueError(f'{ident}: unsupported trunk fields {set(trunk)}')
         modifier = trunk.get('height_modifier')
         result['trunk'] = {'simple': {'height': int_range(trunk['trunk_height'], ident),
@@ -517,6 +537,10 @@ def feature_tree(ident, pack, out, tags, java_tags):
         out[ident] = NATIVE[ident]
         for child in NATIVE[ident].get('legacy_trees', {}).get('trees', []):
             feature_tree(child, pack, out, tags, java_tags)
+        swamp = NATIVE[ident].get('swamp_foliage')
+        if swamp:
+            for child in [swamp['seagrass']] + swamp['trees']:
+                feature_tree(child, pack, out, tags, java_tags)
         return
     kind, body = pack[ident]
     if kind == 'minecraft:scatter_feature':

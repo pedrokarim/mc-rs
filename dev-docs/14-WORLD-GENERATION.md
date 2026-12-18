@@ -1086,8 +1086,10 @@ Lu dans le code 1.26.52.3, avec les données du pack 1.26.70.3 :
 - feuillage simple (`SimpleTreeCanopy`, ELF `0xd2dd1b0`) : rayon
   `min_width + trunc(max × rise / run) − trunc(dy × rise / run)` (buisson : largeur 0, pente de 1 sur 1). Ses lianes
   (`canopy_decoration`, ELF `0xd299270`) viennent après les feuilles, couche par couche à partir de la plus basse :
-  une chance de 1 sur 4 par côté de chaque feuille, puis la liane descend de 4 blocs tant qu’elle trouve de l’air
-  (ELF `0xd299070`) ;
+  une chance de 1 sur 4 par côté de chaque feuille, puis la liane descend tant qu’elle trouve de l’air (ELF
+  `0xd299070`). Le code 1.26.52.3 en pose `num_steps` (4), BDS 1.26.70.3 un de plus : 168 des 199 lianes libres
+  sous les feuillages de la jungle font cinq blocs. Les lianes d’un tronc (`num_steps` 1) gardent un bloc (710
+  lianes libres d’un bloc contre 318 de deux) ;
 - arbre géant (`MegaTreeTrunk`, ELF `0xd2d9a00`) : hauteur `10 + nextInt(3) + nextInt(20)`, volume de rayon 1 au
   pied et 2 au-dessus, puis le feuillage du sommet, puis les branches de haut en bas (angle tiré par `nextFloat()`,
   longueur 5, pente 0,5, intervalle `2 + nextInt(4)`, chacune avec un feuillage de 2 à 4 couches), puis les bûches
@@ -1107,10 +1109,41 @@ identiques ; le premier arbre de la jungle d’un chunk aussi, avec ses deux ca
 d’arbres : 296 troncs chez mc-rs, 167 chez BDS, où la moitié des premiers essais d’un chunk échoue sur un sol
 dégagé (`shortcut:` dans `Proxy::tree_height`). Une hauteur qui voit les feuilles déjà posées dans le chunk ramène
 mc-rs à 253 troncs mais n’en laisse que 41 dans leur colonne. Les autres biomes ne bougent pas ; la forêt de
-bouleaux passe à 78,8 % des cases d’arbres par les arbres de la jungle voisine.
+bouleaux passe à 78,8 % des cases d’arbres par les arbres de la jungle voisine. Avec les lianes de cinq blocs
+(étape du marais), la jungle passe à 29,9 %.
 
 Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), l’herbe, les fougères et les melons de
 la jungle, la lisière de jungle (type 9) et la jungle de bambous.
+
+### Marais : arbres, champignons géants et herbe marine
+
+`swamp_surface_swamp_foliage_feature` (`surface_pass`, tag `swamp`) appelle `LegacySwampFoliageFeature` (ELF
+`0x51d39d0`), qui garde dans 1.26.70.3 le comportement de son code :
+
+- nombre d’arbres : `int(2 × nextFloat())` quand `nextInt(10)` vaut 0, sinon `max(7, nextInt(10)) − 5` ;
+- dix essais d’herbe marine (`seagrass_feature`, `SeagrassFeature`, ELF `0x49c2550`) : x puis z par
+  `nextInt(16)`, 54 blocs au-dessus de l’origine. La colonne descend jusqu’au premier bloc solide, puis remonte
+  jusqu’à l’eau ou l’air. Sur un sol sous l’eau, `nextFloat()` donne l’herbe marine à 0,6 ou plus, sinon la grande
+  herbe marine là où deux blocs d’eau se suivent. Chaque essai tire ensuite quatre décalages : chez BDS, le premier
+  arbre de chacun des 15 chunks de marais complets vient après 62 tirages, soit six par essai sur un sol sec ;
+- la boucle des arbres de `LegacyTreeFeature` (ELF `0x51d3d30`), dont le sélecteur (ELF `0x51ea2f0`) donne le
+  champignon géant quand `nextInt(20)` vaut 0, sinon `swamp_tree_feature` du pack : tronc de 5 à 9 bûches,
+  feuillage de largeur 2, une liane sur 4 par côté de feuille. Le champignon géant reprend la forme et les tirages
+  de `mushrooms.rs`. Le constructeur (ELF `0x51d3480`) prévoit aussi de l’herbe autour de chaque arbre
+  (`scatter_tall_grass_around_tree_feature`), que BDS 1.26.70.3 ne pose pas : l’herbe du marais n’est pas plus
+  dense près des troncs (233 colonnes sur 756 à trois blocs d’un tronc, zone qui couvre 1 946 des 6 563 colonnes),
+  et les seconds arbres d’un chunk tombent aux positions d’une boucle sans elle.
+
+Marais de la graine 4817747595384169343, chunks (50, 94) à (57, 101), 6 563 colonnes de ce biome, comparé à BDS
+1.26.70.3 : 77,0 % des cases d’arbres au bloc de BDS (10,4 % avant), 36 troncs de chêne sur 47 dans leur colonne,
+dont 33 à la même hauteur et de la même taille ; mc-rs en pose 58. Seize des 26 chunks de marais ont les mêmes
+troncs ; dans deux chunks complets, BDS rate le second essai sur un sol dégagé, comme dans la jungle ; les autres
+écarts tiennent aux chunks partagés avec la forêt et à la hauteur du terrain. Les autres biomes ne bougent pas.
+
+Le tronc de `swamp_tree_feature` peut commencer jusqu’à deux blocs sous l’eau (`can_be_submerged`), ce que mc-rs
+ne fait pas encore (`shortcut:` dans `Proxy::grows_on`) : aucun des 47 troncs mesurés ne se tient dans l’eau. Les
+neuf herbes marines de BDS dans ce rectangle viennent de `scatter_swamp_seagrass_feature`, une règle d’après la
+surface qui reste à porter avec les autres plantes du marais.
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.
@@ -1130,8 +1163,8 @@ arbres, sur le voisinage de 3 × 3 chunks avant la petite végétation. L’exam
 le terrain avant décoration. Le cache conserve le terrain après sa génération si le chunk contient une
 champignonnière en surface, pour que les chapeaux des voisins puissent le relire.
 
-Les poses en forêt sombre et en marais attendent le port des arbres de BDS de ces biomes. Le commentaire
-`shortcut:` de `mushrooms.rs` garde les tirages et les adresses ELF. Dans le rectangle de forêt sombre,
+Les poses en forêt sombre attendent le port des arbres de BDS de ce biome ; celles du marais viennent avec ses
+arbres (section « Marais »). Le commentaire `shortcut:` de `mushrooms.rs` garde les tirages et les adresses ELF. Dans le rectangle de forêt sombre,
 la règle de `00a3bb9` posait 1 052 blocs de champignon, dont 35 des 183 relevés chez BDS. Dans le rectangle
 de marais, elle en posait 102 alors que BDS n’en avait posé aucun.
 
