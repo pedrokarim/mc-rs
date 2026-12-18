@@ -1172,7 +1172,16 @@ de l’origine d’une touffe est lue sur le bruit, sans les acacias que BDS a d
 suivants. Le rectangle de forêt, qui contient de la savane, passe de 36,9 % à 63,1 % des cases de plantes ; les
 autres rectangles ne bougent pas.
 
-Reste la savane modifiée (type 13, deux arbres, sélecteur `0x51eb3b0`), avec ses herbes.
+La savane morcelée (`windswept_savanna`, savane modifiée de Bedrock) a deux règles à elle et ne prend pas celles
+de la savane. `savanna_mutated_surface_trees_feature` pose le cas 13 de `LegacyTreeFeature`, deux arbres par chunk
+avec le sélecteur de la savane (`0x51eb3b0`, même code que `0x51eb290`) ; l’herbe vient de la règle dont
+l’identifiant porte deux fois le préfixe, `minecraft:minecraft:savanna_mutated_after_surface_tall_grass_feature_rules`,
+cinq essais de `scatter_tall_grass_feature`. Relevé sur BDS 1.26.70.3, graine 4817747595384169343, chunks (-52, -54)
+à (-45, -47) : 3 159 colonnes de savane morcelée, 9 713 de plateau de savane, 3 500 de rivière. Dans la savane
+morcelée, 60,7 % des cases d’arbres au bloc de BDS (5,3 % avant) et 25,2 % des 111 cases de plantes (1,8 %) ;
+sur le rectangle, 80,2 % des cases d’arbres (68,7 %) et 70,0 % des plantes (68,5 %). Le plateau ne change pas
+(88,2 % des arbres, 72,9 % des plantes). mc-rs pose plus de bois que BDS dans la savane morcelée (1 153 cases contre
+644) : sur les 38 bûches de mc-rs sans tronc de BDS dans leur colonne, 23 sont des branches d’acacia sans bloc dessous, et la cause de cet écart n’est pas mesurée.
 
 ### Jungle : arbres géants, buissons, lianes, cacao, herbe et melons
 

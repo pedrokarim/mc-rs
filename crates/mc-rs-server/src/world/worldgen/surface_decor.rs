@@ -3820,7 +3820,10 @@ mod tests {
         let mega = decor
             .features
             .iter()
-            .position(|f| matches!(f, Feature::Tree(t) if matches!(t.trunk, Trunk::Mega(_))))
+            .position(|f| {
+                matches!(f, Feature::Tree(t) if matches!(&t.trunk, Trunk::Mega(m)
+                    if state::name(m.log) == "minecraft:jungle_log"))
+            })
             .expect("mega jungle tree");
         let top_of = |_: i32, _: i32| 70;
         for seed in 0..10 {
@@ -4195,6 +4198,23 @@ mod tests {
             .features
             .iter()
             .any(|f| matches!(f, Feature::Melon { .. })));
+    }
+
+    /// The windswept savanna runs its own trees, two a chunk with the selector of the savanna, and its grass.
+    #[test]
+    fn windswept_savanna_follows_bds() {
+        let names = ["minecraft:windswept_savanna".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        assert!(decor.covers(&names[0], DecorKind::Grass));
+        assert!(decor.features.iter().any(|f| matches!(
+            f,
+            Feature::LegacyTrees {
+                count,
+                selector: Selector::FourInFive,
+                ..
+            } if *count == 2.0
+        )));
     }
 
     /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a

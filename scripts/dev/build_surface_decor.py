@@ -49,6 +49,7 @@ RULES = [
     'minecraft:redwood_taiga_mutated_surface_trees_feature',
     'minecraft:ice_surface_trees_feature',
     'minecraft:savanna_surface_trees_feature',
+    'minecraft:savanna_mutated_surface_trees_feature',
     'minecraft:jungle_surface_trees_feature',
     'minecraft:bamboo_jungle_surface_trees_feature',
     'minecraft:jungle_edge_surface_trees_feature',
@@ -59,6 +60,7 @@ RULES = [
     'minecraft:plains_after_surface_tall_grass_feature_rules',
     'minecraft:savanna_after_surface_flowers_feature_rules',
     'minecraft:savanna_after_surface_tall_grass_feature_rules',
+    'minecraft:minecraft:savanna_mutated_after_surface_tall_grass_feature_rules',
     'minecraft:cold_taiga_after_surface_sweet_berry_bush_feature_rules',
     'minecraft:taiga_after_surface_brown_mushroom_feature_rules',
     'minecraft:taiga_after_surface_red_mushroom_feature_rules',
@@ -195,6 +197,14 @@ NATIVE = {
             'minecraft:mega_spruce_tree_feature',
             'minecraft:pine_tree_feature',
             'minecraft:select_spruce_tree_feature',
+        ]},
+    },
+    # Case 0xd (windswept savanna): two trees, with the selector of the savanna (`0x51eb3b0`, the same code as
+    # `0x51eb290`).
+    'minecraft:legacy:savanna_mutated_tree_feature': {
+        'legacy_trees': {'count': 2.0, 'selector': 'four_in_five', 'trees': [
+            'minecraft:savanna_tree_feature',
+            'minecraft:select_oak_tree_feature',
         ]},
     },
     # Case 12 (savanna): one tree; the selector (`0x51eb290`) gives the acacia when `nextInt(5)` is above 0, otherwise
