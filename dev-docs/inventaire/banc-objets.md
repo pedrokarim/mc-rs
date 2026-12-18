@@ -15,7 +15,10 @@ Le 17 décembre 2026, `sur-bloc-trial_key`, `sur-bloc-ominous_trial_key` et `dan
 rejoués après le portage du coffre-fort (chantier des chambres d'épreuve) ; leurs lignes remplacent celles du 16.
 
 Le 18 décembre 2026, `outil-brush` a été rejoué avec la suite `pinceau` après le portage du brossage (chantier des
-restes du joueur) ; sa ligne remplace celle du 16.
+restes du joueur) ; sa ligne remplace celle du 16. Le même jour, `projectile-splash_potion-vers-le-bas` et
+`projectile-lingering_potion-a-la-verticale` ont été ajoutés et joués avec les trois autres lancers de fioles (chantier
+des villages et des mobs, relèvement du lancer de 20° × cos(regard)) ; le total en tête du tableau n'est pas
+recompté.
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
@@ -141,8 +144,10 @@ Usage des objets qui ne sont ni des blocs ni des œufs d'apparition, classés da
 | `projectile-experience_bottle` | objets | réussi |  |
 | `projectile-ice_ball` | objets | réussi |  |
 | `projectile-lingering_potion` | objets | réussi |  |
+| `projectile-lingering_potion-a-la-verticale` | objets | réussi |  |
 | `projectile-snowball` | objets | réussi |  |
 | `projectile-splash_potion` | objets | réussi |  |
+| `projectile-splash_potion-vers-le-bas` | objets | réussi |  |
 | `projectile-wind_charge` | objets | réussi |  |
 | `armure-leather` | objets | réussi |  |
 | `armure-chainmail` | objets | réussi |  |

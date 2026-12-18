@@ -2809,7 +2809,13 @@ fn apply_cloud_effects(
             Some(conn) => {
                 conn.add_effect(effect);
             }
-            None => crate::mob_effects::apply_from_world(world, runtime_id, effect, 0.5),
+            None => {
+                // The hurt knocks the mob straight up, as the player (`nuages/persistant-degats-cochon`: the pig
+                // rises 1.15 blocks at each hurt, not at the hits its invulnerability ignores).
+                if crate::mob_effects::apply_from_world(world, runtime_id, effect, 0.5) {
+                    world.mob_entities.knock_up(runtime_id);
+                }
+            }
         }
     }
 }

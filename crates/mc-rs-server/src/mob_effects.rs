@@ -89,15 +89,15 @@ pub fn add_scaled(
 }
 
 /// Puts an effect on a mob from the world (splash potion, effect cloud with an instant effect at `potency`) and
-/// broadcasts what follows: packets to the players who see it, then hits.
+/// broadcasts what follows: packets to the players who see it, then hits. True if a hit landed.
 pub fn apply_from_world(
     world: &mut crate::player::world::World,
     runtime_id: u64,
     effect: EffectInstance,
     potency: f32,
-) {
+) -> bool {
     let Some(outcome) = world.mob_entities.add_effect(runtime_id, effect, potency) else {
-        return;
+        return false;
     };
     for (id, bytes) in &outcome.packets {
         crate::broadcast_entity_packet_culled(
@@ -108,8 +108,9 @@ pub fn apply_from_world(
             bytes,
         );
     }
+    let mut landed = false;
     for (amount, cause) in outcome.damage {
-        crate::apply_mob_damage_broadcast(
+        landed |= crate::apply_mob_damage_broadcast(
             world.mob_entities,
             world.connections,
             world.raknet,
@@ -120,6 +121,7 @@ pub fn apply_from_world(
             cause,
         );
     }
+    landed
 }
 
 /// Retire un effet ; `None` s'il n'était pas actif.

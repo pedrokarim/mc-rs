@@ -178,6 +178,10 @@ def bench():
                 for c in h.get("compare", [])
                 if "AddActor" in c.get("packets", []) and "EntityType" in c.get("where", {})
             }
+            # Types d'entité dont le harnais compare les AddActor par `actor_type` (nuage d'une potion…).
+            typed_actors = {
+                c["actor_type"] for c in h.get("compare", []) if "AddActor" in c.get("packets", []) and "actor_type" in c
+            }
             harnesses.append(
                 {
                     "suite": spec["suite"],
@@ -188,6 +192,7 @@ def bench():
                     "commands": commands,
                     "packets": packets,
                     "actors": actors,
+                    "typed_actors": typed_actors,
                 }
             )
     return harnesses
@@ -409,14 +414,7 @@ NEVER_CREATED = {
 
 
 # Entities whose mechanic is missing, in whole or in part: (status, detail).
-MISSING_MECHANIC = {
-    "minecraft:area_effect_cloud": (
-        "partiel",
-        "nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; "
-        "un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans "
-        "projectile/cloud.rs)",
-    ),
-}
+MISSING_MECHANIC: dict[str, tuple[str, str]] = {}
 
 
 def entities(dump, sources, harnesses):
@@ -446,6 +444,10 @@ def entities(dump, sources, harnesses):
                     entity_bench.setdefault((prefix, "minecraft:" + h["name"][len(prefix) :]), h)
         # Entité créée par sa source dans une autre suite, quand le harnais compte ses AddActor.
         for actor in h["actors"]:
+            entity_bench.setdefault(("source-", actor), h)
+    # Then the harnesses that compare an entity's AddActor by its type, for entities no harness above created.
+    for h in passing(harnesses):
+        for actor in h["typed_actors"]:
             entity_bench.setdefault(("source-", actor), h)
     out = []
     for e in vanilla_data("entities"):

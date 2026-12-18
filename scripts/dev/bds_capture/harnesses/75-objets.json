@@ -10301,6 +10301,106 @@
       "settle": "1500ms"
     },
     {
+      "name": "projectile-lingering_potion-a-la-verticale",
+      "domain": "objets",
+      "description": "lingering_potion lancé d'un clic dans le vide, regard tout droit vers le bas : la potion part tout droit, sans relèvement.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s lingering_potion 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "look": [
+            90,
+            0
+          ]
+        },
+        {
+          "wait": "200ms"
+        }
+      ],
+      "steps": [
+        {
+          "use_air": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:lingering_potion",
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "AddActor minecraft:lingering_potion, position",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:lingering_potion",
+          "fields": [
+            "Position"
+          ],
+          "tolerance": 0.3
+        },
+        {
+          "label": "AddActor minecraft:lingering_potion, vitesse",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:lingering_potion",
+          "fields": [
+            "Velocity"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
       "name": "projectile-snowball",
       "domain": "objets",
       "description": "snowball lancé d'un clic dans le vide, regard 10° au-dessus de l'horizon : entité créée, son, objet retiré.",
@@ -10472,6 +10572,106 @@
             "Velocity"
           ],
           "tolerance": 0.05
+        },
+        {
+          "packets": [
+            "LevelSoundEvent"
+          ],
+          "fields": [
+            "SoundType"
+          ],
+          "order": "any",
+          "within": {
+            "from": [
+              -10,
+              190,
+              -10
+            ],
+            "to": [
+              10,
+              215,
+              10
+            ]
+          }
+        },
+        {
+          "inventory": true
+        }
+      ],
+      "settle": "1500ms"
+    },
+    {
+      "name": "projectile-splash_potion-vers-le-bas",
+      "domain": "objets",
+      "description": "splash_potion lancé d'un clic dans le vide, regard 60° sous l'horizon : la potion part 50° sous l'horizon (relèvement de 20° × cos 60°).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "200ms"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/give @s splash_potion 1"
+        },
+        {
+          "hotbar": 0
+        },
+        {
+          "look": [
+            60,
+            0
+          ]
+        },
+        {
+          "wait": "200ms"
+        }
+      ],
+      "steps": [
+        {
+          "use_air": true
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:splash_potion",
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "AddActor minecraft:splash_potion, position",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:splash_potion",
+          "fields": [
+            "Position"
+          ],
+          "tolerance": 0.3
+        },
+        {
+          "label": "AddActor minecraft:splash_potion, vitesse",
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:splash_potion",
+          "fields": [
+            "Velocity"
+          ],
+          "tolerance": 0.01
         },
         {
           "packets": [

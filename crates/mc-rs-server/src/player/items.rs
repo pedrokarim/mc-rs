@@ -343,6 +343,16 @@ pub struct Throw {
     pub lift: f32,
 }
 
+impl Throw {
+    /// Pitch of the throw for a thrower looking at `pitch` (degrees, positive downwards). BDS 1.26.70.3 lifts by
+    /// `lift × cos(pitch)`: 20° looking ahead, 10° at 60°, none straight up or down (suite `objets`:
+    /// `projectile-splash_potion` at −10° gives −29.70°, `projectile-splash_potion-vers-le-bas` at 60° gives 50°,
+    /// `projectile-lingering_potion-a-la-verticale` at 90° gives 90°).
+    pub fn aim_pitch(&self, pitch: f32) -> f32 {
+        pitch - self.lift * pitch.to_radians().cos()
+    }
+}
+
 fn throwable(name: &str) -> Option<Throw> {
     let throw = |kind, force| Throw {
         kind,
@@ -603,6 +613,24 @@ pub fn armor_equip_sound(name: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flasks_are_lifted_as_bds_does() {
+        let flask = throwable("minecraft:lingering_potion").unwrap();
+        // BDS 1.26.70.3, AddActor speed of a thrown potion for each pitch of the thrower.
+        for (pitch, aim) in [
+            (0.0, -20.0),
+            (45.0, 30.857),
+            (60.0, 50.0),
+            (80.0, 76.53),
+            (90.0, 90.0),
+            (-10.0, -29.696),
+            (-80.0, -83.469),
+            (-90.0, -90.0),
+        ] {
+            assert!((flask.aim_pitch(pitch) - aim).abs() < 0.01, "{pitch}");
+        }
+    }
 
     #[test]
     fn every_consumable_exists_in_the_item_registry() {

@@ -3356,6 +3356,18 @@ impl MobEntityManager {
         }
     }
 
+    /// Knockback of a hit without a direction (instant effect of a lingering cloud): straight up, as BDS 1.26.70.3
+    /// does (`nuages/persistant-degats-cochon`).
+    pub fn knock_up(&mut self, runtime_id: u64) {
+        if let Some(position) = self.entities.get(&runtime_id).map(|e| e.base.position) {
+            self.apply_knockback(
+                runtime_id,
+                position,
+                crate::player::damage::DEFAULT_KNOCKBACK_FORCE,
+            );
+        }
+    }
+
     pub fn apply_attack(
         &mut self,
         entity_runtime_id: u64,

@@ -162,7 +162,150 @@
      "order": "count"
     }
    ],
-   "known": "Effet instantané : BDS applique ce nuage aux ticks 5, 10, 15, 20 puis 145 (blessure à 5, 15 et 145), règle non trouvée ; mc-rs suit la règle des autres effets, comme le souffle du dragon (un coup toutes les 20 ticks dans dragon/vol) : ticks 5, 45, 85, 125 et 165."
+   "known": "Attributs du joueur : au premier coup, BDS envoie ses 14 attributs (faim, saturation, niveau…) avec la vie, mc-rs la vie seule ; à la régénération naturelle qui suit, BDS envoie la vie seule puis la vie, l'épuisement et la saturation, mc-rs un seul paquet. Coups, rayon et fin du nuage conformes."
+  },
+  {
+   "name": "persistant-degats-cochon",
+   "domain": "entites",
+   "description": "Potion persistante de dégâts lancée vers l'est, regard 75° sous l'horizon, par un joueur sous Résistance IV posé sur la pierre au bord d'un puits de deux blocs ; elle tombe sur un cochon sous Résistance IV enfermé au fond, sous le nuage. Usages du nuage (rayon), coups reçus par le cochon et par le joueur.",
+   "prepare": [
+    {
+     "command": "/fill -4 196 -4 4 199 4 stone"
+    },
+    {
+     "command": "/fill -4 200 -4 4 204 4 air"
+    },
+    {
+     "command": "/fill -4 202 -4 4 202 4 stone"
+    },
+    {
+     "command": "/fill 1 198 0 1 199 0 air"
+    },
+    {
+     "command": "/tp @s 0.7 200 0.5 -90 75"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/effect @s resistance 120 3 true"
+    },
+    {
+     "command": "/summon pig 1.5 198 0.5"
+    },
+    {
+     "command": "/effect @e[type=pig] resistance 120 3 true"
+    },
+    {
+     "command": "/give @s lingering_potion 1 23"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "look": [
+      75,
+      -90
+     ]
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "steps": [
+    {
+     "use_air": true
+    },
+    {
+     "wait": "34s"
+    }
+   ],
+   "settle": "1s",
+   "compare": [
+    {
+     "label": "nuage apparu",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "position du nuage",
+     "packets": [
+      "AddActor"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "Position"
+     ],
+     "tolerance": 0.3
+    },
+    {
+     "label": "métadonnées du nuage",
+     "packets": [
+      "SetActorData"
+     ],
+     "actor_type": "minecraft:area_effect_cloud",
+     "fields": [
+      "EntityMetadata"
+     ]
+    },
+    {
+     "label": "coups reçus",
+     "packets": [
+      "ActorEvent"
+     ],
+     "where": {
+      "EntityRuntimeID": "$self"
+     },
+     "fields": [
+      "EventType",
+      "EventData"
+     ]
+    },
+    {
+     "label": "particules",
+     "packets": [
+      "LevelEvent"
+     ],
+     "fields": [
+      "EventType",
+      "EventData"
+     ],
+     "order": "set"
+    },
+    {
+     "label": "retraits",
+     "packets": [
+      "RemoveActor"
+     ],
+     "fields": [
+      "EntityUniqueID"
+     ],
+     "order": "count"
+    },
+    {
+     "label": "coups reçus par le cochon",
+     "packets": [
+      "ActorEvent"
+     ],
+     "actor_type": "minecraft:pig",
+     "fields": [
+      "EventType",
+      "EventData"
+     ]
+    }
+   ]
   },
   {
    "name": "persistant-regeneration",

@@ -1121,20 +1121,36 @@ lâche pas les éclats de fiole (2009) de la potion jetable. L'AddActor porte le
 drapeaux HAS_GRAVITY et FIRE_IMMUNE et une boîte de 0,6 sur 1,8, puis la couleur (8), la potion (36), le rayon (61), la
 particule (63 : 35 pour la potion, 49 pour le dragon), la durée (95 : 600 et 2 400 ticks) et les clés 97 à 99.
 
-Le nuage agit tous les 5 ticks à partir du cinquième. Une entité touchée attend ensuite le délai de sa source avant
-d'être touchée de nouveau : 40 ticks pour la potion, 20 pour le dragon. Chaque usage retire 0,5 au rayon du nuage de
-potion, envoyé seul en clé 61, de 3 à 0,5 en cinq usages ; il n'agit plus quand le rayon passerait sous 0,5. Les effets
-durent le quart de ceux de la potion (régénération : 225 ticks), un effet instantané agit à demi-puissance. Le nuage
-disparaît deux ticks après la fin de sa durée, soit 602 ticks pour la potion. Le dragon n'est pas touché par ses
-propres nuages (`affect_owner` faux).
+Le nuage agit tous les 5 ticks à partir du cinquième, et plus une fois sa durée passée. Il touche une entité dont la
+boîte croise la sienne, haute de 1,8 bloc et centrée sur lui, et dont la position est à portée, distance mesurée dans
+les trois dimensions : les yeux du joueur, les pieds d'un mob. La portée est le rayon envoyé en clé 61, augmenté depuis
+l'apparition de la croissance de la clé 97 (0,000833 par tick pour la potion). Un joueur dont les yeux sont 1,12 bloc
+au-dessus d'un nuage de rayon 1 est touché de nouveau au tick 145, quand la portée atteint 1,12 ; un cochon sous le
+nuage est touché tant que ses pieds sont à portée, un autre 2,7 blocs plus bas et à côté ne l'est pas
+(`nuages/persistant-degats` et `persistant-degats-cochon`). Une entité touchée attend ensuite le délai de sa source
+avant d'être touchée de nouveau : 40 ticks pour la potion, 20 pour le dragon. Un effet instantané de potion persistante
+ne l'attend pas : le nuage de dégâts touche à chaque passage (5, 10, 15, 20), le coup ne blessant que hors de
+l'invulnérabilité de 10 ticks, et chaque blessure pousse la victime de 0,4 droit vers le haut (SetActorMotion), joueur
+comme mob. Le souffle du dragon, de dégâts lui aussi, garde ses 20 ticks (`dragon/vol`). Chaque usage retire 0,5 au
+rayon du nuage de potion, envoyé seul en clé 61, de 3 à 0,5 en cinq usages ; il n'agit plus quand le rayon passerait
+sous 0,5. Les effets durent le quart de ceux de la potion (régénération : 225 ticks), un effet instantané agit à
+demi-puissance. Le nuage disparaît deux ticks après la fin de sa durée, soit 602 ticks pour la potion. Le dragon n'est
+pas touché par ses propres nuages (`affect_owner` faux).
+
+La potion lancée part relevée de 20° × cos(regard) : 20° pour un regard à l'horizontale, 10° à 60° sous l'horizon,
+aucun tout droit vers le bas ou vers le haut (BDS 1.26.70.3, vitesse de l'AddActor relevée de −90° à 90°,
+`objets/projectile-splash_potion-vers-le-bas` et `projectile-lingering_potion-a-la-verticale`). Il en va de même de la
+potion jetable et de la fiole d'expérience.
 
 Restent :
 
-- un nuage persistant à effet instantané : BDS applique le nuage de dégâts aux ticks 5, 10, 15, 20 puis 145, et blesse
-  le joueur à 5, 15 et 145 (sous un plafond qui l'empêche de sauter au coup) ; la règle n'est pas trouvée, mc-rs
-  applique celle des autres effets (`nuages/persistant-degats`, écart connu) ;
-- les mobs dans un nuage suivent la règle du joueur, comme dans Java, sans relevé sur BDS ;
-- la hauteur de la boîte qui choisit les entités, prise à 1,8 bloc d'après la boîte envoyée par BDS.
+- les bornes de la boîte qui choisit les entités, connues seulement par ces cas : bas entre 0,6 et 1,6 bloc sous le
+  nuage, haut à plus de 0,5 au-dessus ;
+- pourquoi le souffle du dragon garde son délai pour un effet instantané, alors que la potion persistante ne le garde
+  pas ; sous Résistance 255, BDS n'envoie que trois coups du souffle puis plus rien (`dragon/vol`), non comparé ;
+- les attributs du joueur blessé (`nuages/persistant-degats`, écart connu) : au premier coup, BDS envoie ses
+  14 attributs avec la vie, mc-rs la vie seule ; à la régénération naturelle qui suit, BDS envoie la vie seule puis la
+  vie, l'épuisement et la saturation, mc-rs un seul paquet.
 
 ## Fuite, nourriture et reproduction
 

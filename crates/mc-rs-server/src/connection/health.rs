@@ -435,6 +435,8 @@ impl Connection {
                 } else {
                     self.knock_back(dx, dz, source.knockback, source.vertical_knockback_limit);
                 }
+            } else if source.knockback_up && source.knockback != 0.0 {
+                self.knock_up(source.knockback, source.vertical_knockback_limit);
             }
             if self.is_alive() {
                 self.broadcast_actor_event(
@@ -478,6 +480,22 @@ impl Connection {
         if let Some(motion) =
             damage::knockback_motion(dx, dz, force, vertical_limit, resistance, [0.0; 3], roll)
         {
+            self.player.tick_motion = Some((self.player.game_tick, motion));
+            let payload =
+                combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
+            self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+            self.follow_knockback(motion);
+        }
+    }
+
+    /// Knockback of a hit without a direction ([`DamageSource::knockback_up`]).
+    fn knock_up(&mut self, force: f32, vertical_limit: f32) {
+        let resistance = self
+            .attributes
+            .must_get(ids::KNOCKBACK_RESISTANCE)
+            .current_value;
+        let roll: f32 = rand::thread_rng().gen();
+        if let Some(motion) = damage::knockup_motion(force, vertical_limit, resistance, roll) {
             self.player.tick_motion = Some((self.player.game_tick, motion));
             let payload =
                 combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
@@ -1362,7 +1380,8 @@ impl Connection {
     /// Effets instantanés d'une potion (`Effect::applyEffect` avec une puissance, PMMP
     /// `SplashPotion::onHit` et `Living::addEffect` d'un effet instantané). `splash` : point d'impact d'une
     /// potion jetée, d'où part le recul des dégâts instantanés (BDS 1.26.70.3, `mobs-restes/sorciere-angle-*` :
-    /// potion de dégâts d'une sorcière, SetActorMotion de 0,4 vers l'arrière et 0,4 vers le haut).
+    /// potion de dégâts d'une sorcière, SetActorMotion de 0,4 vers l'arrière et 0,4 vers le haut). Without it, the
+    /// effect comes from a lingering cloud and its damage knocks straight up ([`DamageSource::knockback_up`]).
     pub fn apply_instant_effect(
         &mut self,
         effect: &EffectInstance,
@@ -1379,9 +1398,10 @@ impl Connection {
         );
         for action in actions {
             match (action, splash) {
-                (EffectAction::Damage { amount, .. }, Some(origin)) => {
+                (EffectAction::Damage { amount, .. }, splash) => {
                     let mut source = DamageSource::new(DamageCause::Magic, amount);
-                    source.knockback_from = Some(origin);
+                    source.knockback_from = splash;
+                    source.knockback_up = splash.is_none();
                     self.attack(&mut source);
                 }
                 (action, _) => self.apply_effect_action(action),

@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 111 | 74 | 0 | 38 | 0 | 83 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 72 | 58 | 1 | 0 | 0 | 99 % |
+| Entités | 131 | 92 | 39 | 0 | 0 | 0 | 100 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -58,10 +58,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `commandBlockOutput` (absent) : envoyée au client, sans effet sur le serveur
 - `maxCommandChainLength` (absent) : envoyée au client, sans effet sur le serveur
 - `commandBlocksEnabled` (absent) : envoyée au client, sans effet sur le serveur
-
-### Entités
-
-- `minecraft:area_effect_cloud` (partiel) : nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans projectile/cloud.rs)
 
 ### Blocs
 

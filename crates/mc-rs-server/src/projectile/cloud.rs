@@ -29,10 +29,12 @@ const CHECK_PERIOD: i32 = 5;
 const REMOVAL_DELAY: i32 = 2;
 /// Smallest radius a use can leave.
 const MIN_RADIUS: f64 = 0.5;
-/// Height of the box that picks the entities: the height BDS sends for the cloud (key 54). In `dragon/vol`, a breath
-/// cloud half a block below the player's feet hurts him on BDS.
-// shortcut: height taken from the box BDS sends, measured by that single case; revisit with a harness where the player
-// stands above or below a lingering cloud.
+/// Height of the box that picks the entities, centred on the cloud: the height BDS sends for the cloud (key 54).
+/// BDS 1.26.70.3 touches a pig whose top is 0.6 below the cloud (`nuages/persistant-degats-cochon`) but not one
+/// whose top is 1.6 below it, 2.7 blocks from the cloud (same harness, potion fallen beside the pit), and a player
+/// whose feet are 0.5 above a breath cloud (`dragon/vol`).
+// shortcut: box bounds known only within those cases (bottom between 0.6 and 1.6 below the cloud, top more than 0.5
+// above); revisit with a harness that lowers a mob under a cloud by half blocks.
 const HEIGHT: f64 = 1.8;
 
 /// Metadata keys of the cloud (`EntityMetadataProperties`).
@@ -61,6 +63,10 @@ pub struct CloudKind {
     /// Key 97 as BDS sends it.
     shown_radius_per_tick: f32,
     affect_owner: bool,
+    /// An instant effect touches again at each check, without the reapplication delay: lingering potions of BDS
+    /// 1.26.70.3 (`nuages/persistant-degats`, `nuages/persistant-degats-cochon`), not the dragon breath, whose
+    /// harming hits a player every 20 ticks (`dragon/vol`).
+    instant_every_check: bool,
     /// Colour sent in key 8 when it is not the colour of the effects.
     color: Option<i32>,
 }
@@ -74,6 +80,7 @@ pub const LINGERING: CloudKind = CloudKind {
     particle: 35,
     shown_radius_per_tick: 0.000_833_333_35,
     affect_owner: true,
+    instant_every_check: true,
     color: None,
 };
 
@@ -86,6 +93,7 @@ pub const DRAGON_BREATH: CloudKind = CloudKind {
     particle: 49,
     shown_radius_per_tick: -0.0,
     affect_owner: false,
+    instant_every_check: false,
     color: None,
 };
 
@@ -163,16 +171,24 @@ impl EffectCloud {
         self
     }
 
-    /// Cloud box: a disc of `radius` (width `radius × 2`), `HEIGHT` high.
+    /// Radius the cloud acts in: the radius it sends (key 61, changed by each use) plus the growth of key 97 since
+    /// its appearance. In `nuages/persistant-degats`, BDS leaves a player 1.12 blocks from a cloud of radius 1 alone
+    /// until 145 ticks (1 + 145 × 0.000833 = 1.121) and touches him then.
+    fn reach(&self) -> f64 {
+        self.radius + f64::from(self.kind.shown_radius_per_tick) * f64::from(self.age)
+    }
+
+    /// Cloud box: a disc of the reach (width `reach × 2`), `HEIGHT` high, centred on the cloud.
     fn bbox(&self) -> Aabb {
-        Aabb::of_entity(self.position, self.radius * 2.0, HEIGHT)
+        let [x, y, z] = self.position;
+        Aabb::of_entity([x, y - HEIGHT / 2.0, z], self.reach() * 2.0, HEIGHT)
     }
 
     /// One game tick. Returns, for each entity touched, the effects to apply: duration divided by 4, instant effects
-    /// at half potency (applied by the caller).
-    // shortcut: an instant effect follows the same rule as the others, as the dragon breath does in `dragon/vol` (a
-    // hit every 20 ticks); BDS applies a lingering potion of harming at 5, 10, 15, 20 then 145
-    // (`nuages/persistant-degats`), rule not found; revisit with more captures of instant lingering potions.
+    /// at half potency (applied by the caller). The distance is measured in three dimensions from the cloud to the
+    /// Bedrock position of the entity: the eyes of a player, the feet of a mob (BDS 1.26.70.3: a player 1.12 blocks
+    /// above the cloud is touched again at 145 ticks in `nuages/persistant-degats`, a pig thrown up and down by
+    /// the hits is touched while its feet are in reach in `nuages/persistant-degats-cochon`).
     pub fn update(&mut self, targets: &[Target]) -> Vec<(u64, Vec<EffectInstance>)> {
         if self.spawn_delay > 0 {
             self.spawn_delay -= 1;
@@ -183,7 +199,9 @@ impl EffectCloud {
             self.despawn = true;
             return Vec::new();
         }
-        if self.age % CHECK_PERIOD != 0 {
+        // No check once the duration is over: in `nuages/persistant-degats-cochon`, the pig 1.5 blocks below the
+        // cloud is not touched at 600 ticks, when the reach (1 + 600 × 0.000833) is 1.5.
+        if self.age >= self.kind.duration || self.age % CHECK_PERIOD != 0 {
             return Vec::new();
         }
         let age = self.age;
@@ -198,17 +216,32 @@ impl EffectCloud {
             if !self.kind.affect_owner && self.owner == Some(target.runtime_id) {
                 continue;
             }
-            // `Entity::getPosition`: the feet.
-            let dx = (target.bbox.min[0] + target.bbox.max[0]) / 2.0 - self.position[0];
-            let dz = (target.bbox.min[2] + target.bbox.max[2]) / 2.0 - self.position[2];
-            if dx * dx + dz * dz > self.radius * self.radius {
+            // `Actor::getPosition`: the eyes of a player, the feet of a mob.
+            let at = if target.is_player {
+                target.eye
+            } else {
+                [
+                    (target.bbox.min[0] + target.bbox.max[0]) / 2.0,
+                    target.bbox.min[1],
+                    (target.bbox.min[2] + target.bbox.max[2]) / 2.0,
+                ]
+            };
+            let (dx, dy, dz) = (
+                at[0] - self.position[0],
+                at[1] - self.position[1],
+                at[2] - self.position[2],
+            );
+            let reach = self.reach();
+            if dx * dx + dy * dy + dz * dz > reach * reach {
                 continue;
             }
             if self.radius + self.kind.radius_on_use < MIN_RADIUS {
                 break;
             }
             out.push((target.runtime_id, self.effects.clone()));
-            if self.kind.reapplication_delay != 0 {
+            let instant =
+                !self.effects.is_empty() && self.effects.iter().all(|e| e.kind.is_instant());
+            if self.kind.reapplication_delay != 0 && !(instant && self.kind.instant_every_check) {
                 self.victims
                     .insert(target.runtime_id, age + self.kind.reapplication_delay);
             }
@@ -382,6 +415,48 @@ mod tests {
         assert_eq!(uses, [5, 45, 85, 125, 165]);
         assert_eq!(cloud.radius, 0.5);
         assert!(cloud.despawn);
+    }
+
+    #[test]
+    fn instant_lingering_cloud_follows_bds() {
+        // `nuages/persistant-degats`: a lingering potion of harming at the feet of the player who threw it touches
+        // him at each check while his eyes, 1.12 above the cloud, are in reach, then again at 145 ticks when the
+        // growth of the radius (key 97) brings the reach of 1 to 1.12.
+        let mut cloud = EffectCloud::new(
+            [0.5, 64.5, 0.5],
+            0,
+            Some(7),
+            LINGERING,
+            23,
+            vec![EffectInstance::new(EffectKind::InstantDamage, 1, 0)],
+        );
+        let targets = [player_at(7, [0.5, 64.0, 0.5])];
+        // Call 0 is the tick after the impact, when the cloud appears: call `n` is `n` ticks after the AddActor.
+        let uses: Vec<i32> = (0..=700)
+            .filter(|_| !cloud.update(&targets).is_empty())
+            .collect();
+        assert_eq!(uses, [5, 10, 15, 20, 145]);
+        assert_eq!(cloud.radius, 0.5);
+    }
+
+    #[test]
+    fn cloud_reaches_a_mob_below_it() {
+        // `nuages/persistant-degats-cochon`: the pig whose feet are 1.5 below the cloud (its top 0.6 below) is
+        // touched by the first check; one 2.5 below and 1 aside, 2.7 from the cloud, is not.
+        let mob = |runtime_id, feet: Vec3| Target {
+            runtime_id,
+            bbox: Aabb::of_entity(feet, 0.9, 0.9),
+            eye: [feet[0], feet[1] + 0.765, feet[2]],
+            is_player: false,
+            actor_type: "minecraft:pig",
+        };
+        let targets = [mob(1, [0.5, 63.0, 0.5]), mob(2, [1.5, 62.0, 0.5])];
+        let mut cloud = lingering();
+        let touched: Vec<u64> = (0..=5)
+            .flat_map(|_| cloud.update(&targets))
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(touched, [1]);
     }
 
     #[test]

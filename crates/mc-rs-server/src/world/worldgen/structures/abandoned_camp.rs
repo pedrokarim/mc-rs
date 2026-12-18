@@ -185,10 +185,13 @@ mod tests {
 
     /// Camps aimed at by the maps of `/give filled_map 1 <value>` on BDS 1.26.70.3 (suite `cartes`, seed
     /// 4817747595384169343): candidate chunk, structure, point followed by the map.
+    /// Candidate chunk, structure and generation point of a camp.
+    type CampCase = ((i32, i32), &'static str, (i32, i32, i32));
+
     #[test]
     fn camps_match_bds() {
         let probe = BiomeProbe::new(4_817_747_595_384_169_343);
-        let cases: [((i32, i32), &str, (i32, i32, i32)); 8] = [
+        let cases: [CampCase; 8] = [
             (
                 (304, 393),
                 "abandoned_camp_bamboo_jungle",

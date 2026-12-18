@@ -412,7 +412,7 @@ impl Connection {
                     throw.kind,
                     throw.linger,
                     to_f64(self.position),
-                    projectile::direction(self.yaw, self.pitch - throw.lift)
+                    projectile::direction(self.yaw, throw.aim_pitch(self.pitch))
                         .map(|c| c * throw.force),
                     self.yaw,
                     self.pitch,

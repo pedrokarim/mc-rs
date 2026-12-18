@@ -351,18 +351,29 @@ THROWN = {
 }
 
 
-def throw_harness(item):
+# Lancers de fioles à d'autres regards que -10° : BDS relève la potion de 20° × cos(regard), rien tout droit vers le
+# bas (nom du harnais, regard, ce qu'on attend).
+FLASK_PITCHES = {
+    "splash_potion": [("vers-le-bas", 60, "regard 60° sous l'horizon : la potion part 50° sous l'horizon "
+                                          "(relèvement de 20° × cos 60°)")],
+    "lingering_potion": [("a-la-verticale", 90, "regard tout droit vers le bas : la potion part tout droit, sans "
+                                                "relèvement")],
+}
+
+
+def throw_harness(item, suffix=None, pitch=-10, aim=None):
     actor = THROWN[item]
     compare = [{"label": "entités créées", "packets": ["AddActor"], "fields": ["EntityType"], "order": "set"}]
     if actor:
         compare = added(actor) + [
             {"label": f"AddActor {actor}, vitesse", "packets": ["AddActor"], "actor_type": actor,
-             "fields": ["Velocity"], "tolerance": 0.05},
+             "fields": ["Velocity"], "tolerance": 0.05 if suffix is None else 0.01},
         ]
     return harness(
-        f"projectile-{item}",
-        f"{item} lancé d'un clic dans le vide, regard 10° au-dessus de l'horizon : entité créée, son, objet retiré.",
-        [*prelude(), give(item), {"hotbar": 0}, {"look": [-10, 0]}, wait("200ms"), {"use_air": True}],
+        f"projectile-{item}" + (f"-{suffix}" if suffix else ""),
+        f"{item} lancé d'un clic dans le vide, "
+        + (aim or "regard 10° au-dessus de l'horizon : entité créée, son, objet retiré") + ".",
+        [*prelude(), give(item), {"hotbar": 0}, {"look": [pitch, 0]}, wait("200ms"), {"use_air": True}],
         compare + [SOUNDS, INVENTORY],
         settle="1500ms",
     )
@@ -718,6 +729,7 @@ def usage_harnesses(cat, items):
             out.append(melee_harness(item, gid))
         elif gid == "projectile":
             out.append(throw_harness(item) if item != "fire_charge" else block_use_harness(item))
+            out.extend(throw_harness(item, *pitch) for pitch in FLASK_PITCHES.get(item, []))
         elif gid == "outil":
             out.append(tool_harness(item))
         elif gid == "arme":

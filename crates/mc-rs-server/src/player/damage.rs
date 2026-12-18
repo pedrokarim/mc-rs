@@ -115,6 +115,9 @@ pub struct DamageSource {
     /// Point d'où vient un coup sans attaquant ni projectile (impact d'une potion jetée) : le recul part à
     /// l'opposé.
     pub knockback_from: Option<[f32; 3]>,
+    /// Hit without a direction that knocks straight up: the instant effect of a lingering cloud (BDS 1.26.70.3,
+    /// `nuages/persistant-degats`: SetActorMotion (0, 0.4, 0) at each hurt, the player beside the cloud too).
+    pub knockback_up: bool,
     /// Bloc responsable (`EntityDamageByBlockEvent`), nom `minecraft:…`.
     pub block: Option<&'static str>,
     /// Bloc tombé (`FallingBlock`) : vrai pour une enclume.
@@ -141,6 +144,7 @@ impl DamageSource {
             attacker: None,
             child: None,
             knockback_from: None,
+            knockback_up: false,
             knockback_enchantment: 0,
             block: None,
             falling_anvil: false,
@@ -416,6 +420,16 @@ pub fn knockback_motion(
         motion[1] = vertical_limit;
     }
     Some(motion)
+}
+
+/// [`knockback_motion`] of a hit without a direction ([`DamageSource::knockback_up`]): straight up.
+pub fn knockup_motion(
+    force: f32,
+    vertical_limit: f32,
+    knockback_resistance: f32,
+    roll: f32,
+) -> Option<[f32; 3]> {
+    (roll > knockback_resistance).then_some([0.0, force.min(vertical_limit), 0.0])
 }
 
 /// Knockback of a player hit by a weapon with the Knockback enchantment, as BDS 1.26.70.3 gives it

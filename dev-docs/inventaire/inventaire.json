@@ -25,9 +25,9 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 72,
-   "fait": 58,
-   "partiel": 1,
+   "vérifié": 92,
+   "fait": 39,
+   "partiel": 0,
    "à évaluer": 0,
    "absent": 0
   },
@@ -2591,9 +2591,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:area_effect_cloud",
-   "status": "partiel",
-   "detail": "nuages de la potion persistante, du souffle et des flammes du dragon relevés sur BDS (nuages, dragon) ; un nuage persistant à effet instantané (dégâts, soin) ne suit pas le rythme de BDS (shortcut dans projectile/cloud.rs)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "entité créée par sa source (objet du joueur, tir d'un mob)",
+   "evidence": "banc : dragon/vol"
   },
   {
    "domain": "Entités",
@@ -2607,21 +2607,21 @@
    "id": "minecraft:armor_stand",
    "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": "banc : camera/libre-regard-entite"
+   "evidence": "banc : objets/pose-d-entite-armor_stand"
   },
   {
    "domain": "Entités",
    "id": "minecraft:arrow",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : fleches/tir-arc"
   },
   {
    "domain": "Entités",
    "id": "minecraft:axolotl",
    "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": "banc : entites/invocation-axolotl"
+   "evidence": "banc : objets/seau-axolotl_bucket"
   },
   {
    "domain": "Entités",
@@ -2649,7 +2649,7 @@
    "id": "minecraft:boat",
    "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": "banc : montures/monter"
+   "evidence": "banc : objets/pose-d-entite-acacia_boat"
   },
   {
    "domain": "Entités",
@@ -2703,16 +2703,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:chest_boat",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-acacia_chest_boat"
   },
   {
    "domain": "Entités",
    "id": "minecraft:chest_minecart",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-chest_minecart"
   },
   {
    "domain": "Entités",
@@ -2724,16 +2724,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:cod",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : objets/seau-cod_bucket"
   },
   {
    "domain": "Entités",
    "id": "minecraft:command_block_minecart",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-command_block_minecart"
   },
   {
    "domain": "Entités",
@@ -2768,7 +2768,7 @@
    "id": "minecraft:cushion",
    "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": "banc : entites/invocation-cushion"
+   "evidence": "banc : objets/pose-d-entite-black_cushion"
   },
   {
    "domain": "Entités",
@@ -2817,7 +2817,7 @@
    "id": "minecraft:ender_crystal",
    "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": "banc : dragon/cristal-resistance"
+   "evidence": "banc : objets/pose-d-entite-end_crystal"
   },
   {
    "domain": "Entités",
@@ -2829,9 +2829,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:ender_pearl",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "projectile lancé par le joueur (projectile/mod.rs)",
-   "evidence": ""
+   "evidence": "banc : objets/projectile-ender_pearl"
   },
   {
    "domain": "Entités",
@@ -2850,16 +2850,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:evocation_illager",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Spellcaster »",
-   "evidence": ""
+   "evidence": "banc : entites/oeuf-evoker"
   },
   {
    "domain": "Entités",
    "id": "minecraft:eye_of_ender_signal",
    "status": "vérifié",
    "detail": "projectile lancé par le joueur (projectile/mod.rs)",
-   "evidence": "banc : entites/refus-eye_of_ender_signal"
+   "evidence": "banc : objets/projectile-ender_eye"
   },
   {
    "domain": "Entités",
@@ -2948,9 +2948,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:hopper_minecart",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-hopper_minecart"
   },
   {
    "domain": "Entités",
@@ -3020,7 +3020,7 @@
    "id": "minecraft:minecart",
    "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": "banc : survie-redstone/rail-detecteur"
+   "evidence": "banc : objets/pose-d-entite-minecart"
   },
   {
    "domain": "Entités",
@@ -3118,7 +3118,7 @@
    "id": "minecraft:pillager",
    "status": "vérifié",
    "detail": "mob, IA « Bow »",
-   "evidence": "banc : monstres/pillard"
+   "evidence": "banc : patrouilles-apparition/patrouille-nuit"
   },
   {
    "domain": "Entités",
@@ -3137,9 +3137,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:pufferfish",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : objets/seau-pufferfish_bucket"
   },
   {
    "domain": "Entités",
@@ -3158,9 +3158,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:salmon",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : objets/seau-salmon_bucket"
   },
   {
    "domain": "Entités",
@@ -3249,9 +3249,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:splash_potion",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : objets/projectile-splash_potion"
   },
   {
    "domain": "Entités",
@@ -3279,21 +3279,21 @@
    "id": "minecraft:sulfur_cube",
    "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": "banc : entites/invocation-sulfur_cube"
+   "evidence": "banc : objets/seau-sulfur_cube_bucket"
   },
   {
    "domain": "Entités",
    "id": "minecraft:tadpole",
    "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": "banc : entites/invocation-tadpole"
+   "evidence": "banc : objets/seau-tadpole_bucket"
   },
   {
    "domain": "Entités",
    "id": "minecraft:thrown_trident",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "projectile lancé par le joueur (projectile/mod.rs)",
-   "evidence": ""
+   "evidence": "banc : objets/arme-trident"
   },
   {
    "domain": "Entités",
@@ -3305,9 +3305,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:tnt_minecart",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : objets/pose-d-entite-tnt_minecart"
   },
   {
    "domain": "Entités",
@@ -3326,9 +3326,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:tropicalfish",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : objets/seau-tropical_fish_bucket"
   },
   {
    "domain": "Entités",
@@ -3354,9 +3354,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:villager_v2",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : entites/invocation-villager"
   },
   {
    "domain": "Entités",
@@ -3382,9 +3382,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:wind_charge_projectile",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : objets/projectile-wind_charge"
   },
   {
    "domain": "Entités",
@@ -3398,7 +3398,7 @@
    "id": "minecraft:wither",
    "status": "vérifié",
    "detail": "mob, IA « FlyingShooter »",
-   "evidence": "banc : entites/source-wither_skull"
+   "evidence": "banc : wither/construction"
   },
   {
    "domain": "Entités",
@@ -3431,16 +3431,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:xp_bottle",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : objets/projectile-experience_bottle"
   },
   {
    "domain": "Entités",
    "id": "minecraft:xp_orb",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité non vivante que /summon crée",
-   "evidence": ""
+   "evidence": "banc : wither/mort"
   },
   {
    "domain": "Entités",
@@ -3487,9 +3487,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:zombie_villager_v2",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Melee »",
-   "evidence": ""
+   "evidence": "banc : entites/invocation-zombie_villager"
   },
   {
    "domain": "Blocs",
@@ -15886,7 +15886,7 @@
    "id": "minecraft:lingering_potion",
    "status": "vérifié",
    "detail": "objet qu'on lance : pile et usage identiques à BDS",
-   "evidence": "banc : objets/pile-20, banc : objets/projectile-lingering_potion"
+   "evidence": "banc : objets/pile-20, banc : objets/projectile-lingering_potion, banc : objets/projectile-lingering_potion-a-la-verticale"
   },
   {
    "domain": "Objets",
@@ -17083,7 +17083,7 @@
    "id": "minecraft:splash_potion",
    "status": "vérifié",
    "detail": "objet qu'on lance : pile et usage identiques à BDS",
-   "evidence": "banc : objets/pile-32, banc : objets/projectile-splash_potion"
+   "evidence": "banc : objets/pile-32, banc : objets/projectile-splash_potion, banc : objets/projectile-splash_potion-vers-le-bas"
   },
   {
    "domain": "Objets",
