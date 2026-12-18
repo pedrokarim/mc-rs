@@ -1023,6 +1023,9 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // 6c) Grass, tall grass, flowers and bushes of the surface rules of BDS, which run after the structures, from this
     // chunk and from its neighbours. Their draws read the heightmap of the noise (`chunk_surfaces`), the same from
     // every chunk.
+    // shortcut: that heightmap ignores the canyons and caves carved in 3b, so a tree grows at the old height over a
+    // carved column, its trunk in the air (17 trunks on 6 areas of 64 chunks, none on BDS); to revisit with a
+    // heightmap that sees the carvers of the neighbouring chunks.
     let decor_entities = {
         let surfaces: std::cell::RefCell<HashMap<(i32, i32), SurfaceGrid>> =
             std::cell::RefCell::new(HashMap::new());

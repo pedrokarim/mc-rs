@@ -1095,6 +1095,19 @@ Les règles de plantes de la méga-taïga (champignons, buisson mort et `select_
 celles de la taïga, sans relevé : la règle des grandes fougères couvre aussi la méga-taïga, et l’ancienne herbe de
 mc-rs s’y arrête.
 
+### Troncs au-dessus du vide
+
+Sur les zones relevées, mc-rs pose quelques troncs sans rien dessous, que BDS n’a jamais : 3 dans la savane, 4 dans
+la méga-taïga (dont un épicéa géant de 69 bûches), 5 dans la grove, 3 dans la jungle, 2 dans la jungle de bambous,
+aucun dans la lisière de jungle ni dans la savane morcelée hors d’une bûche. Ce ne sont pas des branches coupées
+au bord d’un chunk : chacun est entier, à l’intérieur d’un chunk, au-dessus d’une colonne vide jusqu’au plancher
+d’une grotte, d’un lac de lave ou d’une eau. Les règles décident chaque arbre sur la hauteur du bruit
+(`chunk_surfaces`), la même pour tous les chunks qui rejouent la règle, et cette hauteur ne voit pas les canyons ni
+les grottes creusés avant la décoration : là où un carver a ouvert le haut d’une colonne, l’arbre pousse à
+l’ancienne hauteur. Le tronc s’écrit dans l’air et sa base est refusée faute de sol. BDS pose l’arbre sur le sol
+creusé (un acacia de la savane, 4 blocs plus bas) ou ne le pose pas. Le corriger demande une hauteur qui voie les
+carvers des chunks voisins, donc leur creusement (`shortcut:` dans `noise_chunk.rs`).
+
 ### Grove : pins et épicéas de montagne
 
 Dans la grove, sans `LegacyTreeFeature`, `grove_pine_tree_feature` pose trois fois
@@ -1198,7 +1211,8 @@ cinq essais de `scatter_tall_grass_feature`. Relevé sur BDS 1.26.70.3, graine 4
 morcelée, 60,7 % des cases d’arbres au bloc de BDS (5,3 % avant) et 25,2 % des 111 cases de plantes (1,8 %) ;
 sur le rectangle, 80,2 % des cases d’arbres (68,7 %) et 70,0 % des plantes (68,5 %). Le plateau ne change pas
 (88,2 % des arbres, 72,9 % des plantes). mc-rs pose plus de bois que BDS dans la savane morcelée (1 153 cases contre
-644) : sur les 38 bûches de mc-rs sans tronc de BDS dans leur colonne, 23 sont des branches d’acacia sans bloc dessous, et la cause de cet écart n’est pas mesurée.
+644). Les branches d’acacia de mc-rs tiennent toutes à leur tronc : une seule bûche y flotte, au-dessus d’une
+colonne creusée (voir « Troncs au-dessus du vide »).
 
 ### Jungle : arbres géants, buissons, lianes, cacao, herbe et melons
 
