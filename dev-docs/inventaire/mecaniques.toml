@@ -549,8 +549,8 @@ evidence = "banc : volants (7 harnais, 15 décembre), volants-restes (8 harnais
 group = "Mobs"
 name = "Reproduction des animaux"
 status = "fait"
-detail = "cœurs, rapprochement des parents, naissance 60 ticks après le repas du second parent au centre du bloc d'un parent, orbes d'expérience ; le loup et le lama ne cherchent pas de partenaire"
-evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Reproduction) ; dev-docs/07-ENTITY-SYSTEM.md (Animaux)"
+detail = "cœurs, rapprochement des parents, naissance 60 ticks après le repas du second parent au centre du bloc d'un parent, orbes d'expérience ; petit donné par minecraft:entity_born et petit tué sans butin mesurés contre BDS (butin-petits) ; le loup et le lama ne cherchent pas de partenaire"
+evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Reproduction) ; dev-docs/07-ENTITY-SYSTEM.md (Animaux) ; banc : butin-petits"
 
 [[mechanic]]
 group = "Mobs"

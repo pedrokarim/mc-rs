@@ -59,6 +59,47 @@ def spawned_groups(ent):
     return out
 
 
+def added_groups(node, events=None, seen=None):
+    """Groupes qu'ajoute un nœud d'événement, ses `sequence` et ses `randomize` compris, et les événements qu'il
+    déclenche (`trigger`) quand `events` est donné."""
+    if not isinstance(node, dict):
+        return []
+    seen = seen if seen is not None else set()
+    out = list((node.get("add") or {}).get("component_groups", []))
+    trigger = node.get("trigger")
+    if isinstance(trigger, dict):
+        trigger = trigger.get("event")
+    if events and isinstance(trigger, str) and trigger not in seen:
+        seen.add(trigger)
+        out += added_groups(events.get(trigger), events, seen)
+    for key in ("sequence", "randomize"):
+        for child in node.get(key) or []:
+            out += added_groups(child, events, seen)
+    return out
+
+
+def baby_has_loot(ent):
+    """Le petit a une table de butin (`minecraft:loot`) : dans les composants de base, ou dans un groupe que lui
+    donnent `minecraft:entity_born` ou la branche bébé de `minecraft:entity_spawned`. Sans groupe de petit trouvé,
+    vrai. BDS 1.26.70.3 : un poussin tué ne lâche rien, le groupe adulte porte le butin du poulet."""
+    events = ent.get("events") or {}
+    groups = set(added_groups(events.get("minecraft:entity_born") or {}, events))
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return
+        for key in ("sequence", "randomize"):
+            for child in node.get(key) or []:
+                if any("baby" in g for g in (child.get("add") or {}).get("component_groups", [])):
+                    groups.update(added_groups(child, events))
+                walk(child)
+
+    walk(events.get("minecraft:entity_spawned") or {})
+    if not groups or "minecraft:loot" in (ent.get("components") or {}):
+        return True
+    return any("minecraft:loot" in (ent.get("component_groups") or {}).get(g, {}) for g in groups)
+
+
 def merged(ent, groups):
     comps = dict(ent.get("components", {}))
     for g in groups:
@@ -381,6 +422,12 @@ def main():
             entry["baby"] = {
                 "movement": first_value(baby.get("minecraft:movement")),
                 "scale": first_value(baby.get("minecraft:scale")),
+                "loot": baby_has_loot(ent),
+                # `minecraft:entity_born` gives a young (event of breeding, and of `/summon … minecraft:entity_born`).
+                "born": any(
+                    "baby" in g
+                    for g in added_groups((ent.get("events") or {}).get("minecraft:entity_born"), ent.get("events") or {})
+                ),
             }
             # Boîte propre au petit, seulement quand un groupe du petit la déclare (cheval squelette : 1,96 × 2,24).
             for g in baby_groups:

@@ -1,0 +1,121 @@
+{
+  "suite": "butin-petits",
+  "description": "Butin d'un mob tué bébé : les petits des animaux n'ont pas de table de butin (définitions vanilla, groupe adulte).",
+  "world": {
+    "transport": "raknet"
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/fill -6 200 -6 6 205 6 air"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "poussin",
+      "domain": "mobs",
+      "description": "Poulet invoqué bébé (événement minecraft:entity_born) puis tué par /kill : rien n'est lâché, le butin de l'espèce est dans son groupe adulte.",
+      "steps": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/summon chicken 3 200 3 0 0 minecraft:entity_born"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=chicken]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "bébé",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.ItemType.NetworkID",
+            "Item.Stack.Count"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "veau",
+      "domain": "mobs",
+      "description": "Vache invoqué bébé (événement minecraft:entity_born) puis tué par /kill : rien n'est lâché, le butin de l'espèce est dans son groupe adulte.",
+      "steps": [
+        {
+          "command": "/kill @e[type=item]"
+        },
+        {
+          "command": "/summon cow 3 200 3 0 0 minecraft:entity_born"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=cow]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "bébé",
+          "packets": [
+            "AddActor"
+          ],
+          "fields": [
+            "EntityType"
+          ]
+        },
+        {
+          "label": "objets lâchés",
+          "packets": [
+            "AddItemActor"
+          ],
+          "fields": [
+            "Item.Stack.ItemType.NetworkID",
+            "Item.Stack.Count"
+          ]
+        }
+      ]
+    }
+  ]
+}

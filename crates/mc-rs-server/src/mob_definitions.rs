@@ -81,6 +81,17 @@ pub struct BabyDefinition {
     pub width: Option<f32>,
     #[serde(default)]
     pub height: Option<f32>,
+    /// The young has a loot table (`minecraft:loot` among the groups it gets): false for the young animals, whose
+    /// adult group carries the loot. BDS 1.26.70.3 drops nothing for a chick killed by `/kill`.
+    #[serde(default = "young_has_loot")]
+    pub loot: bool,
+    /// `minecraft:entity_born` gives a young: breeding, and `/summon … minecraft:entity_born`.
+    #[serde(default)]
+    pub born: bool,
+}
+
+fn young_has_loot() -> bool {
+    true
 }
 
 #[derive(Debug, Deserialize)]

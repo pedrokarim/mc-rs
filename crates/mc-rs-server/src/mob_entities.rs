@@ -3568,7 +3568,11 @@ impl MobEntityManager {
                 None if entity.zombie_rider => Some("minecraft:zombie_rider"),
                 None => crate::raid::captain::loot_table(&entity).or(Some(actor_type)),
             };
-            let mut drops = if !self.mob_loot {
+            let young_without_loot = entity.baby
+                && crate::mob_definitions::get(actor_type)
+                    .and_then(|d| d.baby.as_ref())
+                    .is_some_and(|baby| !baby.loot);
+            let mut drops = if !self.mob_loot || young_without_loot {
                 Vec::new()
             } else if let Some(table) = loot_table.filter(|t| crate::loot_table::has_loot_table(t))
             {

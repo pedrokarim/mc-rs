@@ -698,6 +698,16 @@ Relevés sur BDS 1.26.70.3 et portés :
 Le 15 décembre 2026 : 58 harnais sur 58. Les tirs de mob (`source-`) commencent par remettre le joueur à sa place :
 le souffle de la boule de feu du ghast l'emportait hors de portée du shulker et du breeze du harnais suivant.
 
+Petits des mobs (suite `butin-petits`, 2 harnais, 18 décembre 2026) : `/summon chicken … minecraft:entity_born`
+donne chez BDS 1.26.70.3 un poussin (échelle 0,5), que mc-rs faisait adulte, et un poussin ou un veau tué par
+`/kill` ne lâche rien. mc-rs lit maintenant dans les définitions vanilla (`build_mob_definitions.py`, champs `born`
+et `loot` du petit) si `minecraft:entity_born` donne un petit, `trigger` compris, et si les groupes du petit portent
+une table de butin : les petits des animaux n'en ont pas, le butin est dans leur groupe adulte ; ceux du calmar, du
+zoglin et du zombie villageois en ont une. Un poussin né d'un œuf lancé suit la même règle : c'est lui qui faisait
+échouer de temps en temps `survie-regles/distributeur-projectiles` (une chance sur huit), avec une plume et du
+poulet cru en trop chez mc-rs. Vu aussi : BDS fait parfois un bébé nautile par `/summon` sans événement, mc-rs
+jamais (`entites/invocation-nautilus`, échec ponctuel).
+
 Observation ouverte (18 décembre 2026, relevé `connexion/mcrs_login.jsonl` de `connexion/paquets-de-connexion`) :
 7,5 s après la connexion, le spawner naturel de mc-rs fait apparaître un squelette en (-2,5 ; 44 ; 24,5), avec
 l'`AddActor` et le `MobEquipment` de son arc ; dans la même fenêtre, BDS ne fait apparaître que des vaches et des

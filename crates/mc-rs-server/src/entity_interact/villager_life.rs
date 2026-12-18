@@ -284,6 +284,11 @@ pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> 
         // wolf.json de bedrock-samples 1.26.70.3 (`minecraft:spawn_wild_baby_or_adult`) : petit une fois sur dix ; un
         // louveteau relevé sur BDS (`objets/equipement-de-monture-wolf_armor`).
         (MobKind::Wolf, None | Some("minecraft:entity_spawned")) => rng.gen_range(0..10) < 1,
+        // Any other species whose `minecraft:entity_born` adds a young's group (chicken, cow…): BDS 1.26.70.3 gives a
+        // chick at scale 0.5 (`butin-petits/poussin`).
+        (_, Some("minecraft:entity_born")) => crate::mob_definitions::get(kind.actor_type())
+            .and_then(|d| d.baby.as_ref())
+            .is_some_and(|baby| baby.born),
         _ => false,
     }
 }
