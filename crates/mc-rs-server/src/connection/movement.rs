@@ -102,6 +102,16 @@ impl Connection {
             pkt.client_predicted_vehicle,
             (pkt.input_flags >> 27) & 1 == 1,
         );
+        // In a vehicle that the client predicts, the input carries the vehicle's position: the player's eyes are on its
+        // seat.
+        let reported = match pkt.client_predicted_vehicle {
+            Some(_) if riding != 0 => crate::entity_interact::riding::rider_eyes(
+                &self.entity_link,
+                pkt.position,
+                pkt.vehicle_rotation.map_or(pkt.yaw, |r| r[1]),
+            ),
+            _ => pkt.position,
+        };
 
         // Un mouvement vers un chunk pas encore chargé est accepté, comme sur BDS. Relevé avec `bds-capture load`
         // (scénario vol-30) : les bots de BDS envoient un quart de leurs entrées depuis un chunk qu'ils n'ont pas
@@ -114,11 +124,11 @@ impl Connection {
         let mut responses = Vec::new();
         // During a knockback the server follows the player's body and may correct the client
         // (`connection/knockback.rs`): the position kept is then the server's.
-        let mut position = pkt.position;
+        let mut position = reported;
         let mut corrected_on_ground = None;
         let input = super::knockback::KnockbackInput {
             tick: pkt.tick,
-            position: pkt.position,
+            position: reported,
             move_vector: [pkt.move_vec_x, pkt.move_vec_z],
             input_flags: pkt.input_flags,
             riding: riding != 0,

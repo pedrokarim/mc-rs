@@ -64,6 +64,39 @@ fn player_seat(kind: MobKind, seat: usize, riders: usize) -> [f32; 3] {
     [s[0], s[1] + PLAYER_SEAT_LIFT, s[2]]
 }
 
+/// Seat offset turned by the vehicle's yaw (Bedrock convention): horizontal offset `[x, z]`.
+fn turned_seat(seat: [f32; 3], yaw: f32) -> [f32; 2] {
+    let (sin, cos) = yaw.to_radians().sin_cos();
+    [seat[0] * cos - seat[2] * sin, seat[0] * sin + seat[2] * cos]
+}
+
+/// Eyes of a rider whose client predicts its vehicle: the input then carries the vehicle's position (BDS 1.26.70.3,
+/// suite `montures`: a client that reports its seat is corrected every 6 inputs, one that reports the boat never),
+/// and the player sits on its seat, turned by the vehicle's yaw.
+pub fn rider_eyes(link: &super::PlayerLink, vehicle: [f32; 3], vehicle_yaw: f32) -> [f32; 3] {
+    let [ox, oz] = turned_seat(link.seat, vehicle_yaw);
+    [vehicle[0] + ox, vehicle[1] + link.seat[1], vehicle[2] + oz]
+}
+
+/// Sends the seat metadata of a player and keeps its seat in its link.
+fn seat_player(
+    ctx: &mut Ctx,
+    addr: SocketAddr,
+    kind: MobKind,
+    seat: usize,
+    riders: usize,
+    riding: bool,
+) {
+    if let Some(conn) = ctx.connections.get_mut(&addr) {
+        conn.entity_link.seat = if riding {
+            player_seat(kind, seat, riders)
+        } else {
+            [0.0; 3]
+        };
+    }
+    ctx.player_metadata(addr, seat_metadata(kind, seat, riders, riding));
+}
+
 fn is_boat(kind: MobKind) -> bool {
     matches!(kind, MobKind::Boat | MobKind::ChestBoat)
 }
@@ -228,11 +261,11 @@ pub fn mount(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         conn.entity_link.vehicle = Some(target);
     }
 
-    ctx.player_metadata(addr, seat_metadata(kind, seat, riders.len(), true));
+    seat_player(ctx, addr, kind, seat, riders.len(), true);
     // Le premier passager d'un bateau change de place quand le second monte.
     if is_boat(kind) && riders.len() == 2 {
         if let Some(first) = ctx.player_addr(riders[0]) {
-            ctx.player_metadata(first, seat_metadata(kind, 0, 2, true));
+            seat_player(ctx, first, kind, 0, 2, true);
         }
     }
     ctx.swing_interact(addr, target);
@@ -256,7 +289,7 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
     };
     let unique = conn.entity_unique_id;
     let Some(mob) = ctx.mobs.get_mut(vehicle) else {
-        ctx.player_metadata(addr, seat_metadata(MobKind::Pig, 0, 0, false));
+        seat_player(ctx, addr, MobKind::Pig, 0, 0, false);
         return;
     };
     let kind = mob.kind;
@@ -283,10 +316,10 @@ pub fn dismount(ctx: &mut Ctx, addr: SocketAddr) {
     let remaining = mob.state.riders.clone();
     let dimension = mob.base.dimension;
     send_link(ctx, dimension, link);
-    ctx.player_metadata(addr, seat_metadata(kind, 0, 0, false));
+    seat_player(ctx, addr, kind, 0, 0, false);
     if is_boat(kind) && remaining.len() == 1 {
         if let Some(other) = ctx.player_addr(remaining[0]) {
-            ctx.player_metadata(other, seat_metadata(kind, 0, 1, true));
+            seat_player(ctx, other, kind, 0, 1, true);
         }
     }
     if flags_changed {
@@ -379,16 +412,20 @@ pub fn tick(ctx: &mut Ctx) {
         };
         let (kind, riders) = (mob.kind, mob.state.riders.len());
         let yaw = input.vehicle_rotation.map(|r| r[1]).unwrap_or(input.yaw);
-        let seat = player_seat(kind, 0, riders);
-        // Décalage du siège tourné selon le lacet de la monture (convention Bedrock).
-        let (sin, cos) = yaw.to_radians().sin_cos();
-        let ox = seat[0] * cos - seat[2] * sin;
-        let oz = seat[0] * sin + seat[2] * cos;
-        let network = [
-            input.position[0] - ox,
-            input.position[1] - seat[1],
-            input.position[2] - oz,
-        ];
+        // shortcut: le serveur reprend le bateau que le client prédit sans le simuler ni le corriger en type 1 comme BDS,
+        // à faire avec la simulation du bateau (doc 44, « Montures », point 2).
+        // A client that predicts its vehicle gives the vehicle's position (`rider_eyes`); otherwise its own, on the seat.
+        let network = if input.predicted_vehicle.is_some() {
+            input.position
+        } else {
+            let seat = player_seat(kind, 0, riders);
+            let [ox, oz] = turned_seat(seat, yaw);
+            [
+                input.position[0] - ox,
+                input.position[1] - seat[1],
+                input.position[2] - oz,
+            ]
+        };
         let feet = [
             network[0],
             network[1] - mob.base.network_y_offset,
@@ -623,6 +660,19 @@ mod tests {
         // Deux passagers dans un bateau : sièges avant et arrière.
         assert_eq!(seat_position(MobKind::Boat, 0, 2)[0], 0.2);
         assert_eq!(seat_position(MobKind::Boat, 1, 2)[0], -0.6);
+    }
+
+    #[test]
+    fn rider_eyes_sit_on_the_seat_of_a_predicted_boat() {
+        let link = super::super::PlayerLink {
+            seat: player_seat(MobKind::Boat, 0, 2),
+            ..Default::default()
+        };
+        // Front seat (x 0.2) of a boat turned by 90 degrees: 0.2 towards +z.
+        let eyes = rider_eyes(&link, [10.0, 63.9, -4.0], 90.0);
+        assert!((eyes[0] - 10.0).abs() < 1e-5);
+        assert!((eyes[1] - 64.92001).abs() < 1e-4);
+        assert!((eyes[2] + 3.8).abs() < 1e-5);
     }
 
     #[test]

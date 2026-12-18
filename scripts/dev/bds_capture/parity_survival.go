@@ -54,6 +54,8 @@ type survivalState struct {
 type survEntity struct {
 	typ string
 	pos mgl32.Vec3
+	// yaw: body rotation, in degrees (AddActor, MoveActorAbsolute, MoveActorDelta).
+	yaw float32
 	// Identifiant unique (RemoveActor le donne seul) : chez BDS, il diffère de l'identifiant d'exécution.
 	unique int64
 	// Player name (AddPlayer), used by the demo mode to find the real client.
@@ -75,13 +77,13 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 			b.surv.tamed = p.EntityRuntimeID
 		}
 	case *packet.AddActor:
-		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position, unique: p.EntityUniqueID}
+		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: p.EntityType, pos: p.Position, yaw: p.Yaw, unique: p.EntityUniqueID}
 	case *packet.AddPlayer:
 		b.surv.entities[p.EntityRuntimeID] = &survEntity{typ: "minecraft:player", pos: p.Position.Sub(mgl32.Vec3{0, 1.62, 0}),
 			unique: p.AbilityData.EntityUniqueID, name: p.Username}
 	case *packet.MoveActorAbsolute:
 		if e := b.surv.entities[p.EntityRuntimeID]; e != nil {
-			e.pos = p.Position
+			e.pos, e.yaw = p.Position, p.Rotation.Y()
 		}
 	case *packet.MoveActorDelta:
 		if e := b.surv.entities[p.EntityRuntimeID]; e != nil {
@@ -89,6 +91,9 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 				if c, ok := v.Value(); ok {
 					e.pos[i] = c
 				}
+			}
+			if c, ok := p.RotationY.Value(); ok {
+				e.yaw = c
 			}
 		}
 	case *packet.SetActorMotion:
@@ -109,6 +114,9 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 			b.surv.vx, b.surv.vy, b.surv.vz = 0, 0, 0
 		}
 	case *packet.RemoveActor:
+		if b.driving != nil && b.driving.vehicle == p.EntityUniqueID {
+			b.driving = nil
+		}
 		for id, e := range b.surv.entities {
 			if e == nil || e.unique == p.EntityUniqueID {
 				delete(b.surv.entities, id)
@@ -129,6 +137,9 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 			conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: runtime, ActionType: protocol.PlayerActionDimensionChangeDone})
 		}(b.conn, b.selfRuntime, p.LoadingScreenID)
 	case *packet.CorrectPlayerMovePrediction:
+		if p.PredictionType == packet.PredictionTypeVehicle {
+			b.driveCorrect(p)
+		}
 		// BDS simule la chute lui-même : la vitesse corrigée remplace celle du bot, qui reprend la gravité depuis la
 		// position corrigée, comme le client (posé, il s'arrête au premier tick).
 		if p.PredictionType == packet.PredictionTypePlayer {

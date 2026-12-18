@@ -115,6 +115,9 @@ pub struct PlayerLink {
     pub dismount_requested: bool,
     /// Villageois avec qui le joueur commerce (identifiant d'exécution).
     pub trading_with: Option<u64>,
+    /// Player's seat above its vehicle (`SEAT_OFFSET` sent to it), zero on foot: places its eyes when the client gives
+    /// the vehicle's position (`riding::rider_eyes`).
+    pub seat: [f32; 3],
 }
 
 /// Accès aux joueurs et aux entités pendant le traitement.

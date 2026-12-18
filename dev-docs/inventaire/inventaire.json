@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 68,
-   "fait": 62,
+   "vérifié": 69,
+   "fait": 61,
    "partiel": 1,
    "à évaluer": 0,
    "absent": 0
@@ -2647,9 +2647,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:boat",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": ""
+   "evidence": "banc : montures/suivre-immobile"
   },
   {
    "domain": "Entités",
@@ -35940,7 +35940,7 @@
    "domain": "Mécaniques : Mobs",
    "id": "Montures du joueur (cheval, cochon, arpenteur)",
    "status": "partiel",
-   "detail": "montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même et corrige en type 1 toutes les 6 entrées (suite montures, trajectoire relevée), jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton",
+   "detail": "montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même et corrige en type 1 toutes les 6 entrées un client qui ne le prédit pas (suite montures, trajectoire relevée) ; un bot qui prédit le bateau comme le client n'est corrigé ni par BDS ni par mc-rs (harnais suivre-*), jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton",
    "evidence": "dev-docs/07-ENTITY-SYSTEM.md (Montures, Inventaire des montures, Position des montures)"
   },
   {

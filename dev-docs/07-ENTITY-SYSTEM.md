@@ -342,11 +342,14 @@ relit avec `MCRS_BDS_DB=<copie>/db cargo test -p mc-rs-server -- --ignored bds_w
 ## Position des montures : écart avec BDS
 
 BDS mène le bateau côté serveur : il le déplace d'après les touches du joueur, envoie les index
-d'aviron 13 et 14, et corrige le client par CorrectPlayerMovePrediction de type 1 environ tous les
-six ticks. Nukkit fait de même (`EntityBoat.onPlayerInput`). mc-rs suit la position que le client
-prédit : la monture est placée sous le joueur, siège retiré (position du joueur moins le siège
-tourné selon son lacet, avec 1.22001 de hauteur de plus pour un joueur). Ce modèle n'a pas été
-essayé avec un vrai client ; le bot ne fait que se déplacer en ligne droite.
+d'aviron 13 et 14, et corrige toutes les 6 entrées par CorrectPlayerMovePrediction de type 1 un client
+qui ne prédit pas le bateau comme lui ; un client qui le prédit juste n'est jamais corrigé (relevés du
+18 décembre 2026, [`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md), « Montures »).
+Dans un véhicule qu'il prédit (`ClientPredictedVehicle` présent), le client annonce la position du
+véhicule dans `PlayerAuthInput` : mc-rs y place la monture et met les yeux du joueur sur son siège
+(`riding::rider_eyes`). Sans ce champ, la position reçue est celle du joueur et la monture est placée
+sous lui, siège retiré (position du joueur moins le siège tourné selon son lacet, avec 1.22001 de
+hauteur de plus pour un joueur). mc-rs ne mène pas encore le bateau lui-même.
 
 ## Règles de jeu
 
