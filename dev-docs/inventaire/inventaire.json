@@ -2649,7 +2649,7 @@
    "id": "minecraft:boat",
    "status": "vérifié",
    "detail": "entité sans IA (objet), créée et sauvegardée",
-   "evidence": "banc : montures/suivre-immobile"
+   "evidence": "banc : montures/monter"
   },
   {
    "domain": "Entités",
@@ -35940,8 +35940,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Montures du joueur (cheval, cochon, arpenteur)",
    "status": "partiel",
-   "detail": "montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; mc-rs suit la position prédite par le client là où BDS mène le bateau lui-même et corrige en type 1 toutes les 6 entrées un client qui ne le prédit pas (suite montures, trajectoire relevée) ; un bot qui prédit le bateau comme le client n'est corrigé ni par BDS ni par mc-rs (harnais suivre-*), jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton",
-   "evidence": "dev-docs/07-ENTITY-SYSTEM.md (Montures, Inventaire des montures, Position des montures)"
+   "detail": "montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; bateau mené par le serveur et corrigé en type 1 comme BDS (rames, rotation, tolérance) derrière [movement] simulate_boats, coupé par défaut : suite montures 9 harnais sur 11 avec le réglage ; restent le seuil de reprise de la position du client pendant la conduite (reculer, tourner), la traction vers le client entre 0,0775 et √0,5, les vagues (hauteur comparée à 0,1 près), le joueur qui pousse le bateau et le bateau sans conducteur qui coule ; réglage coupé, mc-rs suit la position prédite par le client sans correction ; jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton",
+   "evidence": "banc : montures (11 harnais) ; dev-docs/07-ENTITY-SYSTEM.md (Montures, Inventaire des montures, Position des montures) ; dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md (Montures)"
   },
   {
    "domain": "Mécaniques : Mobs",

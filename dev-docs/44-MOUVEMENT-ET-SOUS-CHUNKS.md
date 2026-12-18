@@ -113,53 +113,81 @@ et corrige le client en type 1 toutes les 6 entrées, avec la position, la vites
 du bateau, même immobile. BDS envoie aussi au conducteur un `MoveActorDelta` du bateau à chaque tick où il bouge, ce
 qui donne sa trajectoire tick par tick (`bds-capture decode -typed -ids 111,161`).
 
-Ce que font les touches, d'après ces trajectoires :
+Ce que font les touches, relevé le 18 décembre 2026 sur une cinquantaine de harnais d'essai (le modèle les reproduit
+tous à 0,0003 près, sauf un bateau qui touche le bord) :
 
-- à chaque tick, la vitesse horizontale est multipliée par 0,81, puis la touche pousse le long de l'axe du bateau
-  (son lacet moins 90° : lacet 0, vers l'est), et le bateau avance de la nouvelle vitesse. Le regard du joueur ne
-  compte pas : le bot regardait le nord (lacet −180°) et le bateau est parti vers l'est ;
-- poussée de la touche avant : 0,07177 par tick (croisière 0,378) ; de la touche arrière : 0,00866 (0,0456). De temps
-  en temps, la vitesse gagne environ 0,0025 dans le sens de la marche, sans doute les vagues ;
-- touche gauche seule : le lacet décroît (gauche = x positif du vecteur de déplacement, comme dans Nukkit), de 5,68°
-  par tick en régime établi, après un dépassement (6,53° par tick au bout de 6 ticks) ; touche relâchée, la vitesse
-  angulaire est multipliée par 0,81 à chaque tick. La touche de côté seule fait aussi avancer le bateau : 0,1715 bloc
-  par tick en régime établi. Ces nombres ne sont pas encore traduits en formule ;
-- hauteur : le bateau flotte entre 199,92 et 200,00 sur une eau dont la surface est à 200, une oscillation d'environ
-  126 ticks à l'arrêt et de 12 ticks en croisière (composant `minecraft:buoyant` en `waves` dans `boat.json`, avec
-  une probabilité de grosse vague : tirage au hasard). Pas de modèle.
+- à chaque entrée, chaque rame avance d'un pas `tirage × 0,04125`, diminué de `signe × 0,001375` sauf à la première
+  entrée où elle tire et toutes les 10 entrées ensuite. Ces pas sont les incréments de `ROW_TIME_LEFT` (13) et
+  `ROW_TIME_RIGHT` (14) que BDS envoie par `SetActorData` à chaque tick ; une rame qui ne tire plus repart de 0 ;
+- tirage des rames, le vecteur de déplacement borné à une longueur de 1 (x positif à gauche, z en avant) : la rame
+  extérieure tire √(1 + x²) si z > 0, −0,15 si z < 0 et |x| si z = 0, la rame intérieure tire l'extérieure × (1 − |x|).
+  L'intérieure est à gauche quand x et z sont de même signe, à droite sinon. Tout z positif compte entier : (0 ; 0,5)
+  vaut (0 ; 1) ;
+- rotation, en degrés par tick : ω = 0,81 ω − 27 × (droite − gauche), puis lacet + ω. Poussée = 0,9 × (gauche + droite)
+  ; vitesse = 0,81 × vitesse + poussée le long du nouveau lacet (lacet 0, vers l'est ; le regard du joueur ne compte
+  pas) ; position + vitesse. Quand les deux rames diffèrent et que la vitesse précédente est sous un seuil compris entre
+  0,1105 et 0,112 (0,111 retenu), la rotation est multipliée par 1,6 et la poussée par 0,9 ;
+- BDS ignore les drapeaux `PaddlingLeft` et `PaddlingRight` (46, 47). Avec un vecteur de déplacement nul, il prend les
+  touches des drapeaux `Up` (10), `Down` (11), `Left` (12) et `Right` (13) ; sinon le vecteur compte en analogique ;
+- une collision annule la vitesse sur l'axe bloqué ;
+- hauteur : le bateau flotte entre 199,92 et 200,00 sur une eau dont la surface est à 200, une oscillation d'environ 126
+  ticks à l'arrêt et de 12 ticks en croisière (composant `minecraft:buoyant` en `waves` dans `boat.json`, avec une
+  probabilité de grosse vague : tirage au hasard). Pas de modèle.
 
-Le z −0,72 du premier relevé vient du joueur téléporté en z 1,5 juste à côté du bateau invoqué en z 0,5 : il le
-pousse, et la poussée décroît elle aussi de 0,81 par tick. Le premier tick de poussée ne déplace pas le bateau
-(0,63192 au deuxième tick, valeur identique d'un relevé à l'autre), et en marche arrière l'abscisse du bateau revient
-à 0,5 un tick sur deux tant que l'écart reste sous 0,05 : BDS reprend alors, axe par axe, la position que le client
-annonce (0,5 en x) quand elle est assez proche de la sienne. Seuil entre 0,072 (repris) et 0,093 (pas repris), à
-relever plus finement. En descendant, le joueur reçoit une correction de type 0 (yeux à 200,621), avec une vitesse
-verticale de −0,005.
+Tolérance, relevée le même jour avec un bot qui prédit le bateau décalé d'un écart fixe :
 
-Avec `predict`, le bot mène le bateau comme le client : frottement et poussées ci-dessus, hauteur reprise du dernier
-`MoveActorDelta` reçu, correction appliquée puis entrées rejouées depuis son tick, prédiction gardée jusqu'à la
-disparition du bateau. Dans un véhicule qu'il prédit, le client annonce dans le champ `Position` de `PlayerAuthInput`
-la position du véhicule, pas celle de ses yeux : un bot qui annonce ses yeux à 1,02 (le décalage du siège envoyé par
-BDS), 1,42 ou 1,62 au-dessus du bateau est corrigé toutes les 6 entrées, un bot qui annonce le bateau ne l'est jamais.
-Les harnais `suivre-immobile`, `suivre-avancer` et `suivre-reculer` passent ainsi chez BDS sans aucune correction :
-BDS ne corrige pas un client qui prédit juste, à 0,003 près en hauteur. Touches de côté refusées en mode `predict`
-tant que la rotation n'a pas de formule.
+- BDS reprend la position du client, axe par axe, quand elle est à moins de 0,0775 environ de la sienne (0,075 reprise à
+  la première entrée, 0,08 non après un coup de rame). Un écart de 0,03 à 0,115 ne donne aucune correction ;
+- au-delà d'une distance au carré de 0,5 (0,75 en x seul, 0,55 en x et en z), BDS corrige aussitôt, puis toutes les 6
+  entrées ;
+- entre les deux (0,13 à 0,7 en x seul, 0,45 en x et en z), BDS tire son bateau vers celui du client, d'environ 0,004 de
+  vitesse par entrée, le reprend quand il en est assez près, et corrige 10 entrées après le début de l'écart, puis
+  toutes les 16. Sous 0,115, la traction rejoint le client avant la correction ;
+- les essais sur la hauteur n'ont rien donné : le bot reprenait sa hauteur dans les `MoveActorDelta`, ce qui annulait
+  l'écart ;
+- BDS corrige le conducteur qu'il annonce ou non un véhicule prédit : le harnais `monter` a 10 corrections sans le
+  drapeau.
 
-mc-rs suit la position que le client prédit pour sa monture (`entity_interact/riding.rs`, `on_auth_input` et `tick`) et
-n'envoie aucune correction de type 1 : les harnais où le bot ne suit pas le bateau échouent (écart connu). Depuis le
-18 décembre 2026, une entrée qui porte `ClientPredictedVehicle` donne la position du véhicule (le bateau n'est plus
-placé 1,02 bloc sous le joueur), et les yeux du joueur sont replacés sur son siège (`riding::rider_eyes`).
+Le z −0,72 du premier relevé vient du joueur téléporté en z 1,5 juste à côté du bateau invoqué en z 0,5 : il le pousse,
+et la poussée décroît elle aussi de 0,81 par tick. Le joueur est maintenant téléporté en z 2,5. En descendant, le joueur
+reçoit une correction de type 0 (yeux à 200,621), avec une vitesse verticale de −0,005.
+
+Avec `predict`, le bot mène le bateau comme le client, avec ce modèle (`scripts/dev/bds_capture/drive.go`, `boatTick`) :
+hauteur reprise du dernier `MoveActorDelta` reçu, correction appliquée puis entrées rejouées depuis son tick (avec
+l'état des rames de ce tick), prédiction gardée jusqu'à la disparition du bateau. Dans un véhicule qu'il prédit, le
+client annonce dans le champ `Position` de `PlayerAuthInput` la position du véhicule, pas celle de ses yeux : un bot qui
+annonce ses yeux à 1,02 (le décalage du siège envoyé par BDS), 1,42 ou 1,62 au-dessus du bateau est corrigé toutes les 6
+entrées, un bot qui annonce le bateau ne l'est jamais. Les cinq harnais `suivre-*` (immobile, avant, arrière, virage,
+avant et gauche) passent chez BDS sans aucune correction.
+
+Les touches d'une étape `drive` durent un nombre d'entrées (20 par seconde) et, avec `sync`, partent 3 entrées après une
+correction : les corrections, toutes les 6 entrées, tombent alors aux mêmes ticks de la conduite sur les deux serveurs.
+
+mc-rs, depuis le 18 décembre 2026, avec le réglage `[movement] simulate_boats` (coupé par défaut) : le serveur mène le
+bateau de son conducteur avec ce modèle (`entity_interact/boat_motion.rs`, appelé par `riding::tick` pour chaque
+entrée), les collisions de `mob_physics` et la hauteur posée sur la surface de l'eau. Il reprend la position du client
+axe par axe à 0,0775 près, la prend entière sous une distance au carré de 0,5 et corrige en type 1 au-delà, toutes les 6
+entrées, avec la position, la vitesse, le lacet et la vitesse de rotation du bateau. Suite `montures` : 9 harnais sur 11
+avec le réglage. Hauteur et vitesse verticale y sont comparées à 0,1 près, à cause des vagues ; le reste à 0,001 près.
+Écarts restants, chacun en `shortcut:` dans le code :
+
+- le seuil de reprise de BDS dépend du mouvement : 0,096 repris et 0,108 non au début d'un virage, un tick sur deux en
+  marche arrière, alors qu'un bateau immobile ne reprend pas 0,08 (harnais `reculer` et `tourner`, écarts connus) ;
+- la traction vers le client entre 0,0775 et √0,5 n'est pas faite : mc-rs prend la position du client ;
+- les vagues : mc-rs pose le bateau sur la surface ;
+- le joueur ne pousse pas le bateau et un bateau sans conducteur coule jusqu'au fond (pieds à 199, le fond du bassin).
+
+Réglage coupé, mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1. Une
+entrée qui porte `ClientPredictedVehicle` donne la position du véhicule (le bateau n'est plus placé 1,02 bloc sous le
+joueur), et les yeux du joueur sont replacés sur son siège (`riding::rider_eyes`).
 
 Montures, ordre de travail décidé le 18 décembre 2026 :
 
 1. Fait : le bot prédit le bateau (`scripts/dev/bds_capture/drive.go`) et BDS ne le corrige pas quand il prédit juste.
-   Pas encore relevés : la tolérance (un bot qui prédit faux de peu) et la formule de la rotation.
-2. Simuler le bateau côté serveur à partir des entrées du joueur (poussée, eau, flottement, rotation, rames,
-   collisions par `mob_physics`) et corriger en type 1 comme BDS, derrière un réglage `[movement]` coupé par défaut
-   tant que la suite `montures` ne passe pas. Les nombres ci-dessus remplacent ceux de Nukkit `EntityBoat` (poussée
-   0,04 et 0,005, rotation d'un degré par tick). La hauteur tirée au hasard ne se compare qu'avec une tolérance.
-3. Ensuite seulement, la simulation des entrées du joueur à pied (liste ci-dessous, points 1 et 2), qui lèvera aussi
-   les `shortcut:` de `connection/knockback.rs`.
+2. Fait : tolérance et formule de la rotation relevées, bateau mené par le serveur et corrigé en type 1, derrière
+   `[movement] simulate_boats`. Le réglage reste coupé par défaut tant que les écarts ci-dessus restent ouverts.
+3. Ensuite, la simulation des entrées du joueur à pied (liste ci-dessous, points 1 et 2), qui lèvera aussi les
+   `shortcut:` de `connection/knockback.rs`.
 
 ### Travail à prévoir
 

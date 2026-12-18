@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -66,6 +67,27 @@ type worldConfig struct {
 	CompressionThreshold int `json:"compression_threshold"`
 	// compression-algorithm ([server] compression_algorithm): zlib or snappy; empty keeps zlib.
 	CompressionAlgorithm string `json:"compression_algorithm"`
+	// [movement] switches of mc-rs set for the suite, BDS having no equivalent: a correction still off by default is
+	// measured by the suite that turns it on (`{"simulate_boats": true}` for montures).
+	McrsMovement map[string]bool `json:"mcrs_movement"`
+}
+
+// mcrsMovementSection: the [movement] section of mc-rs for McrsMovement, empty without it.
+func (w worldConfig) mcrsMovementSection() string {
+	if len(w.McrsMovement) == 0 {
+		return ""
+	}
+	keys := make([]string, 0, len(w.McrsMovement))
+	for k := range w.McrsMovement {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	b.WriteString("\n[movement]\n")
+	for _, k := range keys {
+		fmt.Fprintf(&b, "%s = %t\n", k, w.McrsMovement[k])
+	}
+	return b.String()
 }
 
 // mcrsServerSettings: [server] keys of mc-rs for the settings a suite changes (worldConfig), one per line.
@@ -478,7 +500,7 @@ pvp = true
 do_daylight_cycle = true
 do_weather_cycle = true
 spawn_protection = 0
-
+%s
 [logging]
 directory = "logs"
 rotation = "never"
@@ -505,7 +527,8 @@ enabled = false
 lan_visibility = %t
 lan_discovery_port = %d
 `, m.port, maxPlayers, w.OnlineMode, m.viewDistance, w.DefaultPermission, w.mcrsServerSettings(), m.world,
-		w.Generator, w.Seed, behaviorPacks, w.Gamemode, w.Difficulty, w.cheats(), w.TexturePackRequired,
+		w.Generator, w.Seed, behaviorPacks, w.Gamemode, w.Difficulty, w.cheats(), w.mcrsMovementSection(),
+		w.TexturePackRequired,
 		w.LanVisibility, mcrsLanPort(m.port))
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err

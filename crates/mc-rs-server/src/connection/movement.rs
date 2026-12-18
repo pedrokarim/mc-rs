@@ -95,12 +95,22 @@ impl Connection {
         // Monture : position et entrées transmises à `entity_interact::riding`.
         let riding = crate::entity_interact::riding::on_auth_input(
             &mut self.entity_link,
-            pkt.position,
-            pkt.yaw,
-            pkt.move_vec_z,
-            pkt.vehicle_rotation,
-            pkt.client_predicted_vehicle,
+            crate::entity_interact::RiderInput {
+                position: pkt.position,
+                yaw: pkt.yaw,
+                vehicle_rotation: pkt.vehicle_rotation,
+                predicted_vehicle: pkt.client_predicted_vehicle,
+                move_forward: pkt.move_vec_z,
+            },
             (pkt.input_flags >> 27) & 1 == 1,
+            self.config.movement.simulate_boats.then_some(
+                crate::entity_interact::boat_motion::BoatInput {
+                    tick: pkt.tick,
+                    position: pkt.position,
+                    move_vector: [pkt.move_vec_x, pkt.move_vec_z],
+                    input_flags: pkt.input_flags,
+                },
+            ),
         );
         // In a vehicle that the client predicts, the input carries the vehicle's position: the player's eyes are on its
         // seat.

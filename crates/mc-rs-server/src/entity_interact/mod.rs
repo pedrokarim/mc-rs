@@ -12,6 +12,7 @@
 pub mod allay;
 pub mod animals;
 pub mod armor_stand;
+pub mod boat_motion;
 pub mod eggs;
 pub mod entity_inventory;
 pub mod golems;
@@ -118,6 +119,10 @@ pub struct PlayerLink {
     /// Player's seat above its vehicle (`SEAT_OFFSET` sent to it), zero on foot: places its eyes when the client gives
     /// the vehicle's position (`riding::rider_eyes`).
     pub seat: [f32; 3],
+    /// Inputs of a boat driven by this player, in order, waiting for the riding tick (`[movement] simulate_boats`).
+    pub boat_inputs: Vec<boat_motion::BoatInput>,
+    /// Boat this player drives (runtime id), as the server moves it (`[movement] simulate_boats`).
+    pub boat: Option<(u64, boat_motion::BoatBody)>,
 }
 
 /// Accès aux joueurs et aux entités pendant le traitement.

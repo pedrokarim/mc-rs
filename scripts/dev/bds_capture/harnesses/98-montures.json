@@ -1,6 +1,11 @@
 {
   "suite": "montures",
-  "description": "Bateau sur un bassin d'eau d'un bloc de profondeur, bordé de pierre. Le bot monte d'un clic droit. Dans les premiers harnais, il reste à l'endroit du clic, sans suivre le siège ni simuler le bateau : BDS, qui mène le bateau, le corrige en type 1 toutes les 6 entrées avec la position et la vitesse du bateau, ce qui relève sa trajectoire. Dans les harnais suivre-*, le bot prédit le bateau comme le client et annonce sa position : BDS ne le corrige pas.",
+  "description": "Bateau sur un bassin d'eau d'un bloc de profondeur, bordé de pierre ; mc-rs avec [movement] simulate_boats. Le bot monte d'un clic droit depuis le bord du bateau. Dans les premiers harnais, il reste à l'endroit du clic sans prédire le bateau : les deux serveurs mènent le bateau et le corrigent en type 1 toutes les 6 entrées avec sa position, sa vitesse, son lacet et sa vitesse de rotation, ce qui relève sa trajectoire. Les touches partent 3 entrées après une correction et durent un nombre d'entrées fixe, pour que les corrections tombent aux mêmes ticks de la conduite sur les deux serveurs. Dans les harnais suivre-*, le bot prédit le bateau comme le client et annonce sa position : aucun des deux ne le corrige. Hauteur et vitesse verticale comparées à 0,1 près (vagues du composant buoyant), le reste à 0,001.",
+  "world": {
+    "mcrs_movement": {
+      "simulate_boats": true
+    }
+  },
   "setup": [
     {
       "console": "gamerule doDaylightCycle false"
@@ -55,10 +60,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -77,9 +82,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -89,8 +111,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "avancer",
@@ -101,10 +122,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -125,7 +146,8 @@
               1
             ],
             "seconds": 3,
-            "idle": 2
+            "idle": 2,
+            "sync": true
           }
         }
       ],
@@ -134,9 +156,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -146,8 +185,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "immobile",
@@ -158,10 +196,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -182,7 +220,8 @@
               0
             ],
             "seconds": 3,
-            "idle": 0
+            "idle": 0,
+            "sync": true
           }
         }
       ],
@@ -191,9 +230,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -203,8 +259,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "reculer",
@@ -215,10 +270,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -239,7 +294,8 @@
               -1
             ],
             "seconds": 3,
-            "idle": 2
+            "idle": 2,
+            "sync": true
           }
         }
       ],
@@ -248,9 +304,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -261,7 +334,7 @@
           ]
         }
       ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      "known": "Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108 non au début d'un virage, alors qu'un bateau immobile ne reprend pas 0,08), mc-rs à 0,0775 près à chaque entrée (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
     },
     {
       "name": "tourner",
@@ -272,10 +345,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -296,7 +369,8 @@
               0
             ],
             "seconds": 3,
-            "idle": 2
+            "idle": 2,
+            "sync": true
           }
         }
       ],
@@ -305,9 +379,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -318,7 +409,7 @@
           ]
         }
       ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      "known": "Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108 non au début d'un virage, alors qu'un bateau immobile ne reprend pas 0,08), mc-rs à 0,0775 près à chaque entrée (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
     },
     {
       "name": "avancer-apres-attente",
@@ -329,10 +420,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -352,9 +443,10 @@
               0,
               1
             ],
-            "before": 1,
+            "before": 1.2,
             "seconds": 1,
-            "idle": 1
+            "idle": 1,
+            "sync": true
           }
         }
       ],
@@ -363,9 +455,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -375,8 +484,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "suivre-immobile",
@@ -387,10 +495,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -430,9 +538,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -442,8 +567,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "suivre-avancer",
@@ -454,10 +578,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -497,9 +621,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -509,8 +650,7 @@
             "EntityLink.Type"
           ]
         }
-      ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      ]
     },
     {
       "name": "suivre-reculer",
@@ -521,10 +661,10 @@
           "command": "/kill @e[type=boat]"
         },
         {
-          "command": "/summon boat 0.5 200 0.5"
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
         },
         {
-          "command": "/tp @s 0.5 200.5 1.5 -90 0"
+          "command": "/summon boat 0.5 200 0.5"
         },
         {
           "wait": "1s"
@@ -564,9 +704,26 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
-            "Tick"
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
           ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
         },
         {
           "packets": [
@@ -576,8 +733,173 @@
             "EntityLink.Type"
           ]
         }
+      ]
+    },
+    {
+      "name": "suivre-tourner",
+      "domain": "joueur",
+      "description": "Touche gauche tenue 3 s puis relâchée 2 s : le bot prédit le virage du bateau (pagaies, rotation) et annonce sa position, BDS ne le corrige pas.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=boat]"
+        },
+        {
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
+        },
+        {
+          "command": "/summon boat 0.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "interact": "minecraft:boat"
+        },
+        {
+          "drive": {
+            "vehicle": "minecraft:boat",
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 1,
+            "idle": 0,
+            "predict": true
+          }
+        }
       ],
-      "known": "mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Montures »)."
+      "steps": [
+        {
+          "drive": {
+            "vehicle": "minecraft:boat",
+            "move": [
+              1,
+              0
+            ],
+            "seconds": 3,
+            "idle": 2,
+            "predict": true
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
+        },
+        {
+          "packets": [
+            "SetActorLink"
+          ],
+          "fields": [
+            "EntityLink.Type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "suivre-avancer-gauche",
+      "domain": "joueur",
+      "description": "Touches avant et gauche tenues 3 s puis relâchées 2 s : le bot prédit le bateau qui avance en tournant et annonce sa position, BDS ne le corrige pas.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=boat]"
+        },
+        {
+          "command": "/tp @s 0.5 200.5 2.5 -90 0"
+        },
+        {
+          "command": "/summon boat 0.5 200 0.5"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "interact": "minecraft:boat"
+        },
+        {
+          "drive": {
+            "vehicle": "minecraft:boat",
+            "move": [
+              0,
+              0
+            ],
+            "seconds": 1,
+            "idle": 0,
+            "predict": true
+          }
+        }
+      ],
+      "steps": [
+        {
+          "drive": {
+            "vehicle": "minecraft:boat",
+            "move": [
+              1,
+              1
+            ],
+            "seconds": 3,
+            "idle": 2,
+            "predict": true
+          }
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "PredictionType",
+            "Position.0",
+            "Position.2",
+            "Delta.0",
+            "Delta.2",
+            "Rotation",
+            "VehicleAngularVelocity",
+            "OnGround"
+          ]
+        },
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "fields": [
+            "Position.1",
+            "Delta.1"
+          ],
+          "tolerance": 0.1
+        },
+        {
+          "packets": [
+            "SetActorLink"
+          ],
+          "fields": [
+            "EntityLink.Type"
+          ]
+        }
+      ]
     }
   ]
 }

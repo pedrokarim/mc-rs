@@ -124,6 +124,11 @@ correct_knockback = true
 # corrects (player-position-acceptance-threshold of BDS, 0.5 by default).
 acceptance_threshold = 0.5
 
+# Boats: the server moves the boat its rider drives (paddles, turns, water drag) and corrects
+# the client when its boat strays, as BDS does. Off: the server follows the boat the client
+# predicts. Off by default until the montures suite of the parity bench passes.
+simulate_boats = false
+
 [logging]
 # Dossier où sont écrits les fichiers de log
 directory = "logs"
@@ -637,6 +642,10 @@ pub struct MovementSection {
     /// `player-position-acceptance-threshold` of BDS: distance beyond which the server corrects.
     #[serde(default = "default_acceptance_threshold")]
     pub acceptance_threshold: f32,
+    /// Move the boat its rider drives on the server and correct the client (type 1) when its boat strays
+    /// (`entity_interact/boat_motion.rs`). Off: the server follows the boat the client predicts.
+    #[serde(default)]
+    pub simulate_boats: bool,
 }
 
 impl Default for MovementSection {
@@ -647,6 +656,7 @@ impl Default for MovementSection {
             correct_beds: true,
             correct_knockback: true,
             acceptance_threshold: default_acceptance_threshold(),
+            simulate_boats: false,
         }
     }
 }

@@ -19,8 +19,9 @@ use std::net::SocketAddr;
 
 use mc_rs_proto::packets::entity::{link_type, EntityLink, SetActorLink};
 use mc_rs_proto::packets::packet_id;
-use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
+use mc_rs_proto::packets::player::{entity_flags, CorrectPlayerMovePrediction, MetadataValue};
 
+use super::boat_motion::{BoatBody, BoatInput};
 use super::state::{keys, types};
 use super::{Ctx, RiderInput};
 use crate::mob_entities::MobKind;
@@ -339,23 +340,20 @@ fn flags_of(base: &crate::entity::EntityBase) -> Vec<MetadataValue> {
 /// Monture courante d'un joueur, pour `movement.rs` : identifiant d'exécution, 0 si à pied.
 pub fn on_auth_input(
     link: &mut super::PlayerLink,
-    position: [f32; 3],
-    yaw: f32,
-    move_forward: f32,
-    vehicle_rotation: Option<[f32; 2]>,
-    predicted_vehicle: Option<i64>,
+    input: RiderInput,
     sneak_pressed: bool,
+    boat_input: Option<BoatInput>,
 ) -> u64 {
     let Some(vehicle) = link.vehicle else {
+        link.boat = None;
         return 0;
     };
-    link.rider_input = Some(RiderInput {
-        position,
-        yaw,
-        vehicle_rotation,
-        predicted_vehicle,
-        move_forward,
-    });
+    // Each input of a rider is one step of the boat the server moves (`[movement] simulate_boats`), whether the client
+    // predicts the boat or not: BDS moves and corrects it the same way.
+    if let Some(boat) = boat_input {
+        link.boat_inputs.push(boat);
+    }
+    link.rider_input = Some(input);
     if sneak_pressed {
         link.dismount_requested = true;
     }
@@ -365,15 +363,23 @@ pub fn on_auth_input(
 /// Fait suivre les montures : position prédite par le client, rails pour le wagonnet, et
 /// cheval sauvage qui désarçonne.
 pub fn tick(ctx: &mut Ctx) {
-    let riders: Vec<(SocketAddr, u64, Option<RiderInput>, i64)> = ctx
+    type Rider = (SocketAddr, u64, Option<RiderInput>, i64, Vec<BoatInput>);
+    let riders: Vec<Rider> = ctx
         .connections
         .iter_mut()
         .filter_map(|(a, c)| {
             let v = c.entity_link.vehicle?;
-            Some((*a, v, c.entity_link.rider_input.take(), c.entity_unique_id))
+            let link = &mut c.entity_link;
+            Some((
+                *a,
+                v,
+                link.rider_input.take(),
+                c.entity_unique_id,
+                std::mem::take(&mut link.boat_inputs),
+            ))
         })
         .collect();
-    for (addr, vehicle, input, unique) in riders {
+    for (addr, vehicle, input, unique, boat_inputs) in riders {
         let Some(mob) = ctx.mobs.get_mut(vehicle) else {
             if let Some(c) = ctx.connections.get_mut(&addr) {
                 c.entity_link.vehicle = None;
@@ -407,13 +413,18 @@ pub fn tick(ctx: &mut Ctx) {
             broadcast_move(ctx, vehicle, None);
             continue;
         }
+        if mob.kind == MobKind::Boat && !boat_inputs.is_empty() {
+            drive_boat(ctx, addr, vehicle, boat_inputs);
+            continue;
+        }
         let Some(input) = input else {
             continue;
         };
         let (kind, riders) = (mob.kind, mob.state.riders.len());
         let yaw = input.vehicle_rotation.map(|r| r[1]).unwrap_or(input.yaw);
-        // shortcut: le serveur reprend le bateau que le client prédit sans le simuler ni le corriger en type 1 comme BDS,
-        // à faire avec la simulation du bateau (doc 44, « Montures », point 2).
+        // shortcut: réglage `[movement] simulate_boats` coupé (par défaut), le serveur reprend le bateau que le client
+        // prédit sans le simuler ni le corriger en type 1 ; à retirer quand la simulation s'active par défaut, une fois la
+        // suite `montures` entièrement conforme (doc 44, « Montures »).
         // A client that predicts its vehicle gives the vehicle's position (`rider_eyes`); otherwise its own, on the seat.
         let network = if input.predicted_vehicle.is_some() {
             input.position
@@ -445,6 +456,55 @@ pub fn tick(ctx: &mut Ctx) {
         mob.base.head_yaw = yaw;
         broadcast_move(ctx, vehicle, Some(addr));
     }
+}
+
+/// Boat moved by the server from its rider's inputs (`boat_motion`), with the corrections of type 1 that follow.
+fn drive_boat(ctx: &mut Ctx, addr: SocketAddr, vehicle: u64, inputs: Vec<BoatInput>) {
+    let Some(conn) = ctx.connections.get_mut(&addr) else {
+        return;
+    };
+    let cache = conn.chunk_cache_handle();
+    let mut body = match conn.entity_link.boat.take() {
+        Some((v, body)) if v == vehicle => body,
+        _ => {
+            let Some(mob) = ctx.mobs.get(vehicle) else {
+                return;
+            };
+            BoatBody::new(mob.base.network_position(), mob.base.yaw)
+        }
+    };
+    let mut corrections = Vec::new();
+    if let Ok(mut cache) = cache.lock() {
+        for input in &inputs {
+            corrections.extend(body.step(&mut cache, input));
+        }
+    }
+    for c in corrections {
+        let payload = CorrectPlayerMovePrediction {
+            prediction_type: CorrectPlayerMovePrediction::TYPE_VEHICLE,
+            position: c.position,
+            delta: c.delta,
+            rotation: [0.0, c.yaw],
+            vehicle_angular_velocity: Some(c.angular_velocity),
+            on_ground: false,
+            tick: c.tick,
+        }
+        .encode();
+        ctx.send(addr, packet_id::CORRECT_PLAYER_MOVE_PREDICTION, &payload);
+    }
+    if let Some(mob) = ctx.mobs.get_mut(vehicle) {
+        mob.base.position = [
+            body.position[0],
+            body.position[1] - mob.base.network_y_offset,
+            body.position[2],
+        ];
+        mob.base.yaw = body.yaw;
+        mob.base.head_yaw = body.yaw;
+    }
+    if let Some(conn) = ctx.connections.get_mut(&addr) {
+        conn.entity_link.boat = Some((vehicle, body));
+    }
+    broadcast_move(ctx, vehicle, Some(addr));
 }
 
 /// MoveActorAbsolute d'une monture à ceux qui la voient, sauf le joueur qui la prédit.

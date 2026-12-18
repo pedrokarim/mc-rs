@@ -349,7 +349,9 @@ Dans un véhicule qu'il prédit (`ClientPredictedVehicle` présent), le client a
 véhicule dans `PlayerAuthInput` : mc-rs y place la monture et met les yeux du joueur sur son siège
 (`riding::rider_eyes`). Sans ce champ, la position reçue est celle du joueur et la monture est placée
 sous lui, siège retiré (position du joueur moins le siège tourné selon son lacet, avec 1.22001 de
-hauteur de plus pour un joueur). mc-rs ne mène pas encore le bateau lui-même.
+hauteur de plus pour un joueur). Avec le réglage `[movement] simulate_boats` (coupé par défaut), mc-rs
+mène le bateau comme BDS (`entity_interact/boat_motion.rs`) et corrige en type 1 : suite `montures`,
+9 harnais sur 11, écarts restants dans la doc 44.
 
 ## Règles de jeu
 
