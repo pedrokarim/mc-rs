@@ -931,12 +931,14 @@ fn decorate_special(
     }
 
     // Leaf litter au sol des forêts (sous les arbres).
+    // BDS places it with the trees: none where the surface rules place the trees (`surface_decor`).
     let has_forest = (0..16).any(|x| (0..16).any(|z| biome_at(x, z).contains("forest")));
     if has_forest {
         for _ in 0..24 {
             let lx = rng.next_bounded_int(16);
             let lz = rng.next_bounded_int(16);
-            if !biome_at(lx as usize, lz as usize).contains("forest") {
+            let biome = biome_at(lx as usize, lz as usize);
+            if !biome.contains("forest") || covered(biome, DecorKind::Trees) {
                 continue;
             }
             on_grass(grid, rng, pal.leaf_litter);

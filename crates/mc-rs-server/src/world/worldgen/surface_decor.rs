@@ -1,6 +1,6 @@
-//! Surface vegetation of BDS: the feature rules of the first and after-surface passes that place grass, tall grass,
-//! flowers and bushes. The rules and their features are read from `data/worldgen/bedrock/surface_decor.json`, built
-//! from the vanilla packs of BDS by `scripts/dev/build_surface_decor.py`.
+//! Surface vegetation of BDS: the feature rules that place grass, tall grass, flowers, bushes, wildflowers and the
+//! trees of the birch forest. The rules and their features are read from `data/worldgen/bedrock/surface_decor.json`,
+//! built from the vanilla packs of BDS by `scripts/dev/build_surface_decor.py`.
 //!
 //! Placement as in BDS 1.26.70.3, measured on 100 plains chunks of seed 4817747595384169343 (99% of the plants at
 //! their BDS block):
@@ -14,14 +14,20 @@
 //!   check, even when it has a single block;
 //! - the tall grass draws once for its lower half and once more when it places it;
 //! - `LegacyFlowerFeature` (ELF `0x51d18f0`) draws nothing when its origin is not air; otherwise it picks the flower
-//!   (ELF `0xd2d6c50`), then for each try places it where it survives and draws the next offset (six draws).
+//!   (ELF `0xd2d6c50`), then for each try places it where it survives and draws the next offset (six draws);
+//! - `FlowerBedFeature` (ELF `0x51c0110`) draws the growth then the direction of the wildflowers;
+//! - `aggregate_feature` (ELF `0xd4100e0`) places its features at the same origin, up to the first success or
+//!   failure; a scatter with a chance draws it once before its iterations (ELF `0xc81dab0`);
+//! - `LegacyTreeFeature` (ELF `0x51d7b00`) draws its count, then z and x of each tree in the chunk, at the height of
+//!   the noise; a tree draws its trunk height, checks its room, then its canopy draws one corner per corner
+//!   (birch forest, 64 chunks: 168 trunks out of 192 in their BDS column).
 //!
 //! A chunk replays the rules of its 3×3 neighbourhood, chunk by chunk from north-west to south-east. The draws of a
 //! feature depend on the world (a placed lower half, an air origin): so that they stay the same whichever chunk
 //! replays the rule, they are decided on the heightmap of the noise ([`SurfaceDecor::place`], `top_of`), shared by
 //! all chunks. The blocks are then written in the current chunk where its own grid allows them.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use serde::Deserialize;
@@ -30,6 +36,7 @@ use super::bedrock_random::{BedrockRandom, ChunkSeeds};
 use super::fifo_cache::FifoCache;
 use super::noise_chunk::{grid_index, MAX_Y, MIN_Y, SEA_LEVEL};
 use super::ore_features::{fnv1_64, rule_seed, ChunkBiomes, Coordinate};
+use crate::block::behavior::is_replaceable_default;
 use crate::block::state;
 use crate::block::support::is_flower_soil;
 use crate::world::block_registry::BLOCKS;
@@ -105,6 +112,7 @@ impl Iterations {
 enum RawFeature {
     Scatter {
         iterations: i32,
+        chance: Option<RawChance>,
         order: String,
         x: (String, i32, i32),
         y: (String, i32, i32),
@@ -123,11 +131,121 @@ enum RawFeature {
         kind: String,
         tries: i32,
     },
+    FlowerBed {
+        block: String,
+    },
+    Aggregate {
+        early_out: String,
+        features: Vec<String>,
+    },
+    Tree(RawTree),
+    LegacyTrees {
+        count: f32,
+        trees: Vec<String>,
+    },
+    Mushroom {
+        block: String,
+    },
+    Unported {},
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RawChance {
+    Ratio((u32, u32)),
+    Percent {
+        default: f32,
+        biomes: HashMap<String, f32>,
+    },
+}
+
+#[derive(Deserialize)]
+struct RawTree {
+    may_grow_on: Vec<String>,
+    may_replace: Vec<String>,
+    may_grow_through: Vec<String>,
+    base_block: Vec<String>,
+    trunk: RawTrunk,
+    canopy: Option<RawCanopy>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RawTrunk {
+    Simple {
+        height: (i32, i32),
+        block: String,
+    },
+    Fallen {
+        length: (i32, i32),
+        block: String,
+        log_decoration: Option<String>,
+    },
+}
+
+#[derive(Deserialize)]
+struct RawCanopy {
+    offset: (i32, i32),
+    variation: Vec<(u32, u32)>,
+    leaf: String,
+}
+
+/// Chance of a scatter feature (`ScatterParams`, ELF `0xc81dab0`).
+enum Chance {
+    /// Iterations when `num == den`, or when `nextInt(den) < num`.
+    Ratio(u32, u32),
+    /// Percentage by biome index: iterations at 100 or more, none at 0 or less, otherwise when
+    /// `nextFloat() * 100 < percent`.
+    Percent(Vec<f32>),
+}
+
+/// When an `aggregate_feature` stops (ELF `0xd4100e0`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EarlyOut {
+    None,
+    FirstSuccess,
+    FirstFailure,
+}
+
+/// `VanillaTreeFeature` (ELF `0xd2e8de0`) with a simple or fallen trunk and a simple canopy.
+struct Tree {
+    /// Block names, whatever their states.
+    may_grow_on: Vec<&'static str>,
+    may_replace: Vec<&'static str>,
+    /// Blocks the trunk volume may hold besides `may_replace`: a BDS 1.26.70.3 birch forest has a birch with a grass
+    /// block in the ring of radius 1 around its trunk, and 158 trunks out of 169 at their place with this list, 138
+    /// without.
+    may_grow_through: Vec<&'static str>,
+    base: u32,
+    trunk: Trunk,
+    canopy: Option<Canopy>,
+}
+
+enum Trunk {
+    /// `SimpleTreeTrunk` (ELF `0xd297980`), height `min + nextInt(max - min)` (`0xd298400`).
+    Simple { min: i32, max: i32, log: u32 },
+    /// `FallenTreeTrunk` (ELF `0xd2d39f0`), length drawn like the simple trunk (`0xd2d40c0`). `logs` holds the log
+    /// along y, x and z.
+    Fallen {
+        min: i32,
+        max: i32,
+        logs: [u32; 3],
+        decoration: Option<usize>,
+    },
+}
+
+/// `SimpleTreeCanopy` (ELF `0xd2dd1b0`).
+struct Canopy {
+    min: i32,
+    max: i32,
+    variation: Vec<(u32, u32)>,
+    leaf: u32,
 }
 
 enum Feature {
     Scatter {
         iterations: i32,
+        chance: Option<Chance>,
         /// Axes in evaluation order (0 = x, 1 = y, 2 = z).
         order: [usize; 3],
         coords: [Coordinate; 3],
@@ -146,6 +264,39 @@ enum Feature {
     PlainsFlower {
         tries: i32,
     },
+    /// `FlowerBedFeature`: states by growth then direction.
+    FlowerBed {
+        states: [[u32; 4]; 4],
+    },
+    Aggregate {
+        early_out: EarlyOut,
+        features: Vec<usize>,
+    },
+    Tree(Box<Tree>),
+    /// `LegacyTreeFeature` (ELF `0x51d7b00`) whose selector always gives its first tree.
+    LegacyTrees {
+        count: f32,
+        trees: Vec<usize>,
+    },
+    /// `MushroomFeature` (ELF `0x49b9020`), one try.
+    Mushroom {
+        block: u32,
+    },
+    /// A feature mc-rs does not place: it fails without drawing.
+    Unported,
+}
+
+/// How the blocks of an attempt are written into a chunk.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Write {
+    /// By the rules of the feature (`SurfaceDecor::write`).
+    Plant,
+    /// A log, over air and the blocks its tree may replace.
+    Log,
+    /// A leaf, over air and replaceable blocks.
+    Leaf,
+    /// The block under a trunk, over the blocks its tree may grow on.
+    Base,
 }
 
 struct Rule {
@@ -170,14 +321,16 @@ pub enum DecorKind {
     Flowers,
     /// Bushes of `decoration::decorate_special`.
     Bush,
+    /// Trees of the tree step of `noise_chunk`.
+    Trees,
 }
 
 /// The surface vegetation rules.
 pub(super) struct SurfaceDecor {
     rules: Vec<Rule>,
     features: Vec<Feature>,
-    /// Kinds of old decoration each biome no longer needs (`[grass, flowers, bush]`), by biome name.
-    covered: HashMap<String, [bool; 3]>,
+    /// Kinds of old decoration each biome no longer needs (`[grass, flowers, bush, trees]`), by biome name.
+    covered: HashMap<String, [bool; 4]>,
 }
 
 /// Simplex noise of `query.noise`: one octave seeded with 2345, sampled without offset (Windows `0x1411a24c0`).
@@ -193,6 +346,7 @@ struct Attempt {
     pos: [i32; 3],
     block: u32,
     feature: u32,
+    write: Write,
 }
 
 /// Placements of an origin chunk: they do not depend on the chunk being written, and the nine chunks around replay
@@ -206,22 +360,88 @@ type PlanKey = (u64, i32, i32);
 static PLANS: LazyLock<Mutex<FifoCache<PlanKey, Plan>>> =
     LazyLock::new(|| Mutex::new(FifoCache::new(2048)));
 
+/// A block an earlier feature of the origin chunk placed.
+#[derive(Clone, Copy)]
+struct Placed {
+    block: u32,
+    /// Placed by a tree: the heightmap of the trees does not see it.
+    tree: bool,
+}
+
 /// World as the draws of an origin chunk see it: the heightmap of the noise, plus the blocks its earlier features
 /// placed there.
 struct Proxy<'a> {
     top_of: &'a dyn Fn(i32, i32) -> i32,
-    occupied: HashSet<[i32; 3]>,
+    placed: HashMap<[i32; 3], Placed>,
 }
 
 impl Proxy<'_> {
     fn air(&self, p: [i32; 3]) -> bool {
-        p[1] >= SEA_LEVEL && p[1] > (self.top_of)(p[0], p[2]) && !self.occupied.contains(&p)
+        p[1] >= SEA_LEVEL && p[1] > (self.top_of)(p[0], p[2]) && !self.placed.contains_key(&p)
     }
 
     // shortcut: the ground under a plant is taken as soil wherever the heightmap is; sand of beaches and paths of
     // villages differ, to revisit when the rules of the beaches and of the deserts are ported.
     fn on_ground(&self, p: [i32; 3]) -> bool {
         p[1] == (self.top_of)(p[0], p[2]) + 1
+    }
+
+    fn put(&mut self, p: [i32; 3], block: u32, tree: bool) {
+        self.placed.insert(p, Placed { block, tree });
+    }
+
+    /// Height at which `LegacyTreeFeature` places a tree: the heightmap of the chunk before its decoration, which
+    /// sees neither the plants of the earlier passes nor the trees of the pass (on a BDS 1.26.70.3 birch forest, 168
+    /// trunks out of 192 at their column this way, 142 when the wildflowers count).
+    fn tree_height(&self, x: i32, z: i32) -> i32 {
+        (self.top_of)(x, z) + 1
+    }
+
+    // shortcut: the top block of the noise is taken as one the tree may grow on; stone of the slopes and sand differ,
+    // to revisit when the surface blocks of the neighbouring chunks are known before their decoration.
+    fn grows_on(&self, p: [i32; 3], blocks: &[&str]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => blocks.contains(&state::name(b.block)),
+            None => p[1] == (self.top_of)(p[0], p[2]) && p[1] >= SEA_LEVEL - 1,
+        }
+    }
+
+    /// Whether the trunk volume of a tree may hold `p`: air or a block of `replace`, or a block of `through`.
+    // shortcut: the noise above the base of a trunk is taken as grass; stone of the slopes differs, to revisit when the
+    // surface blocks of the neighbouring chunks are known before their decoration.
+    fn passable(&self, p: [i32; 3], replace: &[&str], through: &[&str]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => {
+                replace.contains(&state::name(b.block)) || through.contains(&state::name(b.block))
+            }
+            None if p[1] <= (self.top_of)(p[0], p[2]) => through.contains(&"minecraft:grass_block"),
+            None => self.air(p) && replace.contains(&"minecraft:air"),
+        }
+    }
+
+    /// Whether `p` is air or a block of `blocks` (names).
+    fn replaceable(&self, p: [i32; 3], blocks: &[&str]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => blocks.contains(&state::name(b.block)),
+            None => self.air(p) && blocks.contains(&"minecraft:air"),
+        }
+    }
+
+    /// Whether a leaf goes at `p`: air, or a plant an earlier pass placed (material air or replaceable plant of
+    /// `SimpleTreeCanopy`).
+    fn takes_leaf(&self, p: [i32; 3]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => !b.tree,
+            None => self.air(p),
+        }
+    }
+
+    /// Whether the block under a fallen log holds it: the noise or a log.
+    fn holds(&self, p: [i32; 3]) -> bool {
+        match self.placed.get(&p) {
+            Some(b) => b.tree && !state::short_name(b.block).ends_with("leaves"),
+            None => p[1] <= (self.top_of)(p[0], p[2]),
+        }
     }
 }
 
@@ -238,11 +458,17 @@ impl SurfaceDecor {
         }
         let block = |name: &str| BLOCKS.get(name);
         let blocks = |names: &[String]| names.iter().map(|n| block(n)).collect::<Vec<u32>>();
+        let block_names = |list: &[String]| {
+            list.iter()
+                .map(|n| state::name(block(n)))
+                .collect::<Vec<&'static str>>()
+        };
         let features: Vec<Feature> = names
             .iter()
             .map(|name| match &raw.features[*name] {
                 RawFeature::Scatter {
                     iterations,
+                    chance,
                     order,
                     x,
                     y,
@@ -259,6 +485,15 @@ impl SurfaceDecor {
                     assert_eq!(o.len(), 3, "invalid evaluation order of {name}");
                     Feature::Scatter {
                         iterations: *iterations,
+                        chance: chance.as_ref().map(|c| match c {
+                            RawChance::Ratio((num, den)) => Chance::Ratio(*num, *den),
+                            RawChance::Percent { default, biomes } => Chance::Percent(
+                                biome_names
+                                    .iter()
+                                    .map(|b| biomes.get(b).copied().unwrap_or(*default))
+                                    .collect(),
+                            ),
+                        }),
                         order: [axis(o[0]), axis(o[1]), axis(o[2])],
                         coords: [
                             Coordinate::parse(x),
@@ -292,6 +527,83 @@ impl SurfaceDecor {
                     assert_eq!(kind, "plains", "unsupported legacy flower kind in {name}");
                     Feature::PlainsFlower { tries: *tries }
                 }
+                RawFeature::FlowerBed { block: b } => {
+                    let base = block(b);
+                    let mut states = [[base; 4]; 4];
+                    // Values of `minecraft:cardinal_direction` in the order of the second draw.
+                    for (g, row) in states.iter_mut().enumerate() {
+                        for (d, dir) in ["south", "west", "north", "east"].iter().enumerate() {
+                            row[d] = state::with_int(base, "growth", g as i32)
+                                .and_then(|s| {
+                                    state::with_str(s, "minecraft:cardinal_direction", dir)
+                                })
+                                .unwrap_or_else(|| panic!("flower bed states of {name}"));
+                        }
+                    }
+                    Feature::FlowerBed { states }
+                }
+                RawFeature::Aggregate {
+                    early_out,
+                    features,
+                } => Feature::Aggregate {
+                    early_out: match early_out.as_str() {
+                        "none" => EarlyOut::None,
+                        "first_success" => EarlyOut::FirstSuccess,
+                        "first_failure" => EarlyOut::FirstFailure,
+                        other => panic!("unknown early_out {other} of {name}"),
+                    },
+                    features: features.iter().map(|f| index[f.as_str()]).collect(),
+                },
+                RawFeature::Tree(t) => {
+                    let trunk = match &t.trunk {
+                        RawTrunk::Simple { height, block: b } => Trunk::Simple {
+                            min: height.0,
+                            max: height.1,
+                            log: block(b),
+                        },
+                        RawTrunk::Fallen {
+                            length,
+                            block: b,
+                            log_decoration,
+                        } => {
+                            let log = block(b);
+                            let axis = |a: &str| {
+                                state::with_str(log, "pillar_axis", a)
+                                    .unwrap_or_else(|| panic!("pillar_axis of {b}"))
+                            };
+                            Trunk::Fallen {
+                                min: length.0,
+                                max: length.1,
+                                logs: [axis("y"), axis("x"), axis("z")],
+                                decoration: log_decoration.as_ref().map(|d| index[d.as_str()]),
+                            }
+                        }
+                    };
+                    let leaf = |b: &str| {
+                        let id = block(b);
+                        let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
+                        state::with_bool(id, "update_bit", false).unwrap_or(id)
+                    };
+                    Feature::Tree(Box::new(Tree {
+                        may_grow_on: block_names(&t.may_grow_on),
+                        may_replace: block_names(&t.may_replace),
+                        may_grow_through: block_names(&t.may_grow_through),
+                        base: block(&t.base_block[0]),
+                        trunk,
+                        canopy: t.canopy.as_ref().map(|c| Canopy {
+                            min: c.offset.0,
+                            max: c.offset.1,
+                            variation: c.variation.clone(),
+                            leaf: leaf(&c.leaf),
+                        }),
+                    }))
+                }
+                RawFeature::LegacyTrees { count, trees } => Feature::LegacyTrees {
+                    count: *count,
+                    trees: trees.iter().map(|f| index[f.as_str()]).collect(),
+                },
+                RawFeature::Mushroom { block: b } => Feature::Mushroom { block: block(b) },
+                RawFeature::Unported {} => Feature::Unported,
             })
             .collect();
         let rules: Vec<Rule> = raw
@@ -311,9 +623,9 @@ impl SurfaceDecor {
                 biomes: biome_names.iter().map(|n| r.biomes.contains(n)).collect(),
             })
             .collect();
-        let mut covered: HashMap<String, [bool; 3]> = HashMap::new();
+        let mut covered: HashMap<String, [bool; 4]> = HashMap::new();
         for (raw_rule, rule) in raw.rules.iter().zip(&rules) {
-            let mut kinds = [false; 3];
+            let mut kinds = [false; 4];
             collect_kinds(&features, rule.feature, &mut kinds);
             for biome in &raw_rule.biomes {
                 let entry = covered.entry(biome.clone()).or_default();
@@ -386,7 +698,7 @@ impl SurfaceDecor {
         let chunk_seed = seeds.at(ox, oz);
         let mut proxy = Proxy {
             top_of,
-            occupied: HashSet::new(),
+            placed: HashMap::new(),
         };
         let mut out = Vec::new();
         for pass in 0..PASSES.len() {
@@ -395,7 +707,7 @@ impl SurfaceDecor {
                     r.pass == pass && r.biomes.get(biome as usize).copied().unwrap_or(false)
                 }) {
                     let check = (!single).then_some((&*biomes, biome));
-                    self.run_rule(rule, chunk_seed, ox, oz, check, &mut proxy, &mut out);
+                    self.run_rule(rule, chunk_seed, ox, oz, biome, check, &mut proxy, &mut out);
                 }
             }
         }
@@ -412,6 +724,7 @@ impl SurfaceDecor {
         chunk_seed: u32,
         ox: i32,
         oz: i32,
+        biome: u16,
         check: Option<(&ChunkBiomes, u16)>,
         proxy: &mut Proxy,
         out: &mut Vec<Attempt>,
@@ -444,81 +757,274 @@ impl SurfaceDecor {
                 }
             }
             let rng = feature.get_or_insert_with(|| BedrockRandom::new(seed));
-            self.run_feature(rule.feature, [x, y, z], rng, proxy, out);
+            let mut ctx = Context {
+                rng,
+                proxy,
+                out,
+                biome,
+            };
+            self.run_feature(rule.feature, [x, y, z], &mut ctx);
         }
     }
 
-    fn run_feature(
-        &self,
-        index: usize,
-        p: [i32; 3],
-        rng: &mut BedrockRandom,
-        proxy: &mut Proxy,
-        out: &mut Vec<Attempt>,
-    ) {
-        let attempt = |pos: [i32; 3], block: u32| Attempt {
+    /// Places feature `index` at `p`; true when it placed something (the result `aggregate_feature` and
+    /// `scatter_feature` read).
+    fn run_feature(&self, index: usize, p: [i32; 3], ctx: &mut Context) -> bool {
+        let attempt = |pos: [i32; 3], block: u32, write: Write| Attempt {
             pos,
             block,
             feature: index as u32,
+            write,
         };
         match &self.features[index] {
             Feature::Scatter {
                 iterations,
+                chance,
                 order,
                 coords,
                 feature,
             } => {
-                for _ in 0..*iterations {
+                let passes = match chance {
+                    None => true,
+                    Some(Chance::Ratio(num, den)) => num == den || ctx.rng.next_u32() % den < *num,
+                    Some(Chance::Percent(by_biome)) => {
+                        let percent = by_biome[ctx.biome as usize];
+                        percent >= 100.0
+                            || (percent > 0.0 && ctx.rng.next_float() * 100.0 < percent)
+                    }
+                };
+                let mut placed = false;
+                for _ in 0..if passes { *iterations } else { 0 } {
                     let mut d = [0i32; 3];
                     for &axis in order {
-                        d[axis] = coords[axis].sample(rng);
+                        d[axis] = coords[axis].sample(ctx.rng);
                     }
-                    self.run_feature(
-                        *feature,
-                        [p[0] + d[0], p[1] + d[1], p[2] + d[2]],
-                        rng,
-                        proxy,
-                        out,
-                    );
+                    placed |=
+                        self.run_feature(*feature, [p[0] + d[0], p[1] + d[1], p[2] + d[2]], ctx);
                 }
+                placed
             }
             Feature::SingleBlock { block, .. } => {
-                rng.next_u32();
-                out.push(attempt(p, *block));
-                if proxy.air(p) && proxy.on_ground(p) {
-                    proxy.occupied.insert(p);
+                ctx.rng.next_u32();
+                ctx.out.push(attempt(p, *block, Write::Plant));
+                let ok = ctx.proxy.air(p) && ctx.proxy.on_ground(p);
+                if ok {
+                    ctx.proxy.put(p, *block, false);
                 }
+                ok
             }
-            Feature::DoublePlant { lower, .. } => {
-                rng.next_u32();
-                out.push(attempt(p, *lower));
+            Feature::DoublePlant { lower, upper, .. } => {
+                ctx.rng.next_u32();
+                ctx.out.push(attempt(p, *lower, Write::Plant));
                 let up = [p[0], p[1] + 1, p[2]];
-                if proxy.air(p) && proxy.on_ground(p) && proxy.air(up) {
-                    rng.next_u32();
-                    proxy.occupied.insert(p);
-                    proxy.occupied.insert(up);
+                let ok = ctx.proxy.air(p) && ctx.proxy.on_ground(p) && ctx.proxy.air(up);
+                if ok {
+                    ctx.rng.next_u32();
+                    ctx.proxy.put(p, *lower, false);
+                    ctx.proxy.put(up, *upper, false);
                 }
+                ok
             }
             Feature::PlainsFlower { tries } => {
-                if !proxy.air(p) {
-                    return;
+                if !ctx.proxy.air(p) {
+                    return false;
                 }
-                let flower = plains_flower(rng, p);
+                let flower = plains_flower(ctx.rng, p);
                 let mut q = p;
+                let mut placed = false;
                 for _ in 0..*tries {
-                    out.push(attempt(q, flower));
-                    if proxy.air(q) && proxy.on_ground(q) {
-                        proxy.occupied.insert(q);
+                    ctx.out.push(attempt(q, flower, Write::Plant));
+                    if ctx.proxy.air(q) && ctx.proxy.on_ground(q) {
+                        ctx.proxy.put(q, flower, false);
+                        placed = true;
                     }
                     let mut offset = |mask: u32| {
-                        let a = rng.next_u32() & mask;
-                        let b = rng.next_u32() & mask;
+                        let a = ctx.rng.next_u32() & mask;
+                        let b = ctx.rng.next_u32() & mask;
                         a as i32 - b as i32
                     };
                     let dz = offset(7);
                     let dy = offset(3);
                     let dx = offset(7);
                     q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                }
+                placed
+            }
+            Feature::FlowerBed { states } => {
+                let growth = ctx.rng.next_int(4) as usize;
+                let direction = ctx.rng.next_int(4) as usize;
+                if !(ctx.proxy.air(p) && ctx.proxy.on_ground(p)) {
+                    return false;
+                }
+                let block = states[growth][direction];
+                ctx.out.push(attempt(p, block, Write::Plant));
+                ctx.proxy.put(p, block, false);
+                true
+            }
+            Feature::Aggregate {
+                early_out,
+                features,
+            } => {
+                let mut placed = false;
+                for &f in features {
+                    if self.run_feature(f, p, ctx) {
+                        placed = true;
+                        if *early_out == EarlyOut::FirstSuccess {
+                            break;
+                        }
+                    } else if *early_out == EarlyOut::FirstFailure && !placed {
+                        break;
+                    }
+                }
+                placed
+            }
+            Feature::Tree(tree) => self.place_tree(index, tree, p, ctx),
+            Feature::LegacyTrees { count, trees } => {
+                let n = if ctx.rng.next_int(10) == 0 {
+                    (count * ctx.rng.next_float()) as i32
+                } else if *count >= 1.0 {
+                    ctx.rng.next_int(10).max(7) + *count as i32 - 7
+                } else {
+                    i32::from(ctx.rng.next_float() < *count)
+                };
+                let mut placed = false;
+                for _ in 0..n {
+                    // The selector draws nothing when it has a single tree; z is drawn before x.
+                    let z = p[2] + ctx.rng.next_int(14) + 1;
+                    let x = p[0] + ctx.rng.next_int(14) + 1;
+                    let y = ctx.proxy.tree_height(x, z);
+                    placed |= self.run_feature(trees[0], [x, y, z], ctx);
+                }
+                placed
+            }
+            Feature::Mushroom { block } => {
+                let below = [p[0], p[1] - 1, p[2]];
+                let ok = ctx.proxy.air(p) && !ctx.proxy.air(below);
+                if ok {
+                    ctx.out.push(attempt(p, *block, Write::Plant));
+                    ctx.proxy.put(p, *block, false);
+                }
+                // shortcut: the 1.26.52.3 code draws six offsets after its try, a BDS 1.26.70.3 fallen birch with two
+                // mushrooms gives five draws per mushroom with the chance of `optional_log_brown_mushroom_feature`,
+                // so four here; to measure on more mushrooms (taiga, forest).
+                for _ in 0..4 {
+                    ctx.rng.next_u32();
+                }
+                ok
+            }
+            Feature::Unported => false,
+        }
+    }
+
+    /// `VanillaTreeFeature::place` (ELF `0xd2e8de0`): the trunk draws its height, then places itself and its canopy.
+    fn place_tree(&self, index: usize, tree: &Tree, p: [i32; 3], ctx: &mut Context) -> bool {
+        let push = |ctx: &mut Context, pos: [i32; 3], block: u32, write: Write| {
+            ctx.out.push(Attempt {
+                pos,
+                block,
+                feature: index as u32,
+                write,
+            });
+            if write != Write::Base {
+                ctx.proxy.put(pos, block, true);
+            }
+        };
+        match &tree.trunk {
+            Trunk::Simple { min, max, log } => {
+                let height = draw_range(ctx.rng, *min, *max);
+                if !fits(tree, p, height, ctx.proxy) {
+                    return false;
+                }
+                for dy in 0..height {
+                    let q = [p[0], p[1] + dy, p[2]];
+                    if ctx.proxy.replaceable(q, &tree.may_replace) {
+                        push(ctx, q, *log, Write::Log);
+                    }
+                }
+                push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
+                if let Some(canopy) = &tree.canopy {
+                    let top = [p[0], p[1] + height, p[2]];
+                    self.place_canopy(index, canopy, top, ctx);
+                }
+                true
+            }
+            Trunk::Fallen {
+                min,
+                max,
+                logs,
+                decoration,
+            } => {
+                let length = draw_range(ctx.rng, *min, *max);
+                if !fits(tree, p, length, ctx.proxy) {
+                    return false;
+                }
+                // North, south, west, east (facings 2 to 5), then a gap of two or three blocks.
+                const DIRS: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
+                let (dx, dz) = DIRS[ctx.rng.next_int(4) as usize];
+                let gap = ctx.rng.next_int(2) + 2;
+                let log = if dx != 0 { logs[1] } else { logs[2] };
+                // The log starts one block above the stump and drops to the first block that holds it.
+                let (sx, sz) = (p[0] + dx * gap, p[2] + dz * gap);
+                let mut sy = p[1] + 1;
+                while sy > MIN_Y && ctx.proxy.takes_leaf([sx, sy - 1, sz]) {
+                    sy -= 1;
+                }
+                let count = length - 2;
+                let mut fits_path = true;
+                let mut unsupported = 0;
+                for k in 0..count {
+                    let q = [sx + dx * k, sy, sz + dz * k];
+                    if !ctx.proxy.takes_leaf(q) {
+                        fits_path = false;
+                    }
+                    let held = ctx.proxy.holds([q[0], q[1] - 1, q[2]]);
+                    fits_path &= unsupported < 2 || held;
+                    unsupported = if held { 0 } else { unsupported + 1 };
+                }
+                if fits_path {
+                    for k in 0..count {
+                        let q = [sx + dx * k, sy, sz + dz * k];
+                        push(ctx, q, log, Write::Log);
+                        if let Some(d) = decoration {
+                            self.run_feature(*d, q, ctx);
+                        }
+                    }
+                }
+                if ctx.proxy.replaceable(p, &tree.may_replace) {
+                    push(ctx, p, logs[0], Write::Log);
+                }
+                push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
+                true
+            }
+        }
+    }
+
+    /// `SimpleTreeCanopy::place` (ELF `0xd2dd1b0`): layers from `top + min` to `top + max`, of radius
+    /// `1 + trunc(max / 2) - trunc(dy / 2)`; a corner draws its variation chance of its layer and is left out when
+    /// `nextInt(den) < num` (always when `num == den`, without a draw).
+    fn place_canopy(&self, index: usize, canopy: &Canopy, top: [i32; 3], ctx: &mut Context) {
+        // shortcut: radius 1 and slope 0.5 are the values a birch of BDS shows (the canopy of the pack gives none);
+        // to read in the constructor of `SimpleTreeCanopy` when a canopy differs.
+        let radius = |dy: i32| 1 + (canopy.max as f32 * 0.5) as i32 - (dy as f32 * 0.5) as i32;
+        for dy in canopy.min..=canopy.max {
+            let r = radius(dy);
+            let (num, den) = canopy.variation[(dy - canopy.min) as usize];
+            for dx in -r..=r {
+                for dz in -r..=r {
+                    let corner = dx.abs() == r && dz.abs() == r && den != 0;
+                    if corner && (num == den || ctx.rng.next_u32() % den < num) {
+                        continue;
+                    }
+                    let q = [top[0] + dx, top[1] + dy, top[2] + dz];
+                    if ctx.proxy.takes_leaf(q) {
+                        ctx.out.push(Attempt {
+                            pos: q,
+                            block: canopy.leaf,
+                            feature: index as u32,
+                            write: Write::Leaf,
+                        });
+                        ctx.proxy.put(q, canopy.leaf, true);
+                    }
                 }
             }
         }
@@ -534,13 +1040,46 @@ impl SurfaceDecor {
             }
             let (lx, lz) = (lx as usize, lz as usize);
             let at = grid_index(lx, y, lz);
-            let below = grid[grid_index(lx, y - 1, lz)];
-            if !is_flower_soil(state::short_name(below)) {
-                continue;
+            let here = grid[at];
+            let tree = || match &self.features[a.feature as usize] {
+                Feature::Tree(t) => t,
+                _ => unreachable!("a tree block comes from a tree"),
+            };
+            match a.write {
+                Write::Log => {
+                    if here == BLOCKS.air
+                        || tree().may_replace.contains(&state::name(here))
+                        || is_replaceable_default(here)
+                    {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Leaf => {
+                    if here == BLOCKS.air || is_replaceable_default(here) {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Base => {
+                    if tree().may_grow_on.contains(&state::name(here)) {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
+                Write::Plant => {}
             }
+            let below = grid[grid_index(lx, y - 1, lz)];
             match &self.features[a.feature as usize] {
+                Feature::Mushroom { .. } => {
+                    if here == BLOCKS.air && below != BLOCKS.air {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
+                _ if !is_flower_soil(state::short_name(below)) => continue,
                 Feature::SingleBlock { may_replace, .. } => {
-                    if may_replace.contains(&grid[at]) {
+                    if may_replace.contains(&here) {
                         grid[at] = a.block;
                     }
                 }
@@ -548,20 +1087,64 @@ impl SurfaceDecor {
                     upper, may_replace, ..
                 } => {
                     let above = grid_index(lx, y + 1, lz);
-                    if may_replace.contains(&grid[at]) && grid[above] == BLOCKS.air {
+                    if may_replace.contains(&here) && grid[above] == BLOCKS.air {
                         grid[at] = a.block;
                         grid[above] = *upper;
                     }
                 }
-                Feature::PlainsFlower { .. } => {
-                    if grid[at] == BLOCKS.air {
-                        grid[at] = a.block;
-                    }
+                Feature::PlainsFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
+                    grid[at] = a.block;
                 }
-                Feature::Scatter { .. } => {}
+                _ => {}
             }
         }
     }
+}
+
+/// What the features of a rule share: the feature generator, the world of the origin chunk, the attempts, and the
+/// biome the rule runs for.
+struct Context<'a, 'b> {
+    rng: &'a mut BedrockRandom,
+    proxy: &'a mut Proxy<'b>,
+    out: &'a mut Vec<Attempt>,
+    biome: u16,
+}
+
+/// `min + nextInt(max - min)` when the range holds more than one value (ELF `0xd298400`).
+fn draw_range(rng: &mut BedrockRandom, min: i32, max: i32) -> i32 {
+    if min < max - 1 {
+        min + rng.next_int(max - min)
+    } else {
+        min
+    }
+}
+
+/// Room for a trunk of `height` at `p` (ELF `0xd398050`): the block below is one the tree grows on, and the blocks
+/// from `p` to `height + 1` above are air or blocks it may replace, alone at the base, in a 3×3 above, in a 5×5
+/// from `height - 1`.
+fn fits(tree: &Tree, p: [i32; 3], height: i32, proxy: &Proxy) -> bool {
+    if !(MIN_Y < p[1] && p[1] + height < MAX_Y) {
+        return false;
+    }
+    if !proxy.grows_on([p[0], p[1] - 1, p[2]], &tree.may_grow_on) {
+        return false;
+    }
+    for y in p[1]..=p[1] + height + 1 {
+        let r = if y >= p[1] + height - 1 {
+            2
+        } else {
+            i32::from(y != p[1])
+        };
+        for dx in -r..=r {
+            for dz in -r..=r {
+                let q = [p[0] + dx, y, p[2] + dz];
+                if !proxy.passable(q, &tree.may_replace, &tree.may_grow_through) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }
 
 /// Flower of the plains (ELF `0xd2d6c50`, kind 3): a tulip where the noise at `(x / 200, z / 200)` is below −0.8,
@@ -592,9 +1175,17 @@ fn plains_flower(rng: &mut BedrockRandom, p: [i32; 3]) -> u32 {
 }
 
 /// Marks in `kinds` the plants a feature and the features it calls place.
-fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 3]) {
+fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
     match &features[index] {
         Feature::Scatter { feature, .. } => collect_kinds(features, *feature, kinds),
+        Feature::Aggregate { features: f, .. } => {
+            for &i in f {
+                collect_kinds(features, i, kinds);
+            }
+        }
+        Feature::FlowerBed { .. } => kinds[DecorKind::Flowers as usize] = true,
+        Feature::LegacyTrees { .. } => kinds[DecorKind::Trees as usize] = true,
+        Feature::Tree(_) | Feature::Mushroom { .. } | Feature::Unported => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -627,6 +1218,50 @@ mod tests {
         assert!(decor.covers("minecraft:forest", DecorKind::Bush));
         assert!(!decor.covers("minecraft:forest", DecorKind::Grass));
         assert!(!decor.covers("minecraft:desert", DecorKind::Bush));
+    }
+
+    /// The birch forest takes its trees and wildflowers from the rules, the forest keeps the old trees, and the
+    /// beehive chance of the Molang expression is resolved per biome.
+    #[test]
+    fn birch_forest_rules_cover_trees_and_wildflowers() {
+        let names: Vec<String> = [
+            "minecraft:birch_forest",
+            "minecraft:forest",
+            "minecraft:plains",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers("minecraft:birch_forest", DecorKind::Trees));
+        assert!(decor.covers("minecraft:birch_forest", DecorKind::Flowers));
+        assert!(!decor.covers("minecraft:forest", DecorKind::Trees));
+        let beehive = decor
+            .features
+            .iter()
+            .find_map(|f| match f {
+                Feature::Scatter {
+                    chance: Some(Chance::Percent(p)),
+                    ..
+                } if p.iter().any(|&v| v != p[0]) => Some(p.clone()),
+                _ => None,
+            })
+            .expect("optional_beehive_feature");
+        assert_eq!(beehive, vec![0.035, 0.035, 5.0]);
+    }
+
+    /// The first birch of chunk (-79, 34) of seed 4817747595384169343 stands at (-1251, 552) on BDS 1.26.70.3: one
+    /// draw for the short path of `LegacyTreeFeature`, one for the count, then z and x.
+    #[test]
+    fn birch_forest_first_tree_draws_like_bds() {
+        let seeds = ChunkSeeds::new(4_817_747_595_384_169_343);
+        let hash = fnv1_64("minecraft:birch_forest_surface_trees_feature") as u32;
+        let mut r = BedrockRandom::new(rule_seed(seeds.at(-79, 34), hash));
+        assert_ne!(r.next_int(10), 0);
+        r.next_int(10);
+        let z = 34 * 16 + r.next_int(14) + 1;
+        let x = -79 * 16 + r.next_int(14) + 1;
+        assert_eq!((x, z), (-1251, 552));
     }
 
     /// First centre of the plains tall grass rule in chunk (-41, -102) of seed 4817747595384169343, and the noise

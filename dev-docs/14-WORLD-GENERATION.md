@@ -834,8 +834,55 @@ hauteur, que la carte de BDS mesure après les arbres et les structures. Village
 Générateur `noise` sur un cœur, mesures en alternance sur une machine que chargent d’autres serveurs : 22,3 s pour 797 chunks avant, 22,7 s après (+2 %).
 
 Restent les tulipes (ordre supposé, commentaire `shortcut:`), les fleurs des autres biomes (autre variante de
-`LegacyFlowerFeature`), les arbres (features C++ héritées), citrouilles, cannes à sucre et champignons, et la hauteur
+`LegacyFlowerFeature`), les arbres hors de la forêt de bouleaux (features C++ héritées), citrouilles, cannes à sucre et champignons, et la hauteur
 lue sous les arbres et les structures.
+
+### Forêt de bouleaux : arbres et fleurs sauvages des règles de BDS
+
+`birch_forest_before_surface_wildflowers_feature_rules` pose les fleurs sauvages et
+`birch_forest_surface_trees_feature` les arbres (`LegacyTreeFeature` de la forêt de bouleaux, dix arbres). Les données viennent
+du pack de BDS 1.26.70.3 (`birch_tree_feature`, `fallen_birch_tree_feature`, agrégats et chances) ; BDS construit
+en C++ quelques features que le pack n’a pas (`optional_fallen_birch_tree_feature`, `optional_beehive_feature`,
+`optional_log_mushrooms_feature`…), et `build_surface_decor.py` les lit dans `definitions/features`, qui les décrit
+sous la même forme. Les étiquettes de blocs (`query.any_tag('dirt')`) viennent de la table d’Allay, relevée sur BDS.
+La chance de la ruche, une expression Molang sur les étiquettes du biome, est calculée pour chaque biome de mc-rs.
+
+Tirages relevés sur BDS 1.26.70.3 et dans le code 1.26.52.3 :
+
+- `LegacyTreeFeature` (ELF `0x51d7b00`) : `nextInt(10)`, et si 0, `nombre × nextFloat()` arbres ; sinon
+  `max(7, nextInt(10)) + nombre − 7`. Pour chaque arbre, z puis x (`nextInt(14) + 1`), à la hauteur du bruit ;
+- `aggregate_feature` (ELF `0xd4100e0`) : même origine pour chaque feature, arrêt au premier échec ou au premier
+  succès selon `early_out` ; un `scatter_feature` à chance tire `nextInt(dénominateur)` ou `nextFloat()` une fois
+  avant ses itérations (ELF `0xc81dab0`) ;
+- tronc simple (ELF `0xd297980`) : hauteur `min + nextInt(max − min)`, puis la place (ELF `0xd398050`) : le bloc
+  du dessous dans `may_grow_on`, le volume du tronc (rayon 0 à la base, 1 au-dessus, 2 depuis la hauteur − 1) fait
+  d’air, de blocs de `may_replace` ou de `may_grow_through`. Un bouleau de BDS a un bloc d’herbe dans l’anneau de
+  rayon 1, et le prototype retrouve 158 troncs sur 169 avec `may_grow_through`, 138 sans ;
+- feuillage simple (ELF `0xd2dd1b0`) : seuls les coins tirent leur chance de variation, sauf quand elle est
+  certaine (1/1), soit douze tirages pour un bouleau, puis un `nextFloat()` pour la ruche ;
+- tronc tombé (ELF `0xd2d39f0`, une chance sur 80) : longueur, direction `nextInt(4)`, écart `nextInt(2) + 2`,
+  bûches posées si au plus deux cases de suite ne les portent pas, une décoration par bûche (champignon une fois sur
+  dix) ;
+- fleurs sauvages (`FlowerBedFeature`, ELF `0x51c0110`) : `nextInt(4)` pour la croissance, puis `nextInt(4)` pour la
+  direction, dans l’ordre sud, ouest, nord, est. Les 500 fleurs du prototype posées à la place d’une fleur de BDS ont
+  toutes son état.
+
+La hauteur d’un arbre est celle du bruit, sans les fleurs sauvages de la passe précédente ni les arbres déjà posés :
+168 troncs sur 192 dans leur colonne de BDS ainsi, 142 en comptant les fleurs. Le prototype Python, qui voit le
+terrain final de BDS (où les troncs ont remplacé les fleurs), ne peut pas trancher ce point.
+
+Forêt de bouleaux de la graine 4817747595384169343, chunks (-82, 30) à (-75, 37), comparée à BDS 1.26.70.3 sur les
+8 220 colonnes de ce biome : 70,3 % des cases d’arbres au bloc de BDS (16,3 % avant), 52,6 % des plantes
+(10,6 %), troncs dans la même colonne 168 sur 192 (7). Les plaines (74,2 % des plantes) et la forêt ne changent
+pas. Générateur `noise` sur un cœur, meilleure de trois passes en alternance : 15,84 s pour 797 chunks avant,
+15,85 s après. Les écarts restants viennent du relief (une colonne d’un bloc plus haute chez mc-rs déplace ou refuse
+un arbre), des chunks dont mc-rs mélange deux biomes là où BDS n’en a qu’un, et du sol des colonnes voisines, pris
+pour de l’herbe (commentaire `shortcut:`). Le tapis de feuilles de `decoration.rs` n’est plus posé là où les règles
+posent les arbres.
+
+Restent dans ce biome : les rosiers et lilas de `forest_first_foliage_feature` (passe `first_pass`), l’herbe, les
+fleurs, les champignons et les citrouilles de la passe `after_surface_pass`, la ruche (`beehive_search_feature`, non
+portée) et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.

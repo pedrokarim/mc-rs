@@ -867,6 +867,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     };
     UNDERGROUND.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of);
 
+    // Surface rules of BDS (step 6c); the old steps leave out what they cover.
+    static SURFACE_DECOR: LazyLock<super::surface_decor::SurfaceDecor> =
+        LazyLock::new(|| super::surface_decor::SurfaceDecor::load(&BIOMES.names));
+
     // 4b) Arbres — population CROSS-CHUNK. On parcourt le voisinage 3×3 et, pour
     // CHAQUE chunk d'origine (le courant + ses 8 voisins), on rejoue son placement
     // d'arbres déterministe et on écrit dans CE chunk uniquement les blocs qui y
@@ -938,6 +942,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                     }
                     let target = climate.sample(wx >> 2, ground >> 2, wz >> 2);
                     let name = &BIOMES.names[BIOMES.params.find(&target) as usize];
+                    // The trees of the biomes the surface rules cover are placed in step 6c.
+                    if SURFACE_DECOR.covers(name, super::surface_decor::DecorKind::Trees) {
+                        continue;
+                    }
                     // Composition data-driven (vraies données vanilla, cf. `features`).
                     let plan = super::features::tree_plan(name);
                     if plan.density <= 0.0 {
@@ -973,8 +981,6 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     // kelp/seagrass/coraux). Pilotée par les noms de biome Java, opère
     // directement sur la grille. (Les arbres sont posés en 4b ci-dessus.)
     // The plants that the surface rules of BDS place (step 6c) are left out in the biomes they cover.
-    static SURFACE_DECOR: LazyLock<super::surface_decor::SurfaceDecor> =
-        LazyLock::new(|| super::surface_decor::SurfaceDecor::load(&BIOMES.names));
     super::decoration::decorate(
         &mut grid,
         seed,

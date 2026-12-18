@@ -1,14 +1,20 @@
-"""Surface vegetation rules of BDS (grass, flowers, bushes) → `data/worldgen/bedrock/surface_decor.json`.
+"""Surface vegetation rules of BDS (grass, flowers, bushes, trees) → `data/worldgen/bedrock/surface_decor.json`.
 
 Usage: python scripts/dev/build_surface_decor.py <BDS>/behavior_packs
 
 Reads the `vanilla*` packs of BDS like `build_underground_pass.py` (same archive reader, same biome filter) and
 writes, for each rule of `RULES`, its distribution, the Java biomes of mc-rs it accepts and the tree of features it
-places. Data-driven features (`scatter_feature`, `single_block_feature`) come from the pack; the features BDS codes
-in C++ are described in `NATIVE`, from their code (Linux 1.26.52.3, ELF addresses) and worlds of BDS 1.26.70.3.
+places. Data-driven features (`scatter_feature`, `single_block_feature`, `aggregate_feature`, `tree_feature`) come
+from the pack. BDS also builds some of them in C++ with the same JSON form (`optional_fallen_birch_tree_feature`,
+`optional_beehive_feature`…): those are read from `<BDS>/definitions/features`, which describes them, when the pack
+does not have them. The features BDS codes in C++ with their own logic are described in `NATIVE`, from their code
+(Linux 1.26.52.3, ELF addresses) and worlds of BDS 1.26.70.3.
 
-The Molang expressions of the rules are translated into fixed forms; an unknown expression stops the script instead
-of being guessed.
+Block tags (`query.any_tag('dirt')`) are resolved with the block tag table of Allay, dumped from BDS
+(`.reference/Allay/data/resources/unpacked/block_tags.json`).
+
+The Molang expressions are translated into fixed forms; an unknown expression stops the script instead of being
+guessed.
 """
 import json
 import os
@@ -19,13 +25,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_underground_pass as bup  # noqa: E402
 
 OUT = os.path.join(bup.DATA, 'worldgen', 'bedrock', 'surface_decor.json')
+BLOCK_TAGS = os.path.join(bup.ROOT, '.reference', 'Allay', 'data', 'resources', 'unpacked', 'block_tags.json')
 
-# Ported rules, in the order a chunk runs them: the passes follow each other (`first_pass`, then
-# `after_surface_pass`), and within a pass the order measured on a BDS 1.26.70.3 world (plains of seed
-# 4817747595384169343, 100 chunks): the bush and the flowers come before the grass, which does not grow on their
-# blocks. The order of the bush and the flowers changes no block of that world.
+# Ported rules, in the order a chunk runs them: the passes follow each other (`first_pass`, `before_surface_pass`,
+# `surface_pass`, then `after_surface_pass`), and within a pass the order measured on a BDS 1.26.70.3 world (plains
+# of seed 4817747595384169343, 100 chunks): the bush and the flowers come before the grass, which does not grow on
+# their blocks. The order of the bush and the flowers changes no block of that world.
 RULES = [
     'minecraft:plains_first_double_plant_grass_feature',
+    'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
+    'minecraft:birch_forest_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_tall_grass_feature_rules',
@@ -48,6 +57,19 @@ NATIVE = {
     'minecraft:legacy:plains_flower_feature': {
         'legacy_flower': {'kind': 'plains', 'tries': 1},
     },
+    # `FlowerBedFeature` (`0x51c0110`): growth then direction, `nextInt(4)` each, then the block where the origin
+    # is air and the flower survives (500 wildflowers of a BDS birch forest out of 500 at their block and state).
+    'minecraft:wildflowers_feature': {'flower_bed': {'block': 'minecraft:wildflowers'}},
+    # `LegacyTreeFeature` (`0x51d7b00`), case 1 (`0x51d3ea0`): ten trees, the selector always gives its first
+    # feature.
+    'minecraft:legacy:birch_forest_tree_feature': {
+        'legacy_trees': {'count': 10.0, 'trees': ['minecraft:select_birch_tree_feature']},
+    },
+    # `MushroomFeature` (`0x49b9020`), one try.
+    'minecraft:brown_mushroom_feature': {'mushroom': {'block': 'minecraft:brown_mushroom'}},
+    'minecraft:red_mushroom_feature': {'mushroom': {'block': 'minecraft:red_mushroom'}},
+    # Search for a spot along the trunk then `weighted_random_feature` of three orders of sides: not ported.
+    'minecraft:beehive_search_feature': {'unported': {}},
 }
 
 HEIGHTMAP = 'query.heightmap(variable.worldx, variable.worldz)'
@@ -82,6 +104,96 @@ def scatter_chance(value, ident):
     raise ValueError(f'{ident}: unsupported scatter_chance: {value!r}')
 
 
+class Molang:
+    """Evaluator of the biome expressions of the scatter chances: numbers, `query.has_biome_tag('…')`, `||`, `? :`
+    and parentheses."""
+
+    TOKEN = re.compile(r"\s*(query\.has_biome_tag\('([a-z_]+)'\)|\d+(?:\.\d+)?|\|\||[?:()])")
+
+    def __init__(self, text):
+        self.tokens = []
+        pos = 0
+        while pos < len(text.rstrip()):
+            m = self.TOKEN.match(text, pos)
+            if not m:
+                raise ValueError(f'unsupported Molang: {text!r}')
+            self.tokens.append(('tag', m.group(2)) if m.group(2) else ('op', m.group(1)))
+            pos = m.end()
+
+    def evaluate(self, tags):
+        self.tags, self.pos = tags, 0
+        value = self.ternary()
+        if self.pos != len(self.tokens):
+            raise ValueError('trailing Molang tokens')
+        return value
+
+    def peek(self):
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else (None, None)
+
+    def take(self, op):
+        if self.peek() != ('op', op):
+            raise ValueError(f'expected {op!r} in Molang')
+        self.pos += 1
+
+    def ternary(self):
+        cond = self.disjunction()
+        if self.peek() == ('op', '?'):
+            self.pos += 1
+            yes = self.ternary()
+            self.take(':')
+            no = self.ternary()
+            return yes if cond else no
+        return cond
+
+    def disjunction(self):
+        value = self.atom()
+        while self.peek() == ('op', '||'):
+            self.pos += 1
+            rhs = self.atom()
+            value = 1.0 if (value or rhs) else 0.0
+        return value
+
+    def atom(self):
+        kind, text = self.peek()
+        self.pos += 1
+        if kind == 'tag':
+            return 1.0 if text in self.tags else 0.0
+        if text == '(':
+            value = self.ternary()
+            self.take(')')
+            return value
+        return float(text)
+
+
+def feature_chance(value, ident, java_tags):
+    """Chance of a scatter feature: `None` (no draw), a ratio, or a percentage per Java biome."""
+    if value is None or value in (100, 100.0):
+        return None
+    if isinstance(value, dict):
+        return {'ratio': [value['numerator'], value['denominator']]}
+    if isinstance(value, (int, float)):
+        return {'percent': {'default': float(value), 'biomes': {}}}
+    if isinstance(value, str):
+        expr = Molang(value)
+        by_biome = {j: expr.evaluate(t) for j, t in java_tags.items()}
+        return {'percent': {'default': expr.evaluate(set()),
+                            'biomes': {j: v for j, v in sorted(by_biome.items()) if v != expr.evaluate(set())}}}
+    raise ValueError(f'{ident}: unsupported scatter_chance: {value!r}')
+
+
+def coordinate(value, ident):
+    """A coordinate of a scatter: a constant is a uniform distribution of a single value, which draws nothing."""
+    if isinstance(value, int):
+        return ['uniform', value, value]
+    if isinstance(value, dict) and value['distribution'] == 'gaussian':
+        # `gaussian` follows the formula of `triangle` (`ore_features::triangle`, measured on the Nether roots).
+        return ['triangle', *value['extent']]
+    try:
+        return bup.coordinate(value)
+    except ValueError:
+        raise ValueError(f'{ident}: unsupported coordinate: {value!r}')
+
+
 def block_ref(value):
     """Name of a block without states (the blocks these rules place have none)."""
     if isinstance(value, str):
@@ -91,30 +203,95 @@ def block_ref(value):
     return value['name']
 
 
-def feature_tree(ident, pack, out):
+TAG = re.compile(r"^query\.any_tag\('([a-z_:]+)'\)$")
+
+
+def block_list(values, tags):
+    """Blocks of a list of references, with the block tags resolved."""
+    out = []
+    for value in values if isinstance(values, list) else [values]:
+        if isinstance(value, dict) and 'tags' in value:
+            m = TAG.match(value['tags'])
+            if not m:
+                raise ValueError(f'unsupported block tag: {value}')
+            tag = m.group(1) if ':' in m.group(1) else 'minecraft:' + m.group(1)
+            out.extend(sorted(tags[tag]))
+        else:
+            out.append(block_ref(value))
+    return out
+
+
+def int_range(value, ident):
+    if isinstance(value, dict):
+        return [value['range_min'], value['range_max']]
+    raise ValueError(f'{ident}: unsupported range: {value!r}')
+
+
+def tree(ident, body, tags, pack, out, java_tags):
+    """A `tree_feature` with a simple or fallen trunk and a simple canopy."""
+    allowed = {'description', 'trunk', 'fallen_trunk', 'canopy', 'may_grow_on', 'base_block', 'may_grow_through',
+               'may_replace'}
+    if set(body) - allowed:
+        raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
+    result = {
+        'may_grow_on': block_list(body.get('may_grow_on', []), tags),
+        'may_replace': block_list(body.get('may_replace', []), tags),
+        'base_block': block_list(body.get('base_block', []), tags),
+        'may_grow_through': block_list(body.get('may_grow_through', []), tags),
+    }
+    if 'trunk' in body:
+        trunk = body['trunk']
+        if set(trunk) - {'trunk_height', 'trunk_block'}:
+            raise ValueError(f'{ident}: unsupported trunk fields {set(trunk)}')
+        canopy = body['canopy']
+        if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block'}:
+            raise ValueError(f'{ident}: unsupported canopy fields {set(canopy)}')
+        result['trunk'] = {'simple': {'height': int_range(trunk['trunk_height'], ident),
+                                      'block': block_ref(trunk['trunk_block'])}}
+        result['canopy'] = {
+            'offset': [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']],
+            'variation': [[v['numerator'], v['denominator']] for v in canopy['variation_chance']],
+            'leaf': block_ref(canopy['leaf_block']),
+        }
+    else:
+        trunk = body['fallen_trunk']
+        if set(trunk) - {'log_length', 'trunk_block', 'log_decoration_feature'}:
+            raise ValueError(f'{ident}: unsupported fallen trunk fields {set(trunk)}')
+        decoration = trunk.get('log_decoration_feature')
+        result['trunk'] = {'fallen': {'length': int_range(trunk['log_length'], ident),
+                                      'block': block_ref(trunk['trunk_block']), 'log_decoration': decoration}}
+        if decoration:
+            feature_tree(decoration, pack, out, tags, java_tags)
+    return result
+
+
+def feature_tree(ident, pack, out, tags, java_tags):
     """Adds feature `ident` and the features it places to `out`."""
     if ident in out:
         return
     if ident in NATIVE:
         out[ident] = NATIVE[ident]
+        for child in NATIVE[ident].get('legacy_trees', {}).get('trees', []):
+            feature_tree(child, pack, out, tags, java_tags)
         return
     kind, body = pack[ident]
     if kind == 'minecraft:scatter_feature':
         # Format 1.21.60 nests the distribution, format 1.13.0 keeps it in the feature.
         dist = body.get('distribution', body)
-        if body.get('project_input_to_floor') or 'scatter_chance' in dist:
+        if body.get('project_input_to_floor'):
             raise ValueError(f'{ident}: unsupported scatter')
         if not isinstance(dist['iterations'], int):
             raise ValueError(f'{ident}: iterations are not constant')
         out[ident] = {'scatter': {
             'iterations': dist['iterations'],
+            'chance': feature_chance(dist.get('scatter_chance'), ident, java_tags),
             'order': dist.get('coordinate_eval_order', 'xyz'),
-            'x': bup.coordinate(dist['x']),
-            'y': bup.coordinate(dist['y']),
-            'z': bup.coordinate(dist['z']),
+            'x': coordinate(dist['x'], ident),
+            'y': coordinate(dist['y'], ident),
+            'z': coordinate(dist['z'], ident),
             'feature': body['places_feature'],
         }}
-        feature_tree(body['places_feature'], pack, out)
+        feature_tree(body['places_feature'], pack, out, tags, java_tags)
     elif kind == 'minecraft:single_block_feature':
         if body.get('may_attach_to') or not body.get('enforce_survivability_rules'):
             raise ValueError(f'{ident}: unsupported single_block')
@@ -123,8 +300,27 @@ def feature_tree(ident, pack, out):
             'block': block_ref(body['places_block']),
             'may_replace': [block_ref(b) for b in (replace if isinstance(replace, list) else [replace])],
         }}
+    elif kind == 'minecraft:aggregate_feature':
+        out[ident] = {'aggregate': {'early_out': body.get('early_out', 'none'), 'features': body['features']}}
+        for child in body['features']:
+            feature_tree(child, pack, out, tags, java_tags)
+    elif kind == 'minecraft:tree_feature':
+        out[ident] = {'tree': tree(ident, body, tags, pack, out, java_tags)}
     else:
         raise ValueError(f'{ident}: unsupported feature {kind}')
+
+
+def definitions(packs):
+    """Features of `<BDS>/definitions/features`, which describe the ones BDS builds in C++ (comments removed)."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(packs)), 'definitions', 'features')
+    out = {}
+    for name in sorted(os.listdir(folder)):
+        text = open(os.path.join(folder, name), encoding='utf-8').read()
+        obj = json.loads(re.sub(r'//[^\n]*', '', text))
+        for kind, body in obj.items():
+            if kind.startswith('minecraft:') and isinstance(body, dict) and 'description' in body:
+                out[body['description']['identifier']] = (kind, body)
+    return out
 
 
 def main(packs):
@@ -142,8 +338,9 @@ def main(packs):
     id_to_name = {v['id']: k for k, v in bedrock.items()}
     java = json.load(open(os.path.join(bup.DATA, 'worldgen', 'biome_parameters', 'java_to_bedrock.json')))
     java_tags = {j: tags[id_to_name[i]] for j, i in java.items()}
+    block_tags = json.load(open(BLOCK_TAGS))
 
-    pack = {}
+    pack = definitions(packs)
     for path in bup.vanilla_archives(packs, 'features'):
         for _, obj in bup.archive_entries(path):
             for kind, body in obj.items():
@@ -159,24 +356,27 @@ def main(packs):
     for ident in RULES:
         rule = rules[ident]
         dist = rule['distribution']
-        if dist.get('y') != HEIGHTMAP or 'coordinate_eval_order' in dist:
+        if dist.get('y') != HEIGHTMAP:
             raise ValueError(f'{ident}: unsupported position')
+        order = dist.get('coordinate_eval_order', 'xyz').replace('y', '')
+        if order != 'xz' and any(not isinstance(dist[a], int) for a in 'xz'):
+            raise ValueError(f'{ident}: unsupported evaluation order {order}')
         feature = rule['description']['places_feature']
-        feature_tree(feature, pack, features)
+        feature_tree(feature, pack, features, block_tags, java_tags)
         filt = rule['conditions'].get('minecraft:biome_filter', [])
         out_rules.append({
             'id': ident,
             'pass': rule['conditions']['placement_pass'],
             'iterations': iterations(dist['iterations'], ident),
             'scatter_chance': scatter_chance(dist.get('scatter_chance'), ident),
-            'x': bup.coordinate(dist['x']),
-            'z': bup.coordinate(dist['z']),
+            'x': coordinate(dist['x'], ident),
+            'z': coordinate(dist['z'], ident),
             'feature': feature,
             'biomes': sorted(j for j, t in java_tags.items() if bup.biome_filter_accepts(filt, t)),
         })
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', newline='\n') as f:
-        json.dump({'rules': out_rules, 'features': features}, f, indent=1)
+        json.dump({'rules': out_rules, 'features': dict(sorted(features.items()))}, f, indent=1)
         f.write('\n')
     print(f'{len(out_rules)} rules and {len(features)} features written to {os.path.relpath(OUT, bup.ROOT)}')
 

@@ -27,6 +27,54 @@
    ]
   },
   {
+   "id": "minecraft:birch_forest_before_surface_wildflowers_feature_rules",
+   "pass": "before_surface_pass",
+   "iterations": {
+    "constant": 3
+   },
+   "scatter_chance": [
+    1,
+    2
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_birch_forest_wildflowers_feature",
+   "biomes": [
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+   ]
+  },
+  {
+   "id": "minecraft:birch_forest_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "feature": "minecraft:legacy:birch_forest_tree_feature",
+   "biomes": [
+    "minecraft:birch_forest"
+   ]
+  },
+  {
    "id": "minecraft:overworld_after_surface_bush_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -124,9 +172,196 @@
   }
  ],
  "features": {
+  "minecraft:beehive_search_feature": {
+   "unported": {}
+  },
+  "minecraft:birch_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "trunk": {
+     "simple": {
+      "height": [
+       5,
+       8
+      ],
+      "block": "minecraft:birch_log"
+     }
+    },
+    "canopy": {
+     "offset": [
+      -3,
+      0
+     ],
+     "variation": [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "leaf": "minecraft:birch_leaves"
+    }
+   }
+  },
+  "minecraft:birch_tree_with_optional_beehive_feature": {
+   "aggregate": {
+    "early_out": "first_failure",
+    "features": [
+     "minecraft:birch_tree_feature",
+     "minecraft:optional_beehive_feature"
+    ]
+   }
+  },
+  "minecraft:brown_mushroom_feature": {
+   "mushroom": {
+    "block": "minecraft:brown_mushroom"
+   }
+  },
+  "minecraft:bush_feature": {
+   "single_block": {
+    "block": "minecraft:bush",
+    "may_replace": [
+     "minecraft:air"
+    ]
+   }
+  },
+  "minecraft:fallen_birch_tree_feature": {
+   "tree": {
+    "may_grow_on": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:snow_layer",
+     "minecraft:acacia_leaves",
+     "minecraft:azalea_leaves",
+     "minecraft:azalea_leaves_flowered",
+     "minecraft:birch_leaves",
+     "minecraft:cherry_leaves",
+     "minecraft:dark_oak_leaves",
+     "minecraft:jungle_leaves",
+     "minecraft:mangrove_leaves",
+     "minecraft:oak_leaves",
+     "minecraft:orange_poplar_leaves",
+     "minecraft:pale_oak_leaves",
+     "minecraft:red_poplar_leaves",
+     "minecraft:spruce_leaves",
+     "minecraft:yellow_poplar_leaves",
+     "minecraft:wildflowers",
+     "minecraft:leaf_litter"
+    ],
+    "base_block": [
+     "minecraft:dirt",
+     "minecraft:coarse_dirt"
+    ],
+    "may_grow_through": [
+     "minecraft:coarse_dirt",
+     "minecraft:dirt",
+     "minecraft:dirt_with_roots",
+     "minecraft:farmland",
+     "minecraft:grass_block",
+     "minecraft:moss_block",
+     "minecraft:mud",
+     "minecraft:muddy_mangrove_roots",
+     "minecraft:mycelium",
+     "minecraft:pale_moss_block",
+     "minecraft:podzol"
+    ],
+    "trunk": {
+     "fallen": {
+      "length": [
+       5,
+       8
+      ],
+      "block": "minecraft:birch_log",
+      "log_decoration": "minecraft:optional_log_mushrooms_feature"
+     }
+    }
+   }
+  },
+  "minecraft:grass_double_plant_feature": {
+   "double_plant": {
+    "block": "minecraft:tall_grass",
+    "may_replace": [
+     "minecraft:air",
+     "minecraft:short_grass"
+    ]
+   }
+  },
   "minecraft:grass_double_plant_patch_feature": {
    "scatter": {
     "iterations": 32,
+    "chance": null,
     "order": "zyx",
     "x": [
      "triangle",
@@ -146,18 +381,171 @@
     "feature": "minecraft:grass_double_plant_feature"
    }
   },
-  "minecraft:grass_double_plant_feature": {
-   "double_plant": {
-    "block": "minecraft:tall_grass",
-    "may_replace": [
-     "minecraft:air",
-     "minecraft:short_grass"
+  "minecraft:legacy:birch_forest_tree_feature": {
+   "legacy_trees": {
+    "count": 10.0,
+    "trees": [
+     "minecraft:select_birch_tree_feature"
     ]
+   }
+  },
+  "minecraft:legacy:plains_flower_feature": {
+   "legacy_flower": {
+    "kind": "plains",
+    "tries": 1
+   }
+  },
+  "minecraft:optional_beehive_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "percent": {
+      "default": 0.0,
+      "biomes": {
+       "minecraft:birch_forest": 0.035,
+       "minecraft:flower_forest": 3.0,
+       "minecraft:forest": 0.035,
+       "minecraft:old_growth_birch_forest": 0.035,
+       "minecraft:plains": 5.0,
+       "minecraft:sunflower_plains": 5.0
+      }
+     }
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:beehive_search_feature"
+   }
+  },
+  "minecraft:optional_fallen_birch_tree_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "ratio": [
+      1,
+      80
+     ]
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:fallen_birch_tree_feature"
+   }
+  },
+  "minecraft:optional_log_brown_mushroom_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "percent": {
+      "default": 50.0,
+      "biomes": {}
+     }
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     0,
+     0
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:brown_mushroom_feature"
+   }
+  },
+  "minecraft:optional_log_mushrooms_feature": {
+   "scatter": {
+    "iterations": 1,
+    "chance": {
+     "ratio": [
+      1,
+      10
+     ]
+    },
+    "order": "xyz",
+    "x": [
+     "uniform",
+     0,
+     0
+    ],
+    "y": [
+     "uniform",
+     1,
+     1
+    ],
+    "z": [
+     "uniform",
+     0,
+     0
+    ],
+    "feature": "minecraft:select_log_mushroom_feature"
+   }
+  },
+  "minecraft:red_mushroom_feature": {
+   "mushroom": {
+    "block": "minecraft:red_mushroom"
+   }
+  },
+  "minecraft:scatter_birch_forest_wildflowers_feature": {
+   "scatter": {
+    "iterations": 64,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -6,
+     6
+    ],
+    "y": [
+     "triangle",
+     -2,
+     2
+    ],
+    "z": [
+     "triangle",
+     -6,
+     6
+    ],
+    "feature": "minecraft:wildflowers_feature"
    }
   },
   "minecraft:scatter_bush_feature": {
    "scatter": {
     "iterations": 24,
+    "chance": null,
     "order": "zyx",
     "x": [
      "triangle",
@@ -177,17 +565,10 @@
     "feature": "minecraft:bush_feature"
    }
   },
-  "minecraft:bush_feature": {
-   "single_block": {
-    "block": "minecraft:bush",
-    "may_replace": [
-     "minecraft:air"
-    ]
-   }
-  },
   "minecraft:scatter_plains_flower_feature": {
    "scatter": {
     "iterations": 64,
+    "chance": null,
     "order": "zyx",
     "x": [
      "triangle",
@@ -207,15 +588,10 @@
     "feature": "minecraft:legacy:plains_flower_feature"
    }
   },
-  "minecraft:legacy:plains_flower_feature": {
-   "legacy_flower": {
-    "kind": "plains",
-    "tries": 1
-   }
-  },
   "minecraft:scatter_tall_grass_feature": {
    "scatter": {
     "iterations": 32,
+    "chance": null,
     "order": "zyx",
     "x": [
      "triangle",
@@ -235,12 +611,35 @@
     "feature": "minecraft:tall_grass_feature"
    }
   },
+  "minecraft:select_birch_tree_feature": {
+   "aggregate": {
+    "early_out": "first_success",
+    "features": [
+     "minecraft:optional_fallen_birch_tree_feature",
+     "minecraft:birch_tree_with_optional_beehive_feature"
+    ]
+   }
+  },
+  "minecraft:select_log_mushroom_feature": {
+   "aggregate": {
+    "early_out": "first_success",
+    "features": [
+     "minecraft:optional_log_brown_mushroom_feature",
+     "minecraft:red_mushroom_feature"
+    ]
+   }
+  },
   "minecraft:tall_grass_feature": {
    "single_block": {
     "block": "minecraft:short_grass",
     "may_replace": [
      "minecraft:air"
     ]
+   }
+  },
+  "minecraft:wildflowers_feature": {
+   "flower_bed": {
+    "block": "minecraft:wildflowers"
    }
   }
  }

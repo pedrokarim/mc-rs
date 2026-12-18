@@ -108,8 +108,8 @@ evidence = "dev-docs/14-WORLD-GENERATION.md (Parité avec BDS, Cités antiques) 
 group = "Monde"
 name = "Décor : arbres, fleurs, herbes"
 status = "partiel"
-detail = "herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; arbres et plantes des autres biomes pas encore"
-evidence = "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règles de BDS) ; bancs : chunks, structures"
+detail = "herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; bouleaux et fleurs sauvages de la forêt de bouleaux (70,3 % des cases d'arbres et 52,6 % des plantes au même bloc, 168 troncs sur 192 dans leur colonne) ; arbres et plantes des autres biomes pas encore"
+evidence = "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règles de BDS ; Forêt de bouleaux) ; bancs : chunks, structures"
 
 [[mechanic]]
 group = "Monde"
