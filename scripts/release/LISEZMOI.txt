@@ -62,7 +62,6 @@ CONTENU DU DOSSIER
   start.bat / start.sh   le lancement depuis ce dossier
   resource_packs/        packs envoyés aux joueurs à la connexion (mcrs_ui : interface des menus du serveur)
   menu_forge/export/     menus du serveur (/menu), dessinés avec le studio Menu Forge
-  plugins/               plugins Lua ; example-lua montre la forme d'un plugin (/hello)
   LICENSE                licence MIT
 
 

@@ -53,10 +53,6 @@ export const CONFIG_SCHEMA = [
     ],
   },
   {
-    id: 'plugins',
-    fields: [{ key: 'directory', type: 'string', default: 'plugins' }],
-  },
-  {
     id: 'resource_pack',
     fields: [
       { key: 'directory', type: 'string', default: 'resource_packs' },

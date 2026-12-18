@@ -62,7 +62,7 @@
 <div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html" aria-current="page">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
 <div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
 <div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
-<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
 <div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
   </nav>
 </aside>
@@ -112,7 +112,6 @@ SHA-256 de ses archives et la liste de ses changements.</p>
 <tr><td><code>LISEZMOI.txt</code></td><td>Le résumé de cette page, à lire hors ligne.</td></tr>
 <tr><td><code>resource_packs/</code></td><td>Le pack d'interface des menus du serveur, envoyé aux joueurs à la connexion.</td></tr>
 <tr><td><code>menu_forge/export/</code></td><td>Les menus de <code>/menu</code>, voir <a href="menu-forge.html">Menu Forge</a>.</td></tr>
-<tr><td><code>plugins/</code></td><td>Le plugin d'exemple <code>example-lua</code>, qui ajoute <code>/hello</code>, voir <a href="plugins.html">Plugins Lua</a>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -129,8 +128,7 @@ INFO mc_rs_server::config: Config loaded from server.toml
   World: <span class="tok-s">"world"</span> (noise, seed=…)
 INFO mc_rs_server: Loaded <span class="tok-n">2</span> resource pack(s)
 INFO mc_rs_raknet::server: RakNet server listening on 0.0.0.0:<span class="tok-n">19132</span>
-INFO mc_rs_server::nethernet: NetherNet : signalisation HTTP sur le port TCP <span class="tok-n">19132</span>, UDP éphémère ; empreinte de la clé d'opérateur (SHA-256) 7A:5D:…
-INFO mc_rs_server::plugin: Enabled plugin ExampleLua v1.0.0</code></pre>
+INFO mc_rs_server::nethernet: NetherNet : signalisation HTTP sur le port TCP <span class="tok-n">19132</span>, UDP éphémère ; empreinte de la clé d'opérateur (SHA-256) 7A:5D:…</code></pre>
 </figure>
 
 <p>Le monde est généré par le générateur <code>noise</code>, qui suit le terrain de BDS. Les chunks déjà
@@ -200,7 +198,6 @@ journal du jour et, après un plantage, le fichier <code>CRASH</code>.</p>
 <tr><td><code>logs/</code></td><td>Journaux, rapports de plantage et de blocage.</td></tr>
 <tr><td><code>nethernet_identity_key.pem</code></td><td>Clé d'opérateur NetherNet. La changer fait reposer la question de confiance à tous les joueurs.</td></tr>
 <tr><td><code>server-state.json</code></td><td>Opérateurs, bannissements, liste blanche, réglages modifiés en jeu.</td></tr>
-<tr><td><code>plugin_data/</code></td><td>Configuration et données de chaque plugin.</td></tr>
 <tr><td><code>webui.db</code></td><td>Base SQLite du panneau web : comptes et journal d'audit.</td></tr>
 </tbody>
 </table>
@@ -235,15 +232,12 @@ cd run
 RUST_LOG=info ../target/release/mc-rs-server</code></pre>
 </figure>
 
-<p>Pour qu'il serve les plugins, les packs et l'export Menu Forge du dépôt, pointez <code>run/server.toml</code>
+<p>Pour qu'il serve les packs et l'export Menu Forge du dépôt, pointez <code>run/server.toml</code>
 vers eux :</p>
 
 <figure class="code">
 <figcaption class="code__head"><span title="run/server.toml">run/server.toml</span><button class="btn btn-sm" type="button" data-copy><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z" fill="currentColor"/></svg><span>Copier</span></button></figcaption>
-<pre><code><span class="tok-k">[plugins]</span>
-directory = <span class="tok-s">"../plugins"</span>
-
-<span class="tok-k">[resource_pack]</span>
+<pre><code><span class="tok-k">[resource_pack]</span>
 directory = <span class="tok-s">"../resource_packs"</span>
 
 <span class="tok-k">[menu_forge]</span>

@@ -62,7 +62,7 @@
 <div><h2>Getting started</h2><ul><li><a href="../pages/overview.html">Overview</a></li><li><a href="../pages/install.html">Install and run</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
 <div><h2>The game</h2><ul><li><a href="../pages/world.html">World and generation</a></li><li><a href="../pages/gameplay.html">Survival and gameplay</a></li><li><a href="../pages/commands.html" aria-current="page">Commands</a></li></ul></div>
 <div><h2>Networking</h2><ul><li><a href="../pages/networking.html">Player connections</a></li><li><a href="../pages/protocol.html">Protocol</a></li></ul></div>
-<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Lua plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
+<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
 <div><h2>The project</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parity with BDS</a></li><li><a href="../pages/roadmap.html">Roadmap</a></li></ul></div>
   </nav>
 </aside>
@@ -85,7 +85,6 @@ commands, most of them inherited from PocketMine-MP.</p>
 <tr><td>The server console</td><td>Without the slash: <code>time set day</code>. The console has every permission.</td></tr>
 <tr><td>RCON</td><td>Like the console, from an RCON client, once <code>[rcon]</code> is enabled with a password (<a href="configuration.html">Configuration</a>).</td></tr>
 <tr><td>The web panel</td><td>Console page, like the server console (<a href="web-panel.html">Web panel</a>).</td></tr>
-<tr><td>A plugin</td><td><code>run_command("…")</code> in the handler of one of the plugin's commands, on behalf of the player who typed it (<a href="plugins.html">Lua plugins</a>).</td></tr>
 </tbody>
 </table>
 </div>
@@ -648,10 +647,6 @@ blocks, or four seconds after touching fire, lava or a powered activator rail.</
 <code>/tp @e[type=arrow] ~ ~5 ~</code> moves the arrow, <code>/execute as @e[type=xp_orb] run say</code> speaks on
 behalf of the orb (<code>[Experience Orb]</code>).</p>
 
-<h2 id="plugins">Plugin commands</h2>
-
-<p>A Lua plugin declares its commands in its code; they join the list sent to the client, with their completion,
-when the plugin loads.</p>
 
   </article>
   <p class="edit-link"><a href="https://github.com/pedrokarim/mc-rs/blob/main/scripts/docs-site/content/en/commands.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11V3h-8v2h4v2h-2v2h-2v2h-2v2H9v2h2v-2h2v-2h2V9h2V7h2v4h2zM11 5H3v16h16v-8h-2v6H5V7h6V5z" fill="currentColor"/></svg>Edit this page on GitHub</a></p>

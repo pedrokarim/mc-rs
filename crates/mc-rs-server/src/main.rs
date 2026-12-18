@@ -128,9 +128,6 @@ pub mod player_data;
 pub mod player_registry;
 pub mod player_slots;
 #[allow(dead_code)]
-mod plugin;
-mod plugin_events;
-#[allow(dead_code)]
 pub mod position;
 pub mod projectile;
 #[allow(dead_code)]
@@ -179,7 +176,7 @@ pub mod zombification;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mc_rs_crypto::ecdh::ServerKeyPair;
 use mc_rs_proto::packets::packet_id;
@@ -200,7 +197,6 @@ use crate::connection::Connection;
 use crate::item_entities::{hex_preview, ItemEntityManager, PendingItemEntitySpawn};
 use crate::mob_entities::MobEntityManager;
 use crate::player_registry::PlayerRegistry;
-use crate::plugin::{PluginLoadOrder, PluginManager};
 use crate::server_state::ServerState;
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::tick::{WorldPacket, WorldState};
@@ -266,17 +262,7 @@ async fn main() {
             }
         }
     }
-    let plugin_manager = Arc::new(Mutex::new(PluginManager::load_from_dir(
-        std::path::Path::new(&config.plugins.directory),
-        std::path::Path::new("plugin_data"),
-    )));
-    let mut command_system = build_command_system();
-    if let Ok(mut manager) = plugin_manager.lock() {
-        manager.register_permissions(&mut command_system.permissions);
-        manager.enable_plugins(PluginLoadOrder::Startup, &mut command_system);
-    } else {
-        warn!("Plugin manager lock is poisoned during startup; plugins are disabled.");
-    }
+    let command_system = build_command_system();
 
     // Generate server keypair (reused across all connections)
     let server_keypair = Arc::new(ServerKeyPair::generate());
@@ -510,16 +496,7 @@ async fn main() {
     crate::block::server::attach_events(&worlds, &event_manager);
     // L'overworld est la dimension primaire que la game loop ticke par défaut.
     let chunk_cache = worlds.arc(0);
-    if let Ok(mut manager) = plugin_manager.lock() {
-        manager.enable_plugins(PluginLoadOrder::PostWorld, &mut command_system);
-    } else {
-        warn!("Plugin manager lock is poisoned before POSTWORLD enable; plugins are disabled.");
-    }
     console.set_commands(crate::commands::console_commands(&command_system));
-    // Événements du serveur passés aux gestionnaires `register_event` des plugins.
-    if let Ok(mut events) = event_manager.lock() {
-        crate::plugin_events::bridge(&mut events, &plugin_manager);
-    }
     let mut auto_save_counter: u32 = 0;
     let mut chunk_unload_counter: u32 = 0;
     // Compteur pour le scan périodique de visibilité d'entités. Tourne à 5 Hz
@@ -655,11 +632,6 @@ async fn main() {
         crate::watchdog::checkpoint(0); // loop-top
         if should_stop {
             info!("Server stopping...");
-            if let Ok(mut manager) = plugin_manager.lock() {
-                manager.disable_all(&mut command_system);
-            } else {
-                warn!("Plugin manager lock is poisoned during shutdown.");
-            }
             // Save all dirty chunks across every dimension
             crate::watchdog::checkpoint(13); // shutdown_save
             worlds.save_all_dirty();
@@ -754,7 +726,6 @@ async fn main() {
                     &mut mob_entities,
                     &mut world_state,
                     &mut server_state,
-                    &plugin_manager,
                     &command_system,
                     &chunk_cache,
                     &mut should_stop,
@@ -958,7 +929,6 @@ async fn main() {
                         &mut mob_entities,
                         &mut world_state,
                         &mut server_state,
-                        &plugin_manager,
                         &chunk_cache,
                         &mut should_stop,
                     );
@@ -1191,51 +1161,6 @@ async fn main() {
                     );
                 }
                 drop(phase);
-                // Ordonnanceur des plugins : il compte en ticks de jeu (20 par seconde), comme le
-                // `TaskScheduler` de PocketMine-MP.
-                let phase = crate::timings::phase("plugins");
-                if game_tick {
-                    let deferred = match plugin_manager.lock() {
-                        Ok(mut manager) => {
-                            manager.tick_scheduler();
-                            manager.take_deferred()
-                        }
-                        Err(_) => Vec::new(),
-                    };
-                    // Demandes faites hors d'une commande (tâches, événements) : exécutées par la console, une
-                    // fois le gestionnaire de plugins libéré (une commande peut lever des événements).
-                    if !deferred.is_empty() {
-                        let mut runtime = ExecutionContext::new(
-                            CommandSource::Console,
-                            &command_system,
-                            &mut connections,
-                            &mut peers,
-                            &mut raknet,
-                            &mut registry,
-                            &mut item_entities,
-                            &mut mob_entities,
-                            &mut world_state,
-                            &mut server_state,
-                            &plugin_manager,
-                            &chunk_cache,
-                            &mut should_stop,
-                        );
-                        for action in deferred {
-                            match action {
-                                crate::plugin::DeferredAction::Broadcast { source, message } => {
-                                    runtime.broadcast_chat(&source, &message);
-                                }
-                                crate::plugin::DeferredAction::RunCommand { plugin, line } => {
-                                    if let Err(error) = runtime.run_command(&line) {
-                                        warn!("Plugin {plugin}: /{line} : {error}");
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                drop(phase);
-
                 let phase = crate::timings::phase("spawning");
                 if world_gametick_fired {
                     // Spawner naturel mob — utilise spawn_rules_vanilla.
@@ -2302,7 +2227,6 @@ async fn main() {
                     &mut mob_entities,
                     &mut world_state,
                     &mut server_state,
-                    &plugin_manager,
                     &command_system,
                     &chunk_cache,
                     &mut should_stop,
@@ -2415,7 +2339,6 @@ async fn main() {
                             &mut mob_entities,
                             &mut world_state,
                             &mut server_state,
-                            &plugin_manager,
                             &chunk_cache,
                             &mut should_stop,
                         );
@@ -2453,7 +2376,6 @@ async fn main() {
                         &mut mob_entities,
                         &mut world_state,
                         &mut server_state,
-                        &plugin_manager,
                         &chunk_cache,
                         &mut should_stop,
                     );
@@ -3783,7 +3705,6 @@ fn process_peer_events(
     mob_entities: &mut MobEntityManager,
     world_state: &mut WorldState,
     server_state: &mut ServerState,
-    plugin_manager: &Arc<Mutex<PluginManager>>,
     command_system: &ServerCommandSystem,
     chunk_cache: &std::sync::Arc<std::sync::Mutex<ChunkCache>>,
     should_stop: &mut bool,
@@ -3927,7 +3848,6 @@ fn process_peer_events(
                                 mob_entities,
                                 world_state,
                                 server_state,
-                                plugin_manager,
                                 chunk_cache,
                                 should_stop,
                             )
@@ -4066,7 +3986,6 @@ fn process_peer_events(
                                 mob_entities,
                                 world_state,
                                 server_state,
-                                plugin_manager,
                                 chunk_cache,
                                 should_stop,
                             )
@@ -4173,7 +4092,6 @@ fn process_peer_events(
                                 mob_entities,
                                 world_state,
                                 server_state,
-                                plugin_manager,
                                 &player_cache,
                                 should_stop,
                             );
@@ -4262,7 +4180,6 @@ fn process_peer_events(
                                 mob_entities,
                                 world_state,
                                 server_state,
-                                plugin_manager,
                                 chunk_cache,
                                 should_stop,
                             );
@@ -4471,7 +4388,6 @@ fn process_peer_events(
                             mob_entities,
                             world_state,
                             server_state,
-                            plugin_manager,
                             chunk_cache,
                             should_stop,
                         );

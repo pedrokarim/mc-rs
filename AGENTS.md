@@ -12,9 +12,10 @@ But du projet, en deux temps :
 2. Ensuite, et c'est la raison d'être du projet : une plateforme de plugins et de mods. Un plugin doit pouvoir
    ajouter du contenu que le client reçoit à la connexion (objets, blocs, entités, textes), changer les
    interfaces et changer la façon dont le jeu fonctionne, sans que le joueur installe quoi que ce soit.
-   Briques déjà là : plugins Lua, packs servis par le serveur
+   Briques déjà là : packs servis par le serveur
    ([`dev-docs/16-RESOURCE-PACK-PIPELINE.md`](dev-docs/16-RESOURCE-PACK-PIPELINE.md)), Menu Forge
-   ([`dev-docs/32-MENU-FORGE.md`](dev-docs/32-MENU-FORGE.md)).
+   ([`dev-docs/32-MENU-FORGE.md`](dev-docs/32-MENU-FORGE.md)). Les plugins sont refaits en WebAssembly (Lua retiré le
+   18/12/2026) : cadrage dans [`dev-docs/plugins/`](dev-docs/plugins/README.md).
 
 La parité avec BDS passe avant : un contenu ajouté se construit sur un jeu de base fidèle.
 
@@ -71,7 +72,8 @@ crates/
 
 ## Organisation du dépôt
 
-- `crates/` : le code (voir ci-dessus) ; `plugins/` et `resource_packs/` : exemples et packs livrés.
+- `crates/` : le code (voir ci-dessus) ; `resource_packs/` : packs livrés ; `plugins/` : vide en attendant
+  les plugins WebAssembly.
 - `dev-docs/` : documentation interne (spécifications, audits, suivis), index dans
   [`dev-docs/README.md`](dev-docs/README.md) ; `dev-docs/archive/` pour les documents périmés.
 - `docs/` : **site public** GitHub Pages (publié depuis `main:/docs`), **produit** par
@@ -85,12 +87,12 @@ crates/
 - `menu_forge/` : menus Menu Forge servis par le moteur `crates/mc-rs-server/src/menu_forge/`,
   espace de travail du studio (`workspace/`) et son export Bedrock (`export/`), voir
   [`dev-docs/32-MENU-FORGE.md`](dev-docs/32-MENU-FORGE.md). Dossier de contenu au même titre que
-  `plugins/` et `resource_packs/` (il ne peut pas aller dans ce dernier : chaque dossier y est chargé
+  `resource_packs/` (il ne peut pas aller dans ce dernier : chaque dossier y est chargé
   comme un pack).
 - `run/` : dossier d'exécution du serveur, ignoré par git. Le serveur se lance **depuis ce dossier** et y
-  écrit tout ce qu'il produit : `server.toml`, mondes de test (`worlds/<monde>/`), `logs/`, `plugin_data/`,
-  `server-state.json`, `webui.db`, dumps de paquets. Son `server.toml` lit les plugins, les packs et
-  l'export Menu Forge dans le dépôt (`../plugins`, `../resource_packs`, `../menu_forge/export`). Changer
+  écrit tout ce qu'il produit : `server.toml`, mondes de test (`worlds/<monde>/`), `logs/`,
+  `server-state.json`, `webui.db`, dumps de paquets. Son `server.toml` lit les packs et l'export Menu Forge
+  dans le dépôt (`../resource_packs`, `../menu_forge/export`). Changer
   de monde de test : `[world] name` (et `seed`) dans `run/server.toml`.
 - Rien de nouveau à la racine : un script va dans `scripts/`, une note dans `dev-docs/`, un fichier produit
   par le serveur dans `run/`. Tout ce qui appartient à un monde (chunks, `level.dat.json` avec le spawn du

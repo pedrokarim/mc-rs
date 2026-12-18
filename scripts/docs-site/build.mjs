@@ -201,9 +201,8 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 
 /** Minimal highlighting: comments, strings, numbers, TOML headers, common keywords. */
 function highlight(code, lang) {
-  const comment = { toml: '#', yaml: '#', bash: '#', powershell: '#', lua: '--', rust: '//', text: null }[lang] ?? null;
+  const comment = { toml: '#', yaml: '#', bash: '#', powershell: '#', rust: '//', text: null }[lang] ?? null;
   const keywords = {
-    lua: /\b(local|function|end|return|if|then|else|elseif|for|in|do|nil|true|false|and|or|not)\b/g,
     rust: /\b(fn|let|mut|pub|struct|impl|match|use|mod|if|else|return|true|false)\b/g,
     toml: /\b(true|false)\b/g,
     yaml: /\b(true|false)\b/g,
@@ -247,7 +246,7 @@ function codeBlocks(html, tr) {
   return html.replace(/<pre data-lang="([\w-]+)"(?: data-file="([^"]*)")?(?: lang="([\w-]+)")?>([\s\S]*?)<\/pre>/g, (_, lang, file, textLang, code) => {
     const text = code.replace(/^\n/, '').replace(/\n\s*$/, '');
     const raw = text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    const label = file || { toml: 'TOML', yaml: 'YAML', lua: 'Lua', bash: tr.t('site.code.terminal'), sh: tr.t('site.code.terminal'), powershell: 'PowerShell', rust: 'Rust', text: tr.t('site.code.text'), json: 'JSON' }[lang] || lang;
+    const label = file || { toml: 'TOML', yaml: 'YAML', bash: tr.t('site.code.terminal'), sh: tr.t('site.code.terminal'), powershell: 'PowerShell', rust: 'Rust', text: tr.t('site.code.text'), json: 'JSON' }[lang] || lang;
     return `<figure class="code">
 <figcaption class="code__head"><span title="${escapeHtml(label)}">${escapeHtml(label)}</span><button class="btn btn-sm" type="button" data-copy>${icon('copy')}<span>${tr.t('client.copy')}</span></button></figcaption>
 <pre${textLang ? ` lang="${textLang}"` : ''}><code>${highlight(raw, lang)}</code></pre>

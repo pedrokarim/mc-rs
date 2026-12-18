@@ -219,10 +219,6 @@ enabled = false
 port = 0
 address = "0.0.0.0"
 
-[plugins]
-# Dossier des plugins. Leurs données vont dans plugin_data/, à côté de ce fichier.
-directory = "plugins"
-
 [resource_pack]
 # Dossier des resource packs (sous-dossiers et fichiers .mcpack).
 directory = "resource_packs"
@@ -294,8 +290,6 @@ pub struct ServerConfig {
     #[serde(default)]
     pub query: QuerySection,
     #[serde(default)]
-    pub plugins: PluginsSection,
-    #[serde(default)]
     pub resource_pack: ResourcePackSection,
     #[serde(default)]
     pub menu_forge: MenuForgeSection,
@@ -358,25 +352,6 @@ impl Default for NetherNetSection {
             domain: default_nethernet_domain(),
             lan_visibility: false,
             lan_discovery_port: default_lan_discovery_port(),
-        }
-    }
-}
-
-/// Section `[plugins]`. Les données des plugins restent dans `plugin_data/`, dans le dossier d'exécution.
-#[derive(Debug, Clone, Deserialize)]
-pub struct PluginsSection {
-    #[serde(default = "default_plugins_directory")]
-    pub directory: String,
-}
-
-fn default_plugins_directory() -> String {
-    "plugins".to_string()
-}
-
-impl Default for PluginsSection {
-    fn default() -> Self {
-        Self {
-            directory: default_plugins_directory(),
         }
     }
 }
@@ -804,7 +779,6 @@ impl Default for ServerConfig {
             webui: mc_rs_webui::WebUiConfig::default(),
             rcon: RconSection::default(),
             query: QuerySection::default(),
-            plugins: PluginsSection::default(),
             resource_pack: ResourcePackSection::default(),
             menu_forge: MenuForgeSection::default(),
             nethernet: NetherNetSection::default(),

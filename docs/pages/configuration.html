@@ -63,7 +63,7 @@
 <div><h2>Getting started</h2><ul><li><a href="../pages/overview.html">Overview</a></li><li><a href="../pages/install.html">Install and run</a></li><li><a href="../pages/configuration.html" aria-current="page">Configuration</a></li></ul></div>
 <div><h2>The game</h2><ul><li><a href="../pages/world.html">World and generation</a></li><li><a href="../pages/gameplay.html">Survival and gameplay</a></li><li><a href="../pages/commands.html">Commands</a></li></ul></div>
 <div><h2>Networking</h2><ul><li><a href="../pages/networking.html">Player connections</a></li><li><a href="../pages/protocol.html">Protocol</a></li></ul></div>
-<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Lua plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
+<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
 <div><h2>The project</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parity with BDS</a></li><li><a href="../pages/roadmap.html">Roadmap</a></li></ul></div>
   </nav>
 </aside>
@@ -222,17 +222,6 @@ the server.</p>
 <input class="input" type="number" id="cfg-nethernet-lan_discovery_port" data-field="nethernet.lan_discovery_port" value="7551" min="1" max="65535" step="1" inputmode="numeric" aria-describedby="cfg-nethernet-lan_discovery_port-help" autocomplete="off" spellcheck="false">
 <p class="cfg-error" data-error-for="nethernet.lan_discovery_port" hidden></p>
 <p class="cfg-help" id="cfg-nethernet-lan_discovery_port-help">The game queries no port other than 7551; another port is only for tests.</p></div>
-</div>
-</details>
-<details class="cfg-section">
-<summary><span>Plugins</span><code>[plugins]</code><span class="cfg-count" data-count-for="plugins"></span></summary>
-<div class="cfg-section__body">
-
-<div class="cfg-field">
-<div class="cfg-field__top"><label class="label" for="cfg-plugins-directory">Plugin folder <code>directory</code></label></div>
-<input class="input" type="text" id="cfg-plugins-directory" data-field="plugins.directory" value="plugins" aria-describedby="cfg-plugins-directory-help" autocomplete="off" spellcheck="false">
-<p class="cfg-error" data-error-for="plugins.directory" hidden></p>
-<p class="cfg-help" id="cfg-plugins-directory-help">One subfolder per plugin. Their data goes into plugin_data/.</p></div>
 </div>
 </details>
 <details class="cfg-section">
@@ -459,9 +448,6 @@ the server.</p>
 <h3 id="nethernet"><code>[nethernet]</code> NetherNet</h3>
 <p>Transport of the Bedrock 1.26.6x client, served next to RakNet. Without it, this client cannot connect.</p>
 <div class="table-wrap"><table class="table"><thead><tr><th>Key</th><th>Default</th><th>Purpose</th></tr></thead><tbody><tr><td><code>enabled</code></td><td><code>true</code></td><td>Serve NetherNet.</td></tr><tr><td><code>udp_port</code></td><td><code>0</code></td><td>WebRTC UDP port. 0: an ephemeral port per connection, like BDS. Set it for a server behind a NAT.</td></tr><tr><td><code>public_ip</code></td><td><code>none</code></td><td>Public IP address. Announced to players outside the local network. Needs a fixed UDP port.</td></tr><tr><td><code>public_port</code></td><td><code>0</code></td><td>Public port. Port that the NAT forwards to the UDP port. 0: the same.</td></tr><tr><td><code>key_file</code></td><td><code>&quot;nethernet_identity_key.pem&quot;</code></td><td>Operator key file. Created on first start. Changing it asks every player the trust question again.</td></tr><tr><td><code>domain</code></td><td><code>&quot;self&quot;</code></td><td>Domain. Like BDS; leave it at self.</td></tr><tr><td><code>lan_visibility</code></td><td><code>false</code></td><td>Announce the server on the local network. Answer to LAN discovery (UDP port 7551), like enable-lan-visibility in BDS. Off: a player who picked the server in the local network tab could not connect to it yet.</td></tr><tr><td><code>lan_discovery_port</code></td><td><code>7551</code></td><td>LAN discovery port. The game queries no port other than 7551; another port is only for tests.</td></tr></tbody></table></div>
-<h3 id="plugins"><code>[plugins]</code> Plugins</h3>
-
-<div class="table-wrap"><table class="table"><thead><tr><th>Key</th><th>Default</th><th>Purpose</th></tr></thead><tbody><tr><td><code>directory</code></td><td><code>&quot;plugins&quot;</code></td><td>Plugin folder. One subfolder per plugin. Their data goes into plugin_data/.</td></tr></tbody></table></div>
 <h3 id="resource_pack"><code>[resource_pack]</code> Resource packs</h3>
 
 <div class="table-wrap"><table class="table"><thead><tr><th>Key</th><th>Default</th><th>Purpose</th></tr></thead><tbody><tr><td><code>directory</code></td><td><code>&quot;resource_packs&quot;</code></td><td>Pack folder. Subfolders and .mcpack files, sent to each player on joining.</td></tr><tr><td><code>must_accept</code></td><td><code>true</code></td><td>Required packs. The player must accept the packs to join. Without this, Bedrock may ignore interface overrides.</td></tr></tbody></table></div>

@@ -27,7 +27,6 @@ pub struct ExecutionContext<'a> {
     pub mob_entities: &'a mut MobEntityManager,
     pub world_state: &'a mut WorldState,
     pub server_state: &'a mut ServerState,
-    pub plugin_manager: &'a Arc<Mutex<PluginManager>>,
     pub chunk_cache: &'a Arc<Mutex<ChunkCache>>,
     pub should_stop: &'a mut bool,
     /// Buffer de capture pour RCON : `send_feedback`/`broadcast_chat`/`broadcast_action`
@@ -58,7 +57,6 @@ impl ExecutionContext<'_> {
         mob_entities: &'a mut MobEntityManager,
         world_state: &'a mut WorldState,
         server_state: &'a mut ServerState,
-        plugin_manager: &'a Arc<Mutex<PluginManager>>,
         chunk_cache: &'a Arc<Mutex<ChunkCache>>,
         should_stop: &'a mut bool,
     ) -> ExecutionContext<'a> {
@@ -79,7 +77,6 @@ impl ExecutionContext<'_> {
             mob_entities,
             world_state,
             server_state,
-            plugin_manager,
             chunk_cache,
             should_stop,
             rcon_output: Vec::new(),
@@ -1486,39 +1483,6 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.server_state.world_seed
     }
 
-    fn run_command(&mut self, line: &str) -> Result<(), String> {
-        let system = self.command_system;
-        let label = mc_rs_command::parse_command_line(line)
-            .map_err(|error| error.to_string())?
-            .label;
-        if system.map.command_owner(&label).is_some() {
-            return Err(format!(
-                "/{label} appartient à un plugin et ne peut pas être lancée par un plugin"
-            ));
-        }
-        // Lancée par un plugin : même moteur que les joueurs, réponse rendue en texte.
-        let mut cx = super::CommandCx::new(self.exec_origin());
-        super::engine::run_line(system, self, &mut cx, line);
-        let errors: Vec<String> = cx
-            .out
-            .lines
-            .iter()
-            .filter(|l| !l.success)
-            .map(|l| super::lang::render(&l.message, &l.params))
-            .collect();
-        let source = self.source;
-        self.deliver_output(source, None, cx.out);
-        self.flush_block_updates();
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors.join(
-                "
-",
-            ))
-        }
-    }
-
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32 {
         if let Ok(mut cache) = self.chunk_cache.lock() {
             cache.get_block(x, y, z)
@@ -1744,28 +1708,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.server_state.max_players
     }
 
-    fn execute_plugin_command(
-        &mut self,
-        plugin_name: &str,
-        command_name: &str,
-        invocation: &CommandInvocation,
-    ) -> Result<(), CommandDispatchError> {
-        let plugin_manager = Arc::clone(self.plugin_manager);
-        let mut manager = plugin_manager.lock().map_err(|_| {
-            CommandDispatchError::Message("Plugin manager lock is poisoned.".to_string())
-        })?;
-        manager
-            .execute_command(plugin_name, command_name, invocation, self)
-            .map_err(CommandDispatchError::Message)
-    }
-
     fn plugin_names(&self) -> Vec<String> {
-        // `try_lock` : appelée depuis une commande lancée par un plugin (`run_command`), le gestionnaire est
-        // déjà verrouillé par ce plugin ; attendre le verrou bloquerait le serveur.
-        self.plugin_manager
-            .try_lock()
-            .map(|manager| manager.plugin_names())
-            .unwrap_or_default()
+        // shortcut: aucun moteur de plugins depuis le retrait de Lua, la liste reste vide ; à brancher sur le moteur
+        // WASM quand il chargera des plugins (dev-docs/plugins/08-WASM.md).
+        Vec::new()
     }
 
     fn send_packet(&mut self, addr: SocketAddr, packet_id: u32, payload: &[u8]) {

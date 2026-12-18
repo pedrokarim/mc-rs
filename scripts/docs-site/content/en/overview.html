@@ -21,8 +21,8 @@ block breaking, combat) was the model, file by file. Since PocketMine-MP stopped
   <li><strong>A plugin and mod platform.</strong> This is why the project exists. A plugin should be able to add
     content that the client receives on joining (items, blocks, entities, texts), change the interfaces and change
     the rules of the game, without the player installing anything. The first pieces already exist:
-    <a href="plugins.html">Lua plugins</a>, <a href="resource-packs.html">packs served by the server</a> and
-    <a href="menu-forge.html">Menu Forge menus</a>.</li>
+    <a href="resource-packs.html">packs served by the server</a> and <a href="menu-forge.html">Menu Forge menus</a>;
+    the <a href="plugins.html">plugins</a> themselves are being rebuilt on WebAssembly.</li>
 </ol>
 
 <p>Parity comes first: added content is built on a base game that matches the original.</p>
@@ -64,7 +64,7 @@ server loop, at 100 passes per second, carries the game's 20 ticks.</p>
 <tr><td>Source code</td><td>closed</td><td>open (LGPL)</td><td>open (MIT)</td></tr>
 <tr><td>Bedrock version</td><td>the latest</td><td>stops at 1.26.30</td><td>1.26.70 (protocol 2259)</td></tr>
 <tr><td>Game behavior</td><td>the reference</td><td>rewritten by hand</td><td>measured against BDS</td></tr>
-<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>Lua: commands, tasks, events</td></tr>
+<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>being rebuilt on WebAssembly</td></tr>
 </tbody>
 </table>
 </div>

@@ -55,7 +55,7 @@ export default {
       commands: 'Commands',
       networking: 'Player connections',
       protocol: 'Protocol',
-      plugins: 'Lua plugins',
+      plugins: 'Plugins',
       'resource-packs': 'Packs and interfaces',
       'menu-forge': 'Menu Forge',
       'web-panel': 'Web panel',
@@ -195,7 +195,7 @@ Hover over a color to see its count.`,
       movement: { title: 'Player movement', text: 'Simulated and corrected by the server, like BDS.' },
       'sub-chunks': { title: 'Sub-chunks', text: 'Columns sent empty, sub-chunks when the game asks for them.' },
       liquids: { title: 'Liquids and decoration', text: 'Flowing liquids, trees and flowers in the BDS places.' },
-      'plugins-world': { title: 'Plugins in the world', text: 'Read and place blocks, create entities without a command.' },
+      'plugins-world': { title: 'WebAssembly plugins', text: 'Plugins rebuilt on WebAssembly; blocks and entities without a command.' },
       content: { title: 'Added content', text: 'Items, blocks and entities sent to the game on joining.' },
       interfaces: { title: 'Interfaces and mechanics', text: 'Menus, damage, hunger and spawning changed by a plugin.' },
     },
@@ -394,15 +394,6 @@ space its 4,096 blocks take; the two buttons replay how each server sends the co
           lan_discovery_port: {
             label: 'LAN discovery port',
             help: 'The game queries no port other than 7551; another port is only for tests.',
-          },
-        },
-      },
-      plugins: {
-        title: 'Plugins',
-        fields: {
-          directory: {
-            label: 'Plugin folder',
-            help: 'One subfolder per plugin. Their data goes into plugin_data/.',
           },
         },
       },

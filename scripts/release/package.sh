@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Assemble l'archive d'une release de MC-RS : exécutable, scripts de lancement, notice, packs, menus,
-# plugin d'exemple et licence. Lancé par .github/workflows/release.yml, ou à la main depuis la racine du dépôt.
+# Assemble l'archive d'une release de MC-RS : exécutable, scripts de lancement, notice, packs, menus
+# et licence. Lancé par .github/workflows/release.yml, ou à la main depuis la racine du dépôt.
 #
 # Usage : scripts/release/package.sh <windows|linux> <exécutable mc-rs-server compilé> <dossier de sortie>
 # Écrit <sortie>/mc-rs-<os>-x64.zip (Windows) ou .tar.gz (Linux), et son .sha256 à côté. Le nom de l'archive ne
@@ -27,7 +27,7 @@ archive_name="mc-rs-$os-x64"
 mkdir -p "$out"
 stage="$(mktemp -d)"
 dir="$stage/$name"
-mkdir -p "$dir/plugins" "$dir/menu_forge"
+mkdir -p "$dir/menu_forge"
 
 case "$os" in
   windows)
@@ -50,8 +50,6 @@ sed -e "s/{VERSION}/$version/g" -e "s/{MINECRAFT}/$minecraft/g" -e "s/{PROTOCOL}
 cp "$root/LICENSE" "$dir/LICENSE"
 cp -R "$root/resource_packs" "$dir/resource_packs"
 cp -R "$root/menu_forge/export" "$dir/menu_forge/export"
-cp "$root/plugins/README.md" "$dir/plugins/README.md"
-cp -R "$root/plugins/example-lua" "$dir/plugins/example-lua"
 
 # Les .gitattributes du dépôt imposent LF ; cmd.exe et le Bloc-notes attendent CRLF.
 if [ "$os" = windows ]; then

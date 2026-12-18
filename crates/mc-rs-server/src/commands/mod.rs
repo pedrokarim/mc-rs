@@ -22,7 +22,6 @@ use crate::item_entities::{ItemEntityManager, PendingItemEntitySpawn};
 use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::player_data;
 use crate::player_registry::PlayerRegistry;
-use crate::plugin::PluginManager;
 use crate::server_state::{normalize_name, ServerState};
 use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
@@ -112,7 +111,6 @@ pub fn dispatch_command_line(
     mob_entities: &mut MobEntityManager,
     world_state: &mut WorldState,
     server_state: &mut ServerState,
-    plugin_manager: &Arc<Mutex<PluginManager>>,
     chunk_cache: &Arc<Mutex<ChunkCache>>,
     should_stop: &mut bool,
 ) -> Vec<String> {
@@ -132,7 +130,6 @@ pub fn dispatch_command_line(
         mob_entities,
         world_state,
         server_state,
-        plugin_manager,
         chunk_cache,
         should_stop,
     );
@@ -163,7 +160,6 @@ pub fn run_game_tick(
     mob_entities: &mut MobEntityManager,
     world_state: &mut WorldState,
     server_state: &mut ServerState,
-    plugin_manager: &Arc<Mutex<PluginManager>>,
     chunk_cache: &Arc<Mutex<ChunkCache>>,
     should_stop: &mut bool,
 ) {
@@ -183,7 +179,6 @@ pub fn run_game_tick(
         mob_entities,
         world_state,
         server_state,
-        plugin_manager,
         chunk_cache,
         should_stop,
     );

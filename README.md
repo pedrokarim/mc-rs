@@ -36,7 +36,7 @@ installing anything.
   item use, loot tables and villager trades.
 - Mobs measured against BDS: combat, wither, blaze, ghast, phantom, villages, patrols and raids.
 - All 82 BDS commands with their completion, 76 of them executed, plus 19 commands specific to MC-RS.
-- Lua 5.4 plugins, resource packs served by the server, Menu Forge menus.
+- Resource packs served by the server, Menu Forge menus. The plugin system is being rebuilt on WebAssembly.
 - Web admin panel, RCON, Query.
 
 What is still missing (player movement simulated by the server, loading by sub-chunks, water from generation that
@@ -71,12 +71,9 @@ cd run
 
 On first launch, the server writes `server.toml` to its working directory, then keeps the worlds, the logs and
 its databases there. In this repository, that directory is `run/`, ignored by git. To serve the repository's
-plugins, packs and Menu Forge export:
+packs and Menu Forge export:
 
 ```toml
-[plugins]
-directory = "../plugins"
-
 [resource_pack]
 directory = "../resource_packs"
 
@@ -102,7 +99,8 @@ creates the administrator account. Details: [Web panel](https://pedrokarim.githu
 | Folder | Contents |
 |---|---|
 | `crates/` | The code: `mc-rs-server` (the executable), networking (`mc-rs-raknet`, `mc-rs-nethernet`, `mc-rs-crypto`), formats (`mc-rs-proto`, `mc-rs-nbt`), `mc-rs-command`, `mc-rs-console`, `mc-rs-webui`, `mc-rs-sim` |
-| `plugins/`, `resource_packs/`, `menu_forge/` | Plugins, packs and menus shipped as examples |
+| `resource_packs/`, `menu_forge/` | Packs and menus shipped as examples |
+| `plugins/` | Empty until the WebAssembly plugin system |
 | `scripts/` | Game data import, tools for comparing with BDS, site build |
 | `docs/` | The documentation site, published on GitHub Pages |
 | `dev-docs/` | Development notes, one per work item |

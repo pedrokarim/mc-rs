@@ -62,7 +62,7 @@
 <div><h2>Getting started</h2><ul><li><a href="../pages/overview.html" aria-current="page">Overview</a></li><li><a href="../pages/install.html">Install and run</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
 <div><h2>The game</h2><ul><li><a href="../pages/world.html">World and generation</a></li><li><a href="../pages/gameplay.html">Survival and gameplay</a></li><li><a href="../pages/commands.html">Commands</a></li></ul></div>
 <div><h2>Networking</h2><ul><li><a href="../pages/networking.html">Player connections</a></li><li><a href="../pages/protocol.html">Protocol</a></li></ul></div>
-<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Lua plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
+<div><h2>Extending the server</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs and interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Web panel</a></li></ul></div>
 <div><h2>The project</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html">Parity with BDS</a></li><li><a href="../pages/roadmap.html">Roadmap</a></li></ul></div>
   </nav>
 </aside>
@@ -88,8 +88,8 @@ block breaking, combat) was the model, file by file. Since PocketMine-MP stopped
   <li><strong>A plugin and mod platform.</strong> This is why the project exists. A plugin should be able to add
     content that the client receives on joining (items, blocks, entities, texts), change the interfaces and change
     the rules of the game, without the player installing anything. The first pieces already exist:
-    <a href="plugins.html">Lua plugins</a>, <a href="resource-packs.html">packs served by the server</a> and
-    <a href="menu-forge.html">Menu Forge menus</a>.</li>
+    <a href="resource-packs.html">packs served by the server</a> and <a href="menu-forge.html">Menu Forge menus</a>;
+    the <a href="plugins.html">plugins</a> themselves are being rebuilt on WebAssembly.</li>
 </ol>
 
 <p>Parity comes first: added content is built on a base game that matches the original.</p>
@@ -120,18 +120,18 @@ come from maps and chunks captured with the same seed on both sides.</p>
   <p class="meter__note">matching harnesses: game modes, operators, allowlist, server settings</p>
 </li>
 <li class="meter" style="--v: 99.74">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#objets">Inventory, items and workstations</a><span class="meter__value">386 of 387</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.7" aria-label="Inventory, items and workstations: 386 of 387, matching harnesses: stack requests, workstations, use of each item"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#objets">Inventory, items and workstations</a><span class="meter__value">388 of 389</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.7" aria-label="Inventory, items and workstations: 388 of 389, matching harnesses: stack requests, workstations, use of each item"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
   <p class="meter__note">matching harnesses: stack requests, workstations, use of each item</p>
 </li>
-<li class="meter" style="--v: 98.56">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#mobs">Mobs and combat</a><span class="meter__value">137 of 139</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.6" aria-label="Mobs and combat: 137 of 139, matching harnesses: spawning, movement, attacks, wither, flying mobs, weapons"><span class="meter__fill" style="background-image: url(../img/blocks/spawner.svg)"></span></div>
+<li class="meter" style="--v: 97.89">
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#mobs">Mobs and combat</a><span class="meter__value">139 of 142</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="97.9" aria-label="Mobs and combat: 139 of 142, matching harnesses: spawning, movement, attacks, wither, flying mobs, weapons"><span class="meter__fill" style="background-image: url(../img/blocks/spawner.svg)"></span></div>
   <p class="meter__note">matching harnesses: spawning, movement, attacks, wither, flying mobs, weapons</p>
 </li>
-<li class="meter" style="--v: 93.75">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#villages">Villages, patrols and raids</a><span class="meter__value">15 of 16</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="93.8" aria-label="Villages, patrols and raids: 15 of 16, matching harnesses: villagers, pillager patrols, raid waves"><span class="meter__fill" style="background-image: url(../img/blocks/emerald.svg)"></span></div>
+<li class="meter" style="--v: 85.00">
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#villages">Villages, patrols and raids</a><span class="meter__value">17 of 20</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85.0" aria-label="Villages, patrols and raids: 17 of 20, matching harnesses: villagers, pillager patrols, raid waves"><span class="meter__fill" style="background-image: url(../img/blocks/emerald.svg)"></span></div>
   <p class="meter__note">matching harnesses: villagers, pillager patrols, raid waves</p>
 </li>
 <li class="meter" style="--v: 98.33">
@@ -139,9 +139,9 @@ come from maps and chunks captured with the same seed on both sides.</p>
   <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98.3" aria-label="Blocks placed and broken: 589 of 599, blocks with no behavior of their own, placed by command and by the player, then broken: every comparison matches"><span class="meter__fill" style="background-image: url(../img/blocks/stonebricks.svg)"></span></div>
   <p class="meter__note">blocks with no behavior of their own, placed by command and by the player, then broken: every comparison matches</p>
 </li>
-<li class="meter" style="--v: 99.53">
-  <div class="meter__head"><a class="meter__name" href="gameplay.html#butin">Loot tables</a><span class="meter__value">211 of 212</span></div>
-  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="99.5" aria-label="Loot tables: 211 of 212, tables rolled 300 times each with /loot, same frequencies as BDS"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
+<li class="meter meter--done" style="--v: 100.00">
+  <div class="meter__head"><a class="meter__name" href="gameplay.html#butin">Loot tables</a><span class="meter__value">212 of 212</span></div>
+  <div class="meter__bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100.0" aria-label="Loot tables: 212 of 212, tables rolled 300 times each with /loot, same frequencies as BDS"><span class="meter__fill" style="background-image: url(../img/blocks/chest.svg)"></span></div>
   <p class="meter__note">tables rolled 300 times each with /loot, same frequencies as BDS</p>
 </li>
 </ul>
@@ -192,6 +192,16 @@ come from maps and chunks captured with the same seed on both sides.</p>
   <span class="inv__value">100%</span>
 </li>
 <li class="inv__row">
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Loot tables</a>
+  <span class="inv__bar" role="img" aria-label="Loot tables: 249 verified against BDS, 89 implemented, out of 338"><span class="inv__seg inv__seg--verified" style="flex-grow: 249" title="Loot tables: 249 verified against BDS of 338"></span><span class="inv__seg inv__seg--done" style="flex-grow: 89" title="Loot tables: 89 implemented of 338"></span></span>
+  <span class="inv__value">100%</span>
+</li>
+<li class="inv__row">
+  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Entities</a>
+  <span class="inv__bar" role="img" aria-label="Entities: 96 verified against BDS, 35 implemented, out of 131"><span class="inv__seg inv__seg--verified" style="flex-grow: 96" title="Entities: 96 verified against BDS of 131"></span><span class="inv__seg inv__seg--done" style="flex-grow: 35" title="Entities: 35 implemented of 131"></span></span>
+  <span class="inv__value">100%</span>
+</li>
+<li class="inv__row">
   <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Biomes</a>
   <span class="inv__bar" role="img" aria-label="Biomes: 51 verified against BDS, 39 implemented, out of 90"><span class="inv__seg inv__seg--verified" style="flex-grow: 51" title="Biomes: 51 verified against BDS of 90"></span><span class="inv__seg inv__seg--done" style="flex-grow: 39" title="Biomes: 39 implemented of 90"></span></span>
   <span class="inv__value">100%</span>
@@ -217,19 +227,9 @@ come from maps and chunks captured with the same seed on both sides.</p>
   <span class="inv__value">99.8%</span>
 </li>
 <li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Loot tables</a>
-  <span class="inv__bar" role="img" aria-label="Loot tables: 248 verified against BDS, 89 implemented, 1 partial, out of 338"><span class="inv__seg inv__seg--verified" style="flex-grow: 248" title="Loot tables: 248 verified against BDS of 338"></span><span class="inv__seg inv__seg--done" style="flex-grow: 89" title="Loot tables: 89 implemented of 338"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Loot tables: 1 partial of 338"></span></span>
-  <span class="inv__value">99.7%</span>
-</li>
-<li class="inv__row">
   <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Blocks</a>
   <span class="inv__bar" role="img" aria-label="Blocks: 580 verified against BDS, 903 implemented, 10 partial, out of 1,493"><span class="inv__seg inv__seg--verified" style="flex-grow: 580" title="Blocks: 580 verified against BDS of 1,493"></span><span class="inv__seg inv__seg--done" style="flex-grow: 903" title="Blocks: 903 implemented of 1,493"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 10" title="Blocks: 10 partial of 1,493"></span></span>
   <span class="inv__value">99.3%</span>
-</li>
-<li class="inv__row">
-  <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Entities</a>
-  <span class="inv__bar" role="img" aria-label="Entities: 72 verified against BDS, 58 implemented, 1 partial, out of 131"><span class="inv__seg inv__seg--verified" style="flex-grow: 72" title="Entities: 72 verified against BDS of 131"></span><span class="inv__seg inv__seg--done" style="flex-grow: 58" title="Entities: 58 implemented of 131"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 1" title="Entities: 1 partial of 131"></span></span>
-  <span class="inv__value">99.2%</span>
 </li>
 <li class="inv__row">
   <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Enchantments</a>
@@ -253,8 +253,8 @@ come from maps and chunks captured with the same seed on both sides.</p>
 </li>
 <li class="inv__row">
   <a class="inv__name" href="https://github.com/pedrokarim/mc-rs/blob/main/dev-docs/40-INVENTAIRE-BDS.md">Engine mechanics</a>
-  <span class="inv__bar" role="img" aria-label="Engine mechanics: 62 verified against BDS, 18 implemented, 18 partial, out of 98"><span class="inv__seg inv__seg--verified" style="flex-grow: 62" title="Engine mechanics: 62 verified against BDS of 98"></span><span class="inv__seg inv__seg--done" style="flex-grow: 18" title="Engine mechanics: 18 implemented of 98"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 18" title="Engine mechanics: 18 partial of 98"></span></span>
-  <span class="inv__value">81.6%</span>
+  <span class="inv__bar" role="img" aria-label="Engine mechanics: 63 verified against BDS, 18 implemented, 19 partial, out of 100"><span class="inv__seg inv__seg--verified" style="flex-grow: 63" title="Engine mechanics: 63 verified against BDS of 100"></span><span class="inv__seg inv__seg--done" style="flex-grow: 18" title="Engine mechanics: 18 implemented of 100"></span><span class="inv__seg inv__seg--partial" style="flex-grow: 19" title="Engine mechanics: 19 partial of 100"></span></span>
+  <span class="inv__value">81%</span>
 </li>
 </ul>
 <figcaption>Each bar is a BDS domain, split by state; the percentage counts the verified and implemented elements.
@@ -264,7 +264,7 @@ Hover over a color to see its count.</figcaption>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Domain</th><th class="num">verified</th><th class="num">implemented</th><th class="num">partial</th><th class="num">not yet sorted</th><th class="num">missing</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td>Recipes</td><td class="num">74</td><td class="num">1,872</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">1,946</td></tr><tr><td>Biomes</td><td class="num">51</td><td class="num">39</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">90</td></tr><tr><td>Spawn rules</td><td class="num">1</td><td class="num">60</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">61</td></tr><tr><td>Effects</td><td class="num">3</td><td class="num">35</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">38</td></tr><tr><td>Trades</td><td class="num">14</td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">27</td></tr><tr><td>Items</td><td class="num">336</td><td class="num">188</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">525</td></tr><tr><td>Loot tables</td><td class="num">248</td><td class="num">89</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">338</td></tr><tr><td>Blocks</td><td class="num">580</td><td class="num">903</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">1,493</td></tr><tr><td>Entities</td><td class="num">72</td><td class="num">58</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">131</td></tr><tr><td>Enchantments</td><td class="num">4</td><td class="num">37</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">42</td></tr><tr><td>Commands</td><td class="num">35</td><td class="num">41</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">82</td></tr><tr><td>Game rules</td><td class="num">1</td><td class="num">36</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">40</td></tr><tr><td>Packets</td><td class="num">111</td><td class="num">74</td><td class="num">0</td><td class="num">38</td><td class="num">0</td><td class="num">223</td></tr><tr><td>Engine mechanics</td><td class="num">62</td><td class="num">18</td><td class="num">18</td><td class="num">0</td><td class="num">0</td><td class="num">98</td></tr></tbody>
+<tbody><tr><td>Recipes</td><td class="num">74</td><td class="num">1,872</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">1,946</td></tr><tr><td>Loot tables</td><td class="num">249</td><td class="num">89</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">338</td></tr><tr><td>Entities</td><td class="num">96</td><td class="num">35</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">131</td></tr><tr><td>Biomes</td><td class="num">51</td><td class="num">39</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">90</td></tr><tr><td>Spawn rules</td><td class="num">1</td><td class="num">60</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">61</td></tr><tr><td>Effects</td><td class="num">3</td><td class="num">35</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">38</td></tr><tr><td>Trades</td><td class="num">14</td><td class="num">13</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">27</td></tr><tr><td>Items</td><td class="num">336</td><td class="num">188</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">525</td></tr><tr><td>Blocks</td><td class="num">580</td><td class="num">903</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">1,493</td></tr><tr><td>Enchantments</td><td class="num">4</td><td class="num">37</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">42</td></tr><tr><td>Commands</td><td class="num">35</td><td class="num">41</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">82</td></tr><tr><td>Game rules</td><td class="num">1</td><td class="num">36</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">40</td></tr><tr><td>Packets</td><td class="num">111</td><td class="num">74</td><td class="num">0</td><td class="num">38</td><td class="num">0</td><td class="num">223</td></tr><tr><td>Engine mechanics</td><td class="num">63</td><td class="num">18</td><td class="num">19</td><td class="num">0</td><td class="num">0</td><td class="num">100</td></tr></tbody>
 </table>
 </div>
 </details>
@@ -299,7 +299,7 @@ server loop, at 100 passes per second, carries the game's 20 ticks.</p>
 <tr><td>Source code</td><td>closed</td><td>open (LGPL)</td><td>open (MIT)</td></tr>
 <tr><td>Bedrock version</td><td>the latest</td><td>stops at 1.26.30</td><td>1.26.70 (protocol 2259)</td></tr>
 <tr><td>Game behavior</td><td>the reference</td><td>rewritten by hand</td><td>measured against BDS</td></tr>
-<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>Lua: commands, tasks, events</td></tr>
+<tr><td>Plugins</td><td>scripts and add-ons</td><td>PHP, a great many</td><td>being rebuilt on WebAssembly</td></tr>
 </tbody>
 </table>
 </div>
@@ -307,9 +307,9 @@ server loop, at 100 passes per second, carries the game's 20 ticks.</p>
 <h2 id="en-chiffres">In numbers</h2>
 
 <ul class="stats">
-  <li><strong>1,044 / 1,067</strong><span>bench harnesses matching BDS</span></li>
-  <li><strong>98.5%</strong><span>of the 5,134 BDS elements implemented or verified</span></li>
-  <li><strong>249,000</strong><span>lines of Rust in 10 crates</span></li>
+  <li><strong>1,127 / 1,174</strong><span>bench harnesses matching BDS</span></li>
+  <li><strong>98.5%</strong><span>of the 5,136 BDS elements implemented or verified</span></li>
+  <li><strong>252,000</strong><span>lines of Rust in 10 crates</span></li>
   <li><strong>2259</strong><span>protocol number served</span></li>
 </ul>
 

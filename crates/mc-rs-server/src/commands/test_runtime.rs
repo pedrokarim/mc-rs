@@ -1,12 +1,10 @@
-//! Serveur simulé pour les tests des commandes et des plugins : joueurs, mobs, blocs, règles,
+//! Serveur simulé pour les tests des commandes : joueurs, mobs, blocs, règles,
 //! tableau des scores et paquets envoyés gardés en mémoire.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::net::SocketAddr;
 
-use mc_rs_command::{
-    CommandDispatchError, CommandInvocation, CommandSender, SelectorEntity, SoftEnumSource,
-};
+use mc_rs_command::{CommandSender, SelectorEntity, SoftEnumSource};
 use mc_rs_proto::packets::player::ItemStack;
 
 use super::context::{CommandCx, CommandOutputBuffer, ExecOrigin, OriginKind};
@@ -82,8 +80,6 @@ pub struct TestMob {
 pub struct TestRuntime {
     pub feedback: Vec<String>,
     pub broadcasts: Vec<String>,
-    /// Lignes lancées par `run_command` (plugins).
-    pub commands: Vec<String>,
     pub plugin_names: Vec<String>,
     pub players: Vec<TestPlayer>,
     pub mobs: Vec<TestMob>,
@@ -120,7 +116,6 @@ impl TestRuntime {
         Self {
             feedback: Vec::new(),
             broadcasts: Vec::new(),
-            commands: Vec::new(),
             plugin_names: Vec::new(),
             players: vec![
                 TestPlayer::new(19132, "Steve", 1, [0.0, 64.0, 0.0]),
@@ -155,14 +150,6 @@ impl TestRuntime {
                 .map(|definition| definition.name.clone())
                 .collect(),
         }
-    }
-
-    /// Runtime sans joueurs, pour les plugins.
-    pub fn for_plugins(system: &ServerCommandSystem, plugin_names: Vec<String>) -> Self {
-        let mut runtime = Self::new(system);
-        runtime.players.clear();
-        runtime.plugin_names = plugin_names;
-        runtime
     }
 
     pub fn player(&self, name: &str) -> &TestPlayer {
@@ -594,11 +581,6 @@ impl ServerCommandRuntime for TestRuntime {
         12345
     }
 
-    fn run_command(&mut self, line: &str) -> Result<(), String> {
-        self.commands.push(line.to_string());
-        Ok(())
-    }
-
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32 {
         self.blocks.get(&[x, y, z]).copied().unwrap_or(BLOCKS.air)
     }
@@ -682,17 +664,6 @@ impl ServerCommandRuntime for TestRuntime {
 
     fn max_players(&self) -> u32 {
         self.max_players
-    }
-
-    fn execute_plugin_command(
-        &mut self,
-        _plugin_name: &str,
-        _command_name: &str,
-        _invocation: &CommandInvocation,
-    ) -> Result<(), CommandDispatchError> {
-        Err(CommandDispatchError::Message(
-            "Plugin commands are not wired in this test runtime.".to_string(),
-        ))
     }
 
     fn plugin_names(&self) -> Vec<String> {

@@ -144,11 +144,6 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         None
     }
     fn world_seed(&self) -> u64;
-    /// Lance une autre commande au nom du même expéditeur (`run_command` des plugins). Les commandes
-    /// enregistrées par un plugin sont refusées : le gestionnaire de plugins est déjà verrouillé.
-    fn run_command(&mut self, _line: &str) -> Result<(), String> {
-        Err("commandes imbriquées indisponibles ici".into())
-    }
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
     /// Tags du biome au point donné (vides si le monde ne les connaît pas).
     fn biome_tags_at(&self, _x: i32, _y: i32, _z: i32) -> &'static [String] {
@@ -199,12 +194,6 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     ) -> Result<(), String>;
     fn online_players(&self) -> usize;
     fn max_players(&self) -> u32;
-    fn execute_plugin_command(
-        &mut self,
-        plugin_name: &str,
-        command_name: &str,
-        invocation: &CommandInvocation,
-    ) -> Result<(), CommandDispatchError>;
     fn plugin_names(&self) -> Vec<String>;
     fn visible_command_names(&self) -> Vec<String>;
 

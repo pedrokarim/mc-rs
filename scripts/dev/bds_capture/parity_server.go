@@ -458,10 +458,8 @@ func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverP
 	if err := os.MkdirAll(m.dir, 0o755); err != nil {
 		return nil, err
 	}
-	for _, sub := range []string{"empty_plugins", "empty_packs"} {
-		if err := os.MkdirAll(filepath.Join(m.dir, sub), 0o755); err != nil {
-			return nil, err
-		}
+	if err := os.MkdirAll(filepath.Join(m.dir, "empty_packs"), 0o755); err != nil {
+		return nil, err
 	}
 	behaviorPacks := "[]"
 	rulesPack, err := writeRulesPack(filepath.Join(m.dir, "parity_rules_pack"), w.SpawnRules)
@@ -512,9 +510,6 @@ ansi = false
 
 [webui]
 enabled = false
-
-[plugins]
-directory = "empty_plugins"
 
 [resource_pack]
 directory = "empty_packs"

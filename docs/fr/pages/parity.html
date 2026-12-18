@@ -62,7 +62,7 @@
 <div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
 <div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
 <div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
-<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
 <div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html">Architecture</a></li><li><a href="../pages/parity.html" aria-current="page">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
   </nav>
 </aside>
@@ -278,8 +278,8 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Où en est MC-RS</h2>
 
-<p>Le banc compte 105 suites. 63 ont un rapport de lancement complet dans le dépôt :
-1 044 harnais sur 1 067 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
+<p>Le banc compte 114 suites. 72 ont un rapport de lancement complet dans le dépôt :
+1 127 harnais sur 1 174 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
 le dernier lancement complet et le date du jour où son rapport a été écrit. Les 42 autres ont été
 lancées pendant leur chantier, mais leur résultat n'est écrit qu'en texte, dans <code>dev-docs/38-PARITE-BDS.md</code> :
 elles sont listées sans chiffre.</p>
@@ -344,7 +344,7 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Inventaire, objets et postes<span class="cfg-count">386 harnais identiques sur 387</span></summary>
+<summary>Inventaire, objets et postes<span class="cfg-count">388 harnais identiques sur 389</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
@@ -353,7 +353,7 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>demandes-de-pile</code></td><td class="num"><span class="state state--ok">10 / 10</span></td><td>16 décembre</td></tr>
 <tr><td><code>postes</code></td><td class="num"><span class="state state--warn">19 / 20</span></td><td>16 décembre<ul class="bench__gaps"><li><code>meule</code> : Banc : BDS refuse toutes les formes de demande essayées (statut 9, InvalidCraftResult) : identifiant 0 ou celui de la recette multiple de réparation, coût 0 à 60, avec ou sans CraftResultsDeprecated, Take ou Place, épée ou pioche enchantée…</li></ul></td></tr>
 <tr><td><code>objets-au-sol</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>17 décembre</td></tr>
-<tr><td><code>objets</code></td><td class="num"><span class="state state--ok">335 / 335</span></td><td>17 décembre</td></tr>
+<tr><td><code>objets</code></td><td class="num"><span class="state state--ok">337 / 337</span></td><td>18 décembre</td></tr>
 <tr class="bench__none"><td><code>juke-box</code></td><td class="num">26 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>alambic</code></td><td class="num"><span class="state state--ok">14 / 14</span></td><td>16 décembre</td></tr>
 <tr class="bench__none"><td><code>cartes</code></td><td class="num">32 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
@@ -386,19 +386,19 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Mobs et combat<span class="cfg-count">137 harnais identiques sur 139</span></summary>
+<summary>Mobs et combat<span class="cfg-count">139 harnais identiques sur 142</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
 <tr><td><code>mobs</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>6 décembre</td></tr>
-<tr><td><code>mobs-restes</code></td><td class="num"><span class="state state--warn">7 / 8</span></td><td>17 décembre<ul class="bench__gaps"><li><code>slime-cadence</code> : Mouvement du joueur : après chaque coup, BDS fait reculer le joueur lui-même (CorrectPlayerMovePrediction) et le slime, repoussé plus tôt, touche moins souvent (5 ou 6 coups) ; mc-rs laisse le joueur où son client le met et le slime touche…</li></ul></td></tr>
+<tr><td><code>mobs-restes</code></td><td class="num"><span class="state state--ok">9 / 9</span></td><td>18 décembre</td></tr>
 <tr><td><code>entites</code></td><td class="num"><span class="state state--ok">58 / 58</span></td><td>15 décembre</td></tr>
 <tr class="bench__none"><td><code>invocations</code></td><td class="num">25 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>equipement-des-mobs</code></td><td class="num">3 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>monstres</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>16 décembre</td></tr>
 <tr><td><code>wither</code></td><td class="num"><span class="state state--ok">11 / 11</span></td><td>17 décembre</td></tr>
-<tr><td><code>wither-restes</code></td><td class="num"><span class="state state--ok">7 / 7</span></td><td>17 décembre</td></tr>
+<tr><td><code>wither-restes</code></td><td class="num"><span class="state state--warn">7 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>ruees</code> : Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié…</li><li><code>ruees-sans-cible</code> : Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié…</li></ul></td></tr>
 <tr class="bench__none"><td><code>volants</code></td><td class="num">7 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>volants-restes</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
 <tr><td><code>cavalier</code></td><td class="num"><span class="state state--ok">4 / 4</span></td><td>17 décembre</td></tr>
@@ -412,19 +412,19 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Villages, patrouilles et raids<span class="cfg-count">15 harnais identiques sur 16</span></summary>
+<summary>Villages, patrouilles et raids<span class="cfg-count">17 harnais identiques sur 20</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
 <tr class="bench__none"><td><code>villages</code></td><td class="num">8 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
-<tr><td><code>villages-restes</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>17 décembre</td></tr>
+<tr><td><code>villages-restes</code></td><td class="num"><span class="state state--warn">4 / 6</span></td><td>18 décembre<ul class="bench__gaps"><li><code>poursuite-noye</code> : Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites…</li><li><code>poursuite-zombie</code> : Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites…</li></ul></td></tr>
 <tr class="bench__none"><td><code>rassemblement</code></td><td class="num">2 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>zombification</code></td><td class="num">5 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>echanges</code></td><td class="num">14 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>patrouilles</code></td><td class="num"><span class="state state--ok">4 / 4</span></td><td>16 décembre</td></tr>
 <tr><td><code>patrouilles-apparition</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>16 décembre</td></tr>
-<tr><td><code>raids</code></td><td class="num"><span class="state state--warn">3 / 4</span></td><td>16 décembre<ul class="bench__gaps"><li><code>defaite</code> : pillards en fête : 2 valeur(s) chez BDS, 3 chez mc-rs (2 écarts)</li></ul></td></tr>
+<tr><td><code>raids</code></td><td class="num"><span class="state state--warn">4 / 5</span></td><td>18 décembre<ul class="bench__gaps"><li><code>defaite</code> : pillards en fête : 2 valeur(s) chez BDS, 3 chez mc-rs (2 écarts)</li></ul></td></tr>
 <tr><td><code>raids-facile</code></td><td class="num"><span class="state state--ok">1 / 1</span></td><td>16 décembre</td></tr>
 <tr><td><code>raids-difficile</code></td><td class="num"><span class="state state--ok">1 / 1</span></td><td>16 décembre</td></tr>
 </tbody>
@@ -452,20 +452,28 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Autres suites<span class="cfg-count">117 harnais identiques sur 122</span></summary>
+<summary>Autres suites<span class="cfg-count">194 harnais identiques sur 220</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
 <tr><td><code>dragon</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>17 décembre</td></tr>
-<tr><td><code>nuages</code></td><td class="num"><span class="state state--warn">1 / 2</span></td><td>17 décembre<ul class="bench__gaps"><li><code>persistant-degats</code> : Effet instantané : BDS applique ce nuage aux ticks 5, 10, 15, 20 puis 145 (blessure à 5, 15 et 145), règle non trouvée ; mc-rs suit la règle des autres effets, comme le souffle du dragon (un coup toutes les 20 ticks dans dragon/vol)…</li></ul></td></tr>
+<tr><td><code>nuages</code></td><td class="num"><span class="state state--warn">2 / 3</span></td><td>18 décembre<ul class="bench__gaps"><li><code>persistant-degats</code> : Attributs du joueur : au premier coup, BDS envoie ses 14 attributs (faim, saturation, niveau…) avec la vie, mc-rs la vie seule ; à la régénération naturelle qui suit, BDS envoie la vie seule puis la vie, l'épuisement et la saturation…</li></ul></td></tr>
 <tr class="bench__none"><td><code>perroquet-suivi</code></td><td class="num">6 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>sons-melee</code></td><td class="num"><span class="state state--warn">11 / 12</span></td><td>17 décembre<ul class="bench__gaps"><li><code>ravager</code> : Attaque retardée (`delayed_attack` : 0,75 s, coup à mi-course) : BDS joue `attack.strong` aux pieds du ravageur six ticks avant chaque coup, toutes les 31 ticks ; mc-rs frappe comme un mob de mêlée ordinaire, sans ce son. sons du mob : 4…</li></ul></td></tr>
 <tr class="bench__none"><td><code>structures</code></td><td class="num">23 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>chambres-epreuve</code></td><td class="num"><span class="state state--ok">16 / 16</span></td><td>17 décembre</td></tr>
 <tr><td><code>camera</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>17 décembre</td></tr>
 <tr><td><code>ramassage</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>17 décembre</td></tr>
+<tr><td><code>bulles</code></td><td class="num"><span class="state state--warn">4 / 6</span></td><td>18 décembre<ul class="bench__gaps"><li><code>monte-surface</code> : Quand le corps saute hors d'une colonne montante et retombe, BDS espace ses corrections de 7 à 26 entrées et mc-rs de 6, par une règle non relevée (doc 44, « Colonnes de bulles »).</li><li><code>descend-haut</code> : Au fond d'une colonne descendante, BDS envoie sa dernière correction deux entrées plus tard que mc-rs, avec un corps 0,009 au-dessus du sol, par une règle non relevée (doc 44, « Colonnes de bulles »). bot mort sur BDS (6 écarts)</li></ul></td></tr>
+<tr><td><code>echafaudage-mouvement</code></td><td class="num"><span class="state state--warn">7 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>descend-dedans</code> : BDS corrige un client immobile qui descend tous les 0,75 de hauteur, mc-rs tous les 0,9 (vitesse de 0,15 par entrée, la même chez les deux quand le client bouge, harnais descend-vite-*) : la règle de BDS pour un client immobile n'est pas…</li><li><code>descend-dessus</code> : même écart que descend-dedans.</li></ul></td></tr>
+<tr><td><code>echelles</code></td><td class="num"><span class="state state--warn">8 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>echelle-glisse</code> : mc-rs reprend toujours un client immobile qui descend de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse glisser et le corrige (règle de la marche lente, doc 44, Joueur à pied).</li></ul></td></tr>
+<tr><td><code>effets-mouvement</code></td><td class="num"><span class="state state--warn">8 / 10</span></td><td>18 décembre<ul class="bench__gaps"><li><code>saut-2</code> : à la troisième correction, le corps de BDS est 0,35 plus haut que celui de mc-rs, à la même vitesse : la chute qui suit une correction en l'air n'est pas expliquée (doc 44, Joueur à pied).</li><li><code>levitation</code> : mc-rs reprend toujours un client immobile qui monte de moins de 0,1 par entrée ; BDS le reprend un temps, puis le corrige toutes les 16 entrées (règle de la marche lente, doc 44, Joueur à pied).</li></ul></td></tr>
+<tr><td><code>glace</code></td><td class="num"><span class="state state--warn">4 / 6</span></td><td>18 décembre<ul class="bench__gaps"><li><code>glace</code> : au départ d'un bot immobile, BDS reprend le client un temps puis le lâche : sa première correction a une vitesse un peu différente de celle de mc-rs (0,1166 contre 0,1180 sur la glace), puis les suivantes ont les mêmes paliers (glissement…</li><li><code>glace-bleue</code> : au départ d'un bot immobile, BDS reprend le client un temps puis le lâche : sa première correction a une vitesse un peu différente de celle de mc-rs (0,1166 contre 0,1180 sur la glace), puis les suivantes ont les mêmes paliers (glissement…</li></ul></td></tr>
+<tr><td><code>marche</code></td><td class="num"><span class="state state--warn">16 / 18</span></td><td>18 décembre<ul class="bench__gaps"><li><code>accroupi-immobile</code> : mc-rs reprend toujours un client immobile qui avance lentement ; la règle de BDS (17 entrées à 0,3 du pas, 9 à 0,4, jamais à 0,2) n'est pas trouvée (doc 44, Joueur à pied).</li><li><code>accroupi-bord</code> : au bord d'un vide, mc-rs suit le client accroupi : la règle de BDS qui retient le joueur n'est pas relevée (doc 44, Joueur à pied).</li></ul></td></tr>
 <tr><td><code>mouvement</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
+<tr><td><code>nage</code></td><td class="num"><span class="state state--warn">18 / 24</span></td><td>18 décembre<ul class="bench__gaps"><li><code>fond-avant</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau).</li><li><code>fond-avant-saut</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). BDS ne reprend pas toujours le x du client pendant la…</li><li><code>surface-immobile</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau).</li><li><code>nage-sprint-monte30</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>nage-sprint-monte60</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>nage-sprint-diagonale</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li></ul></td></tr>
+<tr><td><code>slime-miel</code></td><td class="num"><span class="state state--warn">7 / 11</span></td><td>18 décembre<ul class="bench__gaps"><li><code>slime</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>miel</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>miel-saut</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>slime-chute</code> : le rebond sur le slime n'est pas relevé : mc-rs suit le client tant qu'il se dit en l'air au-dessus du slime, alors que BDS fait rebondir le corps d'un bot immobile (doc 44, Joueur à pied).</li></ul></td></tr>
 <tr><td><code>reculs</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 <tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>17 décembre<ul class="bench__gaps"><li><code>bruler</code> : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.</li></ul></td></tr>
 <tr class="bench__none"><td><code>apparition</code></td><td class="num">3 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
@@ -475,6 +483,7 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>reglages-serveur-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>18 décembre</td></tr>
 <tr><td><code>reglages-serveur</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 <tr><td><code>succes</code></td><td class="num"><span class="state state--ok">14 / 14</span></td><td>18 décembre</td></tr>
+<tr><td><code>villages-naissances</code></td><td class="num"><span class="state state--ok">4 / 4</span></td><td>18 décembre</td></tr>
 </tbody>
 </table>
 </div>
@@ -493,7 +502,7 @@ noté comme choix assumé.</p>
   <li>les blocs sans comportement propre, posés par <code>/setblock</code> et par le joueur puis cassés : 589
   sur 599 ont toutes leurs comparaisons identiques (<code>dev-docs/inventaire/blocs-masse.json</code>) ;</li>
   <li>les tables de butin hors blocs, tirées 300 fois chacune par <code>/loot</code> et comparées en fréquence :
-  211 sur 212 ;</li>
+  212 sur 212 ;</li>
   <li>les offres de vingt villageois de chaque métier et du marchand ambulant : 14 tables d'échange sur
   14, livres enchantés, armures teintes et cartes d'exploration comprises.</li>
 </ul>

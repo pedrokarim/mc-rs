@@ -20,7 +20,6 @@ commands, most of them inherited from PocketMine-MP.</p>
 <tr><td>The server console</td><td>Without the slash: <code>time set day</code>. The console has every permission.</td></tr>
 <tr><td>RCON</td><td>Like the console, from an RCON client, once <code>[rcon]</code> is enabled with a password (<a href="configuration.html">Configuration</a>).</td></tr>
 <tr><td>The web panel</td><td>Console page, like the server console (<a href="web-panel.html">Web panel</a>).</td></tr>
-<tr><td>A plugin</td><td><code>run_command("…")</code> in the handler of one of the plugin's commands, on behalf of the player who typed it (<a href="plugins.html">Lua plugins</a>).</td></tr>
 </tbody>
 </table>
 </div>
@@ -55,7 +54,3 @@ blocks, or four seconds after touching fire, lava or a powered activator rail.</
 <code>/tp @e[type=arrow] ~ ~5 ~</code> moves the arrow, <code>/execute as @e[type=xp_orb] run say</code> speaks on
 behalf of the orb (<code>[Experience Orb]</code>).</p>
 
-<h2 id="plugins">Plugin commands</h2>
-
-<p>A Lua plugin declares its commands in its code; they join the list sent to the client, with their completion,
-when the plugin loads.</p>

@@ -62,7 +62,7 @@
 <div><h2>Démarrer</h2><ul><li><a href="../pages/overview.html">Présentation</a></li><li><a href="../pages/install.html">Installer et lancer</a></li><li><a href="../pages/configuration.html">Configuration</a></li></ul></div>
 <div><h2>Le jeu</h2><ul><li><a href="../pages/world.html">Monde et génération</a></li><li><a href="../pages/gameplay.html">Survie et gameplay</a></li><li><a href="../pages/commands.html">Commandes</a></li></ul></div>
 <div><h2>Réseau</h2><ul><li><a href="../pages/networking.html">Connexion des joueurs</a></li><li><a href="../pages/protocol.html">Protocole</a></li></ul></div>
-<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins Lua</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
+<div><h2>Étendre le serveur</h2><ul><li><a href="../pages/plugins.html">Plugins</a></li><li><a href="../pages/resource-packs.html">Packs et interfaces</a></li><li><a href="../pages/menu-forge.html">Menu Forge</a></li><li><a href="../pages/web-panel.html">Panneau web</a></li></ul></div>
 <div><h2>Le projet</h2><ul><li><a href="../pages/architecture.html" aria-current="page">Architecture</a></li><li><a href="../pages/parity.html">Parité avec BDS</a></li><li><a href="../pages/roadmap.html">Feuille de route</a></li></ul></div>
   </nav>
 </aside>
@@ -71,7 +71,7 @@
   <article class="panel prose">
 <h1>Architecture</h1>
 
-<p class="lead">MC-RS est un workspace Cargo de 10 crates, environ 249 000 lignes de Rust. Le serveur tient dans
+<p class="lead">MC-RS est un workspace Cargo de 10 crates, environ 252 000 lignes de Rust. Le serveur tient dans
 <code>mc-rs-server</code> ; les autres crates portent le réseau, le format des données et les outils, chacun
 testable seul.</p>
 
@@ -135,8 +135,8 @@ testable seul.</p>
 <table class="table">
 <thead><tr><th>Crate</th><th>Rôle</th><th class="num">Lignes</th></tr></thead>
 <tbody>
-<tr><td><code>mc-rs-server</code></td><td>L'exécutable : boucle du serveur, connexions, monde, génération, entités, inventaires, commandes, plugins.</td><td class="num">218 400</td></tr>
-<tr><td><code>mc-rs-proto</code></td><td>Lecture et écriture des paquets Bedrock, lots compressés, version du protocole.</td><td class="num">10 500</td></tr>
+<tr><td><code>mc-rs-server</code></td><td>L'exécutable : boucle du serveur, connexions, monde, génération, entités, inventaires, commandes, plugins.</td><td class="num">221 500</td></tr>
+<tr><td><code>mc-rs-proto</code></td><td>Lecture et écriture des paquets Bedrock, lots compressés, version du protocole.</td><td class="num">10 600</td></tr>
 <tr><td><code>mc-rs-webui</code></td><td>Le <a href="web-panel.html">panneau web</a> : serveur HTTP, comptes, base de données, graphiques.</td><td class="num">4 200</td></tr>
 <tr><td><code>mc-rs-command</code></td><td>Moteur de commandes générique : catalogue, analyse des lignes, sélecteurs (<code>@a</code>, <code>@p</code>…), permissions.</td><td class="num">4 000</td></tr>
 <tr><td><code>mc-rs-raknet</code></td><td>Le transport RakNet sur UDP : sessions, fiabilité, accusés de réception, paquets découpés.</td><td class="num">3 400</td></tr>

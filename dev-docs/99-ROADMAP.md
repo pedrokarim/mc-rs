@@ -61,7 +61,8 @@ graine 4230451894214757421, générateur `noise`.
 
 ### Plateforme de plugins
 
-- Déclencher les événements enregistrés par `register_event`, avec annulation.
+- Moteur de plugins WebAssembly ([`plugins/08-WASM.md`](plugins/08-WASM.md)) et événements passés aux plugins, avec
+  annulation.
 - API du monde, des joueurs et des inventaires sans passer par des commandes.
 - Objets, blocs et entités déclarés par un plugin et envoyés au client à la connexion.
 - Menu Forge : sources de données et actions fournies par un plugin.
@@ -467,21 +468,10 @@ Quand une fonctionnalité doit être implémentée :
 - [x] Événements entité (EntityDamageEvent, EntityDeathEvent, EntitySpawnEvent, EntityDespawnEvent)
 - [x] Événements serveur (ServerStartEvent, DataPacketSendEvent, DataPacketReceiveEvent)
 
-### 6.2 - Plugin API — ✅ TERMINÉE
-- [x] PluginManifest (plugin.yml)
-- [x] Discover du dossier `plugins/` + chargement des manifests
-- [x] Dependency resolution basique (`depend`, `softdepend`, `loadbefore`, ordre `STARTUP`/`POSTWORLD`)
-- [x] Plugin data folder
-- [x] Plugin lifecycle (load, enable, disable)
-- [x] Plugin config
-
-### 6.3 - Lua plugins — ✅ TERMINÉE
-- [x] LuaPluginLoader
-- [x] API Lua : lifecycle, commands, config
-- [x] API Lua : events (`register_event(name, fn)`) + scheduler (`schedule_after(ticks, fn)`)
-- [x] PluginRuntime gagne tick_counter / scheduled_tasks / event_handlers
-- [x] tick_scheduler() appelé chaque server tick (100 TPS)
-- [x] Exemples de plugins
+### 6.2 et 6.3 - Plugins Lua, retirés le 18/12/2026
+Le chargeur de plugins (`plugin.yml`, dépendances, cycle de vie, configuration, dossier de données) et l'API Lua
+(commandes, événements, tâches planifiées) ont été retirés : les plugins sont refaits en WebAssembly
+([`plugins/`](plugins/README.md)).
 
 ### 6.4 - Commandes — ✅ TERMINÉE (62 commandes, parité PMMP + extension vanilla)
 
@@ -564,7 +554,7 @@ priorité car peu utilisées en pratique.
 **Tests** : 17 tests dans `commands::tests`, dont 11 fonctionnels end-to-end
 (world blocks + gamerules + tags simulés dans TestRuntime).
 
-**Résultat Phase 6 :** Serveur extensible via plugins Lua avec scheduler + events.
+**Résultat Phase 6 :** système d'événements en place ; les plugins Lua, faits puis retirés le 18/12/2026, sont refaits en WebAssembly.
 
 ---
 
@@ -650,7 +640,7 @@ listés en "à brancher" sont maintenant **branchés** :
 | 3 | World interaction (blocs, persistence) | ✅ Terminée |
 | 4 | Entities & Combat (mobs, AI base, spawn naturel, loot) | ✅ Terminée |
 | 5 | Game systems (crafting, enchant, worldgen, block entities) | ✅ Terminée |
-| 6 | Plugin system (Lua events + scheduler) | ✅ Terminée |
+| 6 | Plugin system (événements) | ✅ Événements faits ; plugins Lua retirés le 18/12/2026, refaits en WebAssembly |
 | 7 | Polish & Performance | ✅ Terminée (entity culling + shared batch + chunk cache PMMP) |
 | DATA | Import bedrock-samples Mojang 1.26.10.4 | ✅ Terminée |
 | INV | Port intégral InventoryManager PMMP | ✅ Terminée + chest/crafting/anvil routing |

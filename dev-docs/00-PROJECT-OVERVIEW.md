@@ -15,9 +15,9 @@ Le projet a deux étapes, dans cet ordre.
    - changer les interfaces (formulaires, menus, écrans, affichage en jeu) ;
    - changer la façon dont le jeu fonctionne (règles, comportements, nouvelles mécaniques).
 
-   Ce qui existe déjà pour cette étape : les plugins Lua ([`11-PLUGIN-SYSTEM.md`](11-PLUGIN-SYSTEM.md)), les
-   packs envoyés par le serveur ([`16-RESOURCE-PACK-PIPELINE.md`](16-RESOURCE-PACK-PIPELINE.md)), les
-   interfaces pilotées par le serveur ([`17-UI-LAYOUTS.md`](17-UI-LAYOUTS.md)) et Menu Forge
+   Les plugins sont refaits en WebAssembly : Lua est retiré depuis le 18/12/2026 (cadrage dans
+   [`plugins/`](plugins/README.md)). Ce qui existe déjà pour cette étape : les packs envoyés par le serveur
+   ([`16-RESOURCE-PACK-PIPELINE.md`](16-RESOURCE-PACK-PIPELINE.md)), les interfaces pilotées par le serveur ([`17-UI-LAYOUTS.md`](17-UI-LAYOUTS.md)) et Menu Forge
    ([`32-MENU-FORGE.md`](32-MENU-FORGE.md)).
 
 La deuxième étape commence quand la première est solide : un contenu ajouté se construit sur un jeu de

@@ -56,7 +56,7 @@ export default {
       commands: 'Commandes',
       networking: 'Connexion des joueurs',
       protocol: 'Protocole',
-      plugins: 'Plugins Lua',
+      plugins: 'Plugins',
       'resource-packs': 'Packs et interfaces',
       'menu-forge': 'Menu Forge',
       'web-panel': 'Panneau web',
@@ -196,7 +196,7 @@ Survoler une couleur donne son nombre.`,
       movement: { title: 'Mouvement du joueur', text: 'Simulé et corrigé par le serveur, comme BDS.' },
       'sub-chunks': { title: 'Sous-chunks', text: 'Colonnes envoyées vides, sous-chunks à la demande du jeu.' },
       liquids: { title: 'Liquides et décor', text: 'Écoulement, arbres et fleurs aux places de BDS.' },
-      'plugins-world': { title: 'Plugins dans le monde', text: 'Lire et poser des blocs, créer des entités sans commande.' },
+      'plugins-world': { title: 'Plugins WebAssembly', text: 'Plugins refaits en WebAssembly ; blocs et entités sans commande.' },
       content: { title: 'Contenu ajouté', text: 'Objets, blocs et entités envoyés au jeu à la connexion.' },
       interfaces: { title: 'Interfaces et mécaniques', text: 'Menus, dégâts, faim, apparitions changés par un plugin.' },
     },
@@ -397,15 +397,6 @@ et la place que prennent ses 4 096 blocs ; les deux boutons rejouent l'envoi de 
           lan_discovery_port: {
             label: 'Port de la découverte LAN',
             help: 'Le jeu n\'en interroge pas d\'autre que 7551 ; un autre port ne sert qu\'aux tests.',
-          },
-        },
-      },
-      plugins: {
-        title: 'Plugins',
-        fields: {
-          directory: {
-            label: 'Dossier des plugins',
-            help: 'Un sous-dossier par plugin. Leurs données vont dans plugin_data/.',
           },
         },
       },

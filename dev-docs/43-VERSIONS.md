@@ -27,7 +27,7 @@ Est cassant tout ce qui oblige un utilisateur du serveur à agir ou lui fait per
 - un changement de palette qui migre les mondes à l'ouverture, ou une nouvelle version des sauvegardes de joueurs
   (`CURRENT_PLAYER_DATA_VERSION`) ;
 - une clé de `server.toml` renommée, retirée ou dont la valeur par défaut change ;
-- un changement de l'API des plugins Lua, du format des packs servis ou de l'export Menu Forge.
+- un changement de l'API des plugins, du format des packs servis ou de l'export Menu Forge.
 
 Avant 1.0.0, un changement cassant monte le mineur, comme le prévoit Semantic Versioning pour les versions 0.x.
 Il est toujours écrit dans le journal, sous « Changements cassants ».
@@ -62,7 +62,7 @@ Une release se fait quand Karim la demande, ou à la fin d'un chantier quand il 
    un tag différent de la version du `Cargo.toml`. Vérifier la release sur GitHub une fois le workflow fini.
 
 L'archive contient l'exécutable, `start.bat` ou `start.sh`, la notice `LISEZMOI.txt`, la licence, les packs
-de `resource_packs/`, l'export Menu Forge et le plugin `example-lua` : `scripts/release/package.sh`, qui
+de `resource_packs/` et l'export Menu Forge : `scripts/release/package.sh`, qui
 s'utilise aussi à la main pour essayer une archive avant de poser le tag. Les archives s'appellent
 `mc-rs-windows-x64.zip` et `mc-rs-linux-x64.tar.gz`, sans numéro de version : les boutons de téléchargement du
 site de documentation pointent sur `releases/latest/download/<archive>`, que GitHub dirige vers la dernière
@@ -93,6 +93,13 @@ juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la p
 | 0.13.0 | 2026-12-09 `768f3b3` | Console interactive du terminal | 2259 (1.26.70) |
 
 ## 6. Journal des versions
+
+### Prochaine version (pas encore publiée)
+
+Changements cassants :
+
+- les plugins Lua ne sont plus chargés, la section `[plugins]` de `server.toml` est ignorée : les plugins sont refaits
+  en WebAssembly ([`plugins/`](plugins/README.md)).
 
 ### 0.13.0 – 2026-12-10
 

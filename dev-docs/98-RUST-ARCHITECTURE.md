@@ -59,7 +59,6 @@ mc-rs-server
 | `rand` | 0.8 | RNG |
 | `noise` | 0.9 | Perlin/Simplex noise |
 | `rusty-leveldb` | 3.x | LevelDB |
-| `mlua` | 0.9 | Lua 5.4 pour plugins |
 | `dashmap` | 5.x | Concurrent HashMap |
 | `parking_lot` | 0.12 | Mutex/RwLock rapides |
 | `byteorder` | 1.x | Byte order helpers |
@@ -206,8 +205,7 @@ let packet = StartGamePacket::builder()
 
 ```toml
 [features]
-default = ["lua-plugins", "zlib"]
-lua-plugins = ["mlua"]
+default = ["zlib"]
 wasm-plugins = ["wasmtime"]
 snappy = ["snap"]
 zlib = ["flate2"]

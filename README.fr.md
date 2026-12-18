@@ -36,7 +36,7 @@ que ce soit.
   travail, redstone, cultures, usage des objets, tables de butin et échanges des villageois.
 - Mobs mesurés contre BDS : combat, wither, blaze, ghast, phantom, villages, patrouilles et raids.
 - Les 82 commandes de BDS avec leur complétion, dont 76 exécutées, plus 19 commandes propres à MC-RS.
-- Plugins Lua 5.4, packs de ressources servis par le serveur, menus Menu Forge.
+- Packs de ressources servis par le serveur, menus Menu Forge. Le système de plugins est refait en WebAssembly.
 - Panneau d'administration web, RCON, Query.
 
 Ce qui manque encore (déplacement du joueur simulé par le serveur, chargement par sous-chunks, eau de la génération
@@ -70,13 +70,10 @@ cd run
 ```
 
 Au premier lancement, le serveur écrit `server.toml` dans son dossier de travail, puis y garde les mondes, les
-journaux et ses bases. Dans ce dépôt, ce dossier est `run/`, ignoré par git. Pour servir les plugins, les packs et
-l'export Menu Forge du dépôt :
+journaux et ses bases. Dans ce dépôt, ce dossier est `run/`, ignoré par git. Pour servir les packs et l'export
+Menu Forge du dépôt :
 
 ```toml
-[plugins]
-directory = "../plugins"
-
 [resource_pack]
 directory = "../resource_packs"
 
@@ -102,7 +99,8 @@ visite crée le compte administrateur. Détails : [Panneau web](https://pedroka
 | Dossier | Contenu |
 |---|---|
 | `crates/` | Le code : `mc-rs-server` (l'exécutable), réseau (`mc-rs-raknet`, `mc-rs-nethernet`, `mc-rs-crypto`), format (`mc-rs-proto`, `mc-rs-nbt`), `mc-rs-command`, `mc-rs-console`, `mc-rs-webui`, `mc-rs-sim` |
-| `plugins/`, `resource_packs/`, `menu_forge/` | Plugins, packs et menus livrés en exemple |
+| `resource_packs/`, `menu_forge/` | Packs et menus livrés en exemple |
+| `plugins/` | Vide en attendant le système de plugins en WebAssembly |
 | `scripts/` | Import des données du jeu, outils de comparaison avec BDS, construction du site |
 | `docs/` | Le site de documentation, publié sur GitHub Pages |
 | `dev-docs/` | Notes de développement, une par chantier |

@@ -21,8 +21,9 @@ protocole 1001 (Bedrock 1.26.30), la référence est BDS lui-même, observé en 
   <li><strong>Une plateforme de plugins et de mods.</strong> C'est la raison d'être du projet. Un plugin doit
     pouvoir ajouter du contenu que le client reçoit à la connexion (objets, blocs, entités, textes), changer les
     interfaces et changer les règles du jeu, sans que le joueur installe quoi que ce soit. Les premières briques
-    existent déjà : <a href="plugins.html">plugins Lua</a>, <a href="resource-packs.html">packs servis par le
-    serveur</a> et <a href="menu-forge.html">menus Menu Forge</a>.</li>
+    existent déjà : <a href="resource-packs.html">packs servis par le serveur</a> et
+    <a href="menu-forge.html">menus Menu Forge</a> ; les <a href="plugins.html">plugins</a> eux-mêmes sont refaits en
+    WebAssembly.</li>
 </ol>
 
 <p>La parité passe d'abord : un contenu ajouté se construit sur un jeu de base fidèle.</p>
@@ -64,7 +65,7 @@ montre comment la boucle du serveur, à 100 tours par seconde, porte les 20 tick
 <tr><td>Code source</td><td>fermé</td><td>ouvert (LGPL)</td><td>ouvert (MIT)</td></tr>
 <tr><td>Version de Bedrock</td><td>la dernière</td><td>s'arrête à 1.26.30</td><td>1.26.70 (protocole 2259)</td></tr>
 <tr><td>Comportement du jeu</td><td>la référence</td><td>réécrit à la main</td><td>mesuré contre BDS</td></tr>
-<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>Lua : commandes, tâches, événements</td></tr>
+<tr><td>Plugins</td><td>scripts et add-ons</td><td>PHP, très nombreux</td><td>refaits en WebAssembly</td></tr>
 </tbody>
 </table>
 </div>

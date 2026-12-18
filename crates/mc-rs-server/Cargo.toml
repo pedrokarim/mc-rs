@@ -17,8 +17,6 @@ tracing-appender = { workspace = true }
 chrono = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-serde_yaml = { workspace = true }
-mlua = { workspace = true }
 toml = "0.8"
 uuid = { workspace = true }
 bytes = { workspace = true }
