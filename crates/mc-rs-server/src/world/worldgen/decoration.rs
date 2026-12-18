@@ -946,14 +946,17 @@ fn decorate_special(
     }
 
     // Buissons (`patch_bush`, officiel 1/4) — petit patch sur l'herbe.
-    // Bushes of the biomes the surface rules of BDS cover are placed there (`surface_decor`).
+    // Bushes of the biomes the surface rules of BDS cover are placed there (`surface_decor`), and a biome whose
+    // grass they place has its bushes from them only (none in a BDS 1.26.70.3 savanna, outside the bush rule).
     if rng.next_bounded_int(4) == 0 {
         for _ in 0..(2 + rng.next_bounded_int(4)) {
             let lx = rng.next_bounded_int(16);
             let lz = rng.next_bounded_int(16);
             let ground = surfaces[lx as usize][lz as usize];
+            let biome = biome_at(lx as usize, lz as usize);
             if ground > SEA_LEVEL
-                && !covered(biome_at(lx as usize, lz as usize), DecorKind::Bush)
+                && !covered(biome, DecorKind::Bush)
+                && !covered(biome, DecorKind::Grass)
                 && at(grid, lx, ground, lz) == pal.grass_block
                 && at(grid, lx, ground + 1, lz) == pal.air
             {

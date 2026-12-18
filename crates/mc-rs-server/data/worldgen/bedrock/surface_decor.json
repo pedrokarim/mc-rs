@@ -73,6 +73,32 @@
    ]
   },
   {
+   "id": "minecraft:savanna_first_double_plant_grass_feature",
+   "pass": "first_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    5
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:grass_double_plant_patch_feature",
+   "biomes": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau"
+   ]
+  },
+  {
    "id": "minecraft:birch_forest_before_surface_wildflowers_feature_rules",
    "pass": "before_surface_pass",
    "iterations": {
@@ -418,6 +444,55 @@
    "biomes": [
     "minecraft:plains",
     "minecraft:sunflower_plains"
+   ]
+  },
+  {
+   "id": "minecraft:savanna_after_surface_flowers_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    16
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_overworld_flower_feature",
+   "biomes": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau"
+   ]
+  },
+  {
+   "id": "minecraft:savanna_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 20
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "feature": "minecraft:scatter_tall_grass_feature",
+   "biomes": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau"
    ]
   }
  ],
@@ -1492,6 +1567,12 @@
      "minecraft:mega_jungle_tree_feature",
      "minecraft:select_jungle_tree_feature"
     ]
+   }
+  },
+  "minecraft:legacy:overworld_flower_feature": {
+   "legacy_flower": {
+    "kind": "overworld",
+    "tries": 1
    }
   },
   "minecraft:legacy:plains_flower_feature": {
@@ -2594,6 +2675,29 @@
      4
     ],
     "feature": "minecraft:leaf_litter_feature"
+   }
+  },
+  "minecraft:scatter_overworld_flower_feature": {
+   "scatter": {
+    "iterations": 64,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:legacy:overworld_flower_feature"
    }
   },
   "minecraft:scatter_plains_flower_feature": {

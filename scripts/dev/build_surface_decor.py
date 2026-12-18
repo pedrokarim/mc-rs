@@ -35,6 +35,7 @@ RULES = [
     'minecraft:forest_first_foliage_feature',
     'minecraft:flower_forest_first_foliage_feature',
     'minecraft:plains_first_double_plant_grass_feature',
+    'minecraft:savanna_first_double_plant_grass_feature',
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
     'minecraft:forest_surface_trees_feature',
@@ -49,6 +50,8 @@ RULES = [
     'minecraft:flower_forest_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_tall_grass_feature_rules',
+    'minecraft:savanna_after_surface_flowers_feature_rules',
+    'minecraft:savanna_after_surface_tall_grass_feature_rules',
 ]
 
 # Features BDS codes in C++.
@@ -71,6 +74,11 @@ NATIVE = {
     # Kind 0 (`0xd2d6c50`), without a draw: the flower of the noise at (x / 48, z / 48). One try, as in the plains.
     'minecraft:legacy:flower_forest_flower_feature': {
         'legacy_flower': {'kind': 'flower_forest', 'tries': 1},
+    },
+    # Kind 2 (`0xd2d6c50`, default case): a dandelion when `nextInt(3)` is 0, otherwise a poppy. One try, as in the
+    # plains (`+0x28` of the constructor in the feature registry).
+    'minecraft:legacy:overworld_flower_feature': {
+        'legacy_flower': {'kind': 'overworld', 'tries': 1},
     },
     # `FlowerBedFeature` (`0x51c0110`): growth then direction, `nextInt(4)` each, then the block where the origin
     # is air and the flower survives (500 wildflowers of a BDS birch forest out of 500 at their block and state).
@@ -185,7 +193,7 @@ def iterations(value, ident):
     if isinstance(value, int):
         return {'constant': value}
     # `variable.is_legacy` is 0 in a new world.
-    if value == 'variable.is_legacy == 0.0 ? 1 : 0':
+    if value in ('variable.is_legacy == 0.0 ? 1 : 0', 'variable.is_legacy ? 0 : 1'):
         return {'constant': 1}
     m = NOISE_ITERATIONS.match(value)
     if m and m.group(1) == m.group(3) and m.group(2) == m.group(4):

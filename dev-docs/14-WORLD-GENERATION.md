@@ -1045,7 +1045,7 @@ de fleurs et plaines inchangées. La taïga enneigée suit la même règle, sans
 Restent les fougères, les buissons de baies sucrées, les champignons et l’herbe de la taïga, la grove (règles
 `grove_*`, hauteur `query.above_top_solid` et itérations en `Math.Random`) et la méga-taïga.
 
-### Savane : acacias
+### Savane : acacias, herbe et fleurs
 
 `savanna_surface_trees_feature` pose les arbres de la savane et du plateau de savane (`LegacyTreeFeature` de type 12,
 un arbre par chunk) ; son sélecteur (ELF `0x51eb290`) donne `savanna_tree_feature` quand `nextInt(5)` est au-dessus
@@ -1071,8 +1071,23 @@ Savane de la graine 4817747595384169343, chunks (-6, -6) à (1, 1), 16 384 colo
 arbres que mc-rs pose et que BDS refuse (volume pris par un voisin, voir « Forêt »). Les tirages par arbre
 concordent. Taïga, plaines enneigées, forêt, forêt de bouleaux, forêt de fleurs et plaines inchangées.
 
-Restent l’herbe, les fleurs et les doubles herbes de la savane (31 % des cases de plantes), et la savane modifiée
-(type 13, deux arbres, sélecteur `0x51eb3b0`).
+Les plantes de la savane non modifiée viennent de trois règles du pack 1.26.70.3 :
+`savanna_first_double_plant_grass_feature` (`first_pass`, une chance sur 5, les doubles herbes des plaines),
+`savanna_after_surface_flowers_feature_rules` (une chance sur 16, `scatter_overworld_flower_feature`) et
+`savanna_after_surface_tall_grass_feature_rules` (20 essais de `scatter_tall_grass_feature`). La fleur est
+`legacy:overworld_flower_feature`, la sorte 2 de `LegacyFlowerFeature` (sorte lue dans le registre des features,
+ELF `0x4e2bb50`) : le pissenlit quand `nextInt(3)` vaut 0, sinon le coquelicot (19 pissenlits et 33 coquelicots
+chez BDS). La règle des buissons ne couvre pas la savane : l’ancienne pose de buissons de mc-rs s’arrête dans les
+biomes dont les règles posent l’herbe.
+
+Même savane : 77,7 % des cases de plantes au bloc de BDS (31,0 % avant) et 84,6 % des cases d’arbres (81,3 %), les
+herbes ne prenant plus la place des feuilles basses. Les fleurs ne sont qu’à 13 sur 52 au même bloc : la hauteur
+de l’origine d’une touffe est lue sur le bruit, sans les acacias que BDS a déjà posés (`shortcut:` dans
+`SurfaceDecor::run_rule`), et un essai qui tombe dans l’air chez l’un et sous terre chez l’autre décale les tirages
+suivants. Le rectangle de forêt, qui contient de la savane, passe de 36,9 % à 63,1 % des cases de plantes ; les
+autres rectangles ne bougent pas.
+
+Reste la savane modifiée (type 13, deux arbres, sélecteur `0x51eb3b0`), avec ses herbes.
 
 ### Jungle : arbres géants, buissons, lianes et cacao
 

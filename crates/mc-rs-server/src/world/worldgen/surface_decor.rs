@@ -671,6 +671,8 @@ impl Coord {
 enum FlowerKind {
     /// Kind 0: by the noise at `(x / 48, z / 48)`, without a draw.
     FlowerForest,
+    /// Kind 2: a dandelion when `nextInt(3)` is 0, otherwise a poppy.
+    Overworld,
     /// Kind 3.
     Plains,
 }
@@ -1007,6 +1009,7 @@ impl SurfaceDecor {
                     kind: match kind.as_str() {
                         "plains" => FlowerKind::Plains,
                         "flower_forest" => FlowerKind::FlowerForest,
+                        "overworld" => FlowerKind::Overworld,
                         other => panic!("unsupported legacy flower kind {other} in {name}"),
                     },
                     tries: *tries,
@@ -1614,6 +1617,10 @@ impl SurfaceDecor {
                 let flower = match kind {
                     FlowerKind::Plains => plains_flower(ctx.rng, p),
                     FlowerKind::FlowerForest => flower_forest_flower(p),
+                    FlowerKind::Overworld if ctx.rng.next_int(3) == 0 => {
+                        BLOCKS.get("minecraft:dandelion")
+                    }
+                    FlowerKind::Overworld => BLOCKS.get("minecraft:poppy"),
                 };
                 let mut q = p;
                 let mut placed = false;
@@ -3165,6 +3172,58 @@ mod tests {
             for (x, z) in [(9, 8), (8, 9), (9, 9)] {
                 assert_eq!(column(x, z), height - 1, "seed {seed}");
             }
+        }
+    }
+
+    /// The savanna places the flower of kind 2: a dandelion when `nextInt(3)` is 0, otherwise a poppy (BDS 1.26.70.3
+    /// savanna: 19 dandelions and 33 poppies).
+    #[test]
+    fn overworld_flower_draws_one_in_three() {
+        let names = ["minecraft:savanna".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Flowers));
+        assert!(decor.covers(&names[0], DecorKind::Grass));
+        let flower = decor
+            .features
+            .iter()
+            .position(|f| {
+                matches!(
+                    f,
+                    Feature::LegacyFlower {
+                        kind: FlowerKind::Overworld,
+                        ..
+                    }
+                )
+            })
+            .expect("overworld flower");
+        let top_of = |_: i32, _: i32| 70;
+        for seed in 0..20 {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            assert!(decor.run_feature(
+                flower,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut BedrockRandom::new(seed),
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            ));
+            let expected = match BedrockRandom::new(seed).next_int(3) {
+                0 => "minecraft:dandelion",
+                _ => "minecraft:poppy",
+            };
+            assert_eq!(
+                state::name(proxy.placed[&[0, 71, 0]].block),
+                expected,
+                "seed {seed}"
+            );
         }
     }
 
