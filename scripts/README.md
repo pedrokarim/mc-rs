@@ -50,6 +50,8 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
 
 - `dev/test_motd.py` : interroge un serveur (Unconnected Ping) et affiche son MOTD ; `--compare` compare
   mc-rs (19132) et BDS (19133).
+- `dev/file_sizes.py` : taille des fichiers Rust de `crates/` (sans `vendor/` ni les tables générées, marquées `@generated`),
+  répartition et plus gros fichiers ; `--top N`, `--min <lignes>`. Sert à repérer les fichiers à découper.
 - `dev/udp_proxy.py` : relais UDP 19133 → 19132, pour contourner la restriction de boucle locale des
   applications UWP quand le client tourne sur la même machine.
 
