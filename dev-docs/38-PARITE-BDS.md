@@ -22,6 +22,19 @@ de BDS : `ramassage`, `inventaire`, `administration` (`op` et `deop` par le nom
 verdicts qu'avec le compte, sauf deux écarts de mc-rs que seul un joueur hors ligne montrait (le `PlayFabID` de
 PlayerList et la sauvegarde du joueur, suite `survie-sauvegarde`), corrigés depuis.
 
+BDS range un joueur hors ligne dans son monde sous le `SelfSignedId` de ses données de client (clé
+`player_<SelfSignedId>`, qui mène à `player_server_<uuid>`), ni sous son nom ni sous l'UUID de son identité : un
+bot reconnecté avec le même nom et la même identité, mais un autre `SelfSignedId`, repart comme un joueur neuf
+(position recalculée, inventaire vide). Le vrai client garde son `SelfSignedId` d'une connexion à l'autre ; le bot
+du banc aussi, à chaque reconnexion. mc-rs range désormais un joueur sous son XUID pour une connexion Xbox, sous
+son `SelfSignedId` sinon (`player_data::save_key`) : deux joueurs hors ligne de même nom ont deux sauvegardes
+distinctes. Un XUID qui n'est pas fait de chiffres et un `SelfSignedId` qui n'est pas un UUID ne donnent pas de
+sauvegarde, puisque la clé devient un nom de fichier. `survie-sauvegarde` passe hors ligne (5 harnais sur 5), et
+`redemarrage`, `joueur`, `survie-deux-joueurs` et `connexion` aussi.
+
+Écart restant : mc-rs refuse un joueur hors ligne en NetherNet (il exige l'identité signée d'un compte), alors que
+BDS 1.26.70.3 le reçoit quand `online-mode` est à faux. Le banc joint donc mc-rs en RakNet hors ligne.
+
 ```powershell
 cargo build --release -p mc-rs-server
 cd scripts\dev\bds_capture; $env:GOARCH = "amd64"; go build -o bds-capture.exe .; cd ..\..\..

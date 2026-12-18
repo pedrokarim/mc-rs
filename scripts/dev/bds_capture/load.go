@@ -466,7 +466,8 @@ type loadBot struct {
 const flyPerTick = 10.85 / 20
 
 // dialLoadBot connecte un bot. Sans src, il est hors ligne sous le nom donné ; avec src, il se connecte avec
-// le compte Xbox du jeton (NetherNet, qui l'exige sur BDS 1.26.70, même avec online-mode=false).
+// le compte Xbox du jeton. BDS 1.26.70.3 reçoit un bot hors ligne en NetherNet quand online-mode est à faux, mc-rs
+// exige le compte en NetherNet.
 func dialLoadBot(network, addr, name string, src oauth2.TokenSource, requestSubChunks bool) (*loadBot, error) {
 	dialer := minecraft.Dialer{IdentityData: login.IdentityData{DisplayName: name}}
 	timeout := 30 * time.Second

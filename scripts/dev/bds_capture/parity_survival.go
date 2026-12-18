@@ -371,7 +371,7 @@ func (b *botSession) redial(pause time.Duration) string {
 	// Adresse du serveur pour cet essai : destination du premier paquet, que le client envoie
 	// (RequestNetworkSettings).
 	var attemptRemote string
-	offline, name, identity := b.surv.offline, b.name, b.identity
+	offline, name, identity, selfSigned := b.surv.offline, b.name, b.identity, b.conn.ClientData().SelfSignedID
 	dialer := minecraft.Dialer{TokenSource: src, PacketFunc: func(h packet.Header, payload []byte, from, to net.Addr) {
 		if attemptRemote == "" {
 			attemptRemote = to.String()
@@ -379,8 +379,10 @@ func (b *botSession) redial(pause time.Duration) string {
 		b.recordPacket(h, payload, from, to)
 	}}
 	if offline {
-		// The same player as before the reconnection: gophertunnel would draw a new identity and name it Steve.
+		// The same player as before the reconnection, as the real client keeps them: gophertunnel would draw a new
+		// identity, name it Steve and draw a new SelfSignedId, the key under which BDS saves an offline player.
 		dialer.IdentityData = login.IdentityData{DisplayName: name, Identity: identity}
+		dialer.ClientData.SelfSignedID = selfSigned
 	}
 	var conn *minecraft.Conn
 	var err error

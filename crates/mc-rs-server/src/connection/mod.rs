@@ -177,6 +177,8 @@ pub struct Connection {
     pub display_name: Option<String>,
     pub uuid: Option<uuid::Uuid>,
     pub xuid: Option<String>,
+    /// Key of the player's save (`player_data::save_key`): XUID of an Xbox login, otherwise `SelfSignedId`.
+    pub save_key: Option<String>,
     pub(super) client_pub_key_b64: Option<String>,
     /// Skin parsée depuis le `client_data_jwt` au login. `None` si offline ou
     /// parse échoué — le broadcast tombe alors sur `SerializedSkin::default`.
@@ -403,6 +405,7 @@ impl Connection {
             display_name: None,
             uuid: None,
             xuid: None,
+            save_key: None,
             client_pub_key_b64: None,
             skin: None,
             build_platform: mc_rs_proto::packets::player::PlayerListAdd::BUILD_PLATFORM_UNKNOWN,

@@ -437,6 +437,21 @@ impl PlayerSaveData {
     }
 }
 
+/// Key of a player's save, as BDS 1.26.70.3 keys its players: the XUID of an Xbox login, otherwise the
+/// `SelfSignedId` the client sends in its client data, kept by the client from one connection to the next. BDS
+/// records an offline player under `player_<SelfSignedId>`, and a reconnection with another `SelfSignedId` but
+/// the same name and identity UUID is a new player there (`survie-sauvegarde/reconnexion`, bench player offline).
+/// The key becomes a file name: a XUID other than digits, or a `SelfSignedId` that is not a UUID, gives no save.
+pub fn save_key(authenticated: bool, xuid: Option<&str>, self_signed_id: &str) -> Option<String> {
+    if authenticated {
+        let xuid = xuid.filter(|x| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit()))?;
+        return Some(xuid.to_string());
+    }
+    uuid::Uuid::parse_str(self_signed_id)
+        .ok()
+        .map(|id| id.hyphenated().to_string())
+}
+
 /// Load player data from disk. Returns None if no save exists.
 pub fn load_player(world_dir: &Path, xuid: &str) -> Option<PlayerSaveData> {
     let path = players_dir(world_dir).join(format!("{xuid}.json"));
@@ -476,6 +491,26 @@ pub fn save_player(world_dir: &Path, xuid: &str, data: &PlayerSaveData) -> std::
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An Xbox login is saved under its XUID, an offline one under its `SelfSignedId`; anything that could leave
+    /// the players folder gives no key.
+    #[test]
+    fn save_key_follows_the_login() {
+        let id = "58c05a33-448c-4b03-8e03-ddee0173c970";
+        assert_eq!(
+            save_key(true, Some("2535428"), id).as_deref(),
+            Some("2535428")
+        );
+        assert_eq!(save_key(false, Some("2535428"), id).as_deref(), Some(id));
+        assert_eq!(
+            save_key(false, None, &id.to_uppercase()).as_deref(),
+            Some(id)
+        );
+        assert_eq!(save_key(true, Some("../x"), id), None);
+        assert_eq!(save_key(true, None, id), None);
+        assert_eq!(save_key(false, None, "../../level"), None);
+        assert_eq!(save_key(false, None, ""), None);
+    }
 
     /// Chaque monde a ses propres fiches : une fiche d'un monde n'est pas lue dans un autre.
     #[test]

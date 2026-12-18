@@ -698,9 +698,9 @@ async fn main() {
             }
             // Save all connected players
             for conn in connections.values() {
-                if let Some(ref xuid) = conn.xuid {
+                if let Some(ref key) = conn.save_key {
                     let save = conn.save_data();
-                    let _ = player_data::save_player(&world_dir, xuid, &save);
+                    let _ = player_data::save_player(&world_dir, key, &save);
                 }
             }
             info!("World and player data saved.");
@@ -4428,11 +4428,11 @@ fn process_peer_events(
                         conn.stop_sleep();
                         conn.close_current_window(&mut Vec::new());
                         conn.release_sign();
-                        if let Some(ref xuid) = conn.xuid {
+                        if let Some(ref key) = conn.save_key {
                             let save_data = conn.save_data();
                             if let Err(e) = player_data::save_player(
                                 &crate::config::world_dir(&server_state.world_name),
-                                xuid,
+                                key,
                                 &save_data,
                             ) {
                                 warn!("Failed to save player data: {}", e);

@@ -132,11 +132,20 @@ impl Connection {
                     // déduit du XUID (sinon tous les joueurs ont l'UUID nul).
                     self.uuid = Some(uuid_from_xuid(xuid));
                 }
+                let self_signed_id = jwt::decode_jwt(&pkt.client_data_jwt)
+                    .ok()
+                    .and_then(|data| data.claims["SelfSignedId"].as_str().map(str::to_string))
+                    .unwrap_or_default();
+                self.save_key = player_data::save_key(
+                    identity.authenticated,
+                    self.xuid.as_deref(),
+                    &self_signed_id,
+                );
                 // Load saved player data if exists
-                if let Some(ref xuid) = self.xuid {
+                if let Some(ref key) = self.save_key {
                     if let Some(save) = player_data::load_player(
                         &crate::config::world_dir(&self.config.world_name),
-                        xuid,
+                        key,
                     ) {
                         self.position = [
                             save.position[0] as f32,

@@ -693,11 +693,11 @@ impl ExecutionContext<'_> {
 
     fn save_player_state(&self, addr: SocketAddr) {
         if let Some(connection) = self.connections.get(&addr) {
-            if let Some(ref xuid) = connection.xuid {
+            if let Some(ref key) = connection.save_key {
                 let save = connection.save_data();
                 let _ = player_data::save_player(
                     &crate::config::world_dir(&self.server_state.world_name),
-                    xuid,
+                    key,
                     &save,
                 );
             }
