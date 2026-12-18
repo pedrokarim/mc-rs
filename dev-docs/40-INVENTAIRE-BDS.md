@@ -99,7 +99,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Joueur
 
-- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 12 sur 15 ; restent la marche lente d'un client immobile (sur le sol et dans l'eau), l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client à la nage en sprint, en vol, dans une colonne de bulles, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente
+- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, échelle et liane menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 12 sur 15, echelles 8 sur 9 ; restent la marche lente et la glissade d'un client immobile (sur le sol, dans l'eau, sur l'échelle), l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client à la nage en sprint, en vol, dans une colonne de bulles, sur un échafaudage, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente
 
 ### Mécaniques : Postes de travail
 

@@ -7,7 +7,8 @@
 //! 0.91 in the air, both from the ground state at the start of the step). Then it compares the body with the
 //! position the client reports:
 //!
-//! - an axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate;
+//! - an axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate, unless a wall stopped the
+//!   body on that axis in this input;
 //! - farther than the acceptance threshold (compared with the squared distance), the client is corrected to the body
 //!   at once, at most once every 6 inputs;
 //! - an offset that lasts 10 inputs is corrected; an offset only counts from 6 inputs after a correction, so that a
@@ -53,6 +54,13 @@ const WATER_WALL_CLIMB: f32 = 0.3;
 /// Friction in lava on every axis (deeper than [`WATER_JUMP_THRESHOLD`]), and the sink of each input (gravity / 4).
 const LAVA_FRICTION: f32 = 0.5;
 const LAVA_SINK: f32 = 0.02;
+/// On a ladder or a vine: largest horizontal speed and fall per input (BDS 1.26.70.3: a body that slides down is
+/// corrected with a velocity of (−0.2 − 0.08) × 0.98).
+const CLIMB_MAX_SPEED: f32 = 0.15;
+const CLIMB_MAX_FALL: f32 = 0.2;
+/// Vertical velocity of a player who pushes against a wall while on a ladder or a vine, after gravity: BDS moves it up
+/// 0.2 per input and corrects it with that velocity.
+const CLIMB_SPEED: f32 = 0.2;
 /// Inputs between two corrections, and after a correction before the body is drawn toward the client again.
 const CORRECTION_INTERVAL: u64 = 6;
 /// Inputs an offset lasts before it is corrected.
@@ -128,6 +136,13 @@ impl Connection {
         });
     }
 
+    /// Input tick of the body's last correction when it falls within the inputs that follow it without any new
+    /// correction (BDS 1.26.70.3: a `/tp` there is not corrected either, suite `echelles`).
+    pub(super) fn recent_body_correction(&self) -> Option<u64> {
+        let last = self.player_body.as_ref()?.last_correction?;
+        (self.last_input_tick.saturating_sub(last) < CORRECTION_INTERVAL).then_some(last)
+    }
+
     /// One input: the eye position and ground state the server keeps and the correction to send, if any. `None`
     /// keeps the client's position.
     pub(super) fn player_motion_input(
@@ -176,28 +191,31 @@ impl Connection {
         let since_correction = body
             .last_correction
             .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
-        let sneaking = self.is_sneaking;
         let fluid = fluid_above_feet(&mut cache, body.feet);
-        step(
-            &mut cache,
-            body,
-            input,
-            Motion {
-                speed,
-                air_speed,
-                sprinting: self.is_sprinting,
-                sneaking,
-                fluid,
-            },
-        );
+        let motion = Motion {
+            speed,
+            air_speed,
+            sprinting: self.is_sprinting,
+            sneaking: self.is_sneaking,
+            jumping: (input.input_flags >> JUMP_DOWN) & 1 == 1
+                || (input.input_flags >> JUMPING) & 1 == 1,
+            climbing: fluid.is_none()
+                && is_climbable(cache.get_block(
+                    body.feet[0].floor() as i32,
+                    body.feet[1].floor() as i32,
+                    body.feet[2].floor() as i32,
+                )),
+            fluid,
+        };
+        step(&mut cache, body, input, motion);
         if since_correction > CORRECTION_INTERVAL {
             pull_toward(&mut body.velocity, body.feet, body.client_feet);
         }
-        move_body(&mut cache, body, fluid, self.is_sprinting);
+        let blocked = move_body(&mut cache, body, motion);
         drop(cache);
 
         for axis in 0..3 {
-            if (client_feet[axis] - body.feet[axis]).abs() < TAKE_CLIENT_AXIS {
+            if !blocked[axis] && (client_feet[axis] - body.feet[axis]).abs() < TAKE_CLIENT_AXIS {
                 body.feet[axis] = client_feet[axis];
             }
         }
@@ -236,9 +254,9 @@ impl Connection {
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
         // shortcut: nage (sprint dans l'eau), vol, vol plané, monture, accroupi au bord d'un vide, effets de vitesse, de
-        // lenteur, de saut, de lévitation et de chute lente, lave, colonnes de bulles, échelles, toiles et blocs qui
-        // freinent ou glissent ne sont pas relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44,
-        // « Joueur à pied »).
+        // lenteur, de saut, de lévitation et de chute lente, colonnes de bulles, échafaudage, lianes du Nether et des
+        // grottes, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ; le serveur y suit le client, à
+        // relever un par un (doc 44, « Joueur à pied »).
         input.riding
             || input.move_vector.is_none()
             || (self.is_sneaking && self.at_edge(feet_of(input.position)))
@@ -283,8 +301,8 @@ impl Connection {
             })
     }
 
-    /// Climbable blocks and blocks that change the movement, at the feet, the head or under the player. Water and
-    /// lava are simulated.
+    /// Climbable blocks and blocks that change the movement, at the feet, the head or under the player. Water, lava,
+    /// ladders and vines are simulated.
     fn special_blocks_around(&self, feet: [f32; 3]) -> bool {
         let Ok(mut cache) = self.chunk_cache.lock() else {
             return true;
@@ -327,9 +345,7 @@ fn is_special(name: &str) -> bool {
     let name = name.strip_prefix("minecraft:").unwrap_or(name);
     matches!(
         name,
-        "ladder"
-            | "vine"
-            | "scaffolding"
+        "scaffolding"
             | "web"
             | "powder_snow"
             | "sweet_berry_bush"
@@ -345,13 +361,26 @@ fn is_special(name: &str) -> bool {
     ) || name.ends_with("_bed")
 }
 
+/// Ladder and vine, the climbable blocks the model covers (vanilla `onClimbable`: the block at the feet).
+fn is_climbable(id: u32) -> bool {
+    matches!(
+        BLOCKS.name_for(id),
+        Some("minecraft:ladder" | "minecraft:vine")
+    )
+}
+
 /// The player's state an input is simulated with.
+#[derive(Clone, Copy)]
 struct Motion {
     /// Movement speed attribute (0.1 walking).
     speed: f32,
     air_speed: f32,
     sprinting: bool,
     sneaking: bool,
+    /// Jump key held.
+    jumping: bool,
+    /// On a ladder or a vine, out of any liquid.
+    climbing: bool,
     /// The liquid the body is in, if any.
     fluid: Option<InFluid>,
 }
@@ -371,11 +400,12 @@ fn step(cache: &mut ChunkCache, body: &mut PlayerBody, input: &MotionInput, moti
         air_speed,
         sprinting,
         sneaking,
+        jumping: jump,
         fluid,
+        ..
     } = motion;
     let yaw = input.yaw.to_radians();
     let forward = [-yaw.sin(), yaw.cos()];
-    let jump = (input.input_flags >> JUMP_DOWN) & 1 == 1 || (input.input_flags >> JUMPING) & 1 == 1;
     let swims_up = fluid.is_some_and(|f| !body.on_ground || f.height > WATER_JUMP_THRESHOLD);
     if jump && swims_up {
         body.velocity[1] += WATER_JUMP;
@@ -423,13 +453,24 @@ fn input_acceleration(move_vector: [f32; 2], yaw: f32, speed: f32) -> [f32; 2] {
 }
 
 /// The move with collisions, then gravity and friction from the ground state at the start of the input; in a liquid
-/// (`fluid`, from the start of the input too) its friction and sink.
-fn move_body(
-    cache: &mut ChunkCache,
-    body: &mut PlayerBody,
-    fluid: Option<InFluid>,
-    sprinting: bool,
-) {
+/// (`fluid`, from the start of the input too) its friction and sink; on a ladder or a vine the climb (vanilla
+/// `handleOnClimbable`, with the speeds of BDS). Returns the horizontal axes on which a wall stopped the body: BDS keeps
+/// its own coordinate there even within [`TAKE_CLIENT_AXIS`] of the client (a player pushing against a ladder stays
+/// 0.0125 from where the client stands, suite `echelles`).
+fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [bool; 3] {
+    let Motion {
+        fluid, sprinting, ..
+    } = motion;
+    if motion.climbing {
+        for axis in [0, 2] {
+            body.velocity[axis] = body.velocity[axis].clamp(-CLIMB_MAX_SPEED, CLIMB_MAX_SPEED);
+        }
+        body.velocity[1] = body.velocity[1].max(-CLIMB_MAX_FALL);
+        // A sneaking player holds on.
+        if body.velocity[1] < 0.0 && motion.sneaking {
+            body.velocity[1] = 0.0;
+        }
+    }
     let was_on_ground = body.on_ground;
     let friction = match fluid {
         Some(f) if f.lava => LAVA_FRICTION,
@@ -451,10 +492,15 @@ fn move_body(
     );
     body.feet = outcome.position.map(|c| c as f32);
     body.on_ground = outcome.on_ground;
-    if outcome.moved[0] != v[0] as f64 {
+    let blocked = [
+        outcome.moved[0] != v[0] as f64,
+        false,
+        outcome.moved[2] != v[2] as f64,
+    ];
+    if blocked[0] {
         body.velocity[0] = 0.0;
     }
-    if outcome.moved[2] != v[2] as f64 {
+    if blocked[2] {
         body.velocity[2] = 0.0;
     }
     if outcome.vertical_collision {
@@ -464,7 +510,10 @@ fn move_body(
     body.velocity[2] *= friction;
     let Some(fluid) = fluid else {
         body.velocity[1] = (body.velocity[1] - mob_physics::GRAVITY) * mob_physics::VERTICAL_DRAG;
-        return;
+        if motion.climbing && (outcome.horizontal_collision || motion.jumping) {
+            body.velocity[1] = CLIMB_SPEED;
+        }
+        return blocked;
     };
     if fluid.lava && fluid.height > WATER_JUMP_THRESHOLD {
         body.velocity[1] *= LAVA_FRICTION;
@@ -494,6 +543,7 @@ fn move_body(
             body.velocity[1] = WATER_WALL_CLIMB;
         }
     }
+    blocked
 }
 
 /// The liquid around the body: water, then lava, as [`liquid_above_feet`] finds them.

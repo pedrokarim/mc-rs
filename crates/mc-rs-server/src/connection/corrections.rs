@@ -60,7 +60,8 @@ impl Connection {
     ) -> (u64, Option<Vec<u8>>) {
         // The teleport puts the player elsewhere: a knockback under way is no longer followed.
         self.knockback = None;
-        self.place_player_body(destination, on_ground, None);
+        let recent_correction = self.recent_body_correction();
+        self.place_player_body(destination, on_ground, recent_correction);
         // A teleport after the client has loaded the new dimension replaces the arrival decision: the waiting
         // input is corrected to the teleport destination below.
         if self
@@ -74,6 +75,11 @@ impl Connection {
             return (self.tick, None);
         }
         let move_tick = self.last_input_tick.saturating_sub(1);
+        // Within the inputs that follow a correction of the simulated body, BDS sends no other correction, the
+        // teleport's included.
+        if recent_correction.is_some() {
+            return (move_tick, None);
+        }
         // shortcut: BDS also waits two inputs in about one teleport out of six (network jitter) and then
         // corrects the older one; mc-rs always corrects the last, which changes only the tick. To revisit if a
         // harness compares the ticks.

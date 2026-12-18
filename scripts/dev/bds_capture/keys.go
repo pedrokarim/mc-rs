@@ -41,6 +41,9 @@ type keysStep struct {
 	Floor bool `json:"floor"`
 	// Lava: with Swim, the bot moves with the lava physics (friction of 0.5, 0.02 down) instead of water's.
 	Lava bool `json:"lava"`
+	// Climb: with Predict, the bot stands against a ladder or a vine and climbs it as the client does (keysClimb),
+	// down to the height it starts the step at.
+	Climb bool `json:"climb"`
 	// Sync: the step starts with the next player correction (keys from the third input after it), so that the
 	// corrections fall on the same ticks of the step on both servers.
 	Sync bool `json:"sync"`
@@ -56,6 +59,9 @@ type keysState struct {
 	swim    bool
 	floor   bool
 	lava    bool
+	climb   bool
+	// ground: with Climb, the height the bot started the step at, where it stops sliding down.
+	ground float32
 	// sneak: inputs left with the sneak key held, sneaking: it was held at the previous input.
 	sneak    int
 	sneaking bool
@@ -83,7 +89,7 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
 	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, scale: k.Scale}
+	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, swim: k.Swim, floor: k.Floor, lava: k.Lava, climb: k.Climb, scale: k.Scale}
 	if k.Sneak {
 		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
 	}
@@ -150,6 +156,8 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 	switch {
 	case s.predict && s.swim:
 		b.keysSwim(s, move, pk)
+	case s.predict && s.climb:
+		b.keysClimb(s, move, pk)
 	case s.predict:
 		b.keysWalk(s, move, pk)
 	}
@@ -295,4 +303,33 @@ func (b *botSession) keysSwim(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 		s.vy = 0
 	}
 	pk.Delta = mgl32.Vec3{s.vx, s.vy, s.vz}
+}
+
+// Climbing, the vanilla climb (LivingEntity.handleOnClimbable) with the speeds of BDS that mc-rs simulates in
+// connection/player_motion.rs: the fall held to 0.2 per input, gravity, then 0.2 up while the move keys push the bot
+// against the wall. The bot does not move horizontally: it starts the step against the wall.
+const (
+	keysClimbSpeed   = 0.2
+	keysClimbMaxFall = 0.2
+	keysGravity      = 0.08
+	keysVerticalDrag = 0.98
+)
+
+// keysClimb moves the bot by one input of its own climb and reports the velocity in Delta; called with mu held.
+func (b *botSession) keysClimb(s *keysState, move mgl32.Vec2, pk *packet.PlayerAuthInput) {
+	if s.ground == 0 {
+		s.ground = b.pos.Y()
+	}
+	s.vy = max(s.vy, -keysClimbMaxFall)
+	y := b.pos.Y() + s.vy
+	if y < s.ground {
+		y, s.vy = s.ground, 0
+	}
+	b.pos = mgl32.Vec3{b.pos.X(), y, b.pos.Z()}
+	pk.Position = b.pos
+	s.vy = (s.vy - keysGravity) * keysVerticalDrag
+	if move != (mgl32.Vec2{}) {
+		s.vy = keysClimbSpeed
+	}
+	pk.Delta = mgl32.Vec3{0, s.vy, 0}
 }

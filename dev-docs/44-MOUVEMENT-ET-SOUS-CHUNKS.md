@@ -251,9 +251,9 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
   la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
 - mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
 - le serveur suit le client à la nage (sprint dans l'eau), en vol, en vol plané, en monture, dans une colonne de bulles,
-  sur une échelle, une liane, un échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un
-  effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela
-  n'est relevé.
+  sur un échafaudage, les lianes du Nether et des grottes, dans une toile, sur la glace, le slime et les blocs qui
+  freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas
+  chargé : rien de cela n'est relevé.
 
 Joueur dans l'eau et dans la lave, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (bassins de 11 × 11 blocs et 10 de
 profondeur ; l'étape `stay` empêche le bot de tomber comme dans l'air). Les vitesses sont celles de Java
@@ -278,6 +278,25 @@ autres sont des écarts connus, tous avec un bot immobile qui tient les touches�
 Un écart touche la correction qui suit un `/tp` hors de la lave : BDS l'envoie avec `OnGround` faux, mc-rs avec l'état
 du joueur avant la téléportation (vrai). Les harnais de lave comparent cette correction sans ce champ. Restent suivis
 comme avant : la nage en sprint (`StartSwimming`) et les colonnes de bulles.
+
+Joueur sur une échelle et sur une liane, relevés du 18 décembre 2026 sur BDS 1.26.70.3 (échelle et liane contre un mur
+de pierre de 16 blocs de haut). Un joueur sur un de ces blocs (bloc des pieds, comme `onClimbable` de Java) qui pousse
+contre le mur monte de 0,2 par entrée : la correction porte une vitesse de 0,2, que BDS pose donc après la gravité,
+alors que Java la pose avant (0,1176 par entrée). Sans touche, sa chute est limitée à 0,2 par entrée (vitesse corrigée
+de (−0,2 − 0,08) × 0,98), sa vitesse horizontale à 0,15, et un joueur accroupi ne descend pas. L'échelle arrête le
+joueur à 0,0125 de la position du client, et BDS garde cet écart sans reprendre le client sur cet axe : mc-rs ne reprend
+plus un axe sur lequel un mur a arrêté le corps. Un bot qui grimpe lui-même avec ce modèle (étape `keys` avec `predict`
+et `climb`) n'est corrigé par aucun des deux serveurs, en montant comme en redescendant.
+
+mc-rs simule l'échelle et la liane depuis le 18 décembre 2026, derrière `simulate_players`. Suite `echelles`
+(`harnesses/96-echelles.json`) : 8 harnais sur 9. Le neuvième est un écart connu : quand un client immobile lâche la
+touche en haut de l'échelle, BDS le reprend un temps puis le laisse glisser (première correction 16 entrées après, puis
+0,8336 de chute toutes les 6 ou 7 entrées), alors que mc-rs le corrige toutes les 6 entrées à 0,2 par entrée. C'est
+encore la règle de la marche lente. Les lianes du Nether et des grottes et l'échafaudage, dont le mouvement diffère sur
+Bedrock, restent suivis.
+
+Une correction tombée dans les 5 entrées qui suivent une autre n'est pas envoyée par BDS, même celle d'un `/tp` (harnais
+`echelle-monte`) ; mc-rs fait de même quand son corps simulé vient d'être corrigé.
 
 Règle de correction de BDS, lue le 18 décembre 2026 dans BDS 1.26.52.3 pour Linux (noms de types Itanium, projet Ghidra
 importé sans analyse, voir la doc 34). `ServerPlayerMovementCorrectionSystem` (tick par joueur 0x740b4e0) appelle la
