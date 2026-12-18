@@ -569,6 +569,9 @@ impl Raid {
     /// village, et marche vers lui jusque-là. Relevé sur BDS 1.26.70.3 : quatre pillards entrés dans les bornes 6 à
     /// 13 s après la défaite, à 10 à 38 blocs du centre et à moins de 32 sur chaque axe (village d'un lit, bornes de
     /// 64 sur 64).
+    // shortcut: the party starts when a raider enters the bounds; on BDS (`raids/marche`, `raids/defaite`) the raiders
+    // enter them 4 to 9 s after spawning but raise the flag 9 to 16 s after, for a reason not yet measured; revisit
+    // with a case that follows each raider after the defeat.
     fn raiders_arrive(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
         let area = self.area;
         let Some(celebration) = self.celebration.as_mut() else {

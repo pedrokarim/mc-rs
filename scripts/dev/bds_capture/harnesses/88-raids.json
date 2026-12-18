@@ -781,6 +781,78 @@
      "order": "set"
     }
    ]
+  },
+  {
+   "name": "marche",
+   "domain": "raids",
+   "description": "Première vague d'un raid en normal : vitesse des pillards qui marchent vers le village, en blocs par seconde, sur les déplacements de plus de 0,01 bloc.",
+   "prepare": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/fill -1 -60 -1 1 -59 1 glass"
+    },
+    {
+     "command": "/fill 0 -60 0 0 -59 0 air"
+    },
+    {
+     "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+    },
+    {
+     "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/effect @s bad_omen 6000 0"
+    },
+    {
+     "wait": "75s"
+    },
+    {
+     "command": "/kill @e[type=pillager]"
+    },
+    {
+     "command": "/kill @e[type=vindicator]"
+    },
+    {
+     "command": "/kill @e[type=evocation_illager]"
+    },
+    {
+     "command": "/kill @e[type=witch]"
+    },
+    {
+     "command": "/kill @e[type=ravager]"
+    },
+    {
+     "command": "/kill @e[type=vex]"
+    },
+    {
+     "command": "/effect @s clear"
+    },
+    {
+     "command": "/tp @s 0.5 -60 6.5"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "motion": {
+      "actor_type": "minecraft:pillager",
+      "stat": "speed"
+     },
+     "tolerance": 0.15
+    }
+   ]
   }
  ]
 }

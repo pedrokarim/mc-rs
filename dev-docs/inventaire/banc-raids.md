@@ -6,9 +6,11 @@ Rapport des suites `raids` (présage hors village, raid complet en normal, seuil
 [`38-PARITE-BDS.md`](../38-PARITE-BDS.md), « Raids ». `scripts/dev/inventory/build_inventory.py` lit ce tableau pour
 l'état de la mécanique.
 
+Le 18 décembre 2026, le harnais `marche` (vitesse des pillards en marche) a été lancé seul et sa ligne ajoutée au tableau de la dernière passe complète.
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**6 harnais, 5 réussis, 1 échoués.**
+**7 harnais, 6 réussis, 1 échoués.**
 
 ### Suite `raids-difficile`
 
@@ -36,6 +38,7 @@ Raids sur un village d'un habitant (un lit, un villageois enfermé dans du verre
 | `raid-normal` | raids | réussi |  |
 | `seuil` | raids | réussi |  |
 | `defaite` | raids | **échoué** | pillards en fête : 2 valeur(s) chez BDS, 3 chez mc-rs (2 écarts) |
+| `marche` | raids | réussi |  |
 
 ### Détail des écarts
 

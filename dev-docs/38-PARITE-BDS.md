@@ -1066,12 +1066,16 @@ difficile) ; le facile joue les trois premières vagues, le normal les cinq pre
 mc-rs suit ce déroulé dans `crate::raid` (`raids.rs`, `waves.rs`, `celebration.rs`). Les illageois du raid marchent
 vers le centre du village (`move_to_village`, rayon 2) et visent les villageois adultes qu'ils voient (pillard et
 ravageur 16 blocs, vindicateur 12, évocateur 20). Ceux du pillard et du vindicateur lâchent en plus les émeraudes de
-`raider_drops`. La statistique `PlayerDied` porte `in_raid` pour un joueur pris dans un raid. Le banc donne 5 harnais
-sur 6 (`dev-docs/inventaire/banc-raids.md`). Écarts restants :
+`raider_drops`. La statistique `PlayerDied` porte `in_raid` pour un joueur pris dans un raid. Le banc donne 6 harnais
+sur 7 (`dev-docs/inventaire/banc-raids.md`). Écarts restants :
 
-- les pillards marchent plus vite que chez BDS (environ 2,8 blocs/s contre 1,6, et plus encore après la défaite) : dans
-  `raids/defaite`, ils entrent dans le village au tick de la défaite ou 2 s plus tard, contre 6 à 13 s chez BDS, et
-  baissent le drapeau de fête avant la fin du harnais ;
+- les pillards fêtent la défaite plus tôt que chez BDS. Ils marchent à la même vitesse : environ 5 blocs/s des deux
+  côtés en marche (`raids/marche`, statistique `speed` : 4,87 chez BDS, 5,19 à 5,56 chez mc-rs) ; l'ancien relevé de
+  2,8 contre 1,6 blocs/s comptait les arrêts. Chez BDS, les pillards de la première vague partent 0 à 4 s après leur
+  apparition (aussitôt chez mc-rs) et continuent de bouger une fois arrivés. Ils entrent dans les bornes du village
+  4 à 9 s après leur apparition, mais dans `raids/defaite` ne lèvent le drapeau de fête que 9 à 16 s après, alors que
+  ceux de mc-rs le lèvent en entrant (4 à 5 s) et le baissent, 30 s plus tard, avant la fin du harnais. Ce qui
+  retarde la fête chez BDS n'est pas encore relevé ;
 
 - `in_raid` de `PlayerDied` et l'effet Héros du village ne sont pas relevés : le joueur du banc, en créatif, ne meurt
   pas par `/kill`, et le banc ne sait pas encore faire tuer un pillard par le joueur ;

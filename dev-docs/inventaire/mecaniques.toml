@@ -621,7 +621,7 @@ evidence = "dev-docs/38-PARITE-BDS.md (Tables de butin et échanges) ; dev-docs/
 group = "Villages"
 name = "Raids et patrouilles de pillards"
 status = "partiel"
-detail = "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards ; restent la marche des patrouilles vers un bloc lointain, l'effet Héros du village et in_raid (non relevés), la portée de la barre, la sauvegarde d'un raid"
+detail = "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards, vitesse de marche des pillards (raids/marche) ; la fête d'une défaite commence plus tôt que chez BDS (raids/defaite) ; restent la marche des patrouilles vers un bloc lointain, l'effet Héros du village et in_raid (non relevés), la portée de la barre, la sauvegarde d'un raid"
 evidence = "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md), raids, raids-facile, raids-difficile (dev-docs/inventaire/banc-raids.md) ; crates/mc-rs-server/src/raid/"
 
 [[mechanic]]

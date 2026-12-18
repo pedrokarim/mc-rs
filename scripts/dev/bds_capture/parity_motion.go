@@ -32,7 +32,10 @@ type motionSpec struct {
 	//   - "peak" : plus grande hauteur moyenne atteinte au-dessus du point d'apparition par les entités du type
 	//     apparues dans la fenêtre ;
 	//   - "dashes" : ruées par minute et par entité, une ruée étant une suite de déplacements à plus de 0,5 bloc
-	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap).
+	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap) ;
+	//   - "speed" : vitesse horizontale moyenne en marche, en blocs par seconde : distance parcourue sur les
+	//     déplacements de plus de 0,01 bloc, divisée par leur durée (3 ticks au plus chacun, pour qu'un arrêt ne
+	//     compte pas comme une marche lente).
 	Stat   string  `json:"stat"`
 	Radius float64 `json:"radius"`
 	// Step : pas de la trajectoire écrite au journal par "rise", en millisecondes (1000 par défaut).
@@ -285,6 +288,31 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		}
 		v := float64(total) / minutes / float64(max(len(ids), 1))
 		return v, fmt.Sprintf("%.2f ruée par minute et par entité (%d ruées, %d entités : %v)", v, total, len(ids), log)
+	case "speed":
+		var dist, span float64
+		var each []string
+		for _, id := range ids {
+			var d, t float64
+			seq := tracks[id]
+			for i := 1; i < len(seq); i++ {
+				if seq[i].ms < from {
+					continue
+				}
+				step := horizontal(seq[i].pos, seq[i-1].pos)
+				if step <= 0.01 {
+					continue
+				}
+				d += step
+				t += math.Min(float64(seq[i].ms-seq[i-1].ms), 150) / 1000
+			}
+			if t > 0 {
+				each = append(each, fmt.Sprintf("%.2f", d/t))
+			}
+			dist += d
+			span += t
+		}
+		v := dist / math.Max(span, 1e-9)
+		return v, fmt.Sprintf("%.2f blocs/s en marche (%.1f blocs en %.1f s, %d entités : %v)", v, dist, span, len(ids), each)
 	case "spread":
 		var sum float64
 		for _, id := range ids {

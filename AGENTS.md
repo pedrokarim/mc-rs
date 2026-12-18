@@ -245,7 +245,7 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
   `monstres` et `effets`, 25 harnais sur 25). Patrouilles de pillards (capitaine à bannière, suiveurs, règle
   `minecraft:pillager_patrol`) mesurées par les suites `patrouilles` et `patrouilles-apparition` (7 harnais sur 7),
   sans leur marche. Raids des villages (présage, vagues des trois difficultés, barre, victoire, défaite) mesurés par
-  les suites `raids`, `raids-facile` et `raids-difficile` (5 harnais sur 6, la marche des pillards est trop rapide).
+  les suites `raids`, `raids-facile` et `raids-difficile` (6 harnais sur 7, les pillards fêtent la défaite plus tôt).
   Les quatorze mobs de 1.26.70
   qui manquaient (axolotl, grenouille, têtard, frostbite, parched, happy ghast, nautiles, cube de soufre…) apparaissent
   par `/summon` et par œuf comme chez BDS (suite `entites`, 58 harnais sur 58), sans leurs comportements propres.
