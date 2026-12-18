@@ -267,6 +267,15 @@ impl Connection {
     ) {
         self.write_window_slots();
         if accepted {
+            if effects.careful_restoration {
+                let event = mc_rs_proto::packets::telemetry::careful_restoration_event(
+                    self.entity_unique_id,
+                );
+                responses.push(self.encode_compressed_packet(
+                    mc_rs_proto::packets::packet_id::LEGACY_TELEMETRY_EVENT,
+                    &event,
+                ));
+            }
             self.apply_station_effects(effects);
         }
         if station_touched {

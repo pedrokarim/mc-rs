@@ -229,6 +229,167 @@ impl RaidUpdateEvent {
     }
 }
 
+/// Achievement awarded by the server (variant `Achievement`, type and rank 0): `MinecraftEventing::AchievementIds`
+/// value, one byte (gophertunnel `AchievementAwardedEvent`). BDS 1.26.70.3 sends `SpawnTheWither` (62) to the player
+/// who places the last block of a wither (`succes/wither-construction`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AchievementEvent {
+    pub actor_unique_id: i64,
+    pub achievement_id: u8,
+}
+
+impl AchievementEvent {
+    const ACHIEVEMENT: u32 = 0;
+    /// `MinecraftEventing::AchievementIds::SpawnTheWither`.
+    pub const SPAWN_THE_WITHER: u8 = 62;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(12);
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::ACHIEVEMENT as i32,
+            Self::ACHIEVEMENT,
+        );
+        w.write_u8(self.achievement_id);
+        w.into_bytes()
+    }
+}
+
+/// `MinecraftEventing::InteractionType` values sent by BDS 1.26.70.3 (`succes` suite).
+pub mod interaction_type {
+    pub const TAMING: u8 = 2;
+    pub const CURING: u8 = 3;
+    pub const FEEDING: u8 = 8;
+    pub const COLORING: u8 = 10;
+    pub const LEASHING: u8 = 12;
+    pub const TRUSTING: u8 = 15;
+    pub const EQUIPPING: u8 = 17;
+}
+
+/// Player interaction with an entity (variant `Interaction`, type and rank 1): entity (ActorUniqueID, compressed),
+/// interaction type (one byte), low byte of the entity's `ActorType`, its `Variant` metadata, colour (one byte), in
+/// `x-ordinal-index` order (gophertunnel `EntityInteractEvent`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntityInteractEvent {
+    pub actor_unique_id: i64,
+    pub interacted_unique_id: i64,
+    pub interaction_type: u8,
+    pub actor_type: i32,
+    pub variant: i32,
+    pub colour: u8,
+}
+
+impl EntityInteractEvent {
+    const INTERACTION: u32 = 1;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(24);
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::INTERACTION as i32,
+            Self::INTERACTION,
+        );
+        w.write_var_i64(self.interacted_unique_id);
+        w.write_u8(self.interaction_type);
+        w.write_var_i32(self.actor_type);
+        w.write_var_i32(self.variant);
+        w.write_u8(self.colour);
+        w.into_bytes()
+    }
+}
+
+/// Target block hit by a player's projectile (variant `TargetBlockHit`, type 23, rank 15): redstone level given
+/// by the hit, compressed. BDS 1.26.70.3 sends it to the shooter (`succes/cible-fleche`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TargetBlockHitEvent {
+    pub actor_unique_id: i64,
+    pub redstone_level: i32,
+}
+
+impl TargetBlockHitEvent {
+    const TARGET_BLOCK_HIT: i32 = 23;
+    const VARIANT: u32 = 15;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(12);
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::TARGET_BLOCK_HIT,
+            Self::VARIANT,
+        );
+        w.write_var_i32(self.redstone_level);
+        w.into_bytes()
+    }
+}
+
+/// Copper block waxed with honeycomb or unwaxed with an axe (variant `PlayerWaxedOrUnwaxedCopper`, type 25, rank
+/// 17): numeric block ID of the block before the change, compressed (595 for `copper_block`, 599 for
+/// `waxed_copper`, `succes/cire-*` and `succes/decire-hache`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaxedOrUnwaxedCopperEvent {
+    pub actor_unique_id: i64,
+    pub block_id: i32,
+}
+
+impl WaxedOrUnwaxedCopperEvent {
+    const WAXED_OR_UNWAXED_COPPER: i32 = 25;
+    const VARIANT: u32 = 17;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(12);
+        header(
+            &mut w,
+            self.actor_unique_id,
+            Self::WAXED_OR_UNWAXED_COPPER,
+            Self::VARIANT,
+        );
+        w.write_var_i32(self.block_id);
+        w.into_bytes()
+    }
+}
+
+/// Item used (variant `ItemUsed`, type 31, rank 20): item network ID (int16), aux value, use method and count
+/// (int32), none compressed (gophertunnel `ItemUsedEvent`). BDS 1.26.70.3 sends it with method 16 when a trial key
+/// opens a vault (`succes/cle-coffre-fort`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemUsedEvent {
+    pub actor_unique_id: i64,
+    pub item_id: i16,
+    pub item_aux: i32,
+    pub use_method: i32,
+    pub count: i32,
+}
+
+impl ItemUsedEvent {
+    const ITEM_USED: i32 = 31;
+    const VARIANT: u32 = 20;
+    /// Use method of a key opening a vault.
+    pub const VAULT_KEY: i32 = 16;
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = ProtoWriter::with_capacity(24);
+        header(&mut w, self.actor_unique_id, Self::ITEM_USED, Self::VARIANT);
+        w.write_i16_le(self.item_id);
+        w.write_i32_le(self.item_aux);
+        w.write_i32_le(self.use_method);
+        w.write_i32_le(self.count);
+        w.into_bytes()
+    }
+}
+
+/// Decorated pot crafted from four pottery sherds (type 30 `CarefulRestoration`, rank 21 `Empty`): no field. BDS
+/// 1.26.70.3 sends it before the crafting response, and nothing for a pot made of bricks (`succes/pot-*`).
+pub fn careful_restoration_event(actor_unique_id: i64) -> Vec<u8> {
+    const CAREFUL_RESTORATION: i32 = 30;
+    const EMPTY: u32 = 21;
+    let mut w = ProtoWriter::with_capacity(12);
+    header(&mut w, actor_unique_id, CAREFUL_RESTORATION, EMPTY);
+    w.into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,5 +484,49 @@ mod tests {
             event_name: "ab".into(),
         };
         assert_eq!(event.encode(), [0x01, 0x24, 0x01, 0x0d, 0x02, b'a', b'b']);
+    }
+
+    /// Header then fields in the order of the Mojang 1.26.70 schema and of gophertunnel.
+    #[test]
+    fn achievement_events_layout() {
+        let interact = EntityInteractEvent {
+            actor_unique_id: -1,
+            interacted_unique_id: -3,
+            interaction_type: interaction_type::CURING,
+            actor_type: 116,
+            variant: 7,
+            colour: 0,
+        };
+        assert_eq!(
+            interact.encode(),
+            [0x01, 0x02, 0x01, 0x01, 0x05, 0x03, 0xe8, 0x01, 0x0e, 0x00]
+        );
+        let wither = AchievementEvent {
+            actor_unique_id: -1,
+            achievement_id: AchievementEvent::SPAWN_THE_WITHER,
+        };
+        assert_eq!(wither.encode(), [0x01, 0x00, 0x01, 0x00, 62]);
+        let target = TargetBlockHitEvent {
+            actor_unique_id: -1,
+            redstone_level: 13,
+        };
+        assert_eq!(target.encode(), [0x01, 0x2e, 0x01, 0x0f, 0x1a]);
+        let copper = WaxedOrUnwaxedCopperEvent {
+            actor_unique_id: -1,
+            block_id: 595,
+        };
+        assert_eq!(copper.encode(), [0x01, 0x32, 0x01, 0x11, 0xa6, 0x09]);
+        let key = ItemUsedEvent {
+            actor_unique_id: -1,
+            item_id: 885,
+            item_aux: 0,
+            use_method: ItemUsedEvent::VAULT_KEY,
+            count: 1,
+        };
+        assert_eq!(
+            key.encode(),
+            [0x01, 0x3e, 0x01, 0x14, 0x75, 0x03, 0, 0, 0, 0, 16, 0, 0, 0, 1, 0, 0, 0]
+        );
+        assert_eq!(careful_restoration_event(-1), [0x01, 0x3c, 0x01, 0x15]);
     }
 }

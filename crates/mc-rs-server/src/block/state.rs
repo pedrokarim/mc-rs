@@ -175,6 +175,17 @@ pub fn name(id: u32) -> &'static str {
     block_type(id).map_or("", |t| t.name)
 }
 
+/// Numeric block IDs from before block names (`data/legacy_block_ids.json`, CloudburstData, up to 1.21.50 blocks).
+static LEGACY_IDS: LazyLock<HashMap<String, i32>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/legacy_block_ids.json")).unwrap_or_default()
+});
+
+/// Numeric ID of the block of a state (595 for `minecraft:copper_block`), `None` for a block added after 1.21.50.
+/// BDS 1.26.70.3 still puts it in the copper waxing statistic.
+pub fn legacy_id(id: u32) -> Option<i32> {
+    LEGACY_IDS.get(name(id)).copied()
+}
+
 /// Nom sans l'espace de noms (`wheat`).
 pub fn short_name(id: u32) -> &'static str {
     let name = name(id);
@@ -370,6 +381,20 @@ pub fn values(id: u32, key: &str) -> Vec<StateValue> {
 mod tests {
     use super::*;
     use crate::world::block_registry::BLOCKS;
+
+    /// Numeric IDs BDS 1.26.70.3 puts in the copper waxing statistic (`succes/cire-*`, `succes/decire-hache`), and
+    /// the trial key's network ID in its ItemUsed statistic (`succes/cle-coffre-fort`).
+    #[test]
+    fn legacy_ids_match_bds() {
+        assert_eq!(legacy_id(BLOCKS.get("minecraft:copper_block")), Some(595));
+        assert_eq!(legacy_id(BLOCKS.get("minecraft:waxed_copper")), Some(599));
+        let bulb = default_state("minecraft:copper_bulb").unwrap();
+        assert_eq!(legacy_id(bulb), Some(1031));
+        assert_eq!(
+            crate::item_registry::network_id("minecraft:trial_key"),
+            Some(885)
+        );
+    }
 
     #[test]
     fn names_are_known_for_every_state() {

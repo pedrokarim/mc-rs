@@ -22,7 +22,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Paquets | 223 | 111 | 74 | 0 | 38 | 0 | 83 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 70 | 60 | 1 | 0 | 0 | 99 % |
+| Entités | 131 | 72 | 58 | 1 | 0 | 0 | 99 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -33,7 +33,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
-| Mécaniques : Joueur | 20 | 19 | 0 | 1 | 0 | 0 | 95 % |
+| Mécaniques : Joueur | 20 | 20 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
@@ -96,10 +96,6 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
 - `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
 - `Chargement et envoi des chunks au joueur` (partiel) : harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
-
-### Mécaniques : Joueur
-
-- `Succès (achievements)` (partiel) : débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed
 
 ### Mécaniques : Postes de travail
 

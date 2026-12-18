@@ -346,6 +346,8 @@ pub struct Effects {
     pub beacon: Option<(i32, i32)>,
     /// Points d'expérience rendus en orbes (meule).
     pub xp_orbs: u32,
+    /// Decorated pot made of four pottery sherds: CarefulRestoration statistic for the player.
+    pub careful_restoration: bool,
 }
 
 /// Ce qu'un poste sait du joueur et du bloc pendant une recette.

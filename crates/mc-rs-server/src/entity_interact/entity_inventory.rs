@@ -387,6 +387,16 @@ pub fn on_equip_body(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     }
     ctx.consume_held(addr, 1);
     show_body(ctx, target);
+    // BDS 1.26.70.3 sends an Equipping statistic between the equipment and the arm swing for a harness
+    // (`succes/harnais-ghast`).
+    // shortcut: no statistic for horse armour, a carpet or wolf armour, not measured on BDS; to measure with them.
+    if kind == MobKind::HappyGhast {
+        ctx.send_interaction(
+            addr,
+            target,
+            mc_rs_proto::packets::telemetry::interaction_type::EQUIPPING,
+        );
+    }
     ctx.swing_interact(addr, target);
     // Un seul son pour le harnais et l'armure de loup (BDS 1.26.70.3), deux pour le cheval et le lama (1.26.66.1).
     match kind {

@@ -30,4 +30,19 @@ mod tests {
         assert_eq!(value("minecraft:ender_dragon"), Some(0xb35));
         assert_eq!(value("minecraft:nope"), None);
     }
+
+    /// Low byte of the type in the Interaction statistic, as BDS 1.26.70.3 sends it (`succes` suite).
+    #[test]
+    fn interaction_types_match_bds() {
+        for (name, low) in [
+            ("minecraft:happy_ghast", 147),
+            ("minecraft:sheep", 13),
+            ("minecraft:pig", 12),
+            ("minecraft:parrot", 30),
+            ("minecraft:allay", 134),
+            ("minecraft:zombie_villager_v2", 116),
+        ] {
+            assert_eq!(value(name).map(|v| v & 0xff), Some(low), "{name}");
+        }
+    }
 }

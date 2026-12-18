@@ -1436,7 +1436,11 @@ impl InventoryManager {
     /// la recette n'est pas une recette d'établi (four, tailleur de pierre…), ou si c'est une recette à données :
     /// son résultat doit reprendre le NBT de l'entrée (contenu d'une boîte de Shulker…), ce que le serveur ne sait
     /// pas faire.
-    fn match_recipe_by_net_id(&self, inv: &PlayerInventory, net_id: u32) -> Option<ItemStack> {
+    fn match_recipe_by_net_id(
+        &self,
+        inv: &PlayerInventory,
+        net_id: u32,
+    ) -> Option<(ItemStack, bool)> {
         use crate::crafting::{CraftingRecipeRef, CRAFTING_TABLE};
         let db = crate::crafting::RECIPE_DB.get()?;
         let workbench = self.window.as_ref().and_then(|w| w.station())
@@ -1454,9 +1458,11 @@ impl InventoryManager {
                 && crate::recipes_bds::parse_uuid(crate::block::tiles::DECORATED_POT_RECIPE).ok()
                     == Some(m.uuid)
         }) {
+            let restored = crate::block::tiles::all_sherds(&grid);
             return (size == 3)
                 .then(|| crate::block::tiles::decorated_pot_craft(&grid))
-                .flatten();
+                .flatten()
+                .map(|pot| (pot, restored));
         }
         let output = match db.recipe_by_net_id(net_id)? {
             CraftingRecipeRef::Shaped(r) if r.info.block == CRAFTING_TABLE => {
@@ -1467,7 +1473,7 @@ impl InventoryManager {
             }
             _ => return None,
         };
-        output.first().cloned()
+        output.first().cloned().map(|item| (item, false))
     }
 
     pub fn new_item_stack_id_pub(&mut self) -> i32 {
@@ -1874,9 +1880,10 @@ impl InventoryManager {
                 if *times < 1 {
                     return Err("Cannot craft a recipe less than 1 time".into());
                 }
-                let output = self
+                let (output, restored) = self
                     .match_recipe_by_net_id(inv, *recipe_id)
                     .ok_or_else(|| format!("no matching crafting recipe {recipe_id}"))?;
+                ctx.effects.careful_restoration |= restored;
                 let mut item = output.clone();
                 item.count = output.count * (*times as u16);
                 ex.crafting = true;

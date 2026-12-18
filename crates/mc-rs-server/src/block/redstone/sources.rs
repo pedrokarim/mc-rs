@@ -192,10 +192,17 @@ impl Behavior for TrappedChest {
 pub struct Target;
 
 impl Target {
-    /// Un projectile touche la face `face` du bloc cible en `pos`, au point `hit` (coordonnées du monde).
-    pub fn hit(w: &mut BlockWorld, pos: [i32; 3], face: Facing, hit: [f32; 3], arrow: bool) {
+    /// Un projectile touche la face `face` du bloc cible en `pos`, au point `hit` (coordonnées du monde). Returns
+    /// the power given, `None` when the block is not a target.
+    pub fn hit(
+        w: &mut BlockWorld,
+        pos: [i32; 3],
+        face: Facing,
+        hit: [f32; 3],
+        arrow: bool,
+    ) -> Option<u8> {
         if state::short_name(w.get(pos)) != "target" {
-            return;
+            return None;
         }
         // BDS 1.26.70.3 : `ceil(15 x (1 - 1,5 x d))`, d étant la distance euclidienne du point touché au centre de la
         // face. Onze tirs mesurés (`capteurs/cible-*`, d de 0,10 à 0,44, sur un axe ou les deux) ; Java prend le
@@ -221,6 +228,7 @@ impl Target {
         w.redstone().target_power.insert(pos, strength);
         notify_source(w, pos);
         w.schedule(pos, if arrow { 20 } else { 8 });
+        Some(strength)
     }
 }
 

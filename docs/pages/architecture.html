@@ -71,7 +71,7 @@
   <article class="panel prose">
 <h1>Architecture</h1>
 
-<p class="lead">MC-RS is a Cargo workspace of 10 crates, about 248,000 lines of Rust. The
+<p class="lead">MC-RS is a Cargo workspace of 10 crates, about 249,000 lines of Rust. The
 server lives in <code>mc-rs-server</code>; the other crates hold the networking and the data formats, plus the tools,
 each testable on its own.</p>
 
@@ -135,8 +135,8 @@ each testable on its own.</p>
 <table class="table">
 <thead><tr><th>Crate</th><th>Role</th><th class="num">Lines</th></tr></thead>
 <tbody>
-<tr><td><code>mc-rs-server</code></td><td>The executable: server loop, connections, world, generation, entities, inventories, commands, plugins.</td><td class="num">217,700</td></tr>
-<tr><td><code>mc-rs-proto</code></td><td>Reading and writing Bedrock packets, compressed batches, protocol version.</td><td class="num">10,300</td></tr>
+<tr><td><code>mc-rs-server</code></td><td>The executable: server loop, connections, world, generation, entities, inventories, commands, plugins.</td><td class="num">218,000</td></tr>
+<tr><td><code>mc-rs-proto</code></td><td>Reading and writing Bedrock packets, compressed batches, protocol version.</td><td class="num">10,500</td></tr>
 <tr><td><code>mc-rs-webui</code></td><td>The <a href="web-panel.html">web panel</a>: HTTP server, accounts, database, charts.</td><td class="num">4,200</td></tr>
 <tr><td><code>mc-rs-command</code></td><td>Generic command engine: catalog, line parsing, selectors (<code>@a</code>, <code>@p</code>…), permissions.</td><td class="num">4,000</td></tr>
 <tr><td><code>mc-rs-raknet</code></td><td>The RakNet transport over UDP: sessions, reliability, acknowledgements, split packets.</td><td class="num">3,400</td></tr>

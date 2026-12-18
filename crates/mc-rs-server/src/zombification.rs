@@ -235,6 +235,13 @@ pub fn on_cure(ctx: &mut crate::entity_interact::Ctx, addr: SocketAddr, target: 
     let bytes = start_cure(mob, by);
     let unique = mob.base.entity_unique_id;
     ctx.consume_held(addr, 1);
+    // Curing statistic, with the zombie villager's profession as variant (BDS 1.26.70.3,
+    // `succes/guerison-zombie-villageois`).
+    ctx.send_interaction(
+        addr,
+        target,
+        mc_rs_proto::packets::telemetry::interaction_type::CURING,
+    );
     ctx.send_viewers(
         unique,
         mc_rs_proto::packets::packet_id::SET_ACTOR_DATA,

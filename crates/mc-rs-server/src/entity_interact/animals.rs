@@ -10,6 +10,7 @@
 use std::net::SocketAddr;
 
 use mc_rs_proto::packets::player::{entity_flags, ItemStack, MetadataValue};
+use mc_rs_proto::packets::telemetry::interaction_type;
 use rand::Rng;
 
 use super::plan;
@@ -234,10 +235,15 @@ pub fn on_tame(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     ctx.consume_held(addr, 1);
     // Une chance sur trois par objet (loup : os, chat : poisson, perroquet : graines).
     let success = rand::thread_rng().gen_range(0..3) == 0;
-    let Some(mob) = ctx.mobs.get_mut(target) else {
+    let Some(parrot) = ctx.mobs.get(target).map(|m| m.kind == MobKind::Parrot) else {
         return;
     };
-    let parrot = mob.kind == MobKind::Parrot;
+    // Each seed given to a parrot sends a Feeding statistic, and the one that tames it a Taming statistic after the
+    // ActorEvent 57 (BDS 1.26.70.3, `succes/perroquet-apprivoise`).
+    // shortcut: a wolf or a cat being tamed sends no statistic, not measured on BDS; to measure with a bone and a fish.
+    if parrot {
+        ctx.send_interaction(addr, target, interaction_type::FEEDING);
+    }
     if !success {
         if parrot {
             // Relevé `ptame` (BDS 1.26.70.3) : chaque graine donne l'ActorEvent 57, puis 6 ou 7.
@@ -246,6 +252,9 @@ pub fn on_tame(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         ctx.actor_event(target, event::TAMING_FAILED, 0);
         return;
     }
+    let Some(mob) = ctx.mobs.get_mut(target) else {
+        return;
+    };
     set_tamed(mob, unique);
     if matches!(mob.kind, MobKind::Wolf | MobKind::Cat) {
         mob.state.sitting = true;
@@ -255,6 +264,7 @@ pub fn on_tame(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
     if parrot {
         // Le perroquet : ActorEvent 57 et 7, puis un SetActorData des seuls drapeaux et du propriétaire.
         ctx.actor_event(target, event::FEED, eat_data(held.id));
+        ctx.send_interaction(addr, target, interaction_type::TAMING);
         ctx.actor_event(target, event::TAMING_SUCCEEDED, 0);
         ctx.sync_mob(target, &[keys::FLAGS, keys::OWNER]);
         return;
@@ -343,6 +353,7 @@ pub fn on_dye(ctx: &mut Ctx, addr: SocketAddr, target: u64, color: u8) {
         MetadataValue::Byte(color),
     );
     ctx.consume_held(addr, 1);
+    ctx.send_interaction(addr, target, interaction_type::COLORING);
     ctx.sync_mob(target, &[keys::COLOR]);
 }
 
@@ -382,6 +393,7 @@ pub fn on_leash(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         MetadataValue::Long(unique),
     );
     ctx.consume_held(addr, 1);
+    ctx.send_interaction(addr, target, interaction_type::LEASHING);
     ctx.sync_mob(target, &[keys::FLAGS, keys::LEASH_HOLDER, keys::FLAGS_TWO]);
     ctx.mob_sound(target, "lead.leash");
 }

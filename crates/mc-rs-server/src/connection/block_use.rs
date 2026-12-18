@@ -247,6 +247,17 @@ impl Connection {
         }
         // Dernier crâne de wither squelette sur un T de sable des âmes : wither (`mob_wither`).
         if let Some(position) = wither {
+            // SpawnTheWither achievement to the player who placed the last skull (BDS 1.26.70.3,
+            // `succes/wither-construction`).
+            // shortcut: other players near the wither get nothing, not measured; to measure with a second player.
+            let achievement = mc_rs_proto::packets::telemetry::AchievementEvent {
+                actor_unique_id: self.entity_unique_id,
+                achievement_id: mc_rs_proto::packets::telemetry::AchievementEvent::SPAWN_THE_WITHER,
+            };
+            self.player
+                .out
+                .to_self
+                .push((packet_id::LEGACY_TELEMETRY_EVENT, achievement.encode()));
             self.entity_link
                 .requests
                 .push(crate::entity_interact::PlayerRequest::SpawnGolem {
@@ -378,6 +389,34 @@ impl Connection {
                 self.open_sign_editor(pos, front, false, responses)
             }
             None => {}
+        }
+        if let Some(statistic) = ctx.statistic {
+            use mc_rs_proto::packets::telemetry::{ItemUsedEvent, WaxedOrUnwaxedCopperEvent};
+            let actor_unique_id = self.entity_unique_id;
+            let event = match statistic {
+                crate::block::behavior::Statistic::WaxedOrUnwaxedCopper(block_id) => {
+                    WaxedOrUnwaxedCopperEvent {
+                        actor_unique_id,
+                        block_id,
+                    }
+                    .encode()
+                }
+                crate::block::behavior::Statistic::ItemUsed {
+                    item_id,
+                    aux,
+                    use_method,
+                    count,
+                } => ItemUsedEvent {
+                    actor_unique_id,
+                    item_id,
+                    item_aux: aux,
+                    use_method,
+                    count,
+                }
+                .encode(),
+            };
+            responses
+                .push(self.encode_compressed_packet(packet_id::LEGACY_TELEMETRY_EVENT, &event));
         }
         if let Some(title) = ctx.jukebox_title {
             let popup = mc_rs_proto::packets::combat::text_jukebox_popup(

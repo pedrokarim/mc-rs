@@ -128,6 +128,12 @@ pub fn on_interact(ctx: &mut Ctx, addr: SocketAddr, target: u64) {
         give_player(ctx, addr, item);
     } else {
         ctx.consume_held(addr, 1);
+        // Trusting statistic for an item given to the allay (BDS 1.26.70.3, `succes/allay-don`).
+        ctx.send_interaction(
+            addr,
+            target,
+            mc_rs_proto::packets::telemetry::interaction_type::TRUSTING,
+        );
         ctx.mob_sound(target, "item_given");
     }
     ctx.sync_mob(target, &[keys::FLAGS, keys::OWNER]);

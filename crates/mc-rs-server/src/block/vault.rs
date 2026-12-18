@@ -636,6 +636,13 @@ impl Behavior for VaultBehavior {
         }
         let count = cfg.key.as_ref().map_or(1, |k| k.1);
         ctx.item_change = super::behavior::ItemChange::Consume(count as u8);
+        // ItemUsed statistic for the key, use method 16 (BDS 1.26.70.3, `succes/cle-coffre-fort`).
+        ctx.statistic = Some(super::behavior::Statistic::ItemUsed {
+            item_id: ctx.item.id as i16,
+            aux: i32::from(ctx.item.meta as i16),
+            use_method: mc_rs_proto::packets::telemetry::ItemUsedEvent::VAULT_KEY,
+            count: count as i32,
+        });
         let mut list = match compound(be, "data").and_then(|d| d.get("rewarded_players")) {
             Some(NbtTag::List(l)) => l.clone(),
             _ => Vec::new(),

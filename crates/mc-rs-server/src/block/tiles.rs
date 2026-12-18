@@ -553,6 +553,16 @@ pub const DECORATED_POT_RECIPE: &str = "685a742a-c42e-4a4e-88ea-5eb83fc98e5b";
 /// `casse-tuiles/pot-a-tessons` : quatre tessons différents rendus dans cet ordre ; Allay met le bas en tête).
 // shortcut: une face de brique est écrite `""` comme chez Allay, non relevée sur BDS ; à mesurer avec un pot à
 // deux tessons et deux briques
+/// The four sides of a decorated pot recipe are pottery sherds: BDS 1.26.70.3 then sends the CarefulRestoration
+/// statistic, and nothing for a side made of brick (`succes/pot-quatre-tessons`, `succes/pot-quatre-briques`).
+pub fn all_sherds(grid: &[ItemStack]) -> bool {
+    grid.len() == 9
+        && [1, 3, 5, 7].iter().all(|&i| {
+            crate::item_registry::item_name_by_id(grid[i].id)
+                .is_some_and(|name| name.ends_with("_pottery_sherd"))
+        })
+}
+
 pub fn decorated_pot_craft(grid: &[ItemStack]) -> Option<ItemStack> {
     if grid.len() != 9 || [0, 2, 4, 6, 8].iter().any(|&i| !grid[i].is_air()) {
         return None;

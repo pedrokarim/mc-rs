@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 70,
-   "fait": 60,
+   "vérifié": 72,
+   "fait": 58,
    "partiel": 1,
    "à évaluer": 0,
    "absent": 0
@@ -102,9 +102,9 @@
    "absent": 0
   },
   "Mécaniques : Joueur": {
-   "vérifié": 19,
+   "vérifié": 20,
    "fait": 0,
-   "partiel": 1,
+   "partiel": 0,
    "à évaluer": 0,
    "absent": 0
   },
@@ -2584,9 +2584,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:allay",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : succes/allay-don"
   },
   {
    "domain": "Entités",
@@ -3081,9 +3081,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:parrot",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Flying »",
-   "evidence": ""
+   "evidence": "banc : succes/perroquet-apprivoise"
   },
   {
    "domain": "Entités",
@@ -35673,9 +35673,9 @@
   {
    "domain": "Mécaniques : Joueur",
    "id": "Succès (achievements)",
-   "status": "partiel",
-   "detail": "débloqués chez le client ; StartGame et MobKilled comme BDS ; manquent les événements Interaction, cuivre ciré, ItemUsed",
-   "evidence": "banc : sans-triche/startgame, survie-combat/coups-sur-zombie"
+   "status": "vérifié",
+   "detail": "débloqués chez le client ; StartGame et MobKilled comme BDS ; statistiques d'interaction avec une entité (harnais, teinture, laisse, perroquet nourri et apprivoisé, allay, guérison), cuivre ciré et déciré, clé des épreuves (ItemUsed), cible touchée, wither bâti (SpawnTheWither) et pot de quatre tessons (CarefulRestoration) comme BDS 1.26.70.3 (succes, 14 harnais sur 14) ; non mesurés : loup et chat apprivoisés, armure de cheval, de loup et tapis, oxydation grattée, blocs de cuivre postérieurs à 1.21.50, projectiles autres que la flèche, second joueur près du wither",
+   "evidence": "banc : sans-triche/startgame, survie-combat/coups-sur-zombie, succes (dev-docs/inventaire/banc-succes.md)"
   },
   {
    "domain": "Mécaniques : Combat",

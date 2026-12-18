@@ -1382,9 +1382,20 @@ chez les deux serveurs sur les 47 connexions du banc, qui tourne avec les comman
 joueur des statistiques (`LegacyTelemetryEvent`, « Event » chez gophertunnel) dont le client se sert. Sur tous les
 relevés du banc, BDS en envoie neuf sortes, mc-rs quatre (commande, mort du joueur, portail allumé, portail
 traversé). mc-rs envoie maintenant `MobKilled` au joueur qui tue un mob d'un coup direct, juste après l'`ActorEvent`
-de mort, comme BDS (`survie-combat/coups-sur-zombie` et `squelette`). Restent sans équivalent : l'interaction avec
-une entité (`InteractionType` 17, 40 harnais d'équipement des montures), le cuivre ciré au rayon de miel,
-l'utilisation d'un objet (clé des épreuves, `UseMethod` 16) et un événement vide pendant la casse d'un pot à tessons.
+de mort, comme BDS (`survie-combat/coups-sur-zombie` et `squelette`). Depuis le 18 décembre 2026, la suite `succes` (14 harnais sur 14) mesure
+les autres statistiques que BDS 1.26.70.3 envoie au joueur qui agit. L'interaction avec une entité
+(`Interaction`) part pour le harnais du happy ghast (`Equipping`), la teinture d'un mouton (`Coloring`), la laisse
+(`Leashing`), chaque graine donnée au perroquet (`Feeding`, suivie de `Taming` à la réussite), l'objet donné à
+l'allay (`Trusting`) et la pomme d'or du zombie villageois (`Curing`) ; elle porte l'octet bas de l'`ActorType` du
+mob, sa métadonnée `Variant` (7 pour un clerc) et une couleur toujours nulle, même pour un mouton déjà teint. Le
+cuivre ciré au rayon de miel ou déciré à la hache envoie l'identifiant numérique du bloc d'avant (595 pour
+`copper_block`, 599 pour `waxed_copper`, 1031 pour `copper_bulb`), que mc-rs lit dans la table de CloudburstData
+(`data/legacy_block_ids.json`, blocs jusqu'à 1.21.50). La clé des épreuves envoie `ItemUsed` (objet 885, méthode 16),
+la flèche qui touche une cible `TargetBlockHit` avec la puissance donnée, le dernier crâne d'un wither le succès
+`SpawnTheWither` (62), et un pot décoré fait de quatre tessons `CarefulRestoration`, sans champ ; un pot de quatre
+briques n'envoie rien. Non mesurés, et laissés sans statistique chez mc-rs (`shortcut:` dans le code) : le loup et
+le chat apprivoisés, l'armure d'un cheval ou d'un loup et le tapis d'un lama, l'oxydation grattée à la hache, les
+blocs de cuivre postérieurs à 1.21.50, les projectiles autres que la flèche, un second joueur près du wither.
 
 Réglages de `server.properties` qui changent ce que voit le client, et leur équivalent dans `server.toml` :
 

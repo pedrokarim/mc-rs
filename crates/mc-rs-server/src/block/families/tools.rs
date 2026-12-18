@@ -54,6 +54,14 @@ fn copper_state(id: u32, copper: &Copper) -> Option<u32> {
     )
 }
 
+/// Statistic of a copper block waxed or unwaxed by the player: numeric ID of the block before the change, as BDS
+/// 1.26.70.3 sends it (`succes/cire-*`, `succes/decire-hache`).
+// shortcut: copper blocks added after 1.21.50 (chest, golem statue, lantern, bars, chain) have no numeric ID in the
+// table and send nothing; to measure on BDS with honeycomb on a copper chest.
+fn copper_statistic(id: u32) -> Option<super::super::behavior::Statistic> {
+    state::legacy_id(id).map(super::super::behavior::Statistic::WaxedOrUnwaxedCopper)
+}
+
 /// Interaction d'outil sur `id`, tentée quand le comportement du bloc n'a rien fait.
 pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut InteractContext) -> bool {
     let short = state::short_name(id);
@@ -83,6 +91,7 @@ pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut Interac
                 // shortcut: son retiré pour tous, seul le joueur qui agit est mesuré ; à relever avec `player2`.
                 w.set(pos, waxed);
                 ctx.item_change = ItemChange::Consume(1);
+                ctx.statistic = copper_statistic(id);
                 return true;
             }
         }
@@ -108,6 +117,11 @@ pub fn on_interact(w: &mut BlockWorld, pos: [i32; 3], id: u32, ctx: &mut Interac
                 w.set(pos, new);
                 w.sound(sound, center(pos));
                 ctx.item_change = ItemChange::Damage(1);
+                // shortcut: scraping oxidation sends no statistic, not measured on BDS; to measure with an axe on
+                // exposed copper.
+                if copper.waxed {
+                    ctx.statistic = copper_statistic(id);
+                }
                 return true;
             }
         }

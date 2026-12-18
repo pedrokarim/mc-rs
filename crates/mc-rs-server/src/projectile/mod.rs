@@ -394,6 +394,11 @@ enum Event {
         position: [f32; 3],
         count: u32,
     },
+    /// Target block hit: statistic sent to the shooter if it is a player.
+    TargetHit {
+        owner: u64,
+        level: u8,
+    },
     /// Trident fidèle revenu à son lanceur.
     GiveTrident {
         owner: u64,
@@ -1579,13 +1584,20 @@ impl Projectile {
         // Bloc cible : puissance selon le point touché, 20 ticks pour une flèche ou un trident, 8 sinon
         // (banc `capteurs/cible-centre` et `cible-bord`).
         if let Some(face) = crate::block::facing::Facing::from_index(i32::from(result.face)) {
-            crate::block::redstone::sources::Target::hit(
+            let level = crate::block::redstone::sources::Target::hit(
                 &mut crate::block::world::BlockWorld::new(cache),
                 block,
                 face,
                 result.point.map(|v| v as f32),
                 matches!(self.kind, ProjectileKind::Arrow | ProjectileKind::Trident),
             );
+            // TargetBlockHit statistic to the shooter (BDS 1.26.70.3, `succes/cible-fleche`).
+            // shortcut: only an arrow sends it, other projectiles are not measured; to measure with a snowball.
+            if let (Some(level), Some(owner), ProjectileKind::Arrow) =
+                (level, self.owner, self.kind)
+            {
+                events.push(Event::TargetHit { owner, level });
+            }
         }
         match self.kind {
             ProjectileKind::Arrow => {
@@ -2558,6 +2570,19 @@ fn apply(world: &mut World, lightning: &mut Lightning, event: Event) {
         }
         Event::Cloud(_) | Event::WitherSkull { .. } | Event::ChargeExplosion { .. } => {}
         Event::AfterSync(event) => apply(world, lightning, *event),
+        Event::TargetHit { owner, level } => {
+            let Some(conn) = player_mut(world, owner) else {
+                return;
+            };
+            let event = mc_rs_proto::packets::telemetry::TargetBlockHitEvent {
+                actor_unique_id: conn.entity_unique_id,
+                redstone_level: i32::from(level),
+            };
+            conn.player
+                .out
+                .to_self
+                .push((packet_id::LEGACY_TELEMETRY_EVENT, event.encode()));
+        }
         Event::GiveTrident {
             owner,
             item,

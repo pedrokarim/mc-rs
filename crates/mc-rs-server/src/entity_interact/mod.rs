@@ -131,6 +131,28 @@ pub struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
+    /// Interaction statistic (`LegacyTelemetryEvent` `Interaction`) sent to the player who interacted with the mob
+    /// `target`, which the client uses for its achievements. BDS 1.26.70.3 puts the low byte of the mob's
+    /// `ActorType`, its `Variant` metadata and a colour of 0 in every measured case, a sheep already dyed included
+    /// (`succes` suite).
+    pub fn send_interaction(&mut self, addr: SocketAddr, target: u64, interaction_type: u8) {
+        let Some(mob) = self.mobs.get(target) else {
+            return;
+        };
+        let Some(actor_unique_id) = self.connections.get(&addr).map(|c| c.entity_unique_id) else {
+            return;
+        };
+        let event = mc_rs_proto::packets::telemetry::EntityInteractEvent {
+            actor_unique_id,
+            interacted_unique_id: mob.base.entity_unique_id,
+            interaction_type,
+            actor_type: crate::actor_types::value(mob.kind.actor_type()).unwrap_or(1) & 0xff,
+            variant: state::meta_int(&mob.base, state::keys::VARIANT).unwrap_or(0),
+            colour: 0,
+        };
+        self.send(addr, packet_id::LEGACY_TELEMETRY_EVENT, &event.encode());
+    }
+
     /// Envoie un paquet à un joueur.
     pub fn send(&mut self, addr: SocketAddr, id: u32, payload: &[u8]) {
         if let Some(conn) = self.connections.get_mut(&addr) {

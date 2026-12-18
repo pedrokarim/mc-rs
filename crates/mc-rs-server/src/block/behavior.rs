@@ -125,6 +125,22 @@ pub struct InteractContext {
     pub hotbar_swap: Option<Vec<[i32; 3]>>,
     /// Disque posé dans un juke-box : nom du morceau, annoncé au joueur (« record.nowPlaying »).
     pub jukebox_title: Option<&'static str>,
+    /// Statistic sent to the player for the client's achievements (`LegacyTelemetryEvent`).
+    pub statistic: Option<Statistic>,
+}
+
+/// Statistic of a block interaction, sent to the player who acted (`LegacyTelemetryEvent`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Statistic {
+    /// Copper waxed or unwaxed: numeric ID of the block before the change.
+    WaxedOrUnwaxedCopper(i32),
+    /// Item used on the block: network ID, aux value, use method and count.
+    ItemUsed {
+        item_id: i16,
+        aux: i32,
+        use_method: i32,
+        count: i32,
+    },
 }
 
 impl InteractContext {
@@ -144,6 +160,7 @@ impl InteractContext {
             food: None,
             hotbar_swap: None,
             jukebox_title: None,
+            statistic: None,
         }
     }
 

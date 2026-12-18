@@ -38,7 +38,7 @@ func newNormalizer(b *botSession, pal *blockPalette) *normalizer {
 func isEntityKey(k string) bool {
 	switch k {
 	case "PlayerUniqueID", "TargetActorID", "OwnerID", "RiderID", "TargetRuntimeID", "SourceActorID",
-		"ActorUniqueID", "ActorRuntimeID":
+		"ActorUniqueID", "ActorRuntimeID", "InteractedEntityID":
 		return true
 	}
 	return strings.HasSuffix(k, "EntityRuntimeID") || strings.HasSuffix(k, "EntityUniqueID")
