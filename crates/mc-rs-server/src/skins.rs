@@ -31,11 +31,7 @@ pub struct Skin {
     pub emptied: bool,
 }
 
-/// Une image RGBA de `width` × `height` pixels occupe exactement
-/// `width * height * 4` octets (image vide comprise : 0 × 0).
-fn image_size_matches(width: u32, height: u32, data: &[u8]) -> bool {
-    (width as u64) * (height as u64) * 4 == data.len() as u64
-}
+use mc_rs_proto::packets::player::skin_image_fits;
 
 #[derive(Debug, Clone)]
 pub struct SkinAnimation {
@@ -84,11 +80,12 @@ impl Skin {
     }
 
     /// Image du skin présente et de taille cohérente (largeur × hauteur × 4
-    /// octets RGBA), comme l'exige gophertunnel `Skin.validate`.
+    /// octets RGBA), comme l'exige gophertunnel `Skin.validate`. The size rule and the 4096 limit are those the real
+    /// client enforces ([`skin_image_fits`]); a skin that breaks them goes out as the default Steve.
     pub fn is_valid(&self) -> bool {
         self.skin_width > 0
             && self.skin_height > 0
-            && image_size_matches(self.skin_width, self.skin_height, &self.skin_data)
+            && skin_image_fits(self.skin_width, self.skin_height, &self.skin_data)
     }
 
     /// Parse une `Skin` depuis les claims JSON du `client_data_jwt` envoyé par
@@ -160,7 +157,7 @@ impl Skin {
         }
         // Une cape de taille incohérente ferait rejeter tout le skin : on la
         // retire plutôt que d'envoyer des dimensions fausses.
-        let cape_ok = image_size_matches(self.cape_width, self.cape_height, &self.cape_data);
+        let cape_ok = skin_image_fits(self.cape_width, self.cape_height, &self.cape_data);
         mc_rs_proto::packets::player::SerializedSkin {
             skin_id: self.skin_id.clone(),
             // PlayFabId du claim de login, comme dragonfly `parseSkin`.
@@ -202,5 +199,48 @@ mod tests {
         let s = Skin::default_steve();
         assert!(s.is_valid());
         assert_eq!(s.skin_width, 64);
+    }
+
+    #[test]
+    fn skins_that_break_the_image_rule_are_never_sent() {
+        let default = mc_rs_proto::packets::player::SerializedSkin::default();
+        // Skin image shorter than its dimensions: the default skin goes out instead.
+        let mut short = Skin::default_steve();
+        short.skin_id = "Custom_Bad".into();
+        short.skin_data.truncate(64 * 32 * 4);
+        assert!(!short.is_valid());
+        let sent = short.to_serialized();
+        assert_eq!(sent.skin_id, default.skin_id);
+        assert!(skin_image_fits(
+            sent.skin_width,
+            sent.skin_height,
+            &sent.skin_data
+        ));
+        // Side over 4096 with matching bytes: refused as well.
+        let mut wide = Skin::default_steve();
+        wide.skin_width = 8192;
+        wide.skin_height = 1;
+        wide.skin_data = vec![0; 8192 * 4];
+        assert!(!wide.is_valid());
+        // Cape that breaks the rule: dropped, the skin kept.
+        let mut cape = Skin::default_steve();
+        cape.cape_width = 64;
+        cape.cape_height = 32;
+        cape.cape_data = vec![0; 10];
+        let sent = cape.to_serialized();
+        assert_eq!(sent.skin_id, "Standard_Custom");
+        assert_eq!(
+            (sent.cape_width, sent.cape_height, sent.cape_data.len()),
+            (0, 0, 0)
+        );
+        // The skin emptied by `disable_custom_skins` is a 0 × 0 image, which fits.
+        let sent = Skin::default_steve()
+            .without_custom_appearance()
+            .to_serialized();
+        assert!(skin_image_fits(
+            sent.skin_width,
+            sent.skin_height,
+            &sent.skin_data
+        ));
     }
 }

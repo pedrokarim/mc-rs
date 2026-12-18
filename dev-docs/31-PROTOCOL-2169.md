@@ -159,6 +159,14 @@ schéma JSON Mojang et dragonfly (qui fonctionne avec le client officiel).
      (`BuildPlatform::Unknown`, comme PMMP et dragonfly), y compris dans AddPlayer ;
    - version moteur de la géométrie = `MINECRAFT_VERSION`, PlayFabId = claim `PlayFabId` du login ;
    - une cape de taille incohérente (largeur × hauteur × 4 ≠ octets) est retirée plutôt qu’envoyée.
+   - les schémas Mojang de 1.26.71 (protocole inchangé, 2259) ajoutent la contrainte « `ImageBytes` size must
+     equal `Width` * `Height` * 4 » au skin, à la cape et à chaque image d’animation (`SerializedSkin.json`,
+     `AnimatedImageData.json`), et `SkinImage.json` borne chaque côté à 4096. mc-rs vérifie la règle à un seul
+     endroit, `skin_image_fits` (`mc-rs-proto`, `packets/player.rs`) : un skin reçu au login qui ne la respecte
+     pas part en skin par défaut, une cape fautive est retirée, et l’écriture du paquet remplace toute image
+     fautive par l’image vide 0 × 0 que BDS envoie sous `disable-custom-skins`. mc-rs n’envoie aucune
+     animation. La réaction de BDS à un skin fautif n’est pas relevée : le bot du banc envoie toujours le même
+     skin, et un tel cas demanderait une option de connexion de plus dans `bds-capture`.
 
 Le login journalise désormais un résumé du skin reçu (`Skin: id=… image=… cape=… persona=…`), à
 confronter au schéma `SerializedSkin.json` si un skin particulier fait de nouveau échouer PlayerList.

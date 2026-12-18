@@ -1406,6 +1406,33 @@ fn skin_color_argb(color: &str) -> i32 {
     value.map(|argb| argb as i32).unwrap_or(0)
 }
 
+/// Largest side of a skin image: `Width` and `Height` of `SkinImage.json` are at most 4096.
+pub const SKIN_IMAGE_MAX_SIDE: u32 = 4096;
+
+/// Whether an RGBA image may go out in a skin: `ImageBytes` holds exactly `Width` × `Height` × 4 bytes, each side at
+/// most 4096. The size rule is the runtime constraint of the skin, the cape and each animation frame in the Mojang
+/// schemas of 1.26.71 (`SerializedSkin.json`, `AnimatedImageData.json`); the real client enforces it and shows the
+/// « Block » screen otherwise. The empty 0 × 0 image fits.
+pub fn skin_image_fits(width: u32, height: u32, bytes: &[u8]) -> bool {
+    width <= SKIN_IMAGE_MAX_SIDE
+        && height <= SKIN_IMAGE_MAX_SIDE
+        && u64::from(width) * u64::from(height) * 4 == bytes.len() as u64
+}
+
+/// Writes a `SkinImage`. An image that does not fit goes out as the empty 0 × 0 image, the one BDS 1.26.70.3 sends
+/// for a player under `disable-custom-skins` (`reglages-serveur/skins`), so the packet stays acceptable to the client.
+fn write_skin_image(w: &mut ProtoWriter, width: u32, height: u32, bytes: &[u8]) {
+    if skin_image_fits(width, height, bytes) {
+        w.write_u32_le(width);
+        w.write_u32_le(height);
+        w.write_byte_array(bytes);
+    } else {
+        w.write_u32_le(0);
+        w.write_u32_le(0);
+        w.write_byte_array(&[]);
+    }
+}
+
 /// SerializedSkin, protocole 2169 : compteurs d'animations, de pièces persona
 /// et de teintes en VarUInt32, taille de bras en u8, couleur en i32 ARGB, puis
 /// drapeau de confiance (chaîne `"true"`/`"false"`, déplacé depuis PlayerList)
@@ -1417,18 +1444,12 @@ fn write_serialized_skin(w: &mut ProtoWriter, skin: &SerializedSkin) {
     // Plus d'identifiant PlayFab ici depuis 2225 : il est écrit par l'entrée
     // de PlayerList (CloudburstProtocol `BedrockCodecHelper_v2225::writeSkin`).
     w.write_string(&skin.skin_resource_patch);
-    // Skin image data
-    w.write_u32_le(skin.skin_width);
-    w.write_u32_le(skin.skin_height);
-    w.write_byte_array(&skin.skin_data);
+    write_skin_image(w, skin.skin_width, skin.skin_height, &skin.skin_data);
 
-    // Animations : aucune.
+    // Animations: none. Their frames would follow the same image rule (`AnimatedImageData.json`).
     w.write_var_u32(0);
 
-    // Cape image
-    w.write_u32_le(skin.cape_width);
-    w.write_u32_le(skin.cape_height);
-    w.write_byte_array(&skin.cape_data);
+    write_skin_image(w, skin.cape_width, skin.cape_height, &skin.cape_data);
 
     // GeometryData est un `Json::Value` : le client rejette le paquet si la
     // chaîne n'est pas du JSON valide, et la chaîne vide n'en est pas.
@@ -2800,6 +2821,39 @@ mod tests {
         let mut geometry = vec![2, b'{', b'}', crate::MINECRAFT_VERSION.len() as u8];
         geometry.extend_from_slice(crate::MINECRAFT_VERSION.as_bytes());
         assert!(contains(&geometry));
+    }
+
+    #[test]
+    fn skin_images_that_break_the_size_rule_go_out_empty() {
+        assert!(skin_image_fits(0, 0, &[]));
+        assert!(skin_image_fits(64, 32, &[0; 64 * 32 * 4]));
+        assert!(!skin_image_fits(64, 64, &[0; 64 * 32 * 4]));
+        assert!(!skin_image_fits(8192, 1, &[0; 8192 * 4]));
+        let encode = |skin: SerializedSkin| {
+            let mut w = ProtoWriter::new();
+            write_serialized_skin(&mut w, &skin);
+            w.into_bytes()
+        };
+        let skin_id_len = 1 + "Custom".len();
+        let patch_len = 1 + SerializedSkin::default().skin_resource_patch.len();
+        let image_at = skin_id_len + patch_len;
+        // Skin image of 64 × 64 announced with the bytes of 64 × 32: sent as 0 × 0, no bytes.
+        let bytes = encode(SerializedSkin {
+            skin_data: vec![7; 64 * 32 * 4],
+            ..SerializedSkin::default()
+        });
+        assert_eq!(&bytes[image_at..image_at + 9], &[0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        // Then no animation, then a cape of 2 × 2 announced with 3 bytes: sent as 0 × 0 too.
+        let bytes = encode(SerializedSkin {
+            cape_width: 2,
+            cape_height: 2,
+            cape_data: vec![1, 2, 3],
+            ..SerializedSkin::default()
+        });
+        let cape_at = image_at + 8 + 3 + 64 * 64 * 4 + 1;
+        assert_eq!(&bytes[cape_at..cape_at + 9], &[0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        // A valid image is written as given.
+        assert_eq!(&bytes[image_at..image_at + 8], &[64, 0, 0, 0, 64, 0, 0, 0]);
     }
 
     #[test]
