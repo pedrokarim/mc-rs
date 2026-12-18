@@ -279,7 +279,7 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 <h2 id="resultats">Où en est MC-RS</h2>
 
 <p>Le banc compte 105 suites. 63 ont un rapport de lancement complet dans le dépôt :
-1 038 harnais sur 1 065 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
+1 044 harnais sur 1 067 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
 le dernier lancement complet et le date du jour où son rapport a été écrit. Les 42 autres ont été
 lancées pendant leur chantier, mais leur résultat n'est écrit qu'en texte, dans <code>dev-docs/38-PARITE-BDS.md</code> :
 elles sont listées sans chiffre.</p>
@@ -452,7 +452,7 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Autres suites<span class="cfg-count">111 harnais identiques sur 120</span></summary>
+<summary>Autres suites<span class="cfg-count">117 harnais identiques sur 122</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
@@ -469,7 +469,7 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>reculs</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 <tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>17 décembre<ul class="bench__gaps"><li><code>bruler</code> : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.</li></ul></td></tr>
 <tr class="bench__none"><td><code>apparition</code></td><td class="num">3 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
-<tr><td><code>montures</code></td><td class="num"><span class="state state--warn">3 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>monter</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>avancer</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>immobile</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>reculer</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>tourner</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li><li><code>avancer-apres-attente</code> : mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 ; BDS simule le bateau (eau, rames) et corrige toutes les 6 entrées un client qui n'est pas sur le siège…</li></ul></td></tr>
+<tr><td><code>montures</code></td><td class="num"><span class="state state--warn">9 / 11</span></td><td>18 décembre<ul class="bench__gaps"><li><code>reculer</code> : Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108…</li><li><code>tourner</code> : Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108…</li></ul></td></tr>
 <tr><td><code>pinceau</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
 <tr><td><code>butin-petits</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>18 décembre</td></tr>
 <tr><td><code>reglages-serveur-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>18 décembre</td></tr>

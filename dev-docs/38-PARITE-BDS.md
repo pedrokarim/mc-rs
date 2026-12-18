@@ -1071,10 +1071,19 @@ sur 6 (`dev-docs/inventaire/banc-raids.md`). Écarts restants :
 début du harnais suivant et détruisait le minerai de fer qu'il venait de poser, d'où un fer brut et un lingot de
 moins tout au long de la suite. Relancée le 16 décembre 2026, la suite passe entière (10 harnais sur 10).
 
-`postes/meule` reste en échec : BDS répond statut 9 (`InvalidCraftResult`) à toutes les demandes du banc, avec
-l'identifiant 0 ou celui de la recette multiple de réparation, un coût de 0 à 60 et l'épée ou la pioche enchantée
-par `/enchant`. dragonfly et Allay ne contrôlent ni le coût ni l'identifiant. mc-rs retire les enchantements et rend
-l'XP comme eux ; il manque une capture de la demande que le vrai client envoie à la meule.
+`postes/meule` reste en échec : BDS répond statut 9 (`InvalidCraftResult`) à toutes les demandes du banc. Le
+18 décembre 2026, une suite d'essai hors du dépôt a repris la question avec la forme du schéma Mojang 1.26.70
+(`ItemStackRequestCraftRepairAndDisenchantAction` : identifiant en `ItemStackNetIdVariant`, soit un entier de 32
+bits non compressé, nombre de fabrications, coût compressé), que gophertunnel écrit à l'identique. Rien n'est accepté :
+l'identifiant 0 et les quatorze recettes multiples de BDS, un coût de 0 à 3, avec ou sans `CraftResults` (rang 20
+depuis 1.26.60) portant la pioche sans NBT, avec `Damage`, avec `RepairCost` ou les deux, la pioche enchantée posée
+dans l'entrée (conteneur 50, case 16) ou dans la case additionnelle (conteneur 51, case 17), et deux pioches à
+réparer. La pose est acceptée (statut 0), la fabrication jamais ; BDS ne rend pas non plus à la fermeture un objet
+resté dans la meule. Les essais plus anciens avaient couvert un coût jusqu'à 60 et l'épée. Statut 9 désigne un
+résultat de fabrication introuvable, distinct d'un objet de résultat refusé (11) : BDS ne calcule pas de résultat
+pour ces demandes, et ce qui lui manque ne se voit ni dans le schéma ni chez gophertunnel. dragonfly et Allay ne
+contrôlent ni le coût ni l'identifiant ; mc-rs retire les enchantements et rend l'XP comme eux. Il faut une capture de
+la demande que le vrai client envoie à la meule.
 
 ### Armes, bouclier et capteurs
 

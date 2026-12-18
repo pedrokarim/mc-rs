@@ -99,7 +99,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Postes de travail
 
-- `Meule` (partiel) : mc-rs désenchante et rend l'XP comme dragonfly et Allay ; BDS refuse toutes les demandes du banc (statut 9, identifiant 0 ou de réparation, coût 0 à 60), la demande du vrai client reste à relever
+- `Meule` (partiel) : mc-rs désenchante et rend l'XP comme dragonfly et Allay ; BDS refuse toutes les demandes du banc (statut 9, InvalidCraftResult) : identifiant 0 et les quatorze recettes multiples, coût de 0 à 60, avec ou sans CraftResults et NBT, entrée ou case additionnelle, réparation de deux pioches (essais du 18 décembre 2026) ; seule une capture du vrai client peut donner la demande acceptée
 
 ### Mécaniques : Mobs
 
