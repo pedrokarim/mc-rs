@@ -657,6 +657,8 @@ enum Coord {
         step: i32,
         offset: i32,
     },
+    /// `query.heightmap` of the column the other axes give, without a draw (read on the noise, as for the rules).
+    Heightmap,
 }
 
 impl Coord {
@@ -667,6 +669,7 @@ impl Coord {
                 .unwrap_or_else(|| panic!("coordinate {raw:?} of {name}")) as i32
         };
         match raw.first().and_then(|v| v.as_str()) {
+            Some("heightmap") => Coord::Heightmap,
             Some("fixed_grid") => Coord::Grid {
                 min: int(1),
                 size: int(2) - int(1) + 1,
@@ -695,6 +698,8 @@ impl Coord {
                 *index = (stepped.wrapping_add(offset) as u32) / size as u32;
                 (min + offset + stepped) % size
             }
+            // The scatter reads the heightmap itself, after the other axes.
+            Coord::Heightmap => 0,
         }
     }
 }
@@ -708,6 +713,9 @@ enum FlowerKind {
     Overworld,
     /// Kind 3.
     Plains,
+    /// Kind 4: the block of ELF `0xf60dbd0` in the 1.26.52.3 code, without a draw; its two references come just
+    /// before the string `minecraft:blue_orchid` in the block registration, as those of the dandelion before its name.
+    Swamp,
 }
 
 /// Tree choice of a `LegacyTreeFeature` (the `std::function` its constructor builds per type, ELF `0x51d3ea0`).
@@ -1071,6 +1079,7 @@ impl SurfaceDecor {
                         "plains" => FlowerKind::Plains,
                         "flower_forest" => FlowerKind::FlowerForest,
                         "overworld" => FlowerKind::Overworld,
+                        "swamp" => FlowerKind::Swamp,
                         other => panic!("unsupported legacy flower kind {other} in {name}"),
                     },
                     tries: *tries,
@@ -1592,7 +1601,15 @@ impl SurfaceDecor {
                     // to (0, 1), (1, 0), (2, 0), (0, −1) in that order (both layers of a tree whose draws all match).
                     let mut grid = (*iterations - 1 - i) as u32;
                     for &axis in order {
-                        d[axis] = coords[axis].sample(ctx.rng, &mut grid);
+                        d[axis] = match coords[axis] {
+                            // shortcut: the noise top ignores the carvers, so the 2 seagrass BDS grows in a carved
+                            // pond of the measured swamp are missed (its 9 others stand where the surface of mc-rs
+                            // differs); to revisit when the rules can read the carved terrain of the neighbours.
+                            Coord::Heightmap => {
+                                (ctx.proxy.top_of)(p[0] + d[0], p[2] + d[2]) + 1 - p[axis]
+                            }
+                            ref c => c.sample(ctx.rng, &mut grid),
+                        };
                     }
                     placed |=
                         self.run_feature(*feature, [p[0] + d[0], p[1] + d[1], p[2] + d[2]], ctx);
@@ -1703,6 +1720,7 @@ impl SurfaceDecor {
                         BLOCKS.get("minecraft:dandelion")
                     }
                     FlowerKind::Overworld => BLOCKS.get("minecraft:poppy"),
+                    FlowerKind::Swamp => BLOCKS.get("minecraft:blue_orchid"),
                 };
                 let mut q = p;
                 let mut placed = false;
@@ -3562,6 +3580,58 @@ mod tests {
             let got: Vec<[i32; 3]> = out.iter().map(|a| a.pos).collect();
             assert_eq!(got, expected, "seed {seed}");
         }
+    }
+
+    /// The swamp flower is the blue orchid, without a draw; the swamp seagrass scatter reads the height of each
+    /// column it draws, and a column under the sea level takes the seagrass.
+    #[test]
+    fn swamp_plants_follow_bds() {
+        let names = ["minecraft:swamp".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Grass));
+        assert!(decor.covers(&names[0], DecorKind::Flowers));
+        let find = |pred: &dyn Fn(&Feature) -> bool| decor.features.iter().position(pred).unwrap();
+        let orchid = find(&|f| {
+            matches!(
+                f,
+                Feature::LegacyFlower {
+                    kind: FlowerKind::Swamp,
+                    ..
+                }
+            )
+        });
+        let seagrass = find(
+            &|f| matches!(f, Feature::Scatter { coords, .. } if matches!(coords[1], Coord::Heightmap)),
+        );
+        let top_of = |x: i32, _: i32| if x < 0 { 58 } else { 70 };
+        let run = |feature: usize, seed: u32| {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed: HashMap::new(),
+            };
+            let mut out = Vec::new();
+            let mut rng = BedrockRandom::new(seed);
+            decor.run_feature(
+                feature,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut rng,
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            out
+        };
+        let out = run(orchid, 0);
+        assert_eq!(state::name(out[0].block), "minecraft:blue_orchid");
+        let out = run(seagrass, 0);
+        assert!(!out.is_empty());
+        assert!(out
+            .iter()
+            .all(|a| a.pos[0] < 0 && a.pos[1] >= 59 && a.pos[1] <= 60));
     }
 
     /// The swamp chunk 52,98 of seed 4817747595384169343 grows its two BDS 1.26.70.3 trees, of six logs, at (3, 7) and

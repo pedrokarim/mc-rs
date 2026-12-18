@@ -1011,6 +1011,150 @@
     "minecraft:bamboo_jungle",
     "minecraft:jungle"
    ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_flowers_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    32
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_swamp_flower_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_brown_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 2
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_brown_mushroom_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_red_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    64
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_red_mushroom_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_dead_bush_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:dead_bush_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 5
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_tall_grass_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
+  },
+  {
+   "id": "minecraft:swamp_after_surface_seagrass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": true,
+   "feature": "minecraft:scatter_swamp_seagrass_feature",
+   "biomes": [
+    "minecraft:swamp"
+   ]
   }
  ],
  "features": {
@@ -2182,6 +2326,12 @@
      "minecraft:savanna_tree_feature",
      "minecraft:select_oak_tree_feature"
     ]
+   }
+  },
+  "minecraft:legacy:swamp_flower_feature": {
+   "legacy_flower": {
+    "kind": "swamp",
+    "tries": 1
    }
   },
   "minecraft:legacy:swamp_foliage_feature": {
@@ -3378,6 +3528,52 @@
      7
     ],
     "feature": "minecraft:red_mushroom_feature"
+   }
+  },
+  "minecraft:scatter_swamp_flower_feature": {
+   "scatter": {
+    "iterations": 64,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -6,
+     6
+    ],
+    "y": [
+     "triangle",
+     -2,
+     2
+    ],
+    "z": [
+     "triangle",
+     -6,
+     6
+    ],
+    "feature": "minecraft:legacy:swamp_flower_feature"
+   }
+  },
+  "minecraft:scatter_swamp_seagrass_feature": {
+   "scatter": {
+    "iterations": 64,
+    "chance": null,
+    "order": "zxy",
+    "x": [
+     "triangle",
+     -8,
+     8
+    ],
+    "y": [
+     "heightmap",
+     0,
+     0
+    ],
+    "z": [
+     "triangle",
+     -8,
+     8
+    ],
+    "feature": "minecraft:seagrass_feature"
    }
   },
   "minecraft:scatter_sweet_berry_bush_feature": {

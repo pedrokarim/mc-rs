@@ -68,6 +68,12 @@ RULES = [
     'minecraft:jungle_after_surface_flowers_feature_rules',
     'minecraft:jungle_after_surface_tall_grass_feature_rules',
     'minecraft:jungle_after_surface_melon_feature',
+    'minecraft:swamp_after_surface_flowers_feature_rules',
+    'minecraft:swamp_after_surface_brown_mushroom_feature_rules',
+    'minecraft:swamp_after_surface_red_mushroom_feature_rules',
+    'minecraft:swamp_after_surface_dead_bush_feature_rules',
+    'minecraft:swamp_after_surface_tall_grass_feature_rules',
+    'minecraft:swamp_after_surface_seagrass_feature_rules',
 ]
 
 # Features BDS codes in C++.
@@ -100,6 +106,8 @@ NATIVE = {
     'minecraft:legacy:flower_forest_flower_feature': {
         'legacy_flower': {'kind': 'flower_forest', 'tries': 1},
     },
+    # Kind 4 (`0xd2d6c50`, case 4): the blue orchid, without a draw. One try.
+    'minecraft:legacy:swamp_flower_feature': {'legacy_flower': {'kind': 'swamp', 'tries': 1}},
     # Kind 2 (`0xd2d6c50`, default case): a dandelion when `nextInt(3)` is 0, otherwise a poppy. One try, as in the
     # plains (`+0x28` of the constructor in the feature registry).
     'minecraft:legacy:overworld_flower_feature': {
@@ -329,6 +337,8 @@ def coordinate(value, ident):
     """A coordinate of a scatter: a constant is a uniform distribution of a single value, which draws nothing."""
     if isinstance(value, int):
         return ['uniform', value, value]
+    if value == HEIGHTMAP:
+        return ['heightmap', 0, 0]
     if isinstance(value, dict) and value['distribution'] == 'fixed_grid':
         if set(value) - {'distribution', 'extent', 'step_size', 'grid_offset'}:
             raise ValueError(f'{ident}: unsupported grid: {value!r}')

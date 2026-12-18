@@ -1204,7 +1204,7 @@ Restent les lianes posées après coup (`jungle_after_surface_vines_feature`), l
 grandes herbes de la jungle de BDS, ses fleurs (aucune au même bloc), la lisière de jungle (type 9) et la jungle de
 bambous.
 
-### Marais : arbres, champignons géants et herbe marine
+### Marais : arbres, champignons géants, plantes et herbe marine
 
 `swamp_surface_swamp_foliage_feature` (`surface_pass`, tag `swamp`) appelle `LegacySwampFoliageFeature` (ELF
 `0x51d39d0`), qui garde dans 1.26.70.3 le comportement de son code :
@@ -1230,12 +1230,28 @@ troncs ; dans deux chunks complets, BDS rate le second essai sur un sol dégag�
 écarts tiennent aux chunks partagés avec la forêt et à la hauteur du terrain. Les autres biomes ne bougent pas.
 
 Le tronc de `swamp_tree_feature` peut commencer jusqu’à deux blocs sous l’eau (`can_be_submerged`), ce que mc-rs
-ne fait pas encore (`shortcut:` dans `Proxy::grows_on`) : aucun des 47 troncs mesurés ne se tient dans l’eau. Les
-neuf herbes marines de BDS dans ce rectangle viennent de `scatter_swamp_seagrass_feature`, une règle d’après la
-surface qui reste à porter avec les autres plantes du marais.
+ne fait pas encore (`shortcut:` dans `Proxy::grows_on`) : aucun des 47 troncs mesurés ne se tient dans l’eau.
 
-Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
-le magma sous-marin et les fossiles.
+Les plantes du marais viennent de six règles du pack 1.26.70.3, après la surface et dans cet ordre : la fleur (une
+chance sur 32), deux champignons bruns, le champignon rouge (une chance sur 64), le buisson mort, cinq touffes d’herbe
+et l’herbe marine. La fleur du marais est la sorte 4 du sélecteur de fleurs (`0xd2d6c50`) : un bloc fixe, sans
+tirage, dont les deux références précèdent la chaîne `minecraft:blue_orchid` dans l’enregistrement des blocs, comme
+celles du pissenlit précèdent son nom ; c’est l’orchidée bleue. L’herbe marine se disperse sur 64 colonnes et prend
+sa hauteur sur la carte des hauteurs de chaque colonne tirée (`query.heightmap`), une coordonnée que mc-rs lit
+maintenant dans une dispersion. Les anciennes herbes et fleurs de mc-rs s’arrêtent dans le marais.
+
+Marais de la graine 4817747595384169343, chunks (50, 94) à (57, 101), 6 563 colonnes de ce biome : 66,8 % des cases
+de plantes au bloc de BDS (18,7 % avant), dont 593 herbes sur 756, 16 champignons bruns sur 68 et 14 buissons morts
+sur 18. La forêt de bouleaux du même rectangle passe de 81,6 % à 84,0 %, la forêt de 56,7 % à 57,3 %.
+
+Aucune des 11 herbes marines de BDS n’est posée. Deux sont dans une mare creusée par les carvers sous le niveau de la
+mer, dont mc-rs lit le sommet sur le bruit, sans les carvers (`shortcut:`) ; les neuf autres sont là où BDS met de
+l’eau au-dessus de l’argile en surface et mc-rs un bloc d’herbe. Les champignons bruns de BDS sont surtout à
+l’ombre des chênes des chunks voisins, que le test d’ombre ne voit pas encore (comme dans la taïga).
+
+Restent à poser le buisson à lucioles (`firefly_bush_cluster_feature`, une fonction du code et pas du pack, 4 blocs
+dans ce rectangle), les nénuphars (`fixup_waterlily_position_feature`), le lichen lumineux, les fleurs hautes de
+deux blocs, les icebergs, les sources (`spring_water`), le magma sous-marin et les fossiles.
 
 ### Champignons géants
 
