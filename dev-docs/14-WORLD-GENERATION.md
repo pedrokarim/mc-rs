@@ -1221,10 +1221,12 @@ la place de l’herbe et des fougères : avec la règle des melons après celle
 de BDS sont à leur bloc, 26 sur l’air seul. Sous 39 de ces 52 melons, BDS a de la terre : l’herbe couverte meurt aux
 ticks aléatoires pendant le relevé, ce qui n’est pas de la génération.
 
-La règle des bambous (`jungle_after_surface_bamboo_feature`, une chance sur 4) n’est pas portée : la jungle de BDS
-n’a aucun bambou sur ses 28 chunks, et mc-rs en posait 400 par son ancienne décoration (`shortcut:` dans
-`decoration.rs`, à porter avec la lisière de jungle, qui a la même règle). Les anciens melons s’arrêtent dans les
-biomes dont les règles posent l’herbe.
+Les bambous de la jungle viennent de `jungle_after_surface_bamboo_feature` (une chance sur 4 par chunk, à
+`nextInt(16)` en x et en z, sur la carte des hauteurs), qui pose `BambooFeature` (voir la jungle de bambous) ; elle
+ne vaut ni pour la lisière ni pour la jungle de bambous. Sur les 64 chunks de la jungle mesurée, BDS a une colonne
+de bambou, sous la couronne d’un chêne, et mc-rs en a 4 (une avant l’ajout d’un test qui refusait les colonnes
+couvertes), aucune au même endroit : trop peu pour aller plus loin. L’ancienne pose de mc-rs (400 bambous) est
+retirée. Les anciens melons s’arrêtent dans les biomes dont les règles posent l’herbe.
 
 Dans la passe après la surface, les fleurs de l’Overworld passent maintenant avant l’herbe de la forêt, comme les
 fleurs avant l’herbe des plaines : forêt de bouleaux 81,4 % des cases de plantes (80,8 %).
@@ -1284,6 +1286,21 @@ de plantes au bloc de BDS ; sur le rectangle, 59,5 % et 74,5 % (9,6 % et 4,1
 bambou de BDS en ont un chez mc-rs (18 198 blocs sur 22 922 au même bloc), 3 516 des 4 613 colonnes de podzol, 873
 des 2 064 herbes. mc-rs pose 578 colonnes de troncs de jungle contre 298 : les arbres des chunks voisins, que la règle
 ne voit pas, en arrêtent chez BDS une partie, comme dans la jungle.
+
+### Lisière de jungle : arbres et melons
+
+La lisière de jungle (`sparse_jungle`) garde les fleurs, l’herbe et les lianes de la jungle, et a deux règles à elle.
+`jungle_edge_surface_trees_feature` pose le cas 9 de `LegacyTreeFeature`, deux arbres par chunk ; son sélecteur
+(`0x51eaf50`) donne le chêne fancy à ruche éventuelle si `nextInt(10)` vaut 0, sinon le buisson de jungle si
+`nextInt(2)` vaut 0, sinon l’arbre de jungle. `jungle_edge_after_surface_melon_feature` pose les melons une fois
+sur 64, après ceux de la jungle.
+
+Relevé sur BDS 1.26.70.3, graine 4817747595384169343, chunks (88, -44) à (95, -37) : 5 790 colonnes de lisière,
+9 365 de rivière, 992 de forêt. Dans la lisière, 84,3 % des cases d’arbres au bloc de BDS (1,4 % avant) et 73,6 %
+des cases de plantes (77,2 %) : les arbres prennent la place de quelques herbes. Sur le rectangle, 88,1 % des cases
+d’arbres (25,8 %). 39 des 43 colonnes de troncs de chêne et les 19 colonnes de troncs de jungle de BDS ont leur
+tronc chez mc-rs, qui en pose 58 et 33 : le même écart que dans la jungle, les arbres des chunks voisins ne sont pas
+vus. Le relevé n’a aucun melon.
 
 ### Marais : arbres, champignons géants, plantes et herbe marine
 

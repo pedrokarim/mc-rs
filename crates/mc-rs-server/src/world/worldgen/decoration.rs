@@ -842,8 +842,6 @@ fn decorate_special(
             for dy in 0..h {
                 plant(grid, pal, lx, ground + 1 + dy, lz, pal.cactus);
             }
-        // shortcut: no bamboo in 28 chunks of a BDS 1.26.70.3 jungle, whose rule (`jungle_after_surface_bamboo_feature`,
-        // one chunk in four) is not ported; to port with the jungle edge, which has the same rule.
         } else if surf == pal.sand && b.contains("desert") {
             plant(grid, pal, lx, ground + 1, lz, pal.deadbush);
         }

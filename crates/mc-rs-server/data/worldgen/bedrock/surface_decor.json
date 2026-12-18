@@ -466,6 +466,29 @@
    ]
   },
   {
+   "id": "minecraft:jungle_edge_surface_trees_feature",
+   "pass": "surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    0
+   ],
+   "z": [
+    "uniform",
+    0,
+    0
+   ],
+   "z_first": true,
+   "feature": "minecraft:legacy:jungle_edge_tree_feature",
+   "biomes": [
+    "minecraft:sparse_jungle"
+   ]
+  },
+  {
    "id": "minecraft:swamp_surface_swamp_foliage_feature",
    "pass": "surface_pass",
    "iterations": {
@@ -1076,6 +1099,32 @@
    ]
   },
   {
+   "id": "minecraft:jungle_after_surface_bamboo_feature",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    4
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:bamboo_feature",
+   "biomes": [
+    "minecraft:jungle"
+   ]
+  },
+  {
    "id": "minecraft:jungle_after_surface_flowers_feature_rules",
    "pass": "after_surface_pass",
    "iterations": {
@@ -1153,6 +1202,32 @@
    "biomes": [
     "minecraft:bamboo_jungle",
     "minecraft:jungle"
+   ]
+  },
+  {
+   "id": "minecraft:jungle_edge_after_surface_melon_feature",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    64
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:melon_feature",
+   "biomes": [
+    "minecraft:sparse_jungle"
    ]
   },
   {
@@ -2528,6 +2603,17 @@
     "selector": "first",
     "trees": [
      "minecraft:select_spruce_tree_feature"
+    ]
+   }
+  },
+  "minecraft:legacy:jungle_edge_tree_feature": {
+   "legacy_trees": {
+    "count": 2.0,
+    "selector": "jungle_edge",
+    "trees": [
+     "minecraft:fancy_oak_tree_with_optional_beehive_feature",
+     "minecraft:jungle_bush_feature",
+     "minecraft:select_jungle_tree_feature"
     ]
    }
   },

@@ -844,6 +844,9 @@ enum Selector {
     /// `nextInt(20) == 0` gives the first tree, otherwise `nextInt(20) < 3` the second, otherwise `nextInt(10) < 7`
     /// the third, otherwise the fourth (bamboo jungle, ELF `0x51ea500`).
     BambooJungle,
+    /// `nextInt(10) == 0` gives the first tree, otherwise `nextInt(2) == 0` the second, otherwise the third (jungle
+    /// edge, ELF `0x51eaf50`).
+    JungleEdge,
     /// When `nextInt(3) == 0`, `nextInt(13) == 0` gives the first tree, otherwise the second; otherwise
     /// `nextInt(3) == 0` the third, otherwise the fourth (old growth pine taiga, ELF `0x51eb5f0`).
     MegaTaiga,
@@ -1485,6 +1488,7 @@ impl SurfaceDecor {
                         "four_in_five" => Selector::FourInFive,
                         "jungle" => Selector::Jungle,
                         "bamboo_jungle" => Selector::BambooJungle,
+                        "jungle_edge" => Selector::JungleEdge,
                         other => panic!("unknown tree selector {other} of {name}"),
                     },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
@@ -2253,6 +2257,9 @@ impl SurfaceDecor {
                 Selector::BambooJungle if ctx.rng.next_int(20) < 3 => trees[1],
                 Selector::BambooJungle if ctx.rng.next_int(10) < 7 => trees[2],
                 Selector::BambooJungle => trees[3],
+                Selector::JungleEdge if ctx.rng.next_int(10) == 0 => trees[0],
+                Selector::JungleEdge if ctx.rng.next_int(2) == 0 => trees[1],
+                Selector::JungleEdge => trees[2],
                 Selector::Swamp if ctx.rng.next_int(20) == 0 => trees[0],
                 Selector::Swamp => trees[1],
                 Selector::MegaTaiga if ctx.rng.next_int(3) == 0 => {
@@ -4168,6 +4175,26 @@ mod tests {
             .iter()
             .all(|a| matches!(a.write, Write::Convert) && a.pos[1] == 70));
         assert!([5, 13, 29, 49].contains(&disc.len()));
+    }
+
+    /// The jungle edge runs its own trees, two a chunk through the selector of case 9, and its rare melons.
+    #[test]
+    fn jungle_edge_follows_bds() {
+        let names = ["minecraft:sparse_jungle".to_string()];
+        let decor = SurfaceDecor::load(&names);
+        assert!(decor.covers(&names[0], DecorKind::Trees));
+        assert!(decor.features.iter().any(|f| matches!(
+            f,
+            Feature::LegacyTrees {
+                selector: Selector::JungleEdge,
+                trees,
+                ..
+            } if trees.len() == 3
+        )));
+        assert!(decor
+            .features
+            .iter()
+            .any(|f| matches!(f, Feature::Melon { .. })));
     }
 
     /// The jungle vines walk up from y 64 and take the first face that holds them, south before east, without a
