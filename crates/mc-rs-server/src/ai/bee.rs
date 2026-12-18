@@ -112,6 +112,9 @@ pub enum FlightRequest {
     Mount { player: u64 },
     /// Le perroquet quitte l'épaule du joueur `player`.
     Dismount { player: u64 },
+    /// The mob jumped to its new position (the parrot's `follow_owner` teleport): ForceMove on its next
+    /// MoveActorDelta.
+    Teleport,
     /// Son du mob à mi-hauteur de sa boîte (`swoop` du phantom qui pique).
     Sound(&'static str),
     /// Sound of the mob at `at` (the dragon's growl in flight, at its head).

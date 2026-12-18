@@ -295,9 +295,25 @@ arrive à 0,5 à 2,3 blocs. Posé hors de portée de l’épaule (2 blocs des ye
 moyenne sur sept relevés), puis `find_mount` le fait voler jusqu’au joueur et monter sur son épaule. BDS le pose sur
 l’épaule de 19,5 à 25,6 s après le début du cas (une fois à 11,6 s, posé d’emblée près du joueur). mc-rs termine le vol
 de `follow_owner` sous les 5 blocs, tire l’attente au sol dans l’intervalle relevé, puis vole jusqu’à l’épaule : de
-16,3 à 20,2 s. Il vole encore droit, sans les nœuds du chemin, ce qui le rend plus rapide sur les longues distances
-(5,6 s pour 19 blocs, 11,8 s chez BDS). Le banc compare l’instant de la première montée sur l’épaule à 45 % près :
+16,3 à 20,2 s. Le banc compare l’instant de la première montée sur l’épaule à 45 % près :
 d’un relevé de BDS à l’autre, il va du simple au double.
+
+Chemin de vol vers le propriétaire (suite `perroquet-suivi` rejouée le 18 décembre, six cas relevés deux fois sur
+BDS) : BDS va d’un nœud à l’autre, au centre des blocs, et monte d’un bloc par nœud jusqu’à 3 blocs au-dessus du sol
+(4 quand le joueur est à 10 blocs ou plus : cas à 10 et 12 blocs, quatre vols sur quatre ; cas à 6, 8 et 9 blocs,
+3 blocs dans six vols). Le premier nœud montant est 1 à 3 blocs devant, les suivants 1 ou 2 blocs plus loin, le
+dernier est le bloc du joueur, à la hauteur atteinte. Un nœud est atteint dans son bloc à l’horizontale et à moins de
+0,165 bloc en hauteur (BDS passe 0,17 bloc sous un nœud sans s’arrêter, et s’arrête à 0,16 bloc sous un autre) ; à
+chaque nœud, la vitesse tombe au quart, comme entre deux étapes d’un vol au hasard. mc-rs pose ces nœuds selon ce
+relevé, sans le chercheur de chemin de BDS (un mur sur le trajet n’est pas contourné). `find_mount` pose le perroquet
+sur l’épaule à moins de 2 blocs des pieds du joueur, pas des yeux : BDS le monte au tick qui suit l’atterrissage, à 1
+ou 1,2 bloc du joueur, et pas en vol à 1,9 bloc des yeux. Au-delà de 12 blocs entre ses pieds et ceux du joueur,
+`follow_owner` le téléporte au tick suivant sur un bloc à 2 ou 3 blocs du joueur (cas à 19 blocs, deux relevés ;
+12 blocs tout juste, pas de saut), MoveActorDelta à ForceMove compris : le harnais `est-20` compare ce saut.
+
+Le banc garde au journal deux mesures, sans les juger : nœuds passés avant la montée sur l’épaule (`nodes`) et
+hauteur du vol (`peak`). D’un relevé de BDS à l’autre, le même cas donne de 1 à 6 nœuds et de 2,5 à 4,1 blocs de
+hauteur, selon les vols au hasard d’avant l’apprivoisement et les tirages de `find_mount`.
 
 Le cas `volants/perroquet-epaule` attend désormais 30 s la première montée et 25 s la remontée : avec 15 s, le relevé
 de BDS du 17 décembre n’avait pas encore son perroquet sur l’épaule au moment des chutes.

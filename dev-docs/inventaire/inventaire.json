@@ -1,5 +1,5 @@
 {
- "date": "2026-12-18",
+ "date": "2026-12-19",
  "samples": "1.26.70.3",
  "protocol": "v1.26.70",
  "domains": {
@@ -35926,8 +35926,8 @@
    "domain": "Mécaniques : Mobs",
    "id": "Mobs volants",
    "status": "partiel",
-   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule, suivi du maître arrêté sous 5 blocs puis attente au sol avant find_mount), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent les nœuds du chemin de vol du perroquet qui suit son maître (mc-rs vole droit), le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur",
-   "evidence": "banc : volants (7 harnais, 15 décembre), volants-restes (8 harnais, 17 décembre), perroquet-suivi (6 harnais, 17 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay, Blaze, ghast et phantom"
+   "detail": "chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule, suivi du maître de nœud en nœud, téléportation au-delà de 12 blocs, attente au sol puis montée sur l’épaule à 2 blocs des pieds), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent le chercheur de chemin du perroquet (nœuds posés selon le relevé de BDS) et la fin de son vol vers le maître (BDS s’arrête vers 6 blocs et repart, mc-rs sous 5), le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur",
+   "evidence": "banc : volants (7 harnais, 15 décembre), volants-restes (8 harnais, 17 décembre), perroquet-suivi (6 harnais, 18 décembre) ; dev-docs/18-MOB-AI.md, Vol de la chauve-souris, Vol de l’abeille, Perroquet, Vex, Allay, Blaze, ghast et phantom"
   },
   {
    "domain": "Mécaniques : Mobs",

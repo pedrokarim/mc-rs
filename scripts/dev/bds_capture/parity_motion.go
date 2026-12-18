@@ -35,6 +35,11 @@ type motionSpec struct {
 	//   - "dashes" : ruées par minute et par entité, une ruée étant une suite de déplacements à plus de 0,5 bloc
 	//     par tick à l'horizontale ; chacune part au journal (début, durée, distance, cap, hauteur, vitesses) ;
 	//   - "large_dashes" : ruées de 10 blocs ou plus par minute et par entité, les autres restant au journal ;
+	//   - "nodes" : nœuds de chemin passés en vol par entité apparue dans la fenêtre, avant le premier SetActorLink du type : un nœud est
+	//     un freinage, déplacement à moins de 0,6 fois le précédent quand celui-ci dépassait 0,06 bloc par tick
+	//     (le perroquet freine à chaque nœud de `navigation.fly`) ; leurs positions partent au journal ;
+	//   - "jumps" : sauts de plus de 4 blocs d'une position à la suivante, par entité apparue dans la fenêtre
+	//     (téléportation de `follow_owner`) ;
 	//   - "speed" : vitesse horizontale moyenne en marche, en blocs par seconde : distance parcourue sur les
 	//     déplacements de plus de 0,01 bloc, divisée par leur durée (3 ticks au plus chacun, pour qu'un arrêt ne
 	//     compte pas comme une marche lente).
@@ -167,6 +172,41 @@ func dashes(seq []motionPoint, from uint64) []dash {
 	return out
 }
 
+// pathNodes : moyenne par entité des freinages en vol entre `from` et `to` (statistique "nodes").
+func pathNodes(actorType string, pks []decodedPacket, from, to uint64) (float64, string) {
+	tracks := motionTracks(actorType, pks, to)
+	total := 0
+	var log []string
+	entities := 0
+	for _, seq := range tracks {
+		if seq[0].ms < from {
+			continue
+		}
+		entities++
+		speed := func(k int) (float64, bool) {
+			ticks := math.Max(float64(seq[k].ms-seq[k-1].ms)/50, 1)
+			h := horizontal(seq[k].pos, seq[k-1].pos)
+			// Saut (téléportation, montée sur l'épaule) : pas un déplacement en vol.
+			jump := h > 1 || math.Abs(float64(seq[k].pos[1]-seq[k-1].pos[1])) > 0.5
+			return h / ticks, !jump
+		}
+		for k := 2; k < len(seq); k++ {
+			if seq[k].ms < from {
+				continue
+			}
+			before, ok1 := speed(k - 1)
+			after, ok2 := speed(k)
+			if ok1 && ok2 && before > 0.06 && after < 0.6*before {
+				total++
+				q := seq[k-1].pos
+				log = append(log, fmt.Sprintf("%.1fs(%.1f %.1f %.1f)", float64(seq[k-1].ms-from)/1000, q[0], q[1], q[2]))
+			}
+		}
+	}
+	v := float64(total) / float64(max(entities, 1))
+	return v, fmt.Sprintf("%.1f nœud par entité (%d entités : %v)", v, entities, log)
+}
+
 func horizontal(a, b mgl32.Vec3) float64 {
 	return math.Hypot(float64(a[0]-b[0]), float64(a[2]-b[2]))
 }
@@ -193,6 +233,16 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		return firstHurt(m.ActorType, pks, from, to)
 	case "launch_pitch":
 		return launchPitch(m.ActorType, pks, from, to)
+	}
+	if m.Stat == "nodes" {
+		end := to
+		for _, p := range pks {
+			if l, ok := p.raw.(*packet.SetActorLink); ok && p.ms >= from && p.ms <= to && linksType(pks, l, m.ActorType) {
+				end = p.ms
+				break
+			}
+		}
+		return pathNodes(m.ActorType, pks, from, end)
 	}
 	tracks := motionTracks(m.ActorType, pks, to)
 	ids := make([]uint64, 0, len(tracks))
@@ -296,6 +346,25 @@ func motionObservation(m motionSpec, pks []decodedPacket, from, to uint64) (floa
 		}
 		v := sum / float64(len(peaks))
 		return v, fmt.Sprintf("%.2f blocs au plus haut en moyenne (%v)", v, peaks)
+	case "jumps":
+		total, entities := 0, 0
+		var log []string
+		for _, id := range ids {
+			seq := tracks[id]
+			if seq[0].ms < from {
+				continue
+			}
+			entities++
+			for k := 1; k < len(seq); k++ {
+				if horizontal(seq[k].pos, seq[k-1].pos) > 4 {
+					total++
+					q := seq[k].pos
+					log = append(log, fmt.Sprintf("%.1fs(%.1f %.1f %.1f)", float64(seq[k].ms-from)/1000, q[0], q[1], q[2]))
+				}
+			}
+		}
+		v := float64(total) / float64(max(entities, 1))
+		return v, fmt.Sprintf("%.1f saut par entité (%d entités : %v)", v, entities, log)
 	case "dashes", "large_dashes":
 		total, large := 0, 0
 		var log []string

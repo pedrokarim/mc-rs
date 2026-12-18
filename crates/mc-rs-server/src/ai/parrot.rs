@@ -63,14 +63,36 @@ const MOVING_STEP: f64 = 0.02;
 /// toward an owner 6 to 19 blocks away) the follow flight ends under 5 blocks in five runs (3.4 to 4.9 blocks
 /// horizontally) and the parrot lands; the other four came within 0.5 to 2.3 blocks.
 const FOLLOW_START: f64 = 5.0;
-/// Horizontal distance at which the `find_mount` flight stops over the owner.
-const FOLLOW_STOP: f64 = 1.0;
+/// Beyond 12 blocks between its feet and the owner's, `follow_owner` teleports the parrot beside the owner (BDS
+/// 1.26.70.3, `perroquet-suivi`: owner 19 blocks away, parrot moved on the next tick to a block 2 or 3 blocks from
+/// the owner; 12 blocks exactly, no teleport). The spot is drawn as in Java's `FollowOwnerGoal`: up to 10 tries at
+/// -3 to 3 blocks on x and z and -1 to 1 on y, at least 2 blocks away on x or z, on a solid block.
+const TELEPORT_DISTANCE: f64 = 12.0;
+const TELEPORT_TRIES: u32 = 10;
+/// Flight toward the owner, fitted on six BDS 1.26.70.3 flights (`perroquet-suivi`, 18 December): the parrot goes
+/// from node to node of a path, block centres, climbing one block per node up to 3 blocks above the ground, 4 when
+/// the owner is 10 blocks or more away (owner 6, 8 and 9 blocks away: 3 blocks in six flights; 10 and 12 blocks: 4 in
+/// four flights). The first climbing node lies 1 to 3 blocks ahead, the next ones 1 or 2 further; the last node is
+/// the owner's block, at the height reached (BDS landed on it in four flights of eight, the others ending one or two
+/// blocks short). A node is reached within 0.5 block horizontally (its block) and 0.165 block vertically: BDS passes 0.17
+/// block under a node without stopping, and stops 0.16 block under one.
+// shortcut: the nodes follow the measured layout instead of BDS's fly pathfinder, so a wall on the way is not
+// avoided; port `navigation.fly` with a harness that puts a wall between the parrot and its owner.
+const PATH_LEVEL: f64 = 3.0;
+const FAR_OWNER: f64 = 10.0;
+const FIRST_NODE: [u32; 2] = [1, 3];
+const NEXT_NODE: [u32; 2] = [1, 2];
+const NODE_REACH: f64 = 0.5;
+const NODE_HEIGHT: f64 = 0.165;
+/// A node not reached after 5 s is skipped (the parrot is stuck).
+const NODE_TIMEOUT: u32 = 100;
 const MOUNT_DELAY: u32 = 100;
+/// `mount_distance`, from the owner's feet: BDS mounts the parrot on the tick after it lands 1 to 1.2 blocks from
+/// the owner, and not in flight 1.9 blocks from the owner's eyes and 3 blocks from the feet (`perroquet-suivi`).
 const MOUNT_DISTANCE: f64 = 2.0;
 /// Landed out of mount reach, the parrot stays on the ground 6.7 to 10.4 s (seven runs of `perroquet-suivi`, 8.8 s on
 /// average) before `find_mount` flies it to the owner, within `within_radius` 16.
-// shortcut: the wait is drawn uniformly over the measured range and the flights go straight; BDS follows the nodes of
-// a fly path (about 1.9 blocks between slowdowns, climbs up to 5 blocks), to port with `navigation.fly`
+// shortcut: the wait is drawn uniformly over the measured range; take its law from twenty more BDS waits.
 const MOUNT_WAIT_TICKS: [u32; 2] = [134, 208];
 const MOUNT_RADIUS: f64 = 16.0;
 /// Yeux du joueur au-dessus de ses pieds : sur l'épaule, BDS envoie le perroquet à la position réseau du joueur.
@@ -102,6 +124,11 @@ struct Parrot {
     has_flown: bool,
     /// Sur une épaule au tick précédent.
     riding: bool,
+    /// Nodes left on the path to the owner, the next one first, and the owner's block when it was drawn.
+    path: Vec<[f64; 3]>,
+    path_owner: Option<[i32; 3]>,
+    /// Ticks spent flying toward the current node.
+    node_ticks: u32,
 }
 
 pub(super) fn behavior_group() -> BehaviorGroup {
@@ -121,6 +148,9 @@ pub(super) fn behavior_group() -> BehaviorGroup {
             grounded_ticks: 0,
             has_flown: false,
             riding: false,
+            path: Vec::new(),
+            path_owner: None,
+            node_ticks: 0,
         })],
         false,
     )
@@ -161,10 +191,25 @@ impl Controller for Parrot {
         }
         let mut owner_distance = None;
         if let (Some((runtime_id, feet)), false) = (owner, sitting) {
+            if distance(position, feet) > TELEPORT_DISTANCE {
+                if let Some(spot) = teleport_spot(ctx.chunk_cache, feet, &mut rng) {
+                    ctx.base.position = spot.map(|v| v as f32);
+                    ctx.base.velocity = [0.0; 3];
+                    self.velocity = [0.0; 3];
+                    self.state = State::Perched;
+                    self.following = false;
+                    self.mount_wait = None;
+                    self.path.clear();
+                    ctx.memory.flight.push(FlightRequest::Teleport);
+                    self.sync(ctx, flags, flags_before);
+                    return;
+                }
+            }
             let eye = [feet[0], feet[1] + PLAYER_EYE, feet[2]];
+            let feet_distance = distance(position, feet);
             let distance = distance(position, eye);
             owner_distance = Some(distance);
-            if self.tamed_ticks >= MOUNT_DELAY && distance < MOUNT_DISTANCE {
+            if self.tamed_ticks >= MOUNT_DELAY && feet_distance < MOUNT_DISTANCE {
                 ctx.memory
                     .flight
                     .push(FlightRequest::Mount { player: runtime_id });
@@ -176,7 +221,8 @@ impl Controller for Parrot {
                 take_off = true;
             } else if !self.following
                 && grounded
-                && (MOUNT_DISTANCE..=MOUNT_RADIUS).contains(&distance)
+                && feet_distance >= MOUNT_DISTANCE
+                && distance <= MOUNT_RADIUS
             {
                 let left = self.mount_wait.get_or_insert_with(|| {
                     rng.gen_range(MOUNT_WAIT_TICKS[0]..=MOUNT_WAIT_TICKS[1])
@@ -201,11 +247,17 @@ impl Controller for Parrot {
             self.following = false;
             self.mount_wait = None;
         }
-        let follow_target = owner
-            .filter(|_| self.following)
-            .map(|(_, feet)| [feet[0], feet[1] + CRUISE_HEIGHT, feet[2]]);
-        if let (State::Cruise { target, legs }, Some(point)) = (&mut self.state, follow_target) {
-            *target = point;
+        let owner_feet = owner.filter(|_| self.following).map(|(_, feet)| feet);
+        if let (State::Cruise { target, legs }, Some(feet)) = (&mut self.state, owner_feet) {
+            // The owner moved to another block: a new path from here.
+            if self.path_owner != Some(block_of(feet)) {
+                self.path = follow_path(ctx.chunk_cache, position, feet, &mut rng);
+                self.path_owner = Some(block_of(feet));
+                self.node_ticks = 0;
+            }
+            if let Some(&node) = self.path.first() {
+                *target = node;
+            }
             *legs = 0;
         }
 
@@ -237,8 +289,15 @@ impl Controller for Parrot {
                 let left = *top - position[1];
                 let vy = (self.velocity[1] + TAKEOFF_STEP).min(left * TAKEOFF_EASE);
                 if left < 0.05 {
-                    let target =
-                        follow_target.unwrap_or_else(|| leg_target(ctx, position, &mut rng));
+                    let target = match owner_feet {
+                        Some(feet) => {
+                            self.path = follow_path(ctx.chunk_cache, position, feet, &mut rng);
+                            self.path_owner = Some(block_of(feet));
+                            self.node_ticks = 0;
+                            self.path.first().copied().unwrap_or(feet)
+                        }
+                        None => leg_target(ctx, position, &mut rng),
+                    };
                     self.state = State::Cruise {
                         target,
                         legs: LEGS - 1,
@@ -249,12 +308,35 @@ impl Controller for Parrot {
             State::Cruise { target, legs } => {
                 let [dx, dz] = [target[0] - position[0], target[2] - position[2]];
                 let distance = dx.hypot(dz);
-                let reached = match (self.following, self.seeking_mount) {
-                    (false, _) => distance < LEG_REACHED,
-                    (true, true) => distance < FOLLOW_STOP,
-                    (true, false) => owner_distance.is_some_and(|d| d < FOLLOW_START),
-                };
-                if reached {
+                if self.following {
+                    self.node_ticks += 1;
+                    let at_node = (dx.abs() < NODE_REACH
+                        && dz.abs() < NODE_REACH
+                        && (target[1] - position[1]).abs() < NODE_HEIGHT)
+                        || self.node_ticks > NODE_TIMEOUT;
+                    let close =
+                        !self.seeking_mount && owner_distance.is_some_and(|d| d < FOLLOW_START);
+                    if at_node && !close {
+                        self.path.remove(0);
+                        self.node_ticks = 0;
+                    }
+                    if close || (at_node && self.path.is_empty()) {
+                        self.following = false;
+                        self.path.clear();
+                        self.path_owner = None;
+                        self.state = State::Perched;
+                    } else if at_node {
+                        *target = self.path[0];
+                        self.velocity = self.velocity.map(|v| v * LEG_BRAKE);
+                    } else {
+                        self.velocity[0] =
+                            self.velocity[0] * AIR_DRAG + CRUISE_ACCEL * dx / distance.max(1e-6);
+                        self.velocity[2] =
+                            self.velocity[2] * AIR_DRAG + CRUISE_ACCEL * dz / distance.max(1e-6);
+                        self.velocity[1] =
+                            self.velocity[1] * AIR_DRAG + CLIMB_GAIN * (target[1] - position[1]);
+                    }
+                } else if distance < LEG_REACHED {
                     if *legs == 0 {
                         self.following = false;
                         self.state = State::Perched;
@@ -349,6 +431,78 @@ fn owner_runtime(ctx: &ControlCtx) -> Option<(u64, [f64; 3])> {
         .map(|p| (p.runtime_id, p.position.map(f64::from)))
 }
 
+fn block_of(feet: [f64; 3]) -> [i32; 3] {
+    feet.map(|v| v.floor() as i32)
+}
+
+/// `follow_owner` teleport: a free spot on a solid block near the owner's feet, or `None` after 10 tries.
+fn teleport_spot(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    feet: [f64; 3],
+    rng: &mut impl Rng,
+) -> Option<[f64; 3]> {
+    let [ox, oy, oz] = block_of(feet);
+    let solid = |cache: &mut crate::world::chunk_cache::ChunkCache, x: i32, y: i32, z: i32| {
+        crate::mob_entities::is_supporting_block(cache.get_block(x, y, z))
+    };
+    (0..TELEPORT_TRIES).find_map(|_| {
+        let [dx, dy, dz]: [i32; 3] = [
+            rng.gen_range(-3..=3),
+            rng.gen_range(-1..=1),
+            rng.gen_range(-3..=3),
+        ];
+        if dx.abs() < 2 && dz.abs() < 2 {
+            return None;
+        }
+        let [x, y, z] = [ox + dx, oy + dy, oz + dz];
+        (solid(cache, x, y - 1, z) && !solid(cache, x, y, z) && !solid(cache, x, y + 1, z))
+            .then(|| [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5])
+    })
+}
+
+/// Path toward the owner's feet from `start` (see [`PATH_LEVEL`]): climbing nodes, then the owner's block at the
+/// height reached.
+fn follow_path(
+    cache: &crate::world::chunk_cache::ChunkCache,
+    start: [f64; 3],
+    owner: [f64; 3],
+    rng: &mut impl Rng,
+) -> Vec<[f64; 3]> {
+    let ground = ground_below(cache, start[0], start[1], start[2]).unwrap_or(start[1] - 1.0);
+    let [dx, dz] = [owner[0] - start[0], owner[2] - start[2]];
+    let total = dx.hypot(dz);
+    let climb = PATH_LEVEL + if total >= FAR_OWNER { 1.0 } else { 0.0 };
+    let level = (ground.max(owner[1]) + climb).round();
+    if total < 1e-6 {
+        return Vec::new();
+    }
+    let end = total;
+    let node = |along: f64, y: f64| {
+        [
+            (start[0] + dx / total * along).floor() + 0.5,
+            y,
+            (start[2] + dz / total * along).floor() + 0.5,
+        ]
+    };
+    let mut nodes = Vec::new();
+    let (mut along, mut y) = (0.0, start[1].round());
+    while y < level {
+        let [low, high] = if nodes.is_empty() {
+            FIRST_NODE
+        } else {
+            NEXT_NODE
+        };
+        along += f64::from(rng.gen_range(low..=high));
+        if along >= end {
+            break;
+        }
+        y += 1.0;
+        nodes.push(node(along, y));
+    }
+    nodes.push(node(end, y));
+    nodes
+}
+
 fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3)
         .map(|axis| (a[axis] - b[axis]).powi(2))
@@ -376,6 +530,27 @@ fn leg_target(ctx: &ControlCtx, position: [f64; 3], rng: &mut impl Rng) -> [f64;
 mod tests {
     use super::*;
 
+    /// `perroquet-suivi/est-8` on BDS: nodes at x 4.5 (y -58), 5.5 (y -57), then the owner's block, 9.5 (y -57).
+    #[test]
+    fn path_climbs_to_three_blocks_then_reaches_the_owner() {
+        let dir = std::env::temp_dir().join(format!("mc-rs-parrot-path-{}", std::process::id()));
+        let cache = crate::world::chunk_cache::ChunkCache::new(&dir, 1, "flat");
+        let mut rng = rand::thread_rng();
+        for _ in 0..50 {
+            let path = follow_path(&cache, [1.5, -59.0, 0.5], [9.5, -60.0, 0.5], &mut rng);
+            assert_eq!(path.len(), 3, "{path:?}");
+            assert_eq!(path[0][1], -58.0);
+            assert!((2.5..=4.5).contains(&path[0][0]), "{path:?}");
+            assert_eq!(path[1][1], -57.0);
+            assert!(path[1][0] - path[0][0] <= 2.0, "{path:?}");
+            assert_eq!(path[2], [9.5, -57.0, 0.5]);
+        }
+        // Owner 12 blocks away: one more block of climb.
+        let path = follow_path(&cache, [1.5, -59.0, 0.5], [13.5, -60.0, 0.5], &mut rng);
+        assert_eq!(path.last().map(|node| node[1]), Some(-56.0), "{path:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn no_flight_after_twelve_seconds_grounded() {
         let mut parrot = Parrot {
@@ -390,6 +565,9 @@ mod tests {
             grounded_ticks: GROUNDED_TICKS + 1,
             has_flown: true,
             riding: false,
+            path: Vec::new(),
+            path_owner: None,
+            node_ticks: 0,
         };
         let mut rng = rand::thread_rng();
         assert!((0..10_000).all(|_| !parrot.takes_off(&mut rng)));

@@ -81,6 +81,22 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
         }
       ]
     },
@@ -133,8 +149,25 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
         }
-      ]
+      ],
+      "known": "BDS n’a pas posé le perroquet sur l’épaule en 30 s dans trois relevés sur cinq (18 décembre) : ses vols de `follow_owner` s’arrêtent vers 6 blocs du joueur et reprennent aussitôt, quand mc-rs s’arrête sous 5 blocs en un seul vol (15 à 22 s), voir 19-MOB-SYSTEM-ETAT-DES-LIEUX.md, « Perroquet, vex et allay »."
     },
     {
       "name": "nord-8",
@@ -185,6 +218,22 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
         }
       ]
     },
@@ -237,6 +286,22 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
         }
       ]
     },
@@ -289,6 +354,22 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
         }
       ]
     },
@@ -341,6 +422,30 @@
             "stat": "first_link"
           },
           "tolerance": 0.45
+        },
+        {
+          "label": "nœuds du vol, au journal (BDS de 1 à 6 d’un relevé à l’autre)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "nodes"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "hauteur du vol, au journal (BDS de 2,5 à 4,1 blocs, selon les vols au hasard d’avant l’apprivoisement)",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "peak"
+          },
+          "tolerance": 1.0
+        },
+        {
+          "label": "téléportation près du joueur",
+          "motion": {
+            "actor_type": "minecraft:parrot",
+            "stat": "jumps"
+          },
+          "tolerance": 0.0
         }
       ]
     }

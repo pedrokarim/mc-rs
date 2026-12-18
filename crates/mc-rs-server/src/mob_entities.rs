@@ -4135,6 +4135,7 @@ impl MobEntityManager {
                         FlightRequest::Perish => {
                             damage_requests.push((entity_id, 999.0, DamageCause::Suicide));
                         }
+                        FlightRequest::Teleport => entity.net.force_move = true,
                         FlightRequest::DragonFlame { at } => {
                             attack_requests.push(AiEffect::DragonFlame {
                                 dragon: entity_id,

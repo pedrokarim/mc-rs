@@ -566,8 +566,12 @@ Le 15 décembre, suite `volants` du banc (`harnesses/68-volants.json`, 7 harnais
   slot.inventory`, bloc musical (dépôt des objets au bloc, retour vers le bloc), un objet par lancer.
 
 Le perroquet qui suit son maître s’arrête sous 5 blocs, attend au sol, puis `find_mount` le pose sur l’épaule, comme
-chez BDS (suite `perroquet-suivi`, 6 harnais sur 6). Reste le chemin de vol lui-même : celui de BDS va de nœud en
-nœud, celui de mc-rs vole droit. Restent aussi l’immunité
+chez BDS (suite `perroquet-suivi`, 6 harnais sur 6). Depuis le 18 décembre, il vole de nœud en nœud comme BDS, monte
+sur l’épaule à moins de 2 blocs des pieds du joueur et se téléporte près de lui au-delà de 12 blocs
+([18-MOB-AI](18-MOB-AI.md#perroquet)). Restent le chercheur de chemin de BDS, que mc-rs remplace par la disposition
+relevée des nœuds, et la fin du vol de `follow_owner` : BDS l’arrête à environ 6 blocs du joueur (5,8 à 6,1 blocs à
+l’horizontale dans quatre vols), atterrit à 5,2 à 5,9 blocs et repart aussitôt, quand mc-rs l’arrête sous 5 blocs des
+yeux et atterrit à 2,8 à 3,7 blocs en un seul vol. Aucune distance fixe ne rend compte des deux vols de BDS. Restent aussi l’immunité
 de l’allay aux coups de son propriétaire et son son `item_thrown`. L’imitation des monstres par le perroquet ne
 passe pas par le serveur.
 
