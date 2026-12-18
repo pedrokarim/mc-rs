@@ -48,6 +48,48 @@ type worldConfig struct {
 	// comportement appliqué au monde chez BDS et par `[world] behavior_packs` chez mc-rs. La suite patrouilles
 	// raccourcit ainsi le délai de 10 minutes de minecraft:pillager_patrol.
 	SpawnRules []json.RawMessage `json:"spawn_rules"`
+	// Server settings sent to the client or applied at login, each the BDS key and its mc-rs equivalent; the zero
+	// value keeps the default of both servers. force-gamemode, BDS only: a reconnecting player keeps their own
+	// mode with it as without it, which mc-rs does already.
+	ForceGamemode bool `json:"force_gamemode"`
+	// chat-restriction ([server] chat_restriction): None, Dropped or Disabled.
+	ChatRestriction string `json:"chat_restriction"`
+	// disable-player-interaction ([server] disable_player_interaction).
+	DisablePlayerInteraction bool `json:"disable_player_interaction"`
+	// disable-custom-skins ([server] disable_custom_skins).
+	DisableCustomSkins bool `json:"disable_custom_skins"`
+	// disable-persona, BDS only: StartGame keeps PersonaDisabled false with it, mc-rs has no key.
+	DisablePersona bool `json:"disable_persona"`
+	// texturepack-required ([resource_pack] must_accept).
+	TexturePackRequired bool `json:"texturepack_required"`
+	// compression-threshold ([server] compression_threshold); 0 keeps 1.
+	CompressionThreshold int `json:"compression_threshold"`
+	// compression-algorithm ([server] compression_algorithm): zlib or snappy; empty keeps zlib.
+	CompressionAlgorithm string `json:"compression_algorithm"`
+}
+
+// mcrsServerSettings: [server] keys of mc-rs for the settings a suite changes (worldConfig), one per line.
+func (w worldConfig) mcrsServerSettings() string {
+	var b strings.Builder
+	if w.TickDistance > 0 {
+		fmt.Fprintf(&b, "tick_distance = %d\n", w.TickDistance)
+	}
+	if w.ChatRestriction != "" {
+		fmt.Fprintf(&b, "chat_restriction = %q\n", strings.ToLower(w.ChatRestriction))
+	}
+	if w.DisablePlayerInteraction {
+		b.WriteString("disable_player_interaction = true\n")
+	}
+	if w.DisableCustomSkins {
+		b.WriteString("disable_custom_skins = true\n")
+	}
+	if w.CompressionThreshold > 0 {
+		fmt.Fprintf(&b, "compression_threshold = %d\n", w.CompressionThreshold)
+	}
+	if w.CompressionAlgorithm != "" {
+		fmt.Fprintf(&b, "compression_algorithm = %q\n", w.CompressionAlgorithm)
+	}
+	return b.String()
 }
 
 // Pack de comportement des règles d'apparition d'une suite (worldConfig.SpawnRules).
@@ -318,6 +360,14 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 	if w.TickDistance > 0 {
 		values["tick-distance"] = fmt.Sprint(w.TickDistance)
 	}
+	values["force-gamemode"] = fmt.Sprint(w.ForceGamemode)
+	values["chat-restriction"] = cmp.Or(w.ChatRestriction, "None")
+	values["disable-player-interaction"] = fmt.Sprint(w.DisablePlayerInteraction)
+	values["disable-custom-skins"] = fmt.Sprint(w.DisableCustomSkins)
+	values["disable-persona"] = fmt.Sprint(w.DisablePersona)
+	values["texturepack-required"] = fmt.Sprint(w.TexturePackRequired)
+	values["compression-threshold"] = fmt.Sprint(cmp.Or(w.CompressionThreshold, 1))
+	values["compression-algorithm"] = cmp.Or(w.CompressionAlgorithm, "zlib")
 	if w.Generator == "flat" {
 		values["level-type"] = "FLAT"
 	} else {
@@ -413,7 +463,7 @@ online_mode = %t
 view_distance = %d
 tick_rate = 10
 default_permission_level = %q
-
+%s
 [world]
 name = %q
 generator = %q
@@ -446,7 +496,7 @@ directory = "empty_plugins"
 
 [resource_pack]
 directory = "empty_packs"
-must_accept = false
+must_accept = %t
 
 [menu_forge]
 enabled = false
@@ -454,8 +504,9 @@ enabled = false
 [nethernet]
 lan_visibility = %t
 lan_discovery_port = %d
-`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, w.DefaultPermission, m.world, w.Generator,
-		w.Seed, behaviorPacks, w.Gamemode, w.Difficulty, w.cheats(), w.LanVisibility, mcrsLanPort(m.port))
+`, m.port, maxPlayers, w.OnlineMode, m.viewDistance, w.DefaultPermission, w.mcrsServerSettings(), m.world,
+		w.Generator, w.Seed, behaviorPacks, w.Gamemode, w.Difficulty, w.cheats(), w.TexturePackRequired,
+		w.LanVisibility, mcrsLanPort(m.port))
 	if err := os.WriteFile(filepath.Join(m.dir, "server.toml"), []byte(config), 0o644); err != nil {
 		return nil, err
 	}

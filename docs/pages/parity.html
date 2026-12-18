@@ -276,8 +276,8 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Where MC-RS stands</h2>
 
-<p>The bench has 98 suites. 57 have a complete run report in the repository:
-1,006 harnesses out of 1,027 give the same packets as BDS there. For each suite, the table takes
+<p>The bench has 101 suites. 60 have a complete run report in the repository:
+1,017 harnesses out of 1,040 give the same packets as BDS there. For each suite, the table takes
 the latest complete run and dates it by the day its report was written. The 41 others were run
 while they were being worked on, but their result is only written as text, in <code>dev-docs/38-PARITE-BDS.md</code>:
 they are listed without a number.</p>
@@ -450,7 +450,7 @@ they are listed without a number.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Other suites<span class="cfg-count">79 of 82 harnesses match</span></summary>
+<summary>Other suites<span class="cfg-count">90 of 95 harnesses match</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Matching</th><th>Capture and gaps</th></tr></thead>
@@ -464,8 +464,11 @@ they are listed without a number.</p>
 <tr><td><code>camera</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>December 17</td></tr>
 <tr><td><code>ramassage</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>December 17</td></tr>
 <tr><td><code>mouvement</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>December 17</td></tr>
+<tr><td><code>reculs</code></td><td class="num"><span class="state state--warn">3 / 5</span></td><td>December 18<ul class="bench__gaps" lang="fr"><li><code>coup-ignore-recul-1</code> : mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la…</li><li><code>coup-ignore-recul-2</code> : mc-rs calcule le recul de l'enchantement comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau, deux SetActorMotion différents) ; BDS envoie deux fois le recul combiné : 0,2 + 0,46 × niveau à l'horizontale, 0,2 + 0,138 × niveau à la…</li></ul></td></tr>
 <tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>December 17<ul class="bench__gaps" lang="fr"><li><code>bruler</code> : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.</li></ul></td></tr>
 <tr><td><code>pinceau</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>December 17</td></tr>
+<tr><td><code>reglages-serveur-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>December 18</td></tr>
+<tr><td><code>reglages-serveur</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>December 18</td></tr>
 </tbody>
 </table>
 </div>

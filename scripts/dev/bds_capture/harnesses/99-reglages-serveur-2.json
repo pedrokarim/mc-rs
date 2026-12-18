@@ -1,0 +1,95 @@
+{
+  "suite": "reglages-serveur-2",
+  "description": "Chat désactivé (chat-restriction Disabled de BDS, chat_restriction = \"disabled\" de mc-rs) pour un joueur qui n'est pas opérateur, et distance de simulation 12.",
+  "world": {
+    "chat_restriction": "Disabled",
+    "default_permission": "member",
+    "tick_distance": 12
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "startgame",
+      "domain": "serveur",
+      "description": "Chat désactivé et distance de simulation annoncés par StartGame.",
+      "compare": [
+        {
+          "window": "login",
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "ServerChunkTickRadius",
+            "ChatRestrictionLevel",
+            "PlayerPermissions"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chat-desactive",
+      "domain": "serveur",
+      "description": "Message de chat d'un joueur qui n'est pas opérateur quand le chat est désactivé.",
+      "steps": [
+        {
+          "chat": "bonjour"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "Text"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chat-desactive-operateur",
+      "domain": "serveur",
+      "description": "Le joueur nommé opérateur à la console écrit dans le chat désactivé.",
+      "steps": [
+        {
+          "console": "op {bot}"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "chat": "bonjour"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "console": "deop {bot}"
+        },
+        {
+          "wait": "500ms"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "Text"
+          ]
+        }
+      ]
+    }
+  ]
+}

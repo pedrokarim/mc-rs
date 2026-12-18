@@ -23,6 +23,13 @@ impl Connection {
             return Vec::new();
         }
 
+        // `chat-restriction` Dropped or Disabled: BDS 1.26.70.3 sends the message to nobody, its author included,
+        // operator or not (`reglages-serveur/chat-restreint`, `reglages-serveur-2/chat-desactive`,
+        // `chat-desactive-operateur`).
+        if self.config.chat_restriction_level != 0 {
+            info!("[CHAT] {} (dropped): {}", player_name, pkt.message);
+            return Vec::new();
+        }
         info!("[CHAT] {}: {}", player_name, pkt.message);
 
         // PMMP `PlayerChatEvent` — cancellable, éditable par plugins.

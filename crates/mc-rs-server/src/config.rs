@@ -39,6 +39,22 @@ view_distance = 16
 # Intervalle de tick serveur en millisecondes (10 = 100 TPS)
 tick_rate = 10
 
+# Chunks ticked around each player (tick-distance of BDS, 4 to 12), within the view distance.
+tick_distance = 4
+
+# Chat of the players (chat-restriction of BDS): "none", "dropped" (messages sent to nobody) or "disabled"
+# (the client also hides the chat of players who are not operators).
+chat_restriction = "none"
+
+# Clients told to ignore other players when interacting with the world (disable-player-interaction of BDS).
+disable_player_interaction = false
+
+# Custom skins replaced by an empty skin (disable-custom-skins of BDS).
+disable_custom_skins = false
+
+# Smallest payload, in bytes, the client compresses (compression-threshold of BDS, 0 to 65535).
+compression_threshold = 1
+
 [world]
 # Nom du dossier monde (stocké dans worlds/<name>/)
 name = "world"
@@ -546,6 +562,21 @@ pub struct ServerSection {
     pub view_distance: i32,
     #[serde(default = "default_tick_rate")]
     pub tick_rate: u64,
+    /// `tick-distance` of BDS: chunks ticked around each player, 4 to 12.
+    #[serde(default = "default_tick_distance")]
+    pub tick_distance: i32,
+    /// `chat-restriction` of BDS: `none`, `dropped` or `disabled`.
+    #[serde(default = "default_chat_restriction")]
+    pub chat_restriction: String,
+    /// `disable-player-interaction` of BDS, announced by StartGame.
+    #[serde(default)]
+    pub disable_player_interaction: bool,
+    /// `disable-custom-skins` of BDS: custom skins replaced by an empty skin.
+    #[serde(default)]
+    pub disable_custom_skins: bool,
+    /// `compression-threshold` of BDS, announced by NetworkSettings.
+    #[serde(default = "default_compression_threshold")]
+    pub compression_threshold: u16,
 }
 
 #[derive(Debug, Deserialize)]
@@ -647,6 +678,16 @@ pub struct ConnectionConfig {
     pub movement: MovementSection,
     /// Chunks sent in sub-chunk request mode (`[world] sub_chunk_requests`).
     pub sub_chunk_requests: bool,
+    /// `[server] tick_distance`, announced by StartGame.
+    pub tick_distance: i32,
+    /// `[server] chat_restriction` as StartGame announces it (0 none, 1 dropped, 2 disabled).
+    pub chat_restriction_level: u8,
+    /// `[server] disable_player_interaction`, announced by StartGame.
+    pub disable_player_interaction: bool,
+    /// `[server] disable_custom_skins`: empty skin for every player, announced by StartGame.
+    pub disable_custom_skins: bool,
+    /// `[server] compression_threshold`, announced by NetworkSettings.
+    pub compression_threshold: u16,
 }
 
 /// Dossier d'un monde : `worlds/<name>`. Tout ce qui appartient au monde y est rangé (chunks, `level.dat.json`,
@@ -665,6 +706,11 @@ fn default_server() -> ServerSection {
         default_permission_level: default_permission_level(),
         view_distance: default_view_distance(),
         tick_rate: default_tick_rate(),
+        tick_distance: default_tick_distance(),
+        chat_restriction: default_chat_restriction(),
+        disable_player_interaction: false,
+        disable_custom_skins: false,
+        compression_threshold: default_compression_threshold(),
     }
 }
 
@@ -689,6 +735,15 @@ fn default_view_distance() -> i32 {
 fn default_tick_rate() -> u64 {
     10
 } // ms per tick (100 TPS)
+fn default_tick_distance() -> i32 {
+    4
+}
+fn default_chat_restriction() -> String {
+    "none".to_string()
+}
+fn default_compression_threshold() -> u16 {
+    1
+}
 fn default_world_name() -> String {
     "world".to_string()
 }
@@ -783,6 +838,21 @@ impl ServerSection {
     pub fn default_operator(&self) -> bool {
         self.default_permission_level
             .eq_ignore_ascii_case("operator")
+    }
+
+    /// `tick_distance` within the range BDS accepts (4 to 12).
+    pub fn tick_distance(&self) -> i32 {
+        self.tick_distance.clamp(4, 12)
+    }
+
+    /// `ChatRestrictionLevel` of StartGame: 0 none, 1 dropped, 2 disabled. Another value counts as none, the
+    /// default of BDS.
+    pub fn chat_restriction_level(&self) -> u8 {
+        match self.chat_restriction.to_ascii_lowercase().as_str() {
+            "dropped" => 1,
+            "disabled" => 2,
+            _ => 0,
+        }
     }
 }
 
@@ -977,6 +1047,11 @@ impl ServerConfig {
             allowlist,
             movement: self.movement.clone(),
             sub_chunk_requests: self.world.sub_chunk_requests,
+            tick_distance: self.server.tick_distance(),
+            chat_restriction_level: self.server.chat_restriction_level(),
+            disable_player_interaction: self.server.disable_player_interaction,
+            disable_custom_skins: self.server.disable_custom_skins,
+            compression_threshold: self.server.compression_threshold,
         })
     }
 }

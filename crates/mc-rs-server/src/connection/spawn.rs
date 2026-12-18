@@ -110,6 +110,12 @@ impl Connection {
         // (`sans-triche/startgame`).
         start_game.commands_enabled = self.config.allow_cheats;
         start_game.achievements_disabled = self.config.allow_cheats;
+        // Settings of server.toml announced as BDS 1.26.70.3 announces its server.properties
+        // (`reglages-serveur/startgame`). BDS leaves `PersonaDisabled` false even with `disable-persona`.
+        start_game.server_chunk_tick_radius = self.config.tick_distance;
+        start_game.chat_restriction_level = self.config.chat_restriction_level;
+        start_game.disable_player_interactions = self.config.disable_player_interaction;
+        start_game.disable_custom_skins = self.config.disable_custom_skins;
         start_game.world_name = self.config.world_name.clone();
         start_game.seed = self.config.world_seed;
         start_game.generator = self.config.generator_id;

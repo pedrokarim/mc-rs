@@ -1,0 +1,165 @@
+{
+  "suite": "reglages-serveur",
+  "description": "Réglages de server.properties hors de leur valeur par défaut, chez BDS et dans server.toml de mc-rs : force-gamemode, tick-distance 6, chat-restriction Dropped, disable-player-interaction, disable-custom-skins, disable-persona, texturepack-required et compression-threshold 256.",
+  "world": {
+    "gamemode": "survival",
+    "force_gamemode": true,
+    "tick_distance": 6,
+    "chat_restriction": "Dropped",
+    "disable_player_interaction": true,
+    "disable_custom_skins": true,
+    "disable_persona": true,
+    "texturepack_required": true,
+    "compression_threshold": 256
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "startgame",
+      "domain": "serveur",
+      "description": "Ce que StartGame annonce de ces réglages.",
+      "compare": [
+        {
+          "window": "login",
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "ServerChunkTickRadius",
+            "ChatRestrictionLevel",
+            "DisablePlayerInteractions",
+            "CustomSkinsDisabled",
+            "PersonaDisabled",
+            "PlayerGameMode"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reseau-et-packs",
+      "domain": "serveur",
+      "description": "Compression annoncée par NetworkSettings, pack de textures exigé dans ResourcePacksInfo et ResourcePackStack.",
+      "compare": [
+        {
+          "window": "login",
+          "packets": [
+            "NetworkSettings"
+          ]
+        },
+        {
+          "window": "login",
+          "packets": [
+            "ResourcePacksInfo"
+          ],
+          "fields": [
+            "TexturePackRequired"
+          ]
+        },
+        {
+          "window": "login",
+          "packets": [
+            "ResourcePackStack"
+          ],
+          "fields": [
+            "TexturePackRequired"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "skins",
+      "domain": "serveur",
+      "description": "Apparence du joueur dans la liste des joueurs quand les apparences personnalisées et les personas sont interdites.",
+      "compare": [
+        {
+          "window": "login",
+          "packets": [
+            "PlayerList"
+          ]
+        },
+        {
+          "window": "login",
+          "packets": [
+            "PlayerSkin"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chat-restreint",
+      "domain": "serveur",
+      "description": "Message de chat du joueur quand le chat est restreint (Dropped).",
+      "steps": [
+        {
+          "chat": "bonjour"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "Text"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mode-force",
+      "domain": "serveur",
+      "description": "Mode créatif pris par /gamemode, puis reconnexion avec force-gamemode : BDS garde au joueur le mode créatif.",
+      "steps": [
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "wait": "500ms"
+        },
+        {
+          "reconnect": "2s"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "PlayerGameMode"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType"
+          ]
+        },
+        {
+          "packets": [
+            "UpdatePlayerGameType"
+          ],
+          "fields": [
+            "GameType",
+            "PlayerUniqueID"
+          ]
+        }
+      ]
+    }
+  ]
+}

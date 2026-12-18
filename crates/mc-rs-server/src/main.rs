@@ -998,6 +998,7 @@ async fn main() {
                         &world_state,
                         server_state.effective_difficulty(),
                         config.server.view_distance,
+                        config.server.tick_distance(),
                     );
                     let players: Vec<(i32, i32, i32)> = connections
                         .values()

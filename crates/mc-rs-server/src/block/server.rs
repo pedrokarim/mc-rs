@@ -28,14 +28,15 @@ pub fn sky_light_reduction(time: i32, rain_level: f32, thunder_level: f32) -> u8
     ((1.0 - (1.0 - percentage) * rain * thunder) * 11.0) as u8
 }
 
-/// Règles des blocs d'après les règles de jeu, l'heure et la météo du serveur. `view_distance` borne le rayon
-/// des ticks aléatoires (PMMP : `chunk-ticking.tick-radius` 4, au plus la distance de vue).
+/// Block rules from the game rules, the time and the weather of the server. Blocks tick `tick_distance` chunks
+/// around a player (`tick-distance` of BDS, 4 by default), within the view distance as in PMMP.
 pub fn rules(
     game_rules: &crate::game_rules::GameRules,
     time: i32,
     weather: &crate::world::tick::WorldState,
     difficulty: i32,
     view_distance: i32,
+    tick_distance: i32,
 ) -> Rules {
     Rules {
         random_tick_speed: game_rules.int("randomTickSpeed"),
@@ -52,7 +53,7 @@ pub fn rules(
         raining: weather.is_raining,
         time_of_day: time.rem_euclid(24000),
         difficulty,
-        tick_radius: 4.min(view_distance.max(1)),
+        tick_radius: tick_distance.min(view_distance.max(1)),
     }
 }
 

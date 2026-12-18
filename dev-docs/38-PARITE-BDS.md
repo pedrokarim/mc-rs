@@ -671,6 +671,12 @@ Relevés sur BDS 1.26.70.3 et portés :
 Le 15 décembre 2026 : 58 harnais sur 58. Les tirs de mob (`source-`) commencent par remettre le joueur à sa place :
 le souffle de la boule de feu du ghast l'emportait hors de portée du shulker et du breeze du harnais suivant.
 
+Observation ouverte (18 décembre 2026, relevé `connexion/mcrs_login.jsonl` de `connexion/paquets-de-connexion`) :
+7,5 s après la connexion, le spawner naturel de mc-rs fait apparaître un squelette en (-2,5 ; 44 ; 24,5), avec
+l'`AddActor` et le `MobEquipment` de son arc ; dans la même fenêtre, BDS ne fait apparaître que des vaches et des
+cochons. Écart possible de la règle d'apparition (lumière, délai des grottes ou pause de BDS au début d'une
+partie), pas encore étudié.
+
 ### Blocs simples en masse
 
 Suites `blocs-masse` (`74-blocs-masse.json`, 599 blocs en 64 harnais), `blocs-tuiles`, `blocs-vus` et
@@ -1358,14 +1364,36 @@ Réglages de `server.properties` qui changent ce que voit le client, et leur éq
 | `view-distance` | `[server] view_distance` | suite `chunks` |
 | `level-name`, `level-seed`, `level-type` | `[world] name`, `seed`, `generator` | `graine-plate`, `graine-normale` |
 | `enable-lan-visibility` | `[nethernet] lan_visibility` | `refus-plein` |
-| `texturepack-required` | `[resource_pack] must_accept` | non mesuré |
-| `force-gamemode` | aucun | non mesuré |
-| `tick-distance` | aucun (mc-rs simule autour de chaque joueur) | non mesuré |
-| `chat-restriction`, `disable-player-interaction` | aucun | non mesuré |
-| `disable-persona`, `disable-custom-skins` | aucun | non mesuré |
+| `texturepack-required` | `[resource_pack] must_accept` | `reglages-serveur/reseau-et-packs` |
+| `force-gamemode` | aucun (sans effet mesuré) | `reglages-serveur/mode-force` |
+| `tick-distance` | `[server] tick_distance` | `reglages-serveur/startgame`, `reglages-serveur-2/startgame` |
+| `chat-restriction` | `[server] chat_restriction` | `reglages-serveur/chat-restreint`, `reglages-serveur-2` |
+| `disable-player-interaction` | `[server] disable_player_interaction` | `reglages-serveur/startgame` |
+| `disable-custom-skins` | `[server] disable_custom_skins` | `reglages-serveur/skins` |
+| `disable-persona` | aucun (sans effet mesuré) | `reglages-serveur/startgame` |
 | `server-authoritative-*`, `player-position-acceptance-threshold` | aucun (validation propre à mc-rs) | non mesuré |
-| `compression-threshold`, `compression-algorithm` | aucun (seuil fixe de 512 octets, `mc-rs-proto/src/batch.rs`) | non mesuré |
+| `compression-threshold` | `[server] compression_threshold` | `reglages-serveur/reseau-et-packs` |
+| `compression-algorithm` | aucun (zlib seul) | non mesuré |
 | `block-network-ids-are-hashes` | aucun (indices séquentiels, choix de mc-rs) | sans effet visible |
+
+Suites `reglages-serveur` (`99-reglages-serveur.json`, 5 harnais) et `reglages-serveur-2` (3 harnais), relevées le
+18 décembre 2026 sur BDS 1.26.70.3 avec des réglages hors défaut, rapport dans
+`dev-docs/inventaire/banc-reglages-serveur.md`. Ce que BDS en fait :
+
+- StartGame annonce `ServerChunkTickRadius` (`tick-distance`), `ChatRestrictionLevel` (0 pour `None`, 1 pour
+  `Dropped`, 2 pour `Disabled`), `DisablePlayerInteractions` et `CustomSkinsDisabled`. `PersonaDisabled` reste à faux
+  avec `disable-persona` ; mc-rs n'a pas de clé pour ce réglage. Chez mc-rs, `tick_distance` borne aussi le rayon des
+  ticks de blocs autour d'un joueur ;
+- NetworkSettings annonce `compression-threshold`. mc-rs n'annonce que zlib et compresse lui-même à partir de
+  512 octets (`mc-rs-proto/src/batch.rs`), ce que le client accepte ;
+- avec `disable-custom-skins`, l'entrée du joueur dans PlayerList a une apparence vide : ni identifiant ni image,
+  géométrie `null`, `PrimaryUser` à faux, le reste du skin gardé. Relevé avec le skin du bot seulement (ni boutique, ni
+  persona, ni cape) ;
+- avec `Dropped` comme avec `Disabled`, le message de chat n'est renvoyé à personne, auteur compris, opérateur ou
+  non ;
+- avec `force-gamemode`, un joueur passé en créatif par `/gamemode` garde son mode à la reconnexion, comme sans le
+  réglage. L'effet décrit par BDS (après un changement, le mode de `server.properties` l'emporte sur celui du monde)
+  demande de redémarrer BDS avec d'autres réglages, ce que le banc ne fait pas.
 
 ### Paquets et séquence de connexion
 

@@ -27,6 +27,8 @@ pub struct Skin {
     /// Claim `SkinGeometryDataEngineVersion` (base64 d'une version) relayé
     /// comme PMMP `ClientDataToSkinDataHelper` et BDS ; vide si absent.
     pub geometry_data_engine_version: String,
+    /// Skin emptied by `disable_custom_skins` ([`Skin::without_custom_appearance`]).
+    pub emptied: bool,
 }
 
 /// Une image RGBA de `width` × `height` pixels occupe exactement
@@ -77,6 +79,7 @@ impl Skin {
             profile_hash: String::new(),
             play_fab_id: String::new(),
             geometry_data_engine_version: String::new(),
+            emptied: false,
         }
     }
 
@@ -130,13 +133,29 @@ impl Skin {
             play_fab_id: s("PlayFabId").to_string(),
             geometry_data_engine_version: String::from_utf8(bin("SkinGeometryDataEngineVersion"))
                 .unwrap_or_default(),
+            emptied: false,
         })
+    }
+
+    /// The skin BDS 1.26.70.3 sends for a player under `disable-custom-skins` (`reglages-serveur/skins`): no
+    /// identifier, image or resource patch, geometry `null`, not the primary user; the rest is kept.
+    // shortcut: measured with the bench bot's custom skin only, without a cape; premium and persona skins, which BDS
+    // may keep, are emptied the same way and capes are kept. To do with a real client wearing a store skin.
+    pub fn without_custom_appearance(mut self) -> Self {
+        self.skin_id.clear();
+        self.skin_resource_patch.clear();
+        self.skin_data.clear();
+        self.skin_width = 0;
+        self.skin_height = 0;
+        self.geometry_data = "null\n".into();
+        self.emptied = true;
+        self
     }
 
     /// Convertit en `SerializedSkin` wire-format (mc-rs-proto). Tombe sur le
     /// défaut Steve si la skin n'a pas de données valides.
     pub fn to_serialized(&self) -> mc_rs_proto::packets::player::SerializedSkin {
-        if !self.is_valid() {
+        if !self.is_valid() && !self.emptied {
             return mc_rs_proto::packets::player::SerializedSkin::default();
         }
         // Une cape de taille incohérente ferait rejeter tout le skin : on la
@@ -168,7 +187,7 @@ impl Skin {
             premium: self.premium,
             persona: self.persona,
             persona_cape_on_classic: self.cape_on_classic,
-            primary_user: true,
+            primary_user: !self.emptied,
             profile_hash: self.profile_hash.clone(),
         }
     }

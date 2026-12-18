@@ -707,5 +707,5 @@ evidence = "banc : administration/op-console, liste-autorisation/allowlist-refus
 group = "Réseau et serveur"
 name = "Réglages de server.properties"
 status = "partiel"
-detail = "max-players, online-mode, allow-cheats, default-player-permission-level mesurés ; force-gamemode, tick-distance, player-idle-timeout et d'autres absents (doc 38)"
-evidence = "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein"
+detail = "max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)"
+evidence = "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein, reglages-serveur, reglages-serveur-2"

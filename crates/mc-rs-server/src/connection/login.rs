@@ -61,7 +61,11 @@ impl Connection {
             ];
         }
 
-        let settings = NetworkSettings::default_settings();
+        let mut settings = NetworkSettings::default_settings();
+        // `compression-threshold` of BDS (`reglages-serveur/reseau-et-packs`).
+        // shortcut: zlib only, BDS's `compression-algorithm = snappy` has no equivalent: the main loop shares zlib
+        // batches between players. To do with a per-player batch algorithm.
+        settings.compression_threshold = self.config.compression_threshold;
         let response = self.encode_raw_packet(packet_id::NETWORK_SETTINGS, &settings.encode());
 
         self.state = ConnectionState::Login;
@@ -265,7 +269,11 @@ impl Connection {
                         skin.skin_color,
                         skin.play_fab_id,
                     );
-                    self.skin = Some(skin);
+                    self.skin = Some(if self.config.disable_custom_skins {
+                        skin.without_custom_appearance()
+                    } else {
+                        skin
+                    });
                 }
             }
         }

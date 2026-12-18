@@ -4,10 +4,10 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 101,
-   "fait": 83,
+   "vérifié": 104,
+   "fait": 81,
    "partiel": 0,
-   "à évaluer": 39,
+   "à évaluer": 38,
    "absent": 0
   },
   "Commandes": {
@@ -204,16 +204,16 @@
   {
    "domain": "Paquets",
    "id": "ResourcePacksInfo (6)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (RESOURCE_PACKS_INFO)",
-   "evidence": ""
+   "evidence": "banc : reglages-serveur/reseau-et-packs"
   },
   {
    "domain": "Paquets",
    "id": "ResourcePackStack (7)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (RESOURCE_PACK_STACK)",
-   "evidence": ""
+   "evidence": "banc : reglages-serveur/reseau-et-packs"
   },
   {
    "domain": "Paquets",
@@ -757,9 +757,9 @@
   {
    "domain": "Paquets",
    "id": "PlayerSkin (93)",
-   "status": "à évaluer",
-   "detail": "aucun identifiant dans mc-rs-proto ; jamais vu dans les captures de BDS (peut-être inutile en jeu normal)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun identifiant dans mc-rs-proto",
+   "evidence": "banc : reglages-serveur/skins"
   },
   {
    "domain": "Paquets",
@@ -36087,8 +36087,8 @@
    "domain": "Mécaniques : Réseau et serveur",
    "id": "Réglages de server.properties",
    "status": "partiel",
-   "detail": "max-players, online-mode, allow-cheats, default-player-permission-level mesurés ; force-gamemode, tick-distance, player-idle-timeout et d'autres absents (doc 38)",
-   "evidence": "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein"
+   "detail": "max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)",
+   "evidence": "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein, reglages-serveur, reglages-serveur-2"
   }
  ]
 }
