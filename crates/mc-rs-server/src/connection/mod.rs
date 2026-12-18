@@ -9,6 +9,7 @@ mod dimension;
 mod forms;
 mod health;
 mod item_use;
+mod knockback;
 mod maps;
 mod player_input;
 mod shield;
@@ -222,6 +223,8 @@ pub struct Connection {
     pub(super) last_input_position: Option<[f32; 3]>,
     /// Change of dimension under way, until the client's input is accepted again (`corrections.rs`).
     pub(super) dimension_transit: Option<corrections::DimensionTransit>,
+    /// Player's body followed by the server after a knockback (`knockback.rs`).
+    pub(super) knockback: Option<knockback::KnockbackBody>,
     pub gamemode: i32, // 0=survival, 1=creative, 2=adventure, 3=spectator
     pub(super) world_gamemode: i32,
     pub(super) current_difficulty: i32,
@@ -428,6 +431,7 @@ impl Connection {
             last_input_tick: 0,
             last_input_position: None,
             dimension_transit: None,
+            knockback: None,
             gamemode: config.default_gamemode,
             world_gamemode,
             current_difficulty,

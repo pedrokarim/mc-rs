@@ -4,8 +4,8 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 100,
-   "fait": 84,
+   "vérifié": 101,
+   "fait": 83,
    "partiel": 0,
    "à évaluer": 39,
    "absent": 0
@@ -246,9 +246,9 @@
   {
    "domain": "Paquets",
    "id": "AddPlayer (12)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (ADD_PLAYER)",
-   "evidence": ""
+   "evidence": "banc : reculs/arrivee"
   },
   {
    "domain": "Paquets",
@@ -34974,7 +34974,7 @@
    "domain": "Effets",
    "id": "minecraft:levitation",
    "status": "fait",
-   "detail": "appliqué dans effects.rs, connection/health.rs",
+   "detail": "appliqué dans effects.rs, connection/health.rs, connection/knockback.rs",
    "evidence": ""
   },
   {
@@ -35044,7 +35044,7 @@
    "domain": "Effets",
    "id": "minecraft:slow_falling",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_effects.rs, mob_entities.rs",
+   "detail": "appliqué dans connection/health.rs, connection/knockback.rs, mob_effects.rs, mob_entities.rs",
    "evidence": ""
   },
   {

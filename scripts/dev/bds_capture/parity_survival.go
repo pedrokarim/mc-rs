@@ -33,6 +33,8 @@ type survivalState struct {
 	vx, vz float32
 	// En l'air au début du tick (frottement de l'air plutôt que du sol).
 	airborne bool
+	// Knockback received but not applied (ignore_motion step).
+	ignoreMotion bool
 	// Entités connues, par identifiant d'exécution (AddActor, AddPlayer, déplacements, RemoveActor).
 	entities map[uint64]*survEntity
 	// Identifiants du joueur dans les sessions précédentes (reconnexion), normalisés eux aussi en $self.
@@ -89,7 +91,7 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 	case *packet.SetActorMotion:
 		// Recul du joueur : le vrai client l'applique lui-même (BDS corrige ensuite par CorrectPlayerMovePrediction
 		// un client qui ne bouge pas ; mc-rs, qui ne simule pas le joueur, n'en fait rien).
-		if p.EntityRuntimeID == b.selfRuntime {
+		if p.EntityRuntimeID == b.selfRuntime && !b.surv.ignoreMotion {
 			b.surv.vx, b.surv.vy, b.surv.vz = p.Velocity.X(), p.Velocity.Y(), p.Velocity.Z()
 			b.surv.falling = true
 		}
@@ -129,6 +131,9 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		if p.PredictionType == packet.PredictionTypePlayer {
 			b.surv.vy = p.Delta.Y()
 			b.surv.falling = true
+			// The next tick slows the player with the friction of where the correction puts it: the air's when
+			// BDS says it is not on the ground.
+			b.surv.airborne = !p.OnGround
 			if b.surv.vx != 0 || b.surv.vz != 0 {
 				b.surv.vx, b.surv.vz = p.Delta.X(), p.Delta.Z()
 			}

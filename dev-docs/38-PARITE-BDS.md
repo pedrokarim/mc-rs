@@ -200,6 +200,7 @@ capture du vrai client qui montre sa réponse à ce paquet.
 | `{"player2": {étape}}` | étape jouée par « Survivant2 », second joueur hors ligne connecté à sa première étape ; seuls les paquets du premier joueur sont comparés |
 | `{"chat": "…"}` | message de chat du joueur |
 | `{"look": [30, 0]}` | regard [tangage, lacet] en degrés, tangage positif vers le bas |
+| `{"ignore_motion": true}` | le bot n'applique plus les reculs reçus (`SetActorMotion`), jusqu'à `{"ignore_motion": false}` : le serveur le corrige alors avec la trajectoire qu'il simule (suite `reculs`) |
 | `{"use_air": true}` | clic dans le vide avec l'objet tenu, dans le `PlayerAuthInput` suivant (début de tension d'un arc) |
 | `{"release": true}` | relâchement de l'objet en usage (`ReleaseItem`, tir de l'arc) |
 
@@ -1618,8 +1619,9 @@ Contraintes de BDS dont les suites tiennent compte :
   position d'un client qui ne le fait pas : sans cela, le recul d'un zombie poussait le joueur chez BDS
   seulement. Depuis le 17 décembre 2026, mc-rs corrige comme BDS après une téléportation, un changement de
   dimension et au lit ; il pose le joueur réveillé par une correction, et `lit-et-nuit` passe (le drapeau
-  `MOVING` n'y diffère plus). Les reculs restent sans correction chez mc-rs
-  ([`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md)). Un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc
+  `MOVING` n'y diffère plus). Depuis le 18 décembre, il suit aussi le corps du joueur après un recul et le
+  corrige comme BDS (suite `reculs`) ; le bot envoie sa vitesse dans chaque entrée pendant une chute ou un recul,
+  comme le client ([`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](44-MOUVEMENT-ET-SOUS-CHUNKS.md)). Un joueur placé par `/tp` dans un bloc (le pied d'un lit) est repoussé hors du bloc
   par BDS et pas par mc-rs : les harnais ne placent le joueur que sur des cases libres ;
 - BDS donne à une entité un identifiant unique distinct de son identifiant d'exécution (mc-rs prend le même) :
   le bot retire de son modèle l'entité d'un `RemoveActor` par son identifiant unique ;

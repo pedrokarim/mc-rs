@@ -594,6 +594,10 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		b.selectHotbar(*st.Hotbar)
 	case st.Respawn:
 		b.requestRespawn()
+	case st.IgnoreMotion != nil:
+		b.mu.Lock()
+		b.surv.ignoreMotion = *st.IgnoreMotion
+		b.mu.Unlock()
 	case st.Fall:
 		return b.fall()
 	case st.Eat:

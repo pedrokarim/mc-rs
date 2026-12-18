@@ -15,7 +15,12 @@ const REST_VELOCITY_Y: f32 = -0.0784;
 const BED_EYE_HEIGHT: f32 = 0.90625;
 
 /// Player correction payload: position (eyes), velocity, ground state, input tick.
-fn correction_payload(position: [f32; 3], delta: [f32; 3], on_ground: bool, tick: u64) -> Vec<u8> {
+pub(super) fn correction_payload(
+    position: [f32; 3],
+    delta: [f32; 3],
+    on_ground: bool,
+    tick: u64,
+) -> Vec<u8> {
     CorrectPlayerMovePrediction {
         prediction_type: CorrectPlayerMovePrediction::TYPE_PLAYER,
         position,
@@ -53,6 +58,8 @@ impl Connection {
         destination: [f32; 3],
         on_ground: bool,
     ) -> (u64, Option<Vec<u8>>) {
+        // The teleport puts the player elsewhere: a knockback under way is no longer followed.
+        self.knockback = None;
         // A teleport after the client has loaded the new dimension replaces the arrival decision: the waiting
         // input is corrected to the teleport destination below.
         if self
@@ -152,6 +159,7 @@ impl Connection {
     /// Start of a change of dimension; `arrived`: the player is already at the arrival point (command).
     /// False when `[movement] correct_dimension_changes` is off: the arrival keeps its `MovePlayer`.
     pub(super) fn begin_dimension_transit(&mut self, arrived: bool) -> bool {
+        self.knockback = None;
         if !self.config.movement.correct_dimension_changes {
             self.dimension_transit = None;
             return false;

@@ -73,17 +73,38 @@ pas sur la trajectoire de la gravité vanilla. Les 17 corrections de chute de la
 mêmes valeurs. Le résultat dépend du moment où le bot envoie ses entrées : pas de harnais pour l'instant, et mc-rs ne
 corrige pas ce cas.
 
-Reculs, relevé du 17 décembre 2026 : 88 corrections de BDS suivent un `SetActorMotion` du joueur (`sons-melee` 29,
-`cavalier` 28, `dragon` 13, `armes` 7, `survie-combat` 5, `bouclier` 4, `mobs-restes` 2). Elles ne suivent pas le
-seuil de 0,5 bloc des téléportations : dans `sons-melee`, BDS corrige le bot à 0,32 bloc de son entrée (à
-l'atterrissage) puis à 0,17 bloc (en l'air), et ne corrige pas l'écart de 0,57 bloc du premier tick du recul. Sa
-trajectoire horizontale diffère de la physique vanilla que suit le bot (frottement 0,546 au sol au premier tick, puis
-0,91 en l'air) : pour un recul de 0,40 bloc par tick, BDS parcourt 1,75 bloc en onze ticks, le bot 1,79, et la vitesse
-de BDS à l'atterrissage est plus forte (0,131 avant le frottement du sol, 0,0714 après, la même à chaque
-atterrissage relevé). Il faut donc relever sur BDS, par des harnais dédiés, le tick où il applique le recul, ses
-frottements et sa règle de correction avant de simuler les reculs. Restent aussi l'eau qui pousse le joueur
-(`survie-liquides`, 6 corrections) et les effets (`effets` 4, `nuages` 3), puis les montures, qui demandent la même
-physique. Le client fait seul ses reculs et sa nage.
+Reculs, relevés des 17 et 18 décembre 2026 (suite `reculs`, `harnesses/97-reculs.json`). Le bot du banc envoyait
+une vitesse nulle dans chaque `PlayerAuthInput` ; il envoie désormais la sienne pendant une chute ou un recul (champ
+« Pos Delta », vitesse prédite par le client selon le schéma Mojang), et BDS en tient compte : les corrections des
+anciens relevés (88, dont `sons-melee` 29) ne décrivent pas un vrai client. Une étape `ignore_motion` fait ignorer
+le recul au bot : BDS le corrige alors avec la trajectoire qu'il simule, ce qui la relève. Ce que fait BDS :
+
+- il applique le recul au tick d'entrée qui suit le `Tick` du `SetActorMotion`, puis déplace sa copie du corps du
+  joueur, un pas par `PlayerAuthInput`, avec la physique vanilla : collisions, frottement du sol (0,546 sur la
+  pierre) au tick qui part du sol, 0,91 en l'air, y compris au tick de l'atterrissage, gravité après le
+  déplacement ;
+- il corrige le client (position, vitesse, état au sol, tick de l'entrée) quand son entrée s'écarte du corps de plus
+  de 0,5 bloc à l'horizontale (un écart vertical de 0,4 au premier tick passe), ou quand le corps a atterri et que
+  le client est encore en l'air ; au plus une correction toutes les 6 entrées ;
+- une correction envoyée en l'air est suivie d'une autre 16 entrées plus tard si le client diffère encore ;
+- hors des 6 entrées qui suivent une correction, il tire le corps vers la position du client de 0,005 bloc de vitesse
+  au plus par entrée (au sol, le corps garde ainsi une vitesse de 0,006 vers le client).
+
+Ce modèle redonne les 10 corrections relevées dans `reculs` (positions et vitesses au dix-millième), et les
+corrections d'atterrissage de `sons-melee` quand le bot reçoit le recul un tick après BDS. Recul suivi par le bot :
+la correction dépend du tick où son entrée croise le recul (réseau), aucun harnais ne la compare.
+
+Depuis le 18 décembre 2026, mc-rs fait de même (`connection/knockback.rs`, réglage `[movement] correct_knockback`,
+en marche) : le corps part au `SetActorMotion` envoyé au joueur (coup reçu, `set_motion` des charges de vent et des
+explosions), avancé par la physique des mobs (`mob_physics::travel`, collisions comprises). La suite `reculs` passe
+pour le coup de poing, de face et en diagonale. Les harnais de l'enchantement Recul échouent sur le recul lui-même :
+mc-rs le calcule comme PMMP (second recul depuis l'arrêt, force 0,5 × niveau), BDS envoie deux fois le recul
+combiné, 0,2 + 0,46 × niveau à l'horizontale et 0,2 + 0,138 × niveau à la verticale, plafonné à 0,4 (relevé sur
+les niveaux 1 et 2) ; c'est le calcul du coup (`player/world.rs`), les corrections suivent la même règle des deux
+côtés. Le corps n'est plus suivi, et le client fait foi, quand le joueur marche ou saute pendant le recul, nage,
+vole, plane, monte une entité ou entre dans l'eau ou la lave (`shortcut:` dans le code, jusqu'à la simulation des
+entrées du joueur). Restent l'eau qui pousse le joueur (`survie-liquides`, 6 corrections), les effets (`effets` 4,
+`nuages` 3) et les montures.
 
 ### Travail à prévoir
 

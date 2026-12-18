@@ -100,6 +100,10 @@ correct_dimension_changes = true
 # Off: the client lies down by itself, and the server stands it up with a MovePlayer.
 correct_beds = true
 
+# Knockback: the server follows the player's body from the knockback it sends, and corrects
+# the client when it strays, as BDS does. Off: the client moves itself.
+correct_knockback = true
+
 # Distance in blocks between the client's position and the server's beyond which the server
 # corrects (player-position-acceptance-threshold of BDS, 0.5 by default).
 acceptance_threshold = 0.5
@@ -595,6 +599,10 @@ pub struct MovementSection {
     /// Lying down in a bed and standing up by a correction, instead of a `MovePlayer` on waking.
     #[serde(default = "default_true")]
     pub correct_beds: bool,
+    /// Follow the player's body from the knockback the server sends, and correct the client when it strays
+    /// (`connection/knockback.rs`).
+    #[serde(default = "default_true")]
+    pub correct_knockback: bool,
     /// `player-position-acceptance-threshold` of BDS: distance beyond which the server corrects.
     #[serde(default = "default_acceptance_threshold")]
     pub acceptance_threshold: f32,
@@ -606,6 +614,7 @@ impl Default for MovementSection {
             correct_teleports: true,
             correct_dimension_changes: true,
             correct_beds: true,
+            correct_knockback: true,
             acceptance_threshold: default_acceptance_threshold(),
         }
     }

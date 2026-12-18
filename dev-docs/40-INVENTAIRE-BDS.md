@@ -19,7 +19,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 100 | 84 | 0 | 39 | 0 | 83 % |
+| Paquets | 223 | 101 | 83 | 0 | 39 | 0 | 83 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 68 | 62 | 1 | 0 | 0 | 99 % |

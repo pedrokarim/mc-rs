@@ -71,6 +71,10 @@ type step struct {
 	Hotbar *int `json:"hotbar"`
 	// Respawn après la mort.
 	Respawn bool `json:"respawn"`
+	// IgnoreMotion: the bot stops applying the knockback it receives (SetActorMotion) when true, and applies it
+	// again when false. A player who does not follow a knockback is corrected by BDS with the trajectory it
+	// simulates, which the bench reads from the corrections.
+	IgnoreMotion *bool `json:"ignore_motion"`
 	// Étapes de survie (parity_survival.go) : chute jusqu'au sol, repas de l'objet tenu, attaque de l'entité
 	// la plus proche d'un type, reconnexion après une pause (durée Go), redémarrage du serveur sur le même monde.
 	Fall   bool   `json:"fall"`
@@ -154,6 +158,8 @@ func (s step) String() string {
 		return fmt.Sprintf("slot %d", *s.Hotbar)
 	case s.Respawn:
 		return "réapparition"
+	case s.IgnoreMotion != nil:
+		return fmt.Sprintf("recul ignoré %t", *s.IgnoreMotion)
 	case s.Fall:
 		return "chute"
 	case s.Eat:

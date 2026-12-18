@@ -112,24 +112,41 @@ impl Connection {
         // place bloquerait la boucle principale. Le chunk où entre le joueur passe en tête des workers
         // (`send_chunk_batch`, priorité à la distance).
         let mut responses = Vec::new();
+        // During a knockback the server follows the player's body and may correct the client
+        // (`connection/knockback.rs`): the position kept is then the server's.
+        let mut position = pkt.position;
+        let mut corrected_on_ground = None;
+        let input = super::knockback::KnockbackInput {
+            tick: pkt.tick,
+            position: pkt.position,
+            move_vector: [pkt.move_vec_x, pkt.move_vec_z],
+            input_flags: pkt.input_flags,
+            riding: riding != 0,
+        };
+        if let Some((eyes, on_ground, correction)) = self.knockback_input(&input) {
+            position = eyes;
+            corrected_on_ground = Some(on_ground);
+            responses.push(correction);
+        }
         // Épuisement du déplacement (PMMP `Player::processMostRecentMovements` : 0.01 par bloc
         // en sprint, rien en marchant).
         let horizontal = {
-            let dx = pkt.position[0] - self.position[0];
-            let dz = pkt.position[2] - self.position[2];
+            let dx = position[0] - self.position[0];
+            let dz = position[2] - self.position[2];
             (dx * dx + dz * dz).sqrt()
         };
         if horizontal > 0.0 && self.is_sprinting {
             self.hunger.exhaust(&mut self.attributes, 0.01 * horizontal);
         }
-        let moved_dy = pkt.position[1] - self.position[1];
+        let moved_dy = position[1] - self.position[1];
 
         // Update player position
         // Au sol : collision verticale sans montée (drapeau `VerticalCollision`, gophertunnel
         // `InputFlagVerticalCollision` = 50 ; heurter un plafond en montant ne compte pas).
         let vertical_collision = (pkt.input_flags >> 50) & 1 == 1;
-        self.on_ground = vertical_collision && pkt.position[1] <= self.position[1];
-        self.position = pkt.position;
+        self.on_ground =
+            corrected_on_ground.unwrap_or(vertical_collision && position[1] <= self.position[1]);
+        self.position = position;
         self.pitch = pkt.pitch;
         self.yaw = pkt.yaw;
         self.head_yaw = pkt.head_yaw;

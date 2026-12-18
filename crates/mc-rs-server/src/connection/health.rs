@@ -478,6 +478,7 @@ impl Connection {
             let payload =
                 combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
             self.broadcast(packet_id::SET_ACTOR_MOTION, payload);
+            self.follow_knockback(motion);
         }
     }
 

@@ -2873,6 +2873,7 @@ impl Connection {
         self.player.tick_motion = Some((self.player.game_tick, motion));
         let payload = combat_packets::encode_set_actor_motion(self.entity_runtime_id, motion, 0);
         self.player.out.to_all(packet_id::SET_ACTOR_MOTION, payload);
+        self.follow_knockback(motion);
     }
 }
 
