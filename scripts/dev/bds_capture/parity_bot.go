@@ -127,6 +127,8 @@ type botSession struct {
 	walk *walkState
 	// Vehicle steered by the bot (drive step).
 	driving *driveState
+	// keysHeld: movement keys held on foot (keys step).
+	keysHeld *keysState
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -385,6 +387,7 @@ func (b *botSession) handle(pk packet.Packet) {
 		if p.PredictionType == packet.PredictionTypePlayer {
 			b.mu.Lock()
 			b.pos = p.Position
+			b.keysCorrect(p)
 			b.mu.Unlock()
 		}
 	case *packet.InventoryTransaction:
@@ -597,6 +600,7 @@ func (b *botSession) sendInput() bool {
 	}
 	pk.Delta = delta
 	b.driveInput(pk, &flags)
+	b.keysInput(pk, &flags)
 	if b.teleportAck {
 		flags.Set(packet.InputFlagHandledTeleport)
 		b.teleportAck = false

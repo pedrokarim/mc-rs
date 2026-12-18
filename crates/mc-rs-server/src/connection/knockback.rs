@@ -94,9 +94,9 @@ impl Connection {
         input: &KnockbackInput,
     ) -> Option<([f32; 3], bool, Vec<u8>)> {
         self.knockback.as_ref()?;
-        // shortcut: the body moves without the player's own inputs (walking, jumping), in water, on a mount or in
-        // flight; the simulation stops there and the client is trusted, until the player simulation (family 2 of
-        // dev-docs/44) reads them.
+        // shortcut: un recul pendant lequel le joueur marche ou saute n'est pas relevé sur BDS ; le suivi s'arrête et
+        // le client fait foi (avec `[movement] simulate_players`, la marche reprend dans `player_motion.rs`), de même
+        // dans l'eau, en monture et en vol ; à relever avec un recul reçu touches tenues (doc 44, « Joueur à pied »).
         let flags = input.input_flags;
         let steering = input.move_vector != [0.0, 0.0]
             || (flags >> JUMP_DOWN) & 1 == 1

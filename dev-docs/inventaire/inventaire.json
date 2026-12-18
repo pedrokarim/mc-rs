@@ -104,7 +104,7 @@
   "Mécaniques : Joueur": {
    "vérifié": 20,
    "fait": 0,
-   "partiel": 0,
+   "partiel": 1,
    "à évaluer": 0,
    "absent": 0
   },
@@ -1200,7 +1200,7 @@
    "id": "CorrectPlayerMovePredictionPacket (161)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (CORRECT_PLAYER_MOVE_PREDICTION)",
-   "evidence": "banc : mouvement/tp-plateforme"
+   "evidence": "banc : marche/avant"
   },
   {
    "domain": "Paquets",
@@ -35599,6 +35599,13 @@
    "status": "vérifié",
    "detail": "/gamemode n'envoie qu'UpdatePlayerGameType, drapeaux du spectateur sans collision ; 5 modes sur 5",
    "evidence": "banc : connexion/capacites, commandes/gamemode-spectator"
+  },
+  {
+   "domain": "Mécaniques : Joueur",
+   "id": "Mouvement du joueur tenu par le serveur",
+   "status": "partiel",
+   "detail": "téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale et saut tenu menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suite marche 10 harnais sur 12 ; restent la hauteur d'un client qui reste en l'air au saut, un recul reçu touches tenues, et le serveur suit le client accroupi, à la nage, en vol, dans un liquide, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente",
+   "evidence": "banc : mouvement (8 harnais), reculs (5), marche (12) ; dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md (État de mc-rs, Joueur à pied)"
   },
   {
    "domain": "Mécaniques : Joueur",

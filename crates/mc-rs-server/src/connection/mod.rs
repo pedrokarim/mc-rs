@@ -12,6 +12,7 @@ mod item_use;
 mod knockback;
 mod maps;
 mod player_input;
+mod player_motion;
 mod shield;
 mod signs;
 mod sleep;
@@ -229,6 +230,8 @@ pub struct Connection {
     pub(super) dimension_transit: Option<corrections::DimensionTransit>,
     /// Player's body followed by the server after a knockback (`knockback.rs`).
     pub(super) knockback: Option<knockback::KnockbackBody>,
+    /// The player's body as the server moves it (`[movement] simulate_players`, `connection/player_motion.rs`).
+    pub(super) player_body: Option<player_motion::PlayerBody>,
     pub gamemode: i32, // 0=survival, 1=creative, 2=adventure, 3=spectator
     pub(super) world_gamemode: i32,
     pub(super) current_difficulty: i32,
@@ -438,6 +441,7 @@ impl Connection {
             last_input_position: None,
             dimension_transit: None,
             knockback: None,
+            player_body: None,
             gamemode: config.default_gamemode,
             world_gamemode,
             current_difficulty,

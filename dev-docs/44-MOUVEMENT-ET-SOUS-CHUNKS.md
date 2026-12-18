@@ -186,14 +186,52 @@ Montures, ordre de travail décidé le 18 décembre 2026 :
 1. Fait : le bot prédit le bateau (`scripts/dev/bds_capture/drive.go`) et BDS ne le corrige pas quand il prédit juste.
 2. Fait : tolérance et formule de la rotation relevées, bateau mené par le serveur et corrigé en type 1, derrière
    `[movement] simulate_boats`. Le réglage reste coupé par défaut tant que les écarts ci-dessus restent ouverts.
-3. Ensuite, la simulation des entrées du joueur à pied (liste ci-dessous, points 1 et 2), qui lèvera aussi les
-   `shortcut:` de `connection/knockback.rs`.
+3. Commencé le 18 décembre 2026 : la simulation des entrées du joueur à pied (paragraphe suivant).
+
+Joueur à pied, relevés du 18 décembre 2026 (suite `marche`, `harnesses/96-marche.json`). Une étape `keys` fait tenir au
+bot les touches de déplacement comme le client les envoie (`MoveVector`, drapeaux `Up`, `Down`, `Left`, `Right`, sprint
+et saut), sans bouger : la position qu'il annonce reste celle où la dernière correction l'a mis, en l'air compris, et
+BDS révèle sa simulation du joueur par ses corrections de type 0. Avec `predict`, le bot marche lui-même sur un sol plat
+comme le client. Ce que fait BDS, à chaque `PlayerAuthInput` :
+
+- il avance sa copie du corps du joueur avec la physique vanilla : le vecteur de déplacement, ramené à une longueur de
+  1, × 0,98 × la vitesse de déplacement (0,1 ; × 1,3 en sprint) le long du lacet au sol, × 0,02 (0,026 en sprint) en
+  l'air ; touche de saut tenue au sol, vitesse verticale de 0,42, et en sprint un élan de 0,2 vers l'avant ; collisions,
+  gravité, frottement du sol (0,546 sur la pierre) ou de l'air (0,91) selon l'état au début de l'entrée. À vitesse
+  établie, la marche fait 0,2159 bloc par tick et le sprint 0,2806 ;
+- un axe à moins de 0,1 du client prend la coordonnée du client (seuil entre 0,098, repris, et 0,1274, pas repris) ;
+- au-delà d'une distance au carré de 0,5, le seuil `player-position-acceptance-threshold` de BDS, il corrige aussitôt,
+  puis au plus toutes les 6 entrées ;
+- un écart qui dure 10 entrées est corrigé ; un écart ne compte qu'à partir de 6 entrées après une correction, si bien
+  qu'un écart qui reste est corrigé toutes les 16 entrées ;
+- hors des 6 entrées qui suivent une correction, il tire le corps vers la position du client à l'entrée précédente, de
+  0,005 de vitesse au plus par entrée, en hauteur comprise.
+
+C'est la règle du bateau (« Montures ») et celle du recul (`knockback.rs`) : la traction de 0,005, les 6 entrées et la
+relance à 16 entrées y étaient déjà. Ce modèle redonne au dix-millième les corrections de la marche, du sprint, du pas
+de côté, de la diagonale, des touches tenues une à huit entrées et du saut tenu quand le bot retombe de lui-même après
+chaque correction. Un bot qui marche comme le client n'est jamais corrigé.
+
+mc-rs fait de même depuis le 18 décembre 2026 avec le réglage `[movement] simulate_players` (coupé par défaut,
+`connection/player_motion.rs`, collisions de `mob_physics`). Le corps est replacé à la destination d'une téléportation,
+et repart de la position du client quand le serveur a déplacé le joueur autrement (réapparition, dimension). Suite
+`marche` : 10 harnais sur 12 avec le réglage. Écarts restants, chacun en `shortcut:` dans le code :
+
+- saut, bot qui reste en l'air là où la correction le met : BDS reprend sa hauteur selon une règle que le modèle ne
+  reproduit pas (harnais `saut` et `saut-sprint`, écarts connus). Avec un bot qui retombe, le modèle redonne BDS, mais
+  mc-rs envoie ses corrections environ 50 ms après l'entrée, BDS 20 à 30 ms : chez mc-rs, le bot envoie l'entrée
+  suivante avant de recevoir la correction, retombe un tick plus tard, et la hauteur reprise diffère ;
+- un recul reste suivi par `knockback.rs`, la marche reprend après lui : le corps commun reprend la hauteur du client,
+  ce qui fait dépendre la suite `reculs` du même délai de 50 ms ;
+- le serveur suit le client accroupi, à la nage, en vol, en vol plané, en monture, dans un liquide, sur une échelle, une
+  liane, un échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de
+  lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.
 
 ### Travail à prévoir
 
 1. Simuler le mouvement du joueur à partir de chaque `PlayerAuthInput` : touches, drapeaux (saut, accroupi, nage,
-   vol plané), vitesse et effets, collisions avec les blocs autour, gravité, liquides, échelles. Le moteur des mobs
-   (`mob_physics`) en couvre une partie.
+   vol plané), vitesse et effets, collisions avec les blocs autour, gravité, liquides, échelles. Commencé le
+   18 décembre 2026 avec la marche, le sprint et le saut sur un sol plat (« Joueur à pied »).
 2. Comparer, au même tick, la position simulée à celle du client, et corriger au-delà d'un écart à relever sur BDS
    (tolérance, tick renvoyé, position aux yeux).
 3. Imposer côté serveur ce qui ne vient pas des touches : recul, explosion, monture (type 1). Téléportation,

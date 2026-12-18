@@ -129,6 +129,11 @@ acceptance_threshold = 0.5
 # predicts. Off by default until the montures suite of the parity bench passes.
 simulate_boats = false
 
+# Players on foot: the server moves the player from its inputs (keys, jump, gravity, collisions)
+# and corrects the client when it strays, as BDS does. Off: the server takes the position the
+# client gives. Off by default until every case of walking is measured against BDS.
+simulate_players = false
+
 [logging]
 # Dossier où sont écrits les fichiers de log
 directory = "logs"
@@ -646,6 +651,10 @@ pub struct MovementSection {
     /// (`entity_interact/boat_motion.rs`). Off: the server follows the boat the client predicts.
     #[serde(default)]
     pub simulate_boats: bool,
+    /// Move the player on foot on the server from its inputs and correct the client when it strays
+    /// (`connection/player_motion.rs`). Off: the server takes the position the client gives.
+    #[serde(default)]
+    pub simulate_players: bool,
 }
 
 impl Default for MovementSection {
@@ -657,6 +666,7 @@ impl Default for MovementSection {
             correct_knockback: true,
             acceptance_threshold: default_acceptance_threshold(),
             simulate_boats: false,
+            simulate_players: false,
         }
     }
 }

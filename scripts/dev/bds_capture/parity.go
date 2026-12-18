@@ -620,6 +620,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.interactEntity(st.Interact)
 	case st.Drive != nil:
 		return b.drive(*st.Drive)
+	case st.Keys != nil:
+		return b.keys(*st.Keys)
 	case st.Tame != "":
 		return b.tameEntity(st.Tame)
 	case st.Reconnect != "":

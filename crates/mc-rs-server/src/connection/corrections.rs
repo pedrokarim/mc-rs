@@ -60,6 +60,7 @@ impl Connection {
     ) -> (u64, Option<Vec<u8>>) {
         // The teleport puts the player elsewhere: a knockback under way is no longer followed.
         self.knockback = None;
+        self.place_player_body(destination, on_ground, None);
         // A teleport after the client has loaded the new dimension replaces the arrival decision: the waiting
         // input is corrected to the teleport destination below.
         if self
@@ -77,6 +78,9 @@ impl Connection {
         // corrects the older one; mc-rs always corrects the last, which changes only the tick. To revisit if a
         // harness compares the ticks.
         let correction = self.waiting_input_correction(destination, [0.0; 3], on_ground);
+        if correction.is_some() {
+            self.place_player_body(destination, on_ground, Some(self.last_input_tick));
+        }
         (move_tick, correction)
     }
 

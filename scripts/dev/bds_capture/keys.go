@@ -1,0 +1,196 @@
+package main
+
+import (
+	"math"
+	"time"
+
+	"github.com/go-gl/mathgl/mgl32"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+)
+
+// keysStep: the bot, on foot, holds the movement keys for a number of inputs, as the real client sends them
+// (MoveVector, RawMoveVector, AnalogueMoveVector and the Up, Down, Left and Right flags), without moving itself: the
+// position it reports stays where it was, or where the last correction put it, even in the air, so that the server
+// reveals its own simulation of the player by its corrections (CorrectPlayerMovePrediction of type 0).
+type keysStep struct {
+	// Move vector [x, z], z forward, x positive to the left.
+	Move    [2]float32 `json:"move"`
+	Seconds float64    `json:"seconds"`
+	// Before: seconds with the keys released at the start of the step.
+	Before float64 `json:"before"`
+	// Idle: seconds with the keys released at the end of the step.
+	Idle float64 `json:"idle"`
+	// Sprint: the sprint key is held with the move keys (SprintDown, Sprinting, StartSprinting on the first input).
+	Sprint bool `json:"sprint"`
+	// Jump: the jump key is held with the move keys (JumpDown, Jumping, StartJumping on the first input).
+	Jump bool `json:"jump"`
+	// Predict: the bot walks itself on flat ground as the client does (keysWalk) and reports its position, which
+	// the server should never correct.
+	Predict bool `json:"predict"`
+	// Sync: the step starts with the next player correction (keys from the third input after it), so that the
+	// corrections fall on the same ticks of the step on both servers.
+	Sync bool `json:"sync"`
+}
+
+// keysState: keys still to hold, consumed one input at a time by keysInput.
+type keysState struct {
+	plan    []keysHold
+	start   uint64
+	sprint  bool
+	jump    bool
+	predict bool
+	// vx, vz: horizontal velocity of the bot's own walk (Predict), after the friction of the tick.
+	vx, vz float32
+	// held: the keys of the previous input, for the Start and Stop flags.
+	held keysHold
+	// corrections: player corrections received during the step, the last one for the input correctionTick.
+	corrections    int
+	correctionTick uint64
+}
+
+// keysHold: keys held for a number of inputs.
+type keysHold struct {
+	move   mgl32.Vec2
+	inputs int
+}
+
+// keys runs a keys step and returns once every input of it has been sent.
+func (b *botSession) keys(k keysStep) string {
+	var plan []keysHold
+	if n := inputsOf(k.Before); n > 0 {
+		plan = append(plan, keysHold{mgl32.Vec2{}, n})
+	}
+	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
+	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
+	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict}
+	b.mu.Lock()
+	b.keysHeld, s.start = s, math.MaxUint64
+	b.mu.Unlock()
+	start := uint64(0)
+	if k.Sync {
+		for i := 0; i < 100; i++ {
+			time.Sleep(5 * time.Millisecond)
+			b.mu.Lock()
+			got, tick := s.corrections, s.correctionTick
+			b.mu.Unlock()
+			if got > 0 {
+				start = tick + driveSyncDelay
+				break
+			}
+		}
+	}
+	b.mu.Lock()
+	if start == 0 {
+		start = b.tick + 1
+	}
+	s.plan, s.start = plan, start
+	b.mu.Unlock()
+	for {
+		time.Sleep(10 * time.Millisecond)
+		b.mu.Lock()
+		done := len(s.plan) == 0
+		if done {
+			b.keysHeld = nil
+		}
+		b.mu.Unlock()
+		if done {
+			return ""
+		}
+	}
+}
+
+// keysCorrect notes a player correction for a Sync step; called with mu held.
+func (b *botSession) keysCorrect(p *packet.CorrectPlayerMovePrediction) {
+	if s := b.keysHeld; s != nil && p.PredictionType == packet.PredictionTypePlayer {
+		s.corrections++
+		s.correctionTick = p.Tick
+	}
+}
+
+// keysInput adds the held keys to the input of the tick; called by sendInput with mu held.
+func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.InputFlags) {
+	s := b.keysHeld
+	if s == nil {
+		return
+	}
+	var hold keysHold
+	if len(s.plan) > 0 && b.tick >= s.start {
+		hold = s.plan[0]
+		if s.plan[0].inputs--; s.plan[0].inputs <= 0 {
+			s.plan = s.plan[1:]
+		}
+	}
+	move, was := hold.move, s.held.move
+	s.held = hold
+	if s.predict {
+		b.keysWalk(s, move, pk)
+	}
+	if move == (mgl32.Vec2{}) {
+		if was != (mgl32.Vec2{}) && s.sprint {
+			flags.Set(packet.InputFlagStopSprinting)
+		}
+		return
+	}
+	pk.MoveVector, pk.RawMoveVector, pk.AnalogueMoveVector = move, move, move
+	if move[1] > 0 {
+		flags.Set(packet.InputFlagUp)
+	}
+	if move[1] < 0 {
+		flags.Set(packet.InputFlagDown)
+	}
+	if move[0] > 0 {
+		flags.Set(packet.InputFlagLeft)
+	}
+	if move[0] < 0 {
+		flags.Set(packet.InputFlagRight)
+	}
+	first := was == (mgl32.Vec2{})
+	if s.sprint {
+		flags.Set(packet.InputFlagSprintDown)
+		flags.Set(packet.InputFlagSprinting)
+		if first {
+			flags.Set(packet.InputFlagStartSprinting)
+		}
+	}
+	if s.jump {
+		flags.Set(packet.InputFlagJumpDown)
+		flags.Set(packet.InputFlagJumping)
+		if first {
+			flags.Set(packet.InputFlagStartJumping)
+		}
+	}
+}
+
+// Walking on flat ground, measured on BDS 1.26.70.3 (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »), the
+// model of connection/player_motion.rs in mc-rs: the move vector, at most 1 long, × 0.98 × the movement speed (0.1,
+// × 1.3 sprinting) along the yaw, then the ground friction of stone (0.6 × 0.91).
+const (
+	keysInputDamping   = 0.98
+	keysWalkSpeed      = 0.1
+	keysSprintFactor   = 1.3
+	keysGroundFriction = 0.546
+)
+
+// keysWalk moves the bot by one input of its own walk and reports the velocity after friction in Delta; called with
+// mu held.
+func (b *botSession) keysWalk(s *keysState, move mgl32.Vec2, pk *packet.PlayerAuthInput) {
+	x, z := move[0], move[1]
+	if l := float32(math.Hypot(float64(x), float64(z))); l > 1 {
+		x, z = x/l, z/l
+	}
+	speed := float32(keysWalkSpeed)
+	if s.sprint && move != (mgl32.Vec2{}) {
+		speed *= keysSprintFactor
+	}
+	yaw := float64(b.yaw) * math.Pi / 180
+	fx, fz := float32(-math.Sin(yaw)), float32(math.Cos(yaw))
+	lx, lz := float32(math.Cos(yaw)), float32(math.Sin(yaw))
+	a := speed * keysInputDamping
+	s.vx += (fx*z + lx*x) * a
+	s.vz += (fz*z + lz*x) * a
+	b.pos = b.pos.Add(mgl32.Vec3{s.vx, 0, s.vz})
+	pk.Position = b.pos
+	s.vx, s.vz = s.vx*keysGroundFriction, s.vz*keysGroundFriction
+	pk.Delta = mgl32.Vec3{s.vx, 0, s.vz}
+}

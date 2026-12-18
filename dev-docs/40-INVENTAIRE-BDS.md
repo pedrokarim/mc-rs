@@ -33,7 +33,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
-| Mécaniques : Joueur | 20 | 20 | 0 | 0 | 0 | 0 | 100 % |
+| Mécaniques : Joueur | 21 | 20 | 0 | 1 | 0 | 0 | 95 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
@@ -96,6 +96,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
 - `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
 - `Chargement et envoi des chunks au joueur` (partiel) : harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
+
+### Mécaniques : Joueur
+
+- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale et saut tenu menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suite marche 10 harnais sur 12 ; restent la hauteur d'un client qui reste en l'air au saut, un recul reçu touches tenues, et le serveur suit le client accroupi, à la nage, en vol, dans un liquide, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente
 
 ### Mécaniques : Postes de travail
 

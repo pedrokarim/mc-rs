@@ -84,6 +84,8 @@ type step struct {
 	Interact string `json:"interact"`
 	// Drive: the bot, seated, steers the nearest vehicle of a type (drive.go).
 	Drive *driveStep `json:"drive"`
+	// Keys: movement keys held on foot, without moving (keys.go).
+	Keys *keysStep `json:"keys"`
 	// Tame : clics droits répétés sur l'entité la plus proche de ce type (graine au perroquet) jusqu'à
 	// l'apprivoisement (ActorEvent 7), 40 clics au plus.
 	Tame      string `json:"tame"`

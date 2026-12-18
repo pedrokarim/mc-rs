@@ -1,0 +1,453 @@
+//! The player moved by the server from its inputs, as BDS 1.26.70.3 does (`[movement] simulate_players`, survey in
+//! dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »).
+//!
+//! BDS keeps its own copy of the player's body and moves it one step per `PlayerAuthInput` with the vanilla physics:
+//! the move vector (at most 1 long) × 0.98 × the movement speed (0.1, × 1.3 sprinting) on the ground, × 0.02 in the
+//! air, a jump of 0.42 when the jump key is held on the ground, collisions, gravity and friction (0.546 on stone,
+//! 0.91 in the air, both from the ground state at the start of the step). Then it compares the body with the
+//! position the client reports:
+//!
+//! - an axis closer to the client than [`TAKE_CLIENT_AXIS`] takes the client's coordinate;
+//! - farther than the acceptance threshold (compared with the squared distance), the client is corrected to the body
+//!   at once, at most once every 6 inputs;
+//! - an offset that lasts 10 inputs is corrected; an offset only counts from 6 inputs after a correction, so that a
+//!   lasting one is corrected every 16 inputs;
+//! - outside the 6 inputs after a correction, the body is drawn toward the client's position at the previous input
+//!   by 0.005 block of velocity at most per input.
+//!
+//! The model gives every correction of the survey (walking, sprinting, sideways, diagonally, jump held) to the
+//! ten-thousandth. Where it is not measured, the body follows the client (`trusts_client`).
+
+use mc_rs_proto::packets::packet_id;
+
+use super::Connection;
+use crate::attribute::ids;
+use crate::effects::EffectKind;
+use crate::mob_physics;
+use crate::world::block_registry::BLOCKS;
+use crate::world::chunk_cache::ChunkCache;
+
+use super::spawn::PLAYER_EYE_HEIGHT;
+
+const PLAYER_WIDTH: f32 = 0.6;
+const PLAYER_HEIGHT: f32 = 1.8;
+/// Factor of the move vector (`xxa`, `zza` × 0.98 in vanilla).
+const INPUT_DAMPING: f32 = 0.98;
+/// Acceleration in the air, per unit of move vector.
+const AIR_SPEED: f32 = 0.02;
+/// Inputs between two corrections, and after a correction before the body is drawn toward the client again.
+const CORRECTION_INTERVAL: u64 = 6;
+/// Inputs an offset lasts before it is corrected.
+const OFFSET_LIFETIME: u64 = 10;
+/// Velocity added at most per input to bring the body toward the client.
+const PULL_TOWARD_CLIENT: f32 = 0.005;
+/// Distance on one axis under which the body takes the client's coordinate: a first walking step of 0.098 is taken,
+/// a first sprinting step of 0.1274 is not (BDS 1.26.70.3).
+// shortcut: seuil relevé entre 0,098 et 0,1274, à resserrer par des essais de décalage d'un client qui prédit.
+const TAKE_CLIENT_AXIS: f32 = 0.1;
+
+/// `PlayerAuthInputFlags` bits of the jump key (gophertunnel `InputFlagJumpDown`, `InputFlagJumping`) and of the
+/// ground contact the client reports (`InputFlagVerticalCollision`).
+const JUMP_DOWN: u32 = 3;
+const JUMPING: u32 = 6;
+const VERTICAL_COLLISION: u32 = 50;
+
+/// The player's body as the server moves it.
+pub(crate) struct PlayerBody {
+    feet: [f32; 3],
+    velocity: [f32; 3],
+    on_ground: bool,
+    /// Client position (feet) at the previous input.
+    client_feet: [f32; 3],
+    /// Eye position the server kept at the previous input: another one means that the server moved the player
+    /// itself (teleport, respawn, dimension), and the body starts again from the client.
+    kept_eyes: [f32; 3],
+    /// Input tick of the last correction.
+    last_correction: Option<u64>,
+    /// Input tick from which the body and the client differ.
+    offset_since: Option<u64>,
+}
+
+/// Client input as the simulation reads it.
+pub(super) struct MotionInput {
+    pub tick: u64,
+    pub position: [f32; 3],
+    pub yaw: f32,
+    pub move_vector: [f32; 2],
+    pub input_flags: u128,
+    pub delta: [f32; 3],
+    pub riding: bool,
+}
+
+impl Connection {
+    /// Teleport by the server: the body is placed at the destination, at rest, so that an input still sent from the
+    /// old position is an offset and not the body's new place. `corrected`: input tick of the correction the
+    /// teleport sent, which starts the 6 inputs without another one.
+    pub(super) fn place_player_body(
+        &mut self,
+        eyes: [f32; 3],
+        on_ground: bool,
+        corrected: Option<u64>,
+    ) {
+        if !self.config.movement.simulate_players {
+            return;
+        }
+        let feet = feet_of(eyes);
+        self.player_body = Some(PlayerBody {
+            feet,
+            velocity: [0.0; 3],
+            on_ground,
+            client_feet: feet,
+            kept_eyes: eyes,
+            last_correction: corrected,
+            offset_since: None,
+        });
+    }
+
+    /// One input: the eye position and ground state the server keeps and the correction to send, if any. `None`
+    /// keeps the client's position.
+    pub(super) fn player_motion_input(
+        &mut self,
+        input: &MotionInput,
+    ) -> Option<([f32; 3], bool, Vec<u8>)> {
+        let client_feet = feet_of(input.position);
+        let trusted = self.trusts_client(input);
+        let cache = self.chunk_cache.clone();
+        let mut cache = cache.lock().ok()?;
+        let reported_ground = (input.input_flags >> VERTICAL_COLLISION) & 1 == 1;
+        let moved_by_server = self
+            .player_body
+            .as_ref()
+            .is_none_or(|b| b.kept_eyes != self.position);
+        if trusted || moved_by_server || !around_is_loaded(&mut cache, client_feet) {
+            // The body follows the client where the model is not measured.
+            let body = self.player_body.get_or_insert(PlayerBody {
+                feet: client_feet,
+                velocity: input.delta,
+                on_ground: reported_ground,
+                client_feet,
+                kept_eyes: input.position,
+                last_correction: None,
+                offset_since: None,
+            });
+            body.feet = client_feet;
+            body.velocity = input.delta;
+            body.on_ground = reported_ground;
+            body.client_feet = client_feet;
+            body.kept_eyes = input.position;
+            body.offset_since = None;
+            return None;
+        }
+        let speed = self
+            .attributes
+            .get(ids::MOVEMENT_SPEED)
+            .map_or(0.1, |a| a.current_value);
+        let air_speed = if self.is_sprinting {
+            AIR_SPEED * 1.3
+        } else {
+            AIR_SPEED
+        };
+        let threshold = self.config.movement.acceptance_threshold;
+        let body = self.player_body.as_mut()?;
+        let since_correction = body
+            .last_correction
+            .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
+        step(&mut cache, body, input, speed, air_speed, self.is_sprinting);
+        if since_correction > CORRECTION_INTERVAL {
+            pull_toward(&mut body.velocity, body.feet, body.client_feet);
+        }
+        move_body(&mut cache, body);
+        drop(cache);
+
+        for axis in 0..3 {
+            if (client_feet[axis] - body.feet[axis]).abs() < TAKE_CLIENT_AXIS {
+                body.feet[axis] = client_feet[axis];
+            }
+        }
+        let differs = body.feet != client_feet;
+        if !differs {
+            body.offset_since = None;
+        } else if body.offset_since.is_none() && since_correction >= CORRECTION_INTERVAL {
+            body.offset_since = Some(input.tick);
+        }
+        let distance_sq: f32 = (0..3)
+            .map(|i| (client_feet[i] - body.feet[i]).powi(2))
+            .sum();
+        let lasting = body
+            .offset_since
+            .is_some_and(|t| input.tick.saturating_sub(t) >= OFFSET_LIFETIME);
+        let correct = differs
+            && ((distance_sq > threshold && since_correction >= CORRECTION_INTERVAL) || lasting);
+        if correct {
+            body.last_correction = Some(input.tick);
+            body.offset_since = None;
+            body.client_feet = body.feet;
+            let eyes = eyes_of(body.feet);
+            body.kept_eyes = eyes;
+            let (velocity, on_ground) = (body.velocity, body.on_ground);
+            let packet = self.encode_compressed_packet(
+                packet_id::CORRECT_PLAYER_MOVE_PREDICTION,
+                &super::corrections::correction_payload(eyes, velocity, on_ground, input.tick),
+            );
+            return Some((eyes, on_ground, packet));
+        }
+        body.client_feet = client_feet;
+        body.kept_eyes = input.position;
+        None
+    }
+
+    /// Situations the model does not cover yet: the server takes the client's position there, as before.
+    fn trusts_client(&self, input: &MotionInput) -> bool {
+        // shortcut: accroupi, nage, vol, vol plané, monture, effets de vitesse, de lenteur, de saut, de lévitation et
+        // de chute lente, liquides, échelles, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ;
+        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        input.riding
+            || self.is_sneaking
+            || self.is_swimming
+            || self.player.flying
+            || self.player.gliding
+            || !self.is_alive()
+            || !matches!(self.gamemode, 0 | 2)
+            || [
+                EffectKind::Speed,
+                EffectKind::Slowness,
+                EffectKind::JumpBoost,
+                EffectKind::Levitation,
+                EffectKind::SlowFalling,
+            ]
+            .iter()
+            .any(|e| self.player.effects.has(*e))
+            || self.special_blocks_around(feet_of(input.position))
+    }
+
+    /// Liquids, climbable blocks and blocks that change the movement, at the feet, the head or under the player.
+    fn special_blocks_around(&self, feet: [f32; 3]) -> bool {
+        let Ok(mut cache) = self.chunk_cache.lock() else {
+            return true;
+        };
+        let (x0, x1) = (
+            (feet[0] - PLAYER_WIDTH / 2.0).floor() as i32,
+            (feet[0] + PLAYER_WIDTH / 2.0).floor() as i32,
+        );
+        let (z0, z1) = (
+            (feet[2] - PLAYER_WIDTH / 2.0).floor() as i32,
+            (feet[2] + PLAYER_WIDTH / 2.0).floor() as i32,
+        );
+        let (y0, y1) = (
+            (feet[1] - 0.5).floor() as i32,
+            (feet[1] + PLAYER_HEIGHT).floor() as i32,
+        );
+        for x in x0..=x1 {
+            for z in z0..=z1 {
+                for y in y0..=y1 {
+                    let id = cache.get_block(x, y, z);
+                    if id == BLOCKS.air {
+                        continue;
+                    }
+                    let name = BLOCKS.name_for(id).unwrap_or("");
+                    if is_special(name) || mob_physics::block_friction(id) != 0.6 {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+}
+
+/// Block names whose movement the model does not cover.
+fn is_special(name: &str) -> bool {
+    let name = name.strip_prefix("minecraft:").unwrap_or(name);
+    name.ends_with("water")
+        || name.ends_with("lava")
+        || matches!(
+            name,
+            "ladder"
+                | "vine"
+                | "scaffolding"
+                | "web"
+                | "powder_snow"
+                | "sweet_berry_bush"
+                | "honey_block"
+                | "soul_sand"
+                | "bubble_column"
+                | "twisting_vines"
+                | "weeping_vines"
+                | "cave_vines"
+                | "cave_vines_body_with_berries"
+                | "cave_vines_head_with_berries"
+                | "bed"
+        )
+        || name.ends_with("_bed")
+}
+
+/// Velocity of one input before the move: jump, then the move keys.
+fn step(
+    cache: &mut ChunkCache,
+    body: &mut PlayerBody,
+    input: &MotionInput,
+    speed: f32,
+    air_speed: f32,
+    sprinting: bool,
+) {
+    let yaw = input.yaw.to_radians();
+    let forward = [-yaw.sin(), yaw.cos()];
+    let jump = (input.input_flags >> JUMP_DOWN) & 1 == 1 || (input.input_flags >> JUMPING) & 1 == 1;
+    if jump && body.on_ground {
+        body.velocity[1] = mob_physics::JUMP_VELOCITY;
+        if sprinting {
+            body.velocity[0] += forward[0] * 0.2;
+            body.velocity[2] += forward[1] * 0.2;
+        }
+    }
+    let speed = if body.on_ground {
+        let friction = mob_physics::block_friction(block_below(cache, body.feet));
+        speed * (0.216 / (friction * friction * friction))
+    } else {
+        air_speed
+    };
+    let [ax, az] = input_acceleration(input.move_vector, input.yaw, speed);
+    body.velocity[0] += ax;
+    body.velocity[2] += az;
+}
+
+/// Horizontal velocity the move keys add in one input: the move vector (x to the left, z forward), at most 1 long,
+/// × 0.98 × `speed`, turned by the yaw.
+fn input_acceleration(move_vector: [f32; 2], yaw: f32, speed: f32) -> [f32; 2] {
+    let [mut x, mut z] = move_vector;
+    let length = x.hypot(z);
+    if length > 1.0 {
+        x /= length;
+        z /= length;
+    }
+    let yaw = yaw.to_radians();
+    let forward = [-yaw.sin(), yaw.cos()];
+    let left = [yaw.cos(), yaw.sin()];
+    let a = speed * INPUT_DAMPING;
+    [
+        (forward[0] * z + left[0] * x) * a,
+        (forward[1] * z + left[1] * x) * a,
+    ]
+}
+
+/// The move with collisions, then gravity and friction from the ground state at the start of the input.
+fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody) {
+    let was_on_ground = body.on_ground;
+    let friction = if was_on_ground {
+        mob_physics::block_friction(block_below(cache, body.feet)) * mob_physics::AIR_FRICTION
+    } else {
+        mob_physics::AIR_FRICTION
+    };
+    let v = body.velocity;
+    let outcome = mob_physics::move_with_collisions(
+        cache,
+        body.feet.map(f64::from),
+        PLAYER_WIDTH as f64,
+        PLAYER_HEIGHT as f64,
+        was_on_ground,
+        v.map(f64::from),
+    );
+    body.feet = outcome.position.map(|c| c as f32);
+    body.on_ground = outcome.on_ground;
+    if outcome.moved[0] != v[0] as f64 {
+        body.velocity[0] = 0.0;
+    }
+    if outcome.moved[2] != v[2] as f64 {
+        body.velocity[2] = 0.0;
+    }
+    if outcome.vertical_collision {
+        body.velocity[1] = 0.0;
+    }
+    body.velocity[1] = (body.velocity[1] - mob_physics::GRAVITY) * mob_physics::VERTICAL_DRAG;
+    body.velocity[0] *= friction;
+    body.velocity[2] *= friction;
+}
+
+fn block_below(cache: &mut ChunkCache, feet: [f32; 3]) -> u32 {
+    cache.get_block(
+        feet[0].floor() as i32,
+        (feet[1] - 0.5).floor() as i32,
+        feet[2].floor() as i32,
+    )
+}
+
+/// The chunks under the player's box and around it are loaded: elsewhere the collisions would treat them as walls,
+/// and BDS lets a client move into a chunk it has not loaded.
+fn around_is_loaded(cache: &mut ChunkCache, feet: [f32; 3]) -> bool {
+    [-1.0f32, 1.0].iter().all(|dx| {
+        [-1.0f32, 1.0]
+            .iter()
+            .all(|dz| cache.is_loaded((feet[0] + dx).floor() as i32, (feet[2] + dz).floor() as i32))
+    })
+}
+
+fn feet_of(eyes: [f32; 3]) -> [f32; 3] {
+    [eyes[0], eyes[1] - PLAYER_EYE_HEIGHT, eyes[2]]
+}
+
+fn eyes_of(feet: [f32; 3]) -> [f32; 3] {
+    [feet[0], feet[1] + PLAYER_EYE_HEIGHT, feet[2]]
+}
+
+/// Adds to `velocity` the step from `body` toward `client`, at most [`PULL_TOWARD_CLIENT`] long.
+fn pull_toward(velocity: &mut [f32; 3], body: [f32; 3], client: [f32; 3]) {
+    let d = [
+        client[0] - body[0],
+        client[1] - body[1],
+        client[2] - body[2],
+    ];
+    let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    if length <= f32::EPSILON {
+        return;
+    }
+    let scale = length.min(PULL_TOWARD_CLIENT) / length;
+    for i in 0..3 {
+        velocity[i] += d[i] * scale;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: [f32; 2], b: [f32; 2]) -> bool {
+        (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4
+    }
+
+    /// BDS 1.26.70.3, suite `marche`, player facing east (yaw −90): 0.098 per input forward, 0.1274 sprinting, to the
+    /// left toward −z, and 0.0693 on each axis diagonally.
+    #[test]
+    fn keys_accelerate_as_measured_on_bds() {
+        assert!(close(
+            input_acceleration([0.0, 1.0], -90.0, 0.1),
+            [0.098, 0.0]
+        ));
+        assert!(close(
+            input_acceleration([0.0, 1.0], -90.0, 0.13),
+            [0.1274, 0.0]
+        ));
+        assert!(close(
+            input_acceleration([1.0, 0.0], -90.0, 0.1),
+            [0.0, -0.098]
+        ));
+        assert!(close(
+            input_acceleration([0.7071, 0.7071], -90.0, 0.1),
+            [0.0693, -0.0693]
+        ));
+        // A vector longer than 1 is brought back to 1.
+        assert!(close(
+            input_acceleration([1.0, 1.0], -90.0, 0.1),
+            [0.0693, -0.0693]
+        ));
+    }
+
+    #[test]
+    fn pull_never_overshoots_the_client() {
+        let mut velocity = [0.0f32; 3];
+        pull_toward(&mut velocity, [0.0; 3], [0.001, 0.0, 0.0]);
+        assert_eq!(velocity, [0.001, 0.0, 0.0]);
+        let mut velocity = [0.0f32; 3];
+        pull_toward(&mut velocity, [0.0; 3], [0.0, -0.42, 0.0]);
+        assert_eq!(velocity, [0.0, -PULL_TOWARD_CLIENT, 0.0]);
+    }
+}

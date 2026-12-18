@@ -143,7 +143,23 @@ impl Connection {
             input_flags: pkt.input_flags,
             riding: riding != 0,
         };
-        if let Some((eyes, on_ground, correction)) = self.knockback_input(&input) {
+        // shortcut: un recul suit `knockback.rs` et la marche `player_motion.rs` ; le corps commun ne redonne pas la suite
+        // `reculs` (hauteur reprise du client selon le moment où la correction l'atteint), à reprendre avec le délai de
+        // réponse de mc-rs (doc 44, « Joueur à pied »).
+        let moved = if self.config.movement.simulate_players && self.knockback.is_none() {
+            self.player_motion_input(&super::player_motion::MotionInput {
+                tick: pkt.tick,
+                position: reported,
+                yaw: pkt.yaw,
+                move_vector: [pkt.move_vec_x, pkt.move_vec_z],
+                input_flags: pkt.input_flags,
+                delta: pkt.delta,
+                riding: riding != 0,
+            })
+        } else {
+            self.knockback_input(&input)
+        };
+        if let Some((eyes, on_ground, correction)) = moved {
             position = eyes;
             corrected_on_ground = Some(on_ground);
             responses.push(correction);

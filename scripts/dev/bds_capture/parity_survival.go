@@ -142,7 +142,9 @@ func (b *botSession) trackEntities(pk packet.Packet) {
 		}
 		// BDS simule la chute lui-même : la vitesse corrigée remplace celle du bot, qui reprend la gravité depuis la
 		// position corrigée, comme le client (posé, il s'arrête au premier tick).
-		if p.PredictionType == packet.PredictionTypePlayer {
+		// During a keys step the bot does not move itself, not even by falling: what it reports after a correction
+		// does not depend on when the correction reaches it.
+		if p.PredictionType == packet.PredictionTypePlayer && b.keysHeld == nil {
 			b.surv.vy = p.Delta.Y()
 			b.surv.falling = true
 			// The next tick slows the player with the friction of where the correction puts it: the air's when
