@@ -141,10 +141,17 @@ enum RawFeature {
     Tree(RawTree),
     LegacyTrees {
         count: f32,
+        selector: String,
         trees: Vec<String>,
     },
     Mushroom {
         block: String,
+    },
+    ForestFoliage {
+        offset: i32,
+        points: i32,
+        tries: i32,
+        plants: Vec<String>,
     },
     Unported {},
 }
@@ -175,19 +182,47 @@ enum RawTrunk {
     Simple {
         height: (i32, i32),
         block: String,
+        decoration: Option<RawDecoration>,
     },
     Fallen {
         length: (i32, i32),
         block: String,
         log_decoration: Option<String>,
+        decoration: Option<RawDecoration>,
+    },
+    Fancy {
+        base: i32,
+        variance: i32,
+        scale: f32,
+        width: i32,
+        block: String,
+        slope: f32,
+        density: f32,
+        min_altitude: f32,
+        width_scale: f32,
+        foliage_altitude: f32,
     },
 }
 
 #[derive(Deserialize)]
-struct RawCanopy {
-    offset: (i32, i32),
-    variation: Vec<(u32, u32)>,
-    leaf: String,
+struct RawDecoration {
+    block: String,
+    chance: f32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RawCanopy {
+    Simple {
+        offset: (i32, i32),
+        variation: Vec<(u32, u32)>,
+        leaf: String,
+    },
+    Fancy {
+        height: i32,
+        radius: i32,
+        leaf: String,
+    },
 }
 
 /// Chance of a scatter feature (`ScatterParams`, ELF `0xc81dab0`).
@@ -207,7 +242,7 @@ enum EarlyOut {
     FirstFailure,
 }
 
-/// `VanillaTreeFeature` (ELF `0xd2e8de0`) with a simple or fallen trunk and a simple canopy.
+/// `VanillaTreeFeature` (ELF `0xd2e8de0`) with a simple, fallen or fancy trunk and a simple or fancy canopy.
 struct Tree {
     /// Block names, whatever their states.
     may_grow_on: Vec<&'static str>,
@@ -223,23 +258,58 @@ struct Tree {
 
 enum Trunk {
     /// `SimpleTreeTrunk` (ELF `0xd297980`), height `min + nextInt(max - min)` (`0xd298400`).
-    Simple { min: i32, max: i32, log: u32 },
+    Simple {
+        min: i32,
+        max: i32,
+        log: u32,
+        decoration: Option<Decoration>,
+    },
     /// `FallenTreeTrunk` (ELF `0xd2d39f0`), length drawn like the simple trunk (`0xd2d40c0`). `logs` holds the log
     /// along y, x and z.
     Fallen {
         min: i32,
         max: i32,
         logs: [u32; 3],
-        decoration: Option<usize>,
+        log_decoration: Option<usize>,
+        decoration: Option<Decoration>,
     },
+    /// `FancyTreeTrunk` (ELF `0xd2d4490`): the branched trunk of the fancy oak.
+    Fancy(Box<FancyTrunk>),
 }
 
-/// `SimpleTreeCanopy` (ELF `0xd2dd1b0`).
-struct Canopy {
-    min: i32,
-    max: i32,
-    variation: Vec<(u32, u32)>,
-    leaf: u32,
+/// `FancyTreeTrunk`, in the order of its fields (`+0x8` base to `+0x24` foliage altitude, width scale at `+0xd0`).
+struct FancyTrunk {
+    base: i32,
+    variance: i32,
+    width: i32,
+    scale: f32,
+    slope: f32,
+    density: f32,
+    min_altitude: f32,
+    foliage_altitude: f32,
+    width_scale: f32,
+    /// Log along y, x and z.
+    logs: [u32; 3],
+}
+
+/// `trunk_decoration` (ELF `0xd399270`): a block beside each log, its state per side.
+struct Decoration {
+    /// Percentage chance per side, drawn with `nextFloat()` below 100.
+    chance: f32,
+    /// States facing the log, for the sides x − 1, x + 1, z − 1, z + 1 in the order BDS draws them.
+    states: [u32; 4],
+}
+
+enum Canopy {
+    /// `SimpleTreeCanopy` (ELF `0xd2dd1b0`).
+    Simple {
+        min: i32,
+        max: i32,
+        variation: Vec<(u32, u32)>,
+        leaf: u32,
+    },
+    /// `FancyTreeCanopy` (ELF `0xd2d40f0`): `height` discs (ELF `0xd2d4250`) above each foliage node.
+    Fancy { height: i32, radius: i32, leaf: u32 },
 }
 
 enum Feature {
@@ -273,17 +343,36 @@ enum Feature {
         features: Vec<usize>,
     },
     Tree(Box<Tree>),
-    /// `LegacyTreeFeature` (ELF `0x51d7b00`) whose selector always gives its first tree.
+    /// `LegacyTreeFeature` (ELF `0x51d7b00`).
     LegacyTrees {
         count: f32,
+        selector: Selector,
         trees: Vec<usize>,
     },
     /// `MushroomFeature` (ELF `0x49b9020`), one try.
     Mushroom {
         block: u32,
     },
+    /// `LegacyForestFoliageFeature` (ELF `0x51d1e10`): `nextInt(5) + offset` rounds of a double plant of `plants`
+    /// (lower and upper halves) drawn by `nextInt(len)`, each tried around `points` points of the chunk.
+    ForestFoliage {
+        offset: i32,
+        points: i32,
+        tries: i32,
+        plants: Vec<(u32, u32)>,
+    },
     /// A feature mc-rs does not place: it fails without drawing.
     Unported,
+}
+
+/// Tree choice of a `LegacyTreeFeature` (the `std::function` its constructor builds per type, ELF `0x51d3ea0`).
+#[derive(Clone, Copy)]
+enum Selector {
+    /// The first tree, without a draw (birch forest, ELF `0x51ea650`).
+    First,
+    /// `nextInt(5) == 0` gives the first tree, otherwise `nextInt(10) == 0` the second, otherwise the third (forest,
+    /// ELF `0x51eabe0`).
+    Forest,
 }
 
 /// How the blocks of an attempt are written into a chunk.
@@ -295,6 +384,8 @@ enum Write {
     Log,
     /// A leaf, over air and replaceable blocks.
     Leaf,
+    /// A block beside a trunk (vine), over air.
+    Beside,
     /// The block under a trunk, over the blocks its tree may grow on.
     Base,
 }
@@ -555,29 +646,76 @@ impl SurfaceDecor {
                     features: features.iter().map(|f| index[f.as_str()]).collect(),
                 },
                 RawFeature::Tree(t) => {
+                    let logs = |b: &str| {
+                        let log = block(b);
+                        let axis = |a: &str| {
+                            state::with_str(log, "pillar_axis", a)
+                                .unwrap_or_else(|| panic!("pillar_axis of {b}"))
+                        };
+                        [axis("y"), axis("x"), axis("z")]
+                    };
+                    let decoration = |d: &Option<RawDecoration>| {
+                        d.as_ref().map(|d| {
+                            let base = block(&d.block);
+                            // Vine bits facing the log (BDS forest: a log east of the vine gives 8, south 1, north
+                            // 4, west 2), for vines at x − 1, x + 1, z − 1, z + 1.
+                            let bits = |v: i32| {
+                                state::with_int(base, "vine_direction_bits", v).unwrap_or_else(
+                                    || panic!("trunk decoration {} of {name}", d.block),
+                                )
+                            };
+                            Decoration {
+                                chance: d.chance,
+                                states: [bits(8), bits(2), bits(1), bits(4)],
+                            }
+                        })
+                    };
                     let trunk = match &t.trunk {
-                        RawTrunk::Simple { height, block: b } => Trunk::Simple {
+                        RawTrunk::Simple {
+                            height,
+                            block: b,
+                            decoration: d,
+                        } => Trunk::Simple {
                             min: height.0,
                             max: height.1,
                             log: block(b),
+                            decoration: decoration(d),
                         },
                         RawTrunk::Fallen {
                             length,
                             block: b,
                             log_decoration,
-                        } => {
-                            let log = block(b);
-                            let axis = |a: &str| {
-                                state::with_str(log, "pillar_axis", a)
-                                    .unwrap_or_else(|| panic!("pillar_axis of {b}"))
-                            };
-                            Trunk::Fallen {
-                                min: length.0,
-                                max: length.1,
-                                logs: [axis("y"), axis("x"), axis("z")],
-                                decoration: log_decoration.as_ref().map(|d| index[d.as_str()]),
-                            }
-                        }
+                            decoration: d,
+                        } => Trunk::Fallen {
+                            min: length.0,
+                            max: length.1,
+                            logs: logs(b),
+                            log_decoration: log_decoration.as_ref().map(|d| index[d.as_str()]),
+                            decoration: decoration(d),
+                        },
+                        RawTrunk::Fancy {
+                            base,
+                            variance,
+                            scale,
+                            width,
+                            block: b,
+                            slope,
+                            density,
+                            min_altitude,
+                            width_scale,
+                            foliage_altitude,
+                        } => Trunk::Fancy(Box::new(FancyTrunk {
+                            base: *base,
+                            variance: *variance,
+                            width: *width,
+                            scale: *scale,
+                            slope: *slope,
+                            density: *density,
+                            min_altitude: *min_altitude,
+                            foliage_altitude: *foliage_altitude,
+                            width_scale: *width_scale,
+                            logs: logs(b),
+                        })),
                     };
                     let leaf = |b: &str| {
                         let id = block(b);
@@ -590,19 +728,63 @@ impl SurfaceDecor {
                         may_grow_through: block_names(&t.may_grow_through),
                         base: block(&t.base_block[0]),
                         trunk,
-                        canopy: t.canopy.as_ref().map(|c| Canopy {
-                            min: c.offset.0,
-                            max: c.offset.1,
-                            variation: c.variation.clone(),
-                            leaf: leaf(&c.leaf),
+                        canopy: t.canopy.as_ref().map(|c| match c {
+                            RawCanopy::Simple {
+                                offset,
+                                variation,
+                                leaf: l,
+                            } => Canopy::Simple {
+                                min: offset.0,
+                                max: offset.1,
+                                variation: variation.clone(),
+                                leaf: leaf(l),
+                            },
+                            RawCanopy::Fancy {
+                                height,
+                                radius,
+                                leaf: l,
+                            } => Canopy::Fancy {
+                                height: *height,
+                                radius: *radius,
+                                leaf: leaf(l),
+                            },
                         }),
                     }))
                 }
-                RawFeature::LegacyTrees { count, trees } => Feature::LegacyTrees {
+                RawFeature::LegacyTrees {
+                    count,
+                    selector,
+                    trees,
+                } => Feature::LegacyTrees {
                     count: *count,
+                    selector: match selector.as_str() {
+                        "first" => Selector::First,
+                        "forest" => Selector::Forest,
+                        other => panic!("unknown tree selector {other} of {name}"),
+                    },
                     trees: trees.iter().map(|f| index[f.as_str()]).collect(),
                 },
                 RawFeature::Mushroom { block: b } => Feature::Mushroom { block: block(b) },
+                RawFeature::ForestFoliage {
+                    offset,
+                    points,
+                    tries,
+                    plants,
+                } => Feature::ForestFoliage {
+                    offset: *offset,
+                    points: *points,
+                    tries: *tries,
+                    plants: plants
+                        .iter()
+                        .map(|b| {
+                            let half = |upper| {
+                                state::with_bool(block(b), "upper_block_bit", upper)
+                                    .unwrap_or_else(|| panic!("halves of {b} in {name}"))
+                            };
+                            (half(false), half(true))
+                        })
+                        .collect(),
+                },
                 RawFeature::Unported {} => Feature::Unported,
             })
             .collect();
@@ -825,6 +1007,28 @@ impl SurfaceDecor {
                 }
                 ok
             }
+            Feature::ForestFoliage {
+                offset,
+                points,
+                tries,
+                plants,
+            } => {
+                let mut placed = false;
+                for _ in 0..ctx.rng.next_int(5) + offset {
+                    let plant = plants[ctx.rng.next_int(plants.len() as i32) as usize];
+                    for _ in 0..*points {
+                        // x then z in the origin chunk, then y below the heightmap plus 32.
+                        let x = p[0] + ctx.rng.next_int(16);
+                        let z = p[2] + ctx.rng.next_int(16);
+                        let height = ctx.proxy.tree_height(x, z) + 32;
+                        if height > 0 {
+                            let y = ctx.rng.next_int(height);
+                            placed |= self.double_plant_patch(index, plant, [x, y, z], *tries, ctx);
+                        }
+                    }
+                }
+                placed
+            }
             Feature::PlainsFlower { tries } => {
                 if !ctx.proxy.air(p) {
                     return false;
@@ -879,7 +1083,11 @@ impl SurfaceDecor {
                 placed
             }
             Feature::Tree(tree) => self.place_tree(index, tree, p, ctx),
-            Feature::LegacyTrees { count, trees } => {
+            Feature::LegacyTrees {
+                count,
+                selector,
+                trees,
+            } => {
                 let n = if ctx.rng.next_int(10) == 0 {
                     (count * ctx.rng.next_float()) as i32
                 } else if *count >= 1.0 {
@@ -889,11 +1097,17 @@ impl SurfaceDecor {
                 };
                 let mut placed = false;
                 for _ in 0..n {
-                    // The selector draws nothing when it has a single tree; z is drawn before x.
+                    // The selector draws first, then z, then x (ELF `0x51d3d30`).
+                    let tree = match selector {
+                        Selector::First => trees[0],
+                        Selector::Forest if ctx.rng.next_int(5) == 0 => trees[0],
+                        Selector::Forest if ctx.rng.next_int(10) == 0 => trees[1],
+                        Selector::Forest => trees[2],
+                    };
                     let z = p[2] + ctx.rng.next_int(14) + 1;
                     let x = p[0] + ctx.rng.next_int(14) + 1;
                     let y = ctx.proxy.tree_height(x, z);
-                    placed |= self.run_feature(trees[0], [x, y, z], ctx);
+                    placed |= self.run_feature(tree, [x, y, z], ctx);
                 }
                 placed
             }
@@ -930,7 +1144,12 @@ impl SurfaceDecor {
             }
         };
         match &tree.trunk {
-            Trunk::Simple { min, max, log } => {
+            Trunk::Simple {
+                min,
+                max,
+                log,
+                decoration,
+            } => {
                 let height = draw_range(ctx.rng, *min, *max);
                 if !fits(tree, p, height, ctx.proxy) {
                     return false;
@@ -939,6 +1158,9 @@ impl SurfaceDecor {
                     let q = [p[0], p[1] + dy, p[2]];
                     if ctx.proxy.replaceable(q, &tree.may_replace) {
                         push(ctx, q, *log, Write::Log);
+                        if let Some(d) = decoration {
+                            self.decorate(index, d, q, ctx);
+                        }
                     }
                 }
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
@@ -952,6 +1174,7 @@ impl SurfaceDecor {
                 min,
                 max,
                 logs,
+                log_decoration,
                 decoration,
             } => {
                 let length = draw_range(ctx.rng, *min, *max);
@@ -985,16 +1208,244 @@ impl SurfaceDecor {
                     for k in 0..count {
                         let q = [sx + dx * k, sy, sz + dz * k];
                         push(ctx, q, log, Write::Log);
-                        if let Some(d) = decoration {
+                        if let Some(d) = log_decoration {
                             self.run_feature(*d, q, ctx);
                         }
                     }
                 }
+                // The stump, decorated like a standing trunk (ELF `0xd2d39f0`, decoration at `+0xe0`).
                 if ctx.proxy.replaceable(p, &tree.may_replace) {
                     push(ctx, p, logs[0], Write::Log);
+                    if let Some(d) = decoration {
+                        self.decorate(index, d, p, ctx);
+                    }
                 }
                 push(ctx, [p[0], p[1] - 1, p[2]], tree.base, Write::Base);
                 true
+            }
+            Trunk::Fancy(fancy) => self.place_fancy(index, tree, fancy, p, ctx),
+        }
+    }
+
+    /// `FancyTreeTrunk::place` (ELF `0xd2d4490`), the old branched tree of Java: the height (`base +
+    /// nextInt(variance)`, ELF `0xd2d5750`) is cut where the column above the origin is blocked; each layer from
+    /// `height - 4` down to `foliage_altitude × height` draws two floats per branch (length, then angle), whatever the
+    /// checks of the branch give. Then the foliage of each node, the trunk and the branches.
+    fn place_fancy(
+        &self,
+        index: usize,
+        tree: &Tree,
+        f: &FancyTrunk,
+        p: [i32; 3],
+        ctx: &mut Context,
+    ) -> bool {
+        let mut h = f.base
+            + if f.variance > 0 {
+                ctx.rng.next_int(f.variance)
+            } else {
+                0
+            };
+        if !(MIN_Y < p[1] && p[1] + h < MAX_Y)
+            || !ctx
+                .proxy
+                .grows_on([p[0], p[1] - 1, p[2]], &tree.may_grow_on)
+        {
+            return false;
+        }
+        let passable = |proxy: &Proxy, q: [i32; 3]| {
+            proxy.passable(q, &tree.may_replace, &tree.may_grow_through)
+        };
+        if let Some(blocked) = (0..h).find(|&i| !passable(ctx.proxy, [p[0], p[1] + i, p[2]])) {
+            if blocked <= f.base {
+                return false;
+            }
+            h = blocked;
+        }
+        let hf = h as f32;
+        let trunk_height = ((f.scale * hf) as i32).min(h - 1);
+        let ratio = f.density * hf / (f.variance + 1) as f32;
+        let branches = ((ratio * ratio + 1.382) as i32).max(1);
+        let leaf_distance = (f.variance + 1) / 3;
+        let top = p[1] + trunk_height;
+        // Foliage nodes and the height where their branch leaves the trunk.
+        let mut nodes = vec![([p[0], p[1] + h - leaf_distance, p[2]], top)];
+        let half = hf * 0.5;
+        for k in (0..=h - leaf_distance).rev() {
+            if f.foliage_altitude * hf > k as f32 {
+                continue;
+            }
+            let off = half - k as f32;
+            let size = if off == 0.0 {
+                half
+            } else if off.abs() < half {
+                (half * half - off * off).sqrt()
+            } else {
+                0.0
+            } * 0.5;
+            for _ in 0..branches {
+                let length = ctx.rng.next_float();
+                let angle = ctx.rng.next_float();
+                let angle = (angle + angle) * std::f32::consts::PI * 10_430.378;
+                let length = (length + 0.328) * f.width_scale * size;
+                let bx = (sin_table(angle as i32) * length + 0.5) as i32 + p[0];
+                let bz = (length * sin_table((angle + 16_384.0) as i32) + 0.5) as i32 + p[2];
+                let by = p[1] + k - 1;
+                if (0..=leaf_distance).any(|i| !passable(ctx.proxy, [bx, by + i, bz])) {
+                    continue;
+                }
+                let (ddx, ddz) = (p[0] - bx, p[2] - bz);
+                let reach = (((ddx * ddx + ddz * ddz) as f64).sqrt() as i32) as f32;
+                let base = by as f32 - reach * f.slope;
+                let base = if top as f32 > base { base as i32 } else { top };
+                let start = [p[0], base, p[2]];
+                if line(start, [bx, by, bz]).any(|q| !passable(ctx.proxy, q)) {
+                    continue;
+                }
+                nodes.push(([bx, by, bz], base));
+            }
+        }
+        let push = |ctx: &mut Context, pos: [i32; 3], block: u32, write: Write| {
+            ctx.out.push(Attempt {
+                pos,
+                block,
+                feature: index as u32,
+                write,
+            });
+            ctx.proxy.put(pos, block, true);
+        };
+        if let Some(Canopy::Fancy {
+            height,
+            radius,
+            leaf,
+        }) = &tree.canopy
+        {
+            for (node, _) in &nodes {
+                for i in 0..*height {
+                    let r = if i == 0 {
+                        radius - 1
+                    } else {
+                        radius - i32::from(i == height - 1)
+                    };
+                    let rr = (r * r) as f32;
+                    for dx in -r..=r {
+                        for dz in -r..=r {
+                            let (ax, az) = (dx.abs() as f32 + 0.5, dz.abs() as f32 + 0.5);
+                            let q = [node[0] + dx, node[1] + i, node[2] + dz];
+                            if az * az + ax * ax <= rr
+                                && ctx.proxy.replaceable(q, &tree.may_replace)
+                            {
+                                push(ctx, q, *leaf, Write::Leaf);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for i in 0..f.width {
+            for j in 0..f.width {
+                for y in p[1]..=top {
+                    push(ctx, [p[0] + i, y, p[2] + j], f.logs[0], Write::Log);
+                }
+            }
+        }
+        // Branches above `min_altitude × height`; a log lies along the axis where it moved most from the trunk.
+        for (node, base) in &nodes {
+            let start = [p[0], *base, p[2]];
+            if start == *node || ((base - p[1]) as f32) < f.min_altitude * hf {
+                continue;
+            }
+            for q in line(start, *node) {
+                let (ox, oz) = ((q[0] - start[0]).abs(), (q[2] - start[2]).abs());
+                let log = match (ox, oz) {
+                    (0, 0) => f.logs[0],
+                    _ if ox < oz => f.logs[2],
+                    _ => f.logs[1],
+                };
+                push(ctx, q, log, Write::Log);
+            }
+        }
+        ctx.out.push(Attempt {
+            pos: [p[0], p[1] - 1, p[2]],
+            block: tree.base,
+            feature: index as u32,
+            write: Write::Base,
+        });
+        true
+    }
+
+    /// `DoublePlantFeature::place` with a given plant (ELF `0x49a1160`): nothing when `p` is more than 4 blocks above
+    /// the height of the chunks within 7 blocks, otherwise `tries` tries at `p` moved by `(u32 & 7) - (u32 & 7)` on z,
+    /// `(u32 & 3) - (u32 & 3)` on y and the same as z on x, drawn in that order; a try places the plant on air whose
+    /// block above is air too.
+    fn double_plant_patch(
+        &self,
+        index: usize,
+        (lower, upper): (u32, u32),
+        p: [i32; 3],
+        tries: i32,
+        ctx: &mut Context,
+    ) -> bool {
+        // shortcut: the height BDS keeps per chunk (`LevelChunk + 0xfd8`) is taken as the highest column of the noise
+        // plus 10: on the BDS 1.26.70.3 forests, 8 to 12 give 19 double flowers out of 19 and 15 out of 17 at their
+        // block, 0 gives 19 and 5, no test 19 (with 10 more) and 15; to read in `LevelChunk` when a mountain forest
+        // differs.
+        let mut top = MIN_Y;
+        for cx in (p[0] - 7) >> 4..=(p[0] + 7) >> 4 {
+            for cz in (p[2] - 7) >> 4..=(p[2] + 7) >> 4 {
+                for lx in 0..16 {
+                    for lz in 0..16 {
+                        top = top.max(ctx.proxy.tree_height(cx * 16 + lx, cz * 16 + lz) + 10);
+                    }
+                }
+            }
+        }
+        if top < p[1] - 4 {
+            return false;
+        }
+        let mut placed = false;
+        for _ in 0..tries {
+            let mut offset = |mask: u32| {
+                let a = ctx.rng.next_u32() & mask;
+                let b = ctx.rng.next_u32() & mask;
+                a as i32 - b as i32
+            };
+            let dz = offset(7);
+            let dy = offset(3);
+            let dx = offset(7);
+            let q = [p[0] + dx, p[1] + dy, p[2] + dz];
+            let up = [q[0], q[1] + 1, q[2]];
+            if ctx.proxy.on_ground(q) && ctx.proxy.air(q) && ctx.proxy.air(up) {
+                ctx.out.push(Attempt {
+                    pos: q,
+                    block: lower,
+                    feature: index as u32,
+                    write: Write::Plant,
+                });
+                ctx.proxy.put(q, lower, false);
+                ctx.proxy.put(up, upper, false);
+                placed = true;
+            }
+        }
+        placed
+    }
+
+    /// `trunk_decoration` beside the log at `q` (ELF `0xd399270`): for x − 1, x + 1, z − 1 and z + 1, the chance
+    /// (no draw at 100 or more), then the block where the side is air. Leaves placed later cover it, as on BDS where
+    /// the vines of an oak stay only below its canopy.
+    fn decorate(&self, index: usize, d: &Decoration, q: [i32; 3], ctx: &mut Context) {
+        const SIDES: [(i32, i32); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+        for (side, (dx, dz)) in SIDES.iter().enumerate() {
+            let passes =
+                d.chance >= 100.0 || (d.chance > 0.0 && ctx.rng.next_float() * 100.0 < d.chance);
+            let at = [q[0] + dx, q[1], q[2] + dz];
+            if passes && ctx.proxy.air(at) {
+                ctx.out.push(Attempt {
+                    pos: at,
+                    block: d.states[side],
+                    feature: index as u32,
+                    write: Write::Beside,
+                });
+                ctx.proxy.put(at, d.states[side], false);
             }
         }
     }
@@ -1003,12 +1454,21 @@ impl SurfaceDecor {
     /// `1 + trunc(max / 2) - trunc(dy / 2)`; a corner draws its variation chance of its layer and is left out when
     /// `nextInt(den) < num` (always when `num == den`, without a draw).
     fn place_canopy(&self, index: usize, canopy: &Canopy, top: [i32; 3], ctx: &mut Context) {
+        let Canopy::Simple {
+            min,
+            max,
+            variation,
+            leaf,
+        } = canopy
+        else {
+            unreachable!("a fancy canopy goes with a fancy trunk");
+        };
         // shortcut: radius 1 and slope 0.5 are the values a birch of BDS shows (the canopy of the pack gives none);
         // to read in the constructor of `SimpleTreeCanopy` when a canopy differs.
-        let radius = |dy: i32| 1 + (canopy.max as f32 * 0.5) as i32 - (dy as f32 * 0.5) as i32;
-        for dy in canopy.min..=canopy.max {
+        let radius = |dy: i32| 1 + (*max as f32 * 0.5) as i32 - (dy as f32 * 0.5) as i32;
+        for dy in *min..=*max {
             let r = radius(dy);
-            let (num, den) = canopy.variation[(dy - canopy.min) as usize];
+            let (num, den) = variation[(dy - min) as usize];
             for dx in -r..=r {
                 for dz in -r..=r {
                     let corner = dx.abs() == r && dz.abs() == r && den != 0;
@@ -1019,11 +1479,11 @@ impl SurfaceDecor {
                     if ctx.proxy.takes_leaf(q) {
                         ctx.out.push(Attempt {
                             pos: q,
-                            block: canopy.leaf,
+                            block: *leaf,
                             feature: index as u32,
                             write: Write::Leaf,
                         });
-                        ctx.proxy.put(q, canopy.leaf, true);
+                        ctx.proxy.put(q, *leaf, true);
                     }
                 }
             }
@@ -1061,6 +1521,12 @@ impl SurfaceDecor {
                     }
                     continue;
                 }
+                Write::Beside => {
+                    if here == BLOCKS.air {
+                        grid[at] = a.block;
+                    }
+                    continue;
+                }
                 Write::Base => {
                     if tree().may_grow_on.contains(&state::name(here)) {
                         grid[at] = a.block;
@@ -1092,6 +1558,16 @@ impl SurfaceDecor {
                         grid[above] = *upper;
                     }
                 }
+                Feature::ForestFoliage { plants, .. } => {
+                    let above = grid_index(lx, y + 1, lz);
+                    let upper = plants.iter().find(|(l, _)| *l == a.block).map(|(_, u)| *u);
+                    if let Some(upper) = upper {
+                        if here == BLOCKS.air && grid[above] == BLOCKS.air {
+                            grid[at] = a.block;
+                            grid[above] = upper;
+                        }
+                    }
+                }
                 Feature::PlainsFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
                     grid[at] = a.block;
                 }
@@ -1117,6 +1593,29 @@ fn draw_range(rng: &mut BedrockRandom, min: i32, max: i32) -> i32 {
     } else {
         min
     }
+}
+
+/// `mce::Math::sin` of BDS: a table of 65 536 sines over a turn.
+fn sin_table(i: i32) -> f32 {
+    (f64::from(i & 0xffff) * std::f64::consts::PI * 2.0 / 65_536.0).sin() as f32
+}
+
+/// Blocks of the line `from` → `to` of `FancyTreeTrunk`: as many steps as the largest difference, each offset
+/// `(int)(i × d / steps + 0.5)` (truncated toward zero, as BDS does).
+fn line(from: [i32; 3], to: [i32; 3]) -> impl Iterator<Item = [i32; 3]> {
+    let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    let steps = d.iter().map(|v| v.abs()).max().unwrap_or(0);
+    let unit = d.map(|v| {
+        if steps == 0 {
+            0.0
+        } else {
+            v as f32 / steps as f32
+        }
+    });
+    (0..=steps).map(move |i| {
+        let at = |a: usize| from[a] + (i as f32 * unit[a] + 0.5) as i32;
+        [at(0), at(1), at(2)]
+    })
 }
 
 /// Room for a trunk of `height` at `p` (ELF `0xd398050`): the block below is one the tree grows on, and the blocks
@@ -1185,7 +1684,10 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         }
         Feature::FlowerBed { .. } => kinds[DecorKind::Flowers as usize] = true,
         Feature::LegacyTrees { .. } => kinds[DecorKind::Trees as usize] = true,
-        Feature::Tree(_) | Feature::Mushroom { .. } | Feature::Unported => {}
+        Feature::Tree(_)
+        | Feature::Mushroom { .. }
+        | Feature::ForestFoliage { .. }
+        | Feature::Unported => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -1220,7 +1722,7 @@ mod tests {
         assert!(!decor.covers("minecraft:desert", DecorKind::Bush));
     }
 
-    /// The birch forest takes its trees and wildflowers from the rules, the forest keeps the old trees, and the
+    /// The birch forest and the forest take their trees from the rules, the birch forest its wildflowers too, and the
     /// beehive chance of the Molang expression is resolved per biome.
     #[test]
     fn birch_forest_rules_cover_trees_and_wildflowers() {
@@ -1235,7 +1737,8 @@ mod tests {
         let decor = SurfaceDecor::load(&names);
         assert!(decor.covers("minecraft:birch_forest", DecorKind::Trees));
         assert!(decor.covers("minecraft:birch_forest", DecorKind::Flowers));
-        assert!(!decor.covers("minecraft:forest", DecorKind::Trees));
+        assert!(decor.covers("minecraft:forest", DecorKind::Trees));
+        assert!(!decor.covers("minecraft:plains", DecorKind::Trees));
         let beehive = decor
             .features
             .iter()
@@ -1262,6 +1765,29 @@ mod tests {
         let z = 34 * 16 + r.next_int(14) + 1;
         let x = -79 * 16 + r.next_int(14) + 1;
         assert_eq!((x, z), (-1251, 552));
+    }
+
+    /// First tree of the forest rule in chunk (-20, -2) of seed 4817747595384169343: the selector draws `nextInt(5)`
+    /// then `nextInt(10)` (oak), and the oak stands at (-318, -23) as on BDS.
+    #[test]
+    fn forest_first_tree_draws_like_bds() {
+        let seeds = ChunkSeeds::new(4_817_747_595_384_169_343);
+        let hash = fnv1_64("minecraft:forest_surface_trees_feature") as u32;
+        let mut r = BedrockRandom::new(rule_seed(seeds.at(-20, -2), hash));
+        assert_ne!(r.next_int(10), 0);
+        r.next_int(10);
+        assert_eq!((r.next_int(5), r.next_int(10)), (1, 4));
+        let z = -2 * 16 + r.next_int(14) + 1;
+        let x = -20 * 16 + r.next_int(14) + 1;
+        assert_eq!((x, z), (-318, -23));
+    }
+
+    /// The lines of the fancy oak truncate their offsets toward zero: -1.33 + 0.5 stays at 0.
+    #[test]
+    fn fancy_lines_truncate_toward_zero() {
+        let blocks: Vec<_> = line([0, 0, 0], [3, 1, -2]).collect();
+        assert_eq!(blocks, [[0, 0, 0], [1, 0, 0], [2, 1, 0], [3, 1, -1]]);
+        assert!((sin_table(16_384) - 1.0).abs() < 1e-6);
     }
 
     /// First centre of the plains tall grass rule in chunk (-41, -102) of seed 4817747595384169343, and the noise

@@ -32,9 +32,11 @@ BLOCK_TAGS = os.path.join(bup.ROOT, '.reference', 'Allay', 'data', 'resources', 
 # of seed 4817747595384169343, 100 chunks): the bush and the flowers come before the grass, which does not grow on
 # their blocks. The order of the bush and the flowers changes no block of that world.
 RULES = [
+    'minecraft:forest_first_foliage_feature',
     'minecraft:plains_first_double_plant_grass_feature',
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
+    'minecraft:forest_surface_trees_feature',
     'minecraft:overworld_after_surface_bush_feature_rules',
     'minecraft:plains_after_surface_flowers_feature_rules',
     'minecraft:plains_after_surface_tall_grass_feature_rules',
@@ -60,11 +62,29 @@ NATIVE = {
     # `FlowerBedFeature` (`0x51c0110`): growth then direction, `nextInt(4)` each, then the block where the origin
     # is air and the flower survives (500 wildflowers of a BDS birch forest out of 500 at their block and state).
     'minecraft:wildflowers_feature': {'flower_bed': {'block': 'minecraft:wildflowers'}},
-    # `LegacyTreeFeature` (`0x51d7b00`), case 1 (`0x51d3ea0`): ten trees, the selector always gives its first
-    # feature.
+    # `LegacyTreeFeature` (`0x51d7b00`), case 1 (`0x51d3ea0`): ten trees, the selector (`0x51ea650`) always gives
+    # its first feature.
     'minecraft:legacy:birch_forest_tree_feature': {
-        'legacy_trees': {'count': 10.0, 'trees': ['minecraft:select_birch_tree_feature']},
+        'legacy_trees': {'count': 10.0, 'selector': 'first', 'trees': ['minecraft:select_birch_tree_feature']},
     },
+    # Case 6 with the leaf litter (on in 1.26.70.3): ten trees; the selector (`0x51eabe0`) gives the birch when
+    # `nextInt(5)` is 0, otherwise the fancy oak when `nextInt(10)` is 0, otherwise the oak.
+    'minecraft:legacy:forest_tree_feature': {
+        'legacy_trees': {'count': 10.0, 'selector': 'forest', 'trees': [
+            'minecraft:select_birch_tree_with_leaf_litter_feature',
+            'minecraft:fancy_oak_tree_with_leaf_litter_and_optional_beehive',
+            'minecraft:select_oak_tree_with_leaf_litter_feature',
+        ]},
+    },
+    # `LegacyForestFoliageFeature` (`0x51d1e10`), type 1 (forest): `nextInt(5) - 3` rounds of a plant drawn by
+    # `nextInt(3)` (BDS forest: 0 lilac, 1 rose bush, 2 peony), then five points where `DoublePlantFeature` (`0x49a1160`)
+    # makes 64 tries.
+    'minecraft:legacy:forest_foliage_feature': {
+        'forest_foliage': {'offset': -3, 'points': 5, 'tries': 64,
+                           'plants': ['minecraft:lilac', 'minecraft:rose_bush', 'minecraft:peony']},
+    },
+    # `FlowerBedFeature` like the wildflowers (BDS forest: growth 0 to 3, four directions).
+    'minecraft:leaf_litter_feature': {'flower_bed': {'block': 'minecraft:leaf_litter'}},
     # `MushroomFeature` (`0x49b9020`), one try.
     'minecraft:brown_mushroom_feature': {'mushroom': {'block': 'minecraft:brown_mushroom'}},
     'minecraft:red_mushroom_feature': {'mushroom': {'block': 'minecraft:red_mushroom'}},
@@ -227,10 +247,19 @@ def int_range(value, ident):
     raise ValueError(f'{ident}: unsupported range: {value!r}')
 
 
+def decoration(value, ident):
+    """`trunk_decoration` of a trunk: the block put beside each log, and its percentage chance per side."""
+    if value is None:
+        return None
+    if set(value) - {'decoration_block', 'decoration_chance'}:
+        raise ValueError(f'{ident}: unsupported trunk decoration {value}')
+    return {'block': block_ref(value['decoration_block']), 'chance': float(value['decoration_chance'])}
+
+
 def tree(ident, body, tags, pack, out, java_tags):
     """A `tree_feature` with a simple or fallen trunk and a simple canopy."""
-    allowed = {'description', 'trunk', 'fallen_trunk', 'canopy', 'may_grow_on', 'base_block', 'may_grow_through',
-               'may_replace'}
+    allowed = {'description', 'trunk', 'fallen_trunk', 'fancy_trunk', 'canopy', 'fancy_canopy', 'may_grow_on',
+               'base_block', 'may_grow_through', 'may_replace'}
     if set(body) - allowed:
         raise ValueError(f'{ident}: unsupported tree fields {set(body) - allowed}')
     result = {
@@ -239,29 +268,46 @@ def tree(ident, body, tags, pack, out, java_tags):
         'base_block': block_list(body.get('base_block', []), tags),
         'may_grow_through': block_list(body.get('may_grow_through', []), tags),
     }
-    if 'trunk' in body:
+    if 'fancy_trunk' in body:
+        trunk, canopy = body['fancy_trunk'], body['fancy_canopy']
+        if set(trunk) - {'trunk_height', 'trunk_width', 'trunk_block', 'branches', 'width_scale',
+                         'foliage_altitude_factor'} or set(canopy) - {'height', 'radius', 'leaf_block'}:
+            raise ValueError(f'{ident}: unsupported fancy tree fields')
+        height, branches = trunk['trunk_height'], trunk['branches']
+        result['trunk'] = {'fancy': {
+            'base': height['base'], 'variance': height['variance'], 'scale': height['scale'],
+            'width': trunk['trunk_width'], 'block': block_ref(trunk['trunk_block']),
+            'slope': branches['slope'], 'density': branches['density'],
+            'min_altitude': branches['min_altitude_factor'], 'width_scale': trunk['width_scale'],
+            'foliage_altitude': trunk['foliage_altitude_factor'],
+        }}
+        result['canopy'] = {'fancy': {'height': canopy['height'], 'radius': canopy['radius'],
+                                      'leaf': block_ref(canopy['leaf_block'])}}
+    elif 'trunk' in body:
         trunk = body['trunk']
-        if set(trunk) - {'trunk_height', 'trunk_block'}:
+        if set(trunk) - {'trunk_height', 'trunk_block', 'trunk_decoration'}:
             raise ValueError(f'{ident}: unsupported trunk fields {set(trunk)}')
         canopy = body['canopy']
         if set(canopy) - {'canopy_offset', 'variation_chance', 'leaf_block'}:
             raise ValueError(f'{ident}: unsupported canopy fields {set(canopy)}')
         result['trunk'] = {'simple': {'height': int_range(trunk['trunk_height'], ident),
-                                      'block': block_ref(trunk['trunk_block'])}}
-        result['canopy'] = {
+                                      'block': block_ref(trunk['trunk_block']),
+                                      'decoration': decoration(trunk.get('trunk_decoration'), ident)}}
+        result['canopy'] = {'simple': {
             'offset': [canopy['canopy_offset']['min'], canopy['canopy_offset']['max']],
             'variation': [[v['numerator'], v['denominator']] for v in canopy['variation_chance']],
             'leaf': block_ref(canopy['leaf_block']),
-        }
+        }}
     else:
         trunk = body['fallen_trunk']
-        if set(trunk) - {'log_length', 'trunk_block', 'log_decoration_feature'}:
+        if set(trunk) - {'log_length', 'trunk_block', 'log_decoration_feature', 'trunk_decoration'}:
             raise ValueError(f'{ident}: unsupported fallen trunk fields {set(trunk)}')
-        decoration = trunk.get('log_decoration_feature')
+        log_decoration = trunk.get('log_decoration_feature')
         result['trunk'] = {'fallen': {'length': int_range(trunk['log_length'], ident),
-                                      'block': block_ref(trunk['trunk_block']), 'log_decoration': decoration}}
-        if decoration:
-            feature_tree(decoration, pack, out, tags, java_tags)
+                                      'block': block_ref(trunk['trunk_block']), 'log_decoration': log_decoration,
+                                      'decoration': decoration(trunk.get('trunk_decoration'), ident)}}
+        if log_decoration:
+            feature_tree(log_decoration, pack, out, tags, java_tags)
     return result
 
 

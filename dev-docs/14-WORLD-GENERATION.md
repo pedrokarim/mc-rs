@@ -834,7 +834,7 @@ hauteur, que la carte de BDS mesure après les arbres et les structures. Village
 Générateur `noise` sur un cœur, mesures en alternance sur une machine que chargent d’autres serveurs : 22,3 s pour 797 chunks avant, 22,7 s après (+2 %).
 
 Restent les tulipes (ordre supposé, commentaire `shortcut:`), les fleurs des autres biomes (autre variante de
-`LegacyFlowerFeature`), les arbres hors de la forêt de bouleaux (features C++ héritées), citrouilles, cannes à sucre et champignons, et la hauteur
+`LegacyFlowerFeature`), les arbres hors des deux forêts (features C++ héritées), citrouilles, cannes à sucre et champignons, et la hauteur
 lue sous les arbres et les structures.
 
 ### Forêt de bouleaux : arbres et fleurs sauvages des règles de BDS
@@ -880,9 +880,59 @@ un arbre), des chunks dont mc-rs mélange deux biomes là où BDS n’en a qu’
 pour de l’herbe (commentaire `shortcut:`). Le tapis de feuilles de `decoration.rs` n’est plus posé là où les règles
 posent les arbres.
 
-Restent dans ce biome : les rosiers et lilas de `forest_first_foliage_feature` (passe `first_pass`), l’herbe, les
-fleurs, les champignons et les citrouilles de la passe `after_surface_pass`, la ruche (`beehive_search_feature`, non
-portée) et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
+Restent dans ce biome : l’herbe, les fleurs, les champignons et les citrouilles de la passe
+`after_surface_pass`, la ruche (`beehive_search_feature`, non portée) et le coût exact d’un champignon sur une bûche (cinq tirages mesurés, sept dans le code 1.26.52.3).
+
+### Forêt : chênes, chênes à branches, lianes, tapis de feuilles et fleurs doubles
+
+`forest_surface_trees_feature` pose les arbres de la forêt (`LegacyTreeFeature` de type 6, dix arbres) et
+`forest_first_foliage_feature`, à la passe `first_pass`, les lilas, rosiers et pivoines de la forêt et de la forêt de
+bouleaux. Avec le tapis de feuilles, actif en 1.26.70.3, la liste d’arbres est `select_birch_tree_with_leaf_litter_feature`,
+`fancy_oak_tree_with_leaf_litter_and_optional_beehive` et `select_oak_tree_with_leaf_litter_feature` : trois agrégats
+du pack qui posent l’arbre puis `scatter_leaf_litter_feature` (96 essais).
+
+Tirages relevés sur BDS 1.26.70.3 et dans le code 1.26.52.3 :
+
+- sélecteur de la forêt (ELF `0x51eabe0`), tiré avant z et x : le bouleau quand `nextInt(5)` vaut 0, sinon le chêne à
+  branches quand `nextInt(10)` vaut 0, sinon le chêne ;
+- chêne (`select_oak_tree_feature`) : un chêne tombé une fois sur 80, sinon un chêne à lianes une fois sur 12, sinon un
+  chêne qui peut porter une ruche. La décoration du tronc (ELF `0xd399270`) tire `nextFloat()` pour les côtés x − 1,
+  x + 1, z − 1 et z + 1 quand sa chance est sous 100 %, et pose la liane sur l’air ; les feuilles posées ensuite la
+  recouvrent. États relevés sur BDS : `vine_direction_bits` vaut 8 quand la bûche est à l’est de la liane, 1 au sud,
+  4 au nord, 2 à l’ouest ;
+- chêne à branches (`FancyTreeTrunk`, ELF `0xd2d4490`), le grand chêne de Java : hauteur `5 + nextInt(12)`, raccourcie
+  au premier bloc qui bouche la colonne (échec avant la sixième case) ; de la couche `hauteur − 4` jusqu’à
+  `0,3 × hauteur`, chaque branche tire deux `nextFloat()` (longueur, puis angle lu dans une table de 65 536 sinus),
+  même quand elle est refusée, et les lignes arrondissent par troncature vers zéro. Viennent ensuite le feuillage de
+  chaque nœud (`FancyTreeCanopy`, ELF `0xd2d40f0`, quatre disques de rayon 2, 3, 3 et 2), le tronc, puis les
+  branches, couchées sur l’axe où elles s’écartent le plus du tronc ;
+- tapis de feuilles : `FlowerBedFeature`, tiré comme les fleurs sauvages (croissance 0 à 3, quatre directions) ;
+- `forest_foliage` (ELF `0x51d1e10`) : `nextInt(5) − 3` tours, donc un tour une fois sur cinq, une plante par
+  `nextInt(3)` (0 lilas, 1 rosier, 2 pivoine, relevé sur BDS : les trois blocs sont des globales absentes du fichier),
+  puis cinq points (x, z, puis y sous la hauteur + 32) où `DoublePlantFeature` (ELF `0x49a1160`) fait 64 essais de
+  six tirages bruts chacun.
+
+Les chunks où BDS ne pose aucun arbre de forêt ont une rivière à leur colonne d’origine : la règle suit le biome de ce
+point, comme dans mc-rs. Dans le chunk (-20, -3), le premier chêne de BDS échoue après ses trois tirages (chute,
+lianes, hauteur), et le deuxième arbre tombe alors sur le chêne à branches de BDS : de l’herbe occupait le volume du
+tronc. BDS décore les chunks dans l’ordre où ils se chargent, et l’herbe d’un voisin déjà décoré est là ; mc-rs
+décore chaque origine à part et ne la voit pas (commentaire `shortcut:` sur l’ordre des chunks).
+
+Avant ses essais, `DoublePlantFeature` refuse un point plus de 4 blocs au-dessus d’une hauteur que BDS garde par chunk
+(`LevelChunk + 0xfd8`), non lue. mc-rs prend la colonne la plus haute du bruit plus 10 (commentaire `shortcut:`) :
+le prototype sur le terrain de BDS retrouve toutes les fleurs doubles de la forêt de bouleaux (19) et 15 sur 17 en
+forêt avec une marge de 8 à 12, 19 et 5 sans marge, 19 (et 10 de trop) et 15 sans le test.
+
+Forêt de la graine 4817747595384169343, chunks (-22, -6) à (-15, 1), comparée à BDS 1.26.70.3 sur les 5 077 colonnes
+de ce biome : 68,1 % des cases d’arbres au bloc de BDS (9,4 % avant), 44,0 % des plantes (7,6 %), 53 troncs de chêne
+sur 74 dans leur colonne (1), 19 lianes sur 37 (0), 727 cases de tapis de feuilles sur 1 481 (109) et 26 fleurs
+doubles sur 34 (0). Un chêne à branches posé au même pied que chez BDS a ses 706 cases de bûches et de feuilles
+identiques. Forêt de bouleaux : 70,8 % des cases d’arbres et 55,6 % des plantes (70,3 et 52,6 %), 32 fleurs doubles
+sur 38 (0). Plaines inchangées (74,2 % des plantes). Générateur `noise` sur un cœur, meilleure de trois passes en
+alternance : 13,4 s pour 797 chunks avant, 13,2 s après.
+
+Restent dans la forêt l’herbe, les fleurs, les champignons, les citrouilles et le buisson à lucioles de la passe
+`after_surface_pass`, la ruche, et les écarts de relief.
 
 Restent à poser le buisson à lucioles, les fleurs hautes de deux blocs, les icebergs, les sources (`spring_water`),
 le magma sous-marin et les fossiles.
