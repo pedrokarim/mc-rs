@@ -118,10 +118,28 @@ une poussée d'environ 0,072 par tick la vitesse de croisière relevée (0,072 /
 reçoit une correction de type 0 (yeux à 200,621 pour un bateau relevé à 199,944 six ticks plus tôt), avec une
 vitesse verticale de −0,005.
 
-mc-rs suit la position que le client prédit pour sa monture et n'envoie aucune correction de type 1 : les trois
-harnais échouent (écart connu). Il reste à faire prédire le bateau au bot comme un client, pour savoir quand BDS
-corrige un client qui suit son siège, puis à simuler le bateau côté serveur (poussée, eau, rotation, rames) avant de
-corriger.
+Points du relevé encore inexpliqués : la position corrigée est en z −0,72 alors que le bateau est invoqué en
+z 0,5 (le joueur, téléporté en z 1,5 avant le clic, a peut-être poussé le bateau) ; la rotation renvoyée reste
+(0, 0) alors que le bateau avance vers l'est (regard du bot à −90°) ; les rames (indices 13 et 14 de
+`SetActorData`) et le décalage vertical entre le bateau et les yeux ne sont pas encore comparés. Paquets bruts :
+`run/parity/results/montures/bds_s2c.bin` et `bds_c2s.bin`, à décoder avec `bds-capture decode -ids 161,41,27`.
+
+mc-rs suit la position que le client prédit pour sa monture (`entity_interact/riding.rs`, `on_auth_input` et
+`tick`) et n'envoie aucune correction de type 1 : les trois harnais échouent (écart connu).
+
+Montures, ordre de travail décidé le 18 décembre 2026 :
+
+1. Faire prédire le bateau au bot (`scripts/dev/bds_capture/drive.go`), comme le client : siège suivi, poussée des
+   touches, frottement de l'eau (0,81 relevé, à recouper sur un relevé plus long), flottement, rotation par les
+   touches gauche et droite, position du bateau envoyée dans `PlayerAuthInput`. Ajouter un harnais où le bot suit
+   son siège : il dira si BDS corrige encore un client qui prédit juste, et avec quelle tolérance. Sans ce relevé,
+   aucune correction côté serveur.
+2. Simuler le bateau côté serveur à partir des entrées du joueur (poussée, eau, flottement, rotation, rames,
+   collisions par `mob_physics`) et corriger en type 1 comme BDS, derrière un réglage `[movement]` coupé par défaut
+   tant que la suite `montures` ne passe pas. Point de départ pour la physique, à vérifier sur les relevés : Nukkit
+   `EntityBoat` (`onPlayerInput` : poussée 0,04 en avant, 0,005 en arrière ; rotation d'un degré par tick).
+3. Ensuite seulement, la simulation des entrées du joueur à pied (liste ci-dessous, points 1 et 2), qui lèvera aussi
+   les `shortcut:` de `connection/knockback.rs`.
 
 ### Travail à prévoir
 

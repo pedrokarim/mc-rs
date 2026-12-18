@@ -4,6 +4,11 @@ Rapport de la suite `montures` (bateau conduit, corrections de type 1), lancée 
 `bds-capture parity -only montures -report dev-docs/inventaire/banc-montures.md`. Relevé et méthode :
 [`44-MOUVEMENT-ET-SOUS-CHUNKS.md`](../44-MOUVEMENT-ET-SOUS-CHUNKS.md).
 
+Les trois harnais échouent par un écart connu : BDS mène le bateau et corrige en type 1 toutes les 6 entrées, mc-rs
+suit la position prédite par le client. Chiffres du bateau de BDS et ordre de travail (prédiction du bateau par le
+bot, puis simulation côté serveur derrière un réglage coupé par défaut, puis simulation des entrées du joueur) :
+doc 44, paragraphes « Montures ».
+
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
 **3 harnais, 0 réussis, 3 échoués.**
