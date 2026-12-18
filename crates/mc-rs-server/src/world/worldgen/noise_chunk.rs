@@ -792,14 +792,21 @@ fn base_terrain(
 
     // 3) Surface rules vanilla (par biome) : grass/dirt/sable/grès/gravier/
     // terracotta + bedrock/deepslate.
+    // Preliminary surface level at the four corners of the chunk, interpolated by the surface rules.
+    let preliminary = [
+        aquifer.prelim(base_x, base_z),
+        aquifer.prelim(base_x + 16, base_z),
+        aquifer.prelim(base_x, base_z + 16),
+        aquifer.prelim(base_x + 16, base_z + 16),
+    ];
     super::surface::build(
         &mut grid,
         seed,
-        base_x,
-        base_z,
+        (base_x, base_z),
         &biome_idx,
         &BIOMES.names,
         &ground,
+        preliminary,
     );
     // 3a) Bedrock du fond, propre à Bedrock (2 à 5 blocs par colonne).
     super::surface::place_bedrock_floor(&mut grid, chunk_x, chunk_z);

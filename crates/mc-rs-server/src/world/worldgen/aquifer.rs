@@ -161,7 +161,7 @@ impl<'a> Aquifer<'a> {
 
     /// Surface préliminaire (vanilla `NoiseChunk.preliminarySurfaceLevel`) : fonction
     /// `preliminary_surface_level` du router, évaluée au coin de la case de 4 × 4 blocs, à y = 0.
-    fn prelim(&mut self, x: i32, z: i32) -> i32 {
+    pub(crate) fn prelim(&mut self, x: i32, z: i32) -> i32 {
         let key = (x >> 2, z >> 2);
         if let Some(&v) = self.prelim_cache.get(&key) {
             return v;

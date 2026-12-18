@@ -323,7 +323,7 @@ soit le monstre, comme dans les sauvegardes de BDS (zombie, araignée, squelette
 | Mine | 2 mines entières : boîtes des pièces exactes, 96,3 % des blocs de BDS au même endroit, 90,5 % au même état ; 2 générateurs d'araignées sur 3 ; wagonnets à coffre sur les cases de BDS | tirage des wagonnets (BDS n'utilise pas la graine), variante de mesa non mesurée |
 | Donjon | 7 générateurs relevés : 7 identiques (position, monstre, coffres et leur orientation) | terrain vu au moment de la décision (voir « Donjons ») |
 | Puits du désert | aléa propre à mc-rs (`decoration.rs`) | puits de BDS |
-| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS). Neige posée après les structures : 94,46 % des blocs identiques sur toute la boîte du village enneigé, terrain compris (93,76 % avant), glace manquante de 933 cases à 22 ; restent l'herbe, les arbres, le foin et les melons des features du décor et un terrain plus haut d'un bloc sous le village enneigé | features du décor, relief du désert |
+| Village | 6 relevés (2 plaines, 2 savanes, taïga, désert) : chaque pièce identifiable au même endroit et avec la même rotation. Suite `structures`, 5 villages, blocs identiques dans les boîtes des pièces rigides, états compris : 98,6 % (plaines), 96,9 % (savane), 90,6 % (taïga), 83,9 % (enneigé abandonné), 33,5 % (désert, posé sur un relief qui n'est pas celui de BDS). Neige posée après les structures : 94,46 % des blocs identiques sur toute la boîte du village enneigé, terrain compris (93,76 % avant), glace manquante de 933 cases à 22 ; restent l'herbe, les arbres, le foin et les melons des features du décor et un terrain plus haut d'un bloc sous le village enneigé. Grès du désert jusqu'au niveau préliminaire de la surface, comme BDS : 69,25 % des blocs identiques sur toute la boîte du village du désert, terrain compris (38,27 % avant), le relief étant déjà le même au bloc près | features du décor, grès du désert sous l'eau et sous un surplomb |
 | Chambres d'épreuves | 3 relevées : emprise exacte, 99,75, 99,95 et 99,91 % des blocs des chambres identiques, états compris ; 462 block entities sur 462 avec les champs de BDS | graine de butin des conteneurs ; plancher des mines qui les traversent |
 | Ruines de sentier | 4 relevées : pièces, rotations et hauteur exactes, 100 % des blocs des ruines identiques, états et gravier suspect compris | butin du gravier et du sable suspects (pas de block entity) |
 | Cité antique | 2 relevées : toutes les pièces à la place et dans la rotation de BDS, 74,5 et 76,5 % des blocs de la cité identiques ; cité du chunk 105, -41 avec son sculk : 94,06 % des blocs des boîtes des pièces identiques, 20 coffres sur 20 avec la table et la graine de butin de BDS | faces et étalement des veines, tirés au hasard par BDS ; ordre des plaques des chunks voisins |
@@ -774,7 +774,7 @@ climatique aux deux cibles d’apparition (continentalité au-dessus de -0,11, �
 écarts avec Java, trouvés sur les relevés : l’origine ne reste que si son climat atteint une cible (distance nulle),
 sinon les cercles décident ; la pénalité vaut `d² / 64` (Java : `10⁸ × (d² / 2500²)²`). `worldgen/spawn_finder.rs`
 rend la colonne de BDS sur 68 graines sur 70 : 60 graines lues dans le `level.dat` de mondes créés par BDS seul (sans
-joueur ni Xbox Live), 10 relevées au banc ; les graines 57 et 73 diffèrent. Le test `spawn_column_matches_bds`
+joueur ni Xbox Live), 10 relevées au banc ; les graines 57 et 73 diffèrent, écart ouvert. Le test `spawn_column_matches_bds`
 garde la table.
 
 Le point d’arrivée est sur la colonne, les pieds un bloc au-dessus du premier bloc à boîte de collision en partant du
@@ -920,7 +920,8 @@ cache (256 portails), et seul le premier chunk qui le touche paie ce calcul.
 
 ## Reste à faire
 
-- Villages : features du décor, relief sous le village du désert.
+- Villages : features du décor. Grès du désert sous une eau peu profonde et sous un surplomb : BDS n'en met que
+  quelques blocs là où la règle descend jusqu'au niveau préliminaire (`shortcut:` dans `worldgen/surface.rs`).
 - Murets et vitres des structures recalculés dans l'ordre de pose du gabarit, comme BDS (`shapes::wall_shape`).
 - Cités antiques et deep dark : ordre des plaques des chunks voisins, veines qui débordent du chunk ; les faces et
   l'étalement des veines restent tirés au hasard par BDS.

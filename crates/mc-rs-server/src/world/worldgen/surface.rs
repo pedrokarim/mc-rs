@@ -16,8 +16,8 @@
 //!   bedrock à y=-64 et deepslate à y≤0. La couche de bedrock du fond suit Bedrock
 //!   et non la règle `bedrock_floor` de Java : [`place_bedrock_floor`].
 //! - terme aléatoire ±0.25 de `surfaceDepth` omis (même raison).
-//! - `min_surface_level` approximé par le bloc solide le plus haut de la colonne
-//!   (proxy de `preliminary_surface_level`) + `surfaceDepth − 8`.
+//! - `min_surface_level` (condition `above_preliminary_surface`) : `preliminary_surface_level` du router aux
+//!   quatre coins du chunk, interpolé, plus `surfaceDepth - 8`, comme Java `SurfaceRules.Context`.
 //! - `temperature` (neige), `steep` (pentes), `bandlands` (terracotta badlands)
 //!   stubbés → ces touches biome-spécifiques arriveront ensuite.
 
@@ -350,11 +350,11 @@ static BUILDER: LazyLock<Mutex<(u64, Option<Arc<SurfaceBuilder>>)>> =
 pub fn build(
     grid: &mut [u32],
     seed: u64,
-    base_x: i32,
-    base_z: i32,
+    (base_x, base_z): (i32, i32),
     biome_idx: &[[u16; 16]; 16],
     biome_names: &[String],
     surfaces: &[[i32; 16]; 16],
+    preliminary: [i32; 4],
 ) {
     let b = {
         let mut guard = BUILDER.lock().unwrap();
@@ -388,16 +388,18 @@ pub fn build(
                 .get_value(wx as f64, 0.0, wz as f64);
             let biome = &biome_names[biome_idx[lx][lz] as usize];
 
-            // Proxy de preliminary_surface_level : bloc solide le plus haut.
-            let mut top = MIN_Y;
-            for wy in (MIN_Y..MAX_Y).rev() {
-                let blk = grid[grid_index(lx, wy, lz)];
-                if blk != BLOCKS.air && blk != BLOCKS.water {
-                    top = wy;
-                    break;
-                }
-            }
-            let min_surface_level = (top as f64 + surface_depth - 8.0).floor() as i32;
+            // Lowest level of the surface rules (`above_preliminary_surface`), as Java
+            // `SurfaceRules.Context.getMinSurfaceLevel`: the preliminary surface level of the chunk corners,
+            // interpolated at the column. It sets how deep the desert sandstone goes (y 49 under the desert
+            // village of the bench seed, about 8 blocks below the top with the former proxy).
+            // shortcut: under shallow water and under an overhang, BDS keeps the desert sandstone a few blocks deep
+            // where this rule reaches the floor ((-134, -2100) and (250, -2419) on the bench seed); to measure on
+            // more desert columns, a lake and a cliff, before changing the `stone_depth` of the rule
+            let [c00, c10, c01, c11] = preliminary.map(f64::from);
+            let (fx, fz) = (lx as f64 / 16.0, lz as f64 / 16.0);
+            let lerp = |t: f64, a: f64, b: f64| a + t * (b - a);
+            let level = lerp(fz, lerp(fx, c00, c10), lerp(fx, c01, c11)).floor();
+            let min_surface_level = (level + surface_depth - 8.0).floor() as i32;
 
             // Scan haut→bas (port de SurfaceSystem.buildSurface).
             let mut stone_above = 0i32;
@@ -522,7 +524,7 @@ mod tests {
         let names = vec!["minecraft:plains".to_string()];
 
         let surfaces = [[top; 16]; 16];
-        build(&mut grid, 42, 0, 0, &idx, &names, &surfaces);
+        build(&mut grid, 42, (0, 0), &idx, &names, &surfaces, [top; 4]);
 
         assert_eq!(
             grid[grid_index(0, top, 0)],
@@ -550,7 +552,7 @@ mod tests {
         let names = vec!["minecraft:desert".to_string()];
 
         let surfaces = [[top; 16]; 16];
-        build(&mut grid, 42, 0, 0, &idx, &names, &surfaces);
+        build(&mut grid, 42, (0, 0), &idx, &names, &surfaces, [top; 4]);
 
         // Le désert pose du sable en surface (condition biome activée).
         assert_eq!(
