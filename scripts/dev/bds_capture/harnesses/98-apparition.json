@@ -1,0 +1,102 @@
+{
+  "suite": "apparition",
+  "description": "Point d'apparition d'un monde neuf sans /setworldspawn, graine 21 : colonne choisie par la recherche climatique (StartGame annonce (x, 32767, z)), puis hauteur d'arrivée par Respawn ; à la reconnexion et après un redémarrage, joueur revenu. Doc 14, « Point d'apparition ».",
+  "world": {
+    "seed": "21",
+    "generator": "noise",
+    "gamemode": "creative",
+    "difficulty": "peaceful"
+  },
+  "harnesses": [
+    {
+      "name": "creation",
+      "domain": "generation",
+      "compare": [
+        {
+          "window": "login",
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "PlayerPosition",
+            "WorldSpawn"
+          ]
+        },
+        {
+          "window": "login",
+          "packets": [
+            "Respawn"
+          ],
+          "fields": [
+            "Position",
+            "State"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reconnexion",
+      "domain": "generation",
+      "steps": [
+        {
+          "reconnect": "2s"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "PlayerPosition",
+            "WorldSpawn"
+          ]
+        },
+        {
+          "packets": [
+            "Respawn"
+          ],
+          "fields": [
+            "Position",
+            "State"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "redemarrage",
+      "domain": "generation",
+      "steps": [
+        {
+          "restart": true
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "StartGame"
+          ],
+          "fields": [
+            "PlayerPosition",
+            "WorldSpawn"
+          ]
+        },
+        {
+          "packets": [
+            "Respawn"
+          ],
+          "fields": [
+            "Position",
+            "State"
+          ]
+        }
+      ]
+    }
+  ]
+}

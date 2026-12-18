@@ -147,6 +147,7 @@ impl Connection {
                         &crate::config::world_dir(&self.config.world_name),
                         key,
                     ) {
+                        self.loaded_save = true;
                         self.position = [
                             save.position[0] as f32,
                             save.position[1] as f32,

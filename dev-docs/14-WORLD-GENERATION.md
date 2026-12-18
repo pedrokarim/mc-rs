@@ -756,6 +756,37 @@ nouilles, absente de mc-rs avant le 2026-12-06 (voir « Grottes de bruit »). 
 terrain des chunks du bord étant calculé en plus et les structures posées deux fois ; le terrain calculé pour un
 voisin sert à sa propre génération.
 
+## Point d’apparition d’un monde neuf
+
+Sans `/setworldspawn`, BDS 1.26.70.3 écrit le point d’apparition dans `level.dat` dès la création du monde, avant
+tout joueur, sous la forme `(x, 32767, z)` : la colonne est choisie, la hauteur ne l’est pas encore. Le joueur
+qui arrive reçoit dans `StartGame` ce point et une position à y = 32769,62, puis deux `Respawn` à l’état 0 sur la
+colonne (yeux, puis pieds à y = 32768) et, une fois les chunks de la colonne générés, un `Respawn` à l’état 1 au
+point d’arrivée. Le point reste `(x, 32767, z)` dans `level.dat`, pour tous les joueurs et après un redémarrage ;
+un joueur qui revient (sauvegarde relue) est annoncé à sa position gardée, sans passer par la colonne. Le client
+envoie encore quelques entrées depuis la hauteur annoncée avant de prendre le point trouvé : mc-rs les ignore
+comme après une téléportation, BDS ne corrige rien.
+
+La colonne vient de la recherche climatique de Java (`Climate.SpawnFinder`) : cercles de 512 blocs jusqu’à 2048
+autour de l’origine, puis cercles de 32 blocs jusqu’à 512 autour du meilleur point, chaque point noté par sa distance
+climatique aux deux cibles d’apparition (continentalité au-dessus de -0,11, étrangeté hors des rivières, profondeur
+0) plus une pénalité de distance à l’origine. Chaque colonne relevée sur BDS tombe exactement sur ces cercles. Deux
+écarts avec Java, trouvés sur les relevés : l’origine ne reste que si son climat atteint une cible (distance nulle),
+sinon les cercles décident ; la pénalité vaut `d² / 64` (Java : `10⁸ × (d² / 2500²)²`). `worldgen/spawn_finder.rs`
+rend la colonne de BDS sur 68 graines sur 70 : 60 graines lues dans le `level.dat` de mondes créés par BDS seul (sans
+joueur ni Xbox Live), 10 relevées au banc ; les graines 57 et 73 diffèrent. Le test `spawn_column_matches_bds`
+garde la table.
+
+Le point d’arrivée est sur la colonne, les pieds un bloc au-dessus du premier bloc à boîte de collision en partant du
+haut (herbe, fleurs et litière traversées) : 10 graines sur 11 au même bloc, la onzième (graine 2) à un bloc près,
+le relief de mc-rs étant plus bas. Sous un arbre (graine 1, colonne sous les feuilles d’un chêne), BDS tire au hasard
+une colonne dégagée : (164, 165) puis (176, 165) sur deux relevés ; mc-rs prend la plus proche (`shortcut:` dans
+`world/default_spawn.rs`). Le calcul se fait sur le fil `default-spawn`, hors de la boucle principale. Les autres
+générateurs gardent la recherche par carrés autour de l’origine.
+
+Suite `apparition` du banc (graine 21, colonne (-251, 157) loin de l’origine) : création du monde, reconnexion et
+redémarrage, 3 harnais sur 3 contre BDS 1.26.70.3.
+
 ## Décoration
 
 Densités lues dans les données Java (`biome.features`, `placed_feature`, `configured_feature`) : herbe, fleurs,

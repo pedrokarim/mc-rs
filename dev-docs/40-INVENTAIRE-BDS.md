@@ -32,7 +32,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 38 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Monde | 17 | 6 | 6 | 5 | 0 | 0 | 71 % |
+| Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
 | Mécaniques : Joueur | 20 | 19 | 0 | 1 | 0 | 0 | 95 % |
 | Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
@@ -89,6 +89,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Relief et grottes de l'Overworld` (partiel) : 98 % du sol nu à un bloc près, grottes à 98 % ; restent carvers et frontières (page Monde du site)
 - `Structures générées` (partiel) : 8 familles sur 12 comme BDS ; villages (33,5 à 98,6 % des blocs des pièces rigides selon le biome, restent le décor et le relief du désert), cités antiques (94,1 % des blocs des pièces avec le sculk, coffres de BDS ; les faces des veines sont tirées au hasard par BDS) et portails en ruine encore approchés
 - `Décor : arbres, fleurs, herbes` (partiel) : herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; arbres et plantes des autres biomes pas encore
+- `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
 - `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
 - `Chargement et envoi des chunks au joueur` (partiel) : harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
 

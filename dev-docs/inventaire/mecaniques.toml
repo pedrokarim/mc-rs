@@ -108,6 +108,13 @@ evidence = "dev-docs/14-WORLD-GENERATION.md (Herbe, fleurs et buissons des règl
 
 [[mechanic]]
 group = "Monde"
+name = "Point d'apparition d'un monde neuf"
+status = "partiel"
+detail = "colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche"
+evidence = "dev-docs/14-WORLD-GENERATION.md (Point d’apparition d’un monde neuf) ; banc : apparition"
+
+[[mechanic]]
+group = "Monde"
 name = "Cycle jour et nuit"
 status = "vérifié"
 evidence = "banc : commandes/time-set"

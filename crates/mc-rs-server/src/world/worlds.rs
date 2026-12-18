@@ -114,6 +114,11 @@ impl Worlds {
         &self.roster
     }
 
+    /// Column of the default world spawn chosen by the climate search (`noise` generator), once it is found.
+    pub fn default_spawn_column(&self) -> Option<(i32, i32)> {
+        self.default_spawn.column()
+    }
+
     /// Point d'apparition par défaut de l'Overworld (monde sans `/setworldspawn`), `None` tant que la recherche
     /// n'est pas finie ; le premier appel la lance sur un thread à part ([`DefaultSpawn`]).
     pub fn default_spawn(&self) -> Option<[f32; 3]> {

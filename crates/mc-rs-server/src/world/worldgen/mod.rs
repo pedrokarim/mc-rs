@@ -27,6 +27,7 @@ pub mod ore_features;
 pub mod perlin;
 pub mod rng;
 pub mod sculk;
+pub mod spawn_finder;
 pub mod spline;
 pub mod structures;
 pub mod surface;

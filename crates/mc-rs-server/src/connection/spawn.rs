@@ -49,6 +49,9 @@ pub(crate) const PLAYER_EYE_HEIGHT: f32 = 1.62;
 
 pub(super) use crate::world::default_spawn::find_surface_in_loaded_world;
 
+/// Height of a world spawn that BDS has not placed yet (`level.dat` and `StartGame` of a new world).
+const UNKNOWN_SPAWN_Y: i32 = 32767;
+
 impl Connection {
     /// Paquets d'avant l'apparition, dans l'ordre de BDS 1.26.70.3 (harnais `connexion/paquets-de-connexion`) :
     /// joueurs endormis, entrée du joueur dans la liste, horloge, structures, StartGame, registres, réglages et
@@ -98,6 +101,14 @@ impl Connection {
         // StartGame
         let mut start_game = StartGame::default_with_id(self.entity_unique_id, self.position);
         start_game.actor_runtime_id = self.entity_runtime_id;
+        // World spawn of a new world: BDS 1.26.70.3 keeps the column with the height still unknown, `(x, 32767, z)`,
+        // and announces a player arriving there one block above (suite `apparition`).
+        if let Some((x, z)) = self.world_spawn_column() {
+            start_game.spawn_position = [x, UNKNOWN_SPAWN_Y, z];
+        }
+        if let Some((x, z)) = self.arrival_column() {
+            start_game.player_position = Self::arrival_announced(x, z)[0];
+        }
         // Valeurs protocole (PMMP PreSpawnPacketHandler : coreGameModeToProtocol), 5 pour le joueur dans le mode du
         // monde, comme BDS.
         start_game.player_gamemode = super::announced_game_type(self.gamemode, self.world_gamemode);
@@ -272,12 +283,16 @@ impl Connection {
         use mc_rs_proto::packets::dimension::{respawn_state, Respawn};
         let eyes = self.position;
         let feet = [eyes[0], eyes[1] - PLAYER_EYE_HEIGHT, eyes[2]];
+        // At the world spawn of a new world, the search is announced on the column at the unknown height.
+        let searched = self
+            .arrival_column()
+            .map_or([eyes, feet], |(x, z)| Self::arrival_announced(x, z));
         let mut responses = Vec::new();
         // Joueur qui revient : ses options d'affichage, avant la recherche du point d'apparition.
         for (id, payload) in self.screen_options.packets_after_commands() {
             responses.push(self.encode_compressed_packet(id, &payload));
         }
-        for position in [eyes, feet] {
+        for position in searched {
             let searching = Respawn {
                 position,
                 respawn_state: respawn_state::SEARCHING_FOR_SPAWN,
@@ -319,6 +334,30 @@ impl Connection {
             .into_iter()
             .map(|response| self.prepare_for_send(response))
             .collect()
+    }
+
+    /// Column of the world spawn when BDS has not placed its height: no `/setworldspawn` and a column chosen by the
+    /// climate search (`noise` generator). It stays so in `level.dat`, for every player and after a restart.
+    fn world_spawn_column(&self) -> Option<(i32, i32)> {
+        self.world_spawn_block
+            .is_none()
+            .then(|| self.worlds.default_spawn_column())
+            .flatten()
+    }
+
+    /// Column of the world spawn when this player arrives there: a player without a save, in the Overworld, on a
+    /// world whose spawn height is unknown. A returning player is announced at their saved position, as BDS
+    /// (`apparition/reconnexion`).
+    fn arrival_column(&self) -> Option<(i32, i32)> {
+        let arriving = !self.loaded_save && !self.has_personal_spawn && self.current_dimension == 0;
+        arriving.then(|| self.world_spawn_column()).flatten()
+    }
+
+    /// Eyes then feet of the player announced on column `(x, z)` before the height is known, as BDS: feet one block
+    /// above `UNKNOWN_SPAWN_Y`.
+    fn arrival_announced(x: i32, z: i32) -> [[f32; 3]; 2] {
+        let feet = [x as f32 + 0.5, (UNKNOWN_SPAWN_Y + 1) as f32, z as f32 + 0.5];
+        [[feet[0], feet[1] + PLAYER_EYE_HEIGHT, feet[2]], feet]
     }
 
     /// Entrée du joueur dans la liste des joueurs, telle qu'il la reçoit à la connexion.
@@ -383,6 +422,12 @@ impl Connection {
             actor_runtime_id: 0,
         };
         responses.push(self.encode_compressed_packet(packet_id::RESPAWN, &ready.encode()));
+        // A player arriving on the column still sends a few inputs from the announced height (y = 32769.62, then
+        // 32768) before taking the point found: they are ignored until the client reaches it, as after a
+        // teleport, instead of being corrected as a climb of 32,000 blocks (BDS corrects nothing there).
+        if self.arrival_column().is_some() {
+            self.player.teleport_pending = Some(self.position);
+        }
         // SetHealth juste avant PLAYER_SPAWN, comme BDS 1.26.66.1.
         let mut health = mc_rs_proto::io::ProtoWriter::with_capacity(4);
         health.write_var_i32(

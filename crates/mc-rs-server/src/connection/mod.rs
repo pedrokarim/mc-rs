@@ -197,6 +197,8 @@ pub struct Connection {
     /// Vrai si `spawn_position` est un point propre au joueur ; sinon il réapparaît autour du point du monde
     /// (`spawnRadius`, `connection/health.rs`).
     pub has_personal_spawn: bool,
+    /// A save of this player was read at login: a returning player is announced at their saved position.
+    pub loaded_save: bool,
     /// Dimension du point propre au joueur (lit et ancre : celle du bloc ; `/spawnpoint` : celle du joueur).
     pub spawn_dimension: i32,
     /// Ancre de réapparition qui porte le point propre au joueur : une charge y est prise à chaque réapparition.
@@ -413,6 +415,7 @@ impl Connection {
             player_index: 1,
             spawn_position,
             has_personal_spawn: false,
+            loaded_save: false,
             spawn_dimension: 0,
             spawn_anchor: None,
             world_spawn_block: world_spawn_override.map(|p| {

@@ -68,6 +68,11 @@ const NY: usize = CELLS_Y + 1;
 static ROUTER: LazyLock<Mutex<(u64, Option<NoiseRouter>)>> =
     LazyLock::new(|| Mutex::new((0, None)));
 
+/// Column of the world spawn of a new world (`spawn_finder`).
+pub(crate) fn spawn_column(seed: u64) -> (i32, i32) {
+    with_router(seed, super::spawn_finder::find_spawn_column)
+}
+
 fn with_router<R>(seed: u64, f: impl FnOnce(&NoiseRouter) -> R) -> R {
     let mut guard = ROUTER.lock().unwrap();
     if guard.1.is_none() || guard.0 != seed {

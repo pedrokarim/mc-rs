@@ -34,6 +34,8 @@ const POLL: Duration = Duration::from_millis(2);
 pub struct DefaultSpawn {
     started: AtomicBool,
     value: OnceLock<[f32; 3]>,
+    /// Column of the world spawn on the `noise` generator, set with `value`: BDS announces it as `(x, 32767, z)`.
+    column: OnceLock<Option<(i32, i32)>>,
 }
 
 impl DefaultSpawn {
@@ -44,6 +46,11 @@ impl DefaultSpawn {
         }
         self.start(cache);
         self.value.get().copied()
+    }
+
+    /// Column of the world spawn chosen by the climate search (`noise` generator only), once the point is found.
+    pub fn column(&self) -> Option<(i32, i32)> {
+        self.column.get().copied().flatten()
     }
 
     /// Le point, en attendant la fin de la recherche s'il le faut. La boucle principale ne crée une connexion
@@ -69,14 +76,15 @@ impl DefaultSpawn {
                 let cache = shared;
                 let started = Instant::now();
                 let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| search(&cache)));
-                let (spawn, chunks) = match found {
+                let (spawn, chunks, column) = match found {
                     Ok(found) => found,
                     Err(_) => {
                         let seed = cache.lock().map(|c| c.seed()).unwrap_or(0);
                         warn!("Recherche du point d'apparition interrompue : point du générateur");
-                        (terrain_generator::find_spawn_position(seed), 0)
+                        (terrain_generator::find_spawn_position(seed), 0, None)
                     }
                 };
+                let _ = this.column.set(column);
                 info!(
                     "Point d'apparition par défaut : ({:.1}, {:.1}, {:.1}), {chunks} chunks lus en {} ms",
                     spawn[0],
@@ -90,7 +98,9 @@ impl DefaultSpawn {
             warn!(
                 "Thread de recherche du point d'apparition non lancé ({e}) : recherche sur place"
             );
-            let _ = self.value.set(search(cache).0);
+            let (spawn, _, column) = search(cache);
+            let _ = self.column.set(column);
+            let _ = self.value.set(spawn);
         }
     }
 }
@@ -165,7 +175,91 @@ fn chunks_of(points: &[(i32, i32)]) -> Vec<(i32, i32)> {
 /// Premier point au-dessus du niveau de la mer (Y > 62) en partant de l'origine, sinon le plus haut sol vu.
 /// Les chunks d'un carré sont demandés ensemble aux workers, avec ceux des [`LOOKAHEAD`] carrés suivants, puis
 /// lus sous un seul verrou du cache, tous en mémoire. Renvoie aussi le nombre de chunks lus.
-fn search(cache: &Arc<Mutex<ChunkCache>>) -> ([f32; 3], usize) {
+fn search(cache: &Arc<Mutex<ChunkCache>>) -> ([f32; 3], usize, Option<(i32, i32)>) {
+    let noise_seed = cache
+        .lock()
+        .ok()
+        .filter(|c| c.generator() == "noise")
+        .map(|c| c.seed());
+    if let Some(seed) = noise_seed {
+        let column = super::worldgen::noise_chunk::spawn_column(seed);
+        let (spawn, chunks) = search_around_column(cache, column);
+        return (spawn, chunks, Some(column));
+    }
+    let (spawn, chunks) = search_squares(cache);
+    (spawn, chunks, None)
+}
+
+/// Largest distance, in blocks, from the climate column to the column where the player arrives.
+const ARRIVAL_RADIUS: i32 = 16;
+
+/// Ground of a column where a player arriving at the world spawn can stand: the first block with a collision box from
+/// the top, plants and leaf litter passed through. A column under leaves, on a log or in a liquid has none, like the
+/// column of seed 1 under an oak, which BDS leaves for another one.
+fn clear_ground(cache: &mut ChunkCache, world_x: i32, world_z: i32) -> Option<i32> {
+    for world_y in (-64..=319).rev() {
+        let block_id = cache.get_block(world_x, world_y, world_z);
+        if block_id == BLOCKS.air {
+            continue;
+        }
+        let name = BLOCKS.name_for(block_id).unwrap_or("");
+        if name.contains("water") || name.contains("lava") {
+            return None;
+        }
+        if !crate::block::physics::is_solid(block_id) {
+            continue;
+        }
+        if name.contains("leaves") || name.ends_with("_log") || name.ends_with("_wood") {
+            return None;
+        }
+        return Some(world_y);
+    }
+    None
+}
+
+/// Point where a player arrives at the world spawn of the `noise` generator: on the climate column, one block above
+/// its ground, as BDS (11 seeds at the bench). When the column is covered, the nearest clear column around it.
+/// shortcut: BDS draws the clear column at random (seed 1: (164, 165) then (176, 165) for the column (163, 170));
+/// mc-rs takes the nearest one, to measure again if a rule shows up over more seeds whose column is under a tree
+fn search_around_column(cache: &Arc<Mutex<ChunkCache>>, column: (i32, i32)) -> ([f32; 3], usize) {
+    let (cx, cz) = column;
+    let chunks: Vec<(i32, i32)> = ((cx - ARRIVAL_RADIUS) >> 4..=(cx + ARRIVAL_RADIUS) >> 4)
+        .flat_map(|x| {
+            ((cz - ARRIVAL_RADIUS) >> 4..=(cz + ARRIVAL_RADIUS) >> 4).map(move |z| (x, z))
+        })
+        .collect();
+    let mut guard = loop {
+        let Ok(mut guard) = cache.lock() else {
+            return (make_spawn_position(cx, 63, cz), 0);
+        };
+        let mut ready = true;
+        for &(x, z) in &chunks {
+            ready &= guard.request_chunk(x, z, 0);
+        }
+        if ready {
+            break guard;
+        }
+        drop(guard);
+        std::thread::sleep(POLL);
+    };
+    for radius in 0..=ARRIVAL_RADIUS {
+        let mut ring: Vec<(i32, i32)> = (-radius..=radius)
+            .flat_map(|dx| (-radius..=radius).map(move |dz| (dx, dz)))
+            .filter(|&(dx, dz)| dx.abs().max(dz.abs()) == radius)
+            .collect();
+        ring.sort_by_key(|&(dx, dz)| (dx * dx + dz * dz, dx, dz));
+        for (dx, dz) in ring {
+            if let Some(ground) = clear_ground(&mut guard, cx + dx, cz + dz) {
+                return (make_spawn_position(cx + dx, ground, cz + dz), chunks.len());
+            }
+        }
+    }
+    let ground = find_surface_in_loaded_world(&mut guard, cx, cz).unwrap_or(63);
+    (make_spawn_position(cx, ground, cz), chunks.len())
+}
+
+/// Search of the other generators: squares around the origin, as before the climate search.
+fn search_squares(cache: &Arc<Mutex<ChunkCache>>) -> ([f32; 3], usize) {
     let rings: Vec<(i32, Vec<(i32, i32)>)> = (0..=MAX_RADIUS)
         .step_by(SEARCH_STEP as usize)
         .map(|radius| (radius, ring(radius)))
@@ -243,10 +337,31 @@ mod tests {
     #[test]
     fn flat_world_falls_back_to_origin() {
         let worlds = super::super::worlds::Worlds::from_shared_storage(None, 1, "flat");
-        let (spawn, chunks) = search(worlds.overworld());
+        let (spawn, chunks, _) = search(worlds.overworld());
         assert_eq!(spawn[0], 0.5);
         assert_eq!(spawn[2], 0.5);
         assert_eq!(chunks, 17 * 17, "carrés lus jusqu'au rayon maximal");
+    }
+
+    /// Arrival on the `noise` generator: the climate column, feet one block above its ground, as measured on BDS
+    /// 1.26.70.3 (`Respawn` of the player arriving on a new world: bench seed (0, 69, 0), seed 12 (-13, 72, -38),
+    /// seed 21 (-251, 98, 157)).
+    #[test]
+    fn noise_world_arrives_on_the_climate_column() {
+        for (seed, column, feet) in [
+            (4_817_747_595_384_169_343u64, (0, 0), 69),
+            (12, (-13, -38), 72),
+            (21, (-251, 157), 98),
+        ] {
+            let worlds = super::super::worlds::Worlds::from_shared_storage(None, seed, "noise");
+            let (spawn, _, found) = search(worlds.overworld());
+            assert_eq!(found, Some(column), "seed {seed}");
+            assert_eq!(
+                spawn,
+                make_spawn_position(column.0, feet - 1, column.1),
+                "seed {seed}"
+            );
+        }
     }
 
     /// La recherche tourne sur son thread : `get` ne bloque pas, `wait` rend le même point que la recherche.
