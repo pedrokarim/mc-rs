@@ -966,10 +966,12 @@ fn decorate_special(
     }
 
     // Buissons de baies (taïga).
+    // The surface rules of BDS place the berry bushes of the biomes whose grass they place (`surface_decor`).
     for _ in 0..3 {
         let lx = rng.next_bounded_int(16);
         let lz = rng.next_bounded_int(16);
-        if !biome_at(lx as usize, lz as usize).contains("taiga") {
+        let biome = biome_at(lx as usize, lz as usize);
+        if !biome.contains("taiga") || covered(biome, DecorKind::Grass) {
             continue;
         }
         on_grass(grid, rng, pal.berry_bush);

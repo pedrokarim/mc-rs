@@ -36,6 +36,7 @@ RULES = [
     'minecraft:flower_forest_first_foliage_feature',
     'minecraft:plains_first_double_plant_grass_feature',
     'minecraft:savanna_first_double_plant_grass_feature',
+    'minecraft:taiga_first_double_plant_fern_feature',
     'minecraft:birch_forest_before_surface_wildflowers_feature_rules',
     'minecraft:birch_forest_surface_trees_feature',
     'minecraft:forest_surface_trees_feature',
@@ -52,6 +53,15 @@ RULES = [
     'minecraft:plains_after_surface_tall_grass_feature_rules',
     'minecraft:savanna_after_surface_flowers_feature_rules',
     'minecraft:savanna_after_surface_tall_grass_feature_rules',
+    'minecraft:cold_taiga_after_surface_sweet_berry_bush_feature_rules',
+    'minecraft:taiga_after_surface_brown_mushroom_feature_rules',
+    'minecraft:taiga_after_surface_red_mushroom_feature_rules',
+    'minecraft:taiga_after_surface_sweet_berry_bush_feature_rules',
+    'minecraft:taiga_after_surface_tall_grass_feature_rules',
+    'minecraft:mega_taiga_after_surface_brown_mushroom_feature_rules',
+    'minecraft:mega_taiga_after_surface_dead_bush_feature_rules',
+    'minecraft:mega_taiga_after_surface_red_mushroom_feature_rules',
+    'minecraft:mega_taiga_after_surface_tall_grass_feature_rules',
 ]
 
 # Features BDS codes in C++.
@@ -61,10 +71,19 @@ NATIVE = {
     'minecraft:tall_grass_feature': {
         'single_block': {'block': 'minecraft:short_grass', 'may_replace': ['minecraft:air']},
     },
+    # The fern of the taiga, written `minecraft:tallgrass` of type `fern` in the pack: the fern block of 1.26.70.
+    'minecraft:fern_feature': {
+        'single_block': {'block': 'minecraft:fern', 'may_replace': ['minecraft:air']},
+    },
     # Lower then upper half of the tall grass: one draw for the lower half, a second one when it is placed (108 tall
     # grasses out of 108 at their BDS block).
     'minecraft:grass_double_plant_feature': {
         'double_plant': {'block': 'minecraft:tall_grass', 'may_replace': ['minecraft:air', 'minecraft:short_grass']},
+    },
+    # The large fern of the taiga, placed like the tall grass (the pack aggregate of its lower half and of the fixup
+    # of its upper half, `fern_double_plant_feature`).
+    'minecraft:fern_double_plant_feature': {
+        'double_plant': {'block': 'minecraft:large_fern', 'may_replace': ['minecraft:air']},
     },
     # `LegacyFlowerFeature` (`0x51d18f0`), kind 3 (`0xd2d6c50`) and one try: 82 flowers out of 88 at their block
     # and of their species.
@@ -168,6 +187,13 @@ NATIVE = {
     # BDS comes after 62 draws, six per seagrass try. On the ground under water, `nextFloat()` gives the seagrass at
     # `chance` (`+0x24`, 0.6) or more, otherwise the tall seagrass where two blocks of water stand.
     'minecraft:seagrass_feature': {'seagrass': {'block': 'minecraft:seagrass', 'chance': 0.6}},
+    # `SweetBerryBushFeature` (`0x498f7d0`): where the position is air over a grass block, a bush of growth
+    # `nextInt(8)` (growths 0 to 6 in a BDS 1.26.70.3 taiga), then the next offset, x, z and y, from the origin. The
+    # registry (`0x4e2bb50`) gives it the try count of the two mushroom features, 64 or 1 by a flag of the level:
+    # one, like the mushrooms.
+    'minecraft:sweet_berry_bush_feature': {'berry_bush': {'block': 'minecraft:sweet_berry_bush', 'tries': 1}},
+    # `DeadBushFeature` (`0x499c930`), four tries (unrolled in the 1.26.52.3 code).
+    'minecraft:dead_bush_feature': {'dead_bush': {'block': 'minecraft:deadbush', 'tries': 4}},
     # `HugeMushroomFeature` (`0xd2e7e20`), ported in `mushrooms.rs`.
     'minecraft:huge_mushroom_feature': {'huge_mushroom': {}},
     # Case 7 (snowy plains and mountains): a tenth of a tree, the spruce of its one-tree list without a draw
@@ -667,9 +693,8 @@ def main(packs):
         dist = rule['distribution']
         if dist.get('y') != HEIGHTMAP:
             raise ValueError(f'{ident}: unsupported position')
+        # The height reads the heightmap without a draw: only x and z have an order.
         order = dist.get('coordinate_eval_order', 'xyz').replace('y', '')
-        if order != 'xz' and any(not isinstance(dist[a], int) for a in 'xz'):
-            raise ValueError(f'{ident}: unsupported evaluation order {order}')
         feature = rule['description']['places_feature']
         feature_tree(feature, pack, features, block_tags, java_tags)
         filt = rule['conditions'].get('minecraft:biome_filter', [])
@@ -680,6 +705,7 @@ def main(packs):
             'scatter_chance': scatter_chance(dist.get('scatter_chance'), ident),
             'x': coordinate(dist['x'], ident),
             'z': coordinate(dist['z'], ident),
+            'z_first': order == 'zx',
             'feature': feature,
             'biomes': sorted(j for j, t in java_tags.items() if bup.biome_filter_accepts(filt, t)),
         })

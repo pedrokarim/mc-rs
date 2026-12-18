@@ -17,6 +17,7 @@
     0,
     0
    ],
+   "z_first": false,
    "feature": "minecraft:legacy:forest_foliage_feature",
    "biomes": [
     "minecraft:birch_forest",
@@ -41,6 +42,7 @@
     0,
     0
    ],
+   "z_first": false,
    "feature": "minecraft:legacy:flower_forest_foliage_feature",
    "biomes": [
     "minecraft:flower_forest"
@@ -66,6 +68,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:grass_double_plant_patch_feature",
    "biomes": [
     "minecraft:plains",
@@ -92,10 +95,40 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:grass_double_plant_patch_feature",
    "biomes": [
     "minecraft:savanna",
     "minecraft:savanna_plateau"
+   ]
+  },
+  {
+   "id": "minecraft:taiga_first_double_plant_fern_feature",
+   "pass": "first_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    5
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:fern_double_plant_patch_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:taiga"
    ]
   },
   {
@@ -118,6 +151,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_birch_forest_wildflowers_feature",
    "biomes": [
     "minecraft:birch_forest",
@@ -141,6 +175,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:birch_forest_tree_feature",
    "biomes": [
     "minecraft:birch_forest"
@@ -163,6 +198,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:forest_tree_feature",
    "biomes": [
     "minecraft:forest"
@@ -185,6 +221,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:flower_forest_tree_feature",
    "biomes": [
     "minecraft:flower_forest"
@@ -207,6 +244,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:plains_tree_feature",
    "biomes": [
     "minecraft:plains",
@@ -230,6 +268,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:taiga_tree_feature",
    "biomes": [
     "minecraft:snowy_taiga",
@@ -253,6 +292,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:ice_tree_feature",
    "biomes": [
     "minecraft:snowy_plains"
@@ -275,6 +315,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:savanna_tree_feature",
    "biomes": [
     "minecraft:savanna",
@@ -298,6 +339,7 @@
     0,
     0
    ],
+   "z_first": true,
    "feature": "minecraft:legacy:jungle_tree_feature",
    "biomes": [
     "minecraft:jungle"
@@ -320,6 +362,7 @@
     0,
     0
    ],
+   "z_first": false,
    "feature": "minecraft:legacy:swamp_foliage_feature",
    "biomes": [
     "minecraft:swamp"
@@ -345,6 +388,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_bush_feature",
    "biomes": [
     "minecraft:birch_forest",
@@ -380,6 +424,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_flower_forest_flower_feature",
    "biomes": [
     "minecraft:flower_forest"
@@ -411,6 +456,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_plains_flower_feature",
    "biomes": [
     "minecraft:plains",
@@ -440,6 +486,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_tall_grass_feature",
    "biomes": [
     "minecraft:plains",
@@ -466,6 +513,7 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_overworld_flower_feature",
    "biomes": [
     "minecraft:savanna",
@@ -489,10 +537,245 @@
     0,
     16
    ],
+   "z_first": false,
    "feature": "minecraft:scatter_tall_grass_feature",
    "biomes": [
     "minecraft:savanna",
     "minecraft:savanna_plateau"
+   ]
+  },
+  {
+   "id": "minecraft:cold_taiga_after_surface_sweet_berry_bush_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    384
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": true,
+   "feature": "minecraft:scatter_sweet_berry_bush_feature",
+   "biomes": [
+    "minecraft:snowy_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:taiga_after_surface_brown_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    4
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_brown_mushroom_feature",
+   "biomes": [
+    "minecraft:snowy_taiga",
+    "minecraft:taiga"
+   ]
+  },
+  {
+   "id": "minecraft:taiga_after_surface_red_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    256
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_red_mushroom_feature",
+   "biomes": [
+    "minecraft:snowy_taiga",
+    "minecraft:taiga"
+   ]
+  },
+  {
+   "id": "minecraft:taiga_after_surface_sweet_berry_bush_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    32
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": true,
+   "feature": "minecraft:scatter_sweet_berry_bush_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:taiga"
+   ]
+  },
+  {
+   "id": "minecraft:taiga_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_taiga_plant_feature",
+   "biomes": [
+    "minecraft:snowy_taiga",
+    "minecraft:taiga"
+   ]
+  },
+  {
+   "id": "minecraft:mega_taiga_after_surface_brown_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 3
+   },
+   "scatter_chance": [
+    1,
+    4
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_brown_mushroom_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:mega_taiga_after_surface_dead_bush_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:dead_bush_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:mega_taiga_after_surface_red_mushroom_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 1
+   },
+   "scatter_chance": [
+    1,
+    171
+   ],
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_red_mushroom_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
+   ]
+  },
+  {
+   "id": "minecraft:mega_taiga_after_surface_tall_grass_feature_rules",
+   "pass": "after_surface_pass",
+   "iterations": {
+    "constant": 7
+   },
+   "scatter_chance": null,
+   "x": [
+    "uniform",
+    0,
+    16
+   ],
+   "z": [
+    "uniform",
+    0,
+    16
+   ],
+   "z_first": false,
+   "feature": "minecraft:scatter_taiga_plant_feature",
+   "biomes": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
    ]
   }
  ],
@@ -851,6 +1134,12 @@
       ]
      }
     }
+   }
+  },
+  "minecraft:dead_bush_feature": {
+   "dead_bush": {
+    "block": "minecraft:deadbush",
+    "tries": 4
    }
   },
   "minecraft:fallen_birch_tree_feature": {
@@ -1221,6 +1510,45 @@
     "features": [
      "minecraft:fancy_oak_tree_feature",
      "minecraft:optional_beehive_feature"
+    ]
+   }
+  },
+  "minecraft:fern_double_plant_feature": {
+   "double_plant": {
+    "block": "minecraft:large_fern",
+    "may_replace": [
+     "minecraft:air"
+    ]
+   }
+  },
+  "minecraft:fern_double_plant_patch_feature": {
+   "scatter": {
+    "iterations": 64,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -8,
+     8
+    ],
+    "y": [
+     "triangle",
+     -4,
+     4
+    ],
+    "z": [
+     "triangle",
+     -8,
+     8
+    ],
+    "feature": "minecraft:fern_double_plant_feature"
+   }
+  },
+  "minecraft:fern_feature": {
+   "single_block": {
+    "block": "minecraft:fern",
+    "may_replace": [
+     "minecraft:air"
     ]
    }
   },
@@ -2545,6 +2873,29 @@
     "feature": "minecraft:wildflowers_feature"
    }
   },
+  "minecraft:scatter_brown_mushroom_feature": {
+   "scatter": {
+    "iterations": 96,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:brown_mushroom_feature"
+   }
+  },
   "minecraft:scatter_bush_feature": {
    "scatter": {
     "iterations": 24,
@@ -2723,6 +3074,75 @@
     "feature": "minecraft:legacy:plains_flower_feature"
    }
   },
+  "minecraft:scatter_red_mushroom_feature": {
+   "scatter": {
+    "iterations": 96,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:red_mushroom_feature"
+   }
+  },
+  "minecraft:scatter_sweet_berry_bush_feature": {
+   "scatter": {
+    "iterations": 96,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:sweet_berry_bush_feature"
+   }
+  },
+  "minecraft:scatter_taiga_plant_feature": {
+   "scatter": {
+    "iterations": 32,
+    "chance": null,
+    "order": "zyx",
+    "x": [
+     "triangle",
+     -7,
+     7
+    ],
+    "y": [
+     "triangle",
+     -3,
+     3
+    ],
+    "z": [
+     "triangle",
+     -7,
+     7
+    ],
+    "feature": "minecraft:select_taiga_plant_feature"
+   }
+  },
   "minecraft:scatter_tall_grass_feature": {
    "scatter": {
     "iterations": 32,
@@ -2867,6 +3287,20 @@
     "features": [
      "minecraft:optional_spruce_tree_with_vines_feature",
      "minecraft:spruce_tree_feature"
+    ]
+   }
+  },
+  "minecraft:select_taiga_plant_feature": {
+   "weighted": {
+    "features": [
+     [
+      "minecraft:fern_feature",
+      4
+     ],
+     [
+      "minecraft:tall_grass_feature",
+      1
+     ]
     ]
    }
   },
@@ -3144,6 +3578,12 @@
       }
      }
     }
+   }
+  },
+  "minecraft:sweet_berry_bush_feature": {
+   "berry_bush": {
+    "block": "minecraft:sweet_berry_bush",
+    "tries": 1
    }
   },
   "minecraft:tall_grass_feature": {

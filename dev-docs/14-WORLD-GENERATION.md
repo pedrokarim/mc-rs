@@ -1007,7 +1007,7 @@ plaines inchangées (68,1 %, 70,8 % et 79,0 % des cases d’arbres).
 Restent les arbres que BDS refuse parce qu’un voisin déjà décoré occupe leur volume (ordre de chargement des chunks,
 voir « Forêt »), l’herbe et les écarts de relief.
 
-### Taïga et plaines enneigées : pins et épicéas
+### Taïga et plaines enneigées : pins, épicéas et plantes
 
 `taiga_surface_trees_feature` pose les arbres de la taïga et de la taïga enneigée (`LegacyTreeFeature` de type 14,
 dix arbres) ; son sélecteur (ELF `0x51eb4d0`) donne `pine_tree_feature` quand `nextInt(3)` vaut 0, sinon
@@ -1042,8 +1042,39 @@ tirages par arbre concordent : 8 pour un épicéa, 3 pour un pin. Plaines ennei
 8 400 colonnes : 3 épicéas sur 3 à leur place, 63,3 % des cases d’arbres (30,9 %). Forêt, forêt de bouleaux, forêt
 de fleurs et plaines inchangées. La taïga enneigée suit la même règle, sans relevé.
 
-Restent les fougères, les buissons de baies sucrées, les champignons et l’herbe de la taïga, la grove (règles
-`grove_*`, hauteur `query.above_top_solid` et itérations en `Math.Random`) et la méga-taïga.
+Les plantes de la taïga viennent de six règles du pack 1.26.70.3 : les grandes fougères du premier passage
+(`taiga_first_double_plant_fern_feature`, une chance sur 5), les buissons de baies (une chance sur 32, une sur 384
+dans la taïga enneigée), les champignons bruns (une sur 4) et rouges (une sur 256) et 32 essais de
+`select_taiga_plant_feature` (fougère 4 fois sur 5, herbe sinon) après la surface. Le pack écrit la fougère
+`minecraft:tallgrass` de type `fern` : c’est le bloc `minecraft:fern` de 1.26.70. Deux règles demandent l’ordre `zxy`,
+z tiré avant x ; le fichier des règles le garde (`z_first`).
+
+Trois features sont codées par BDS, lues dans le code 1.26.52.3 :
+
+- `SweetBerryBushFeature` (ELF `0x498f7d0`) : sur de l’air au-dessus d’un bloc d’herbe, un buisson de croissance
+  `nextInt(8)`, puis le décalage suivant tiré en x, z, puis y. Le registre des features (ELF `0x4e2bb50`) lui donne
+  le nombre d’essais des deux champignons, 64 ou 1 selon un drapeau du niveau : un seul, comme eux ;
+- `MushroomFeature` (ELF `0x49b9020`) : sur de l’air au-dessus d’un bloc qui le porte, le champignon n’est posé qu’à
+  l’ombre (ELF `0x49ec660`) : sa colonne, ses quatre voisines, les quatre diagonales et les quatre colonnes à deux
+  blocs doivent être sous la carte des hauteurs de la lumière, ou avoir un bloc opaque dans les dix au-dessus. Les
+  feuilles comptent : les huit champignons bruns de la taïga de BDS passent tous le test avec elles, aucun sans
+  elles. Deux listes de blocs, non lues, dispensent du test. Les deux champignons d’une forêt de bouleaux de BDS
+  poussent à découvert sur un tronc tombé : ici, une bûche en dispense ;
+- `DeadBushFeature` (ELF `0x499c930`) : descente tant que le bloc est de l’air ou des feuilles, arrêtée un bloc sous
+  le premier autre bloc, puis quatre essais à un décalage tiré en z, y et x autour de ce point.
+
+Même taïga : 55,7 % des cases de plantes au bloc de BDS (15,1 % avant). Les 15 buissons de baies sont à leur bloc
+avec leur croissance, 55 fougères sur 84 et 21 grandes fougères sur 35. Les champignons ne sont que 2 sur 8 au même
+bloc et mc-rs en pose 5 : l’ombre ne voit que les arbres du chunk d’origine, pas ceux des chunks voisins (`shortcut:`
+dans `Proxy::shaded`). Sur tout le rectangle, 19,9 % des cases de plantes (8,0 %) : la forêt qui le borde n’a pas
+encore ses règles d’herbe. L’ancienne pose de buissons de baies de mc-rs s’arrête dans les biomes dont les règles
+posent l’herbe. Forêt, forêt de bouleaux, plaines enneigées, savane, jungle, marais, plaines et forêt de fleurs
+inchangées.
+
+Les règles de plantes de la méga-taïga (champignons, buisson mort et `select_taiga_plant_feature`) passent avec
+celles de la taïga, sans relevé : la règle des grandes fougères couvre aussi la méga-taïga, et l’ancienne herbe de
+mc-rs s’y arrête. Restent la grove (règles `grove_*`, hauteur `query.above_top_solid` et itérations en
+`Math.Random`), les arbres et les rochers de la méga-taïga, et ses champignons sur le podzol.
 
 ### Savane : acacias, herbe et fleurs
 

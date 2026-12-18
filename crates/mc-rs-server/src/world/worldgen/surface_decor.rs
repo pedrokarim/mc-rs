@@ -66,6 +66,7 @@ struct RawRule {
     scatter_chance: Option<(u32, u32)>,
     x: (String, i32, i32),
     z: (String, i32, i32),
+    z_first: bool,
     feature: String,
     biomes: Vec<String>,
 }
@@ -179,6 +180,14 @@ enum RawFeature {
         chance: f32,
     },
     HugeMushroom {},
+    BerryBush {
+        block: String,
+        tries: i32,
+    },
+    DeadBush {
+        block: String,
+        tries: i32,
+    },
 }
 
 /// `may_attach_to` of a `single_block_feature`: blocks each side must touch, by side name.
@@ -595,6 +604,20 @@ enum Feature {
     },
     /// `HugeMushroomFeature` (ELF `0xd2e7e20`), shape and room as in `mushrooms.rs`.
     HugeMushroom,
+    /// `SweetBerryBushFeature` (ELF `0x498f7d0`): `tries` positions from the origin, each taking a bush of growth
+    /// `nextInt(8)` where it is air over a grass block, then drawing the next offset in x, z, then y.
+    BerryBush {
+        /// The eight growths.
+        states: [u32; 8],
+        tries: i32,
+    },
+    /// `DeadBushFeature` (ELF `0x499c930`): from the origin, down while the block is air or leaves, which stops one
+    /// block under the first other one; then `tries` times an offset drawn in z, y, then x around that point, taking
+    /// the bush where it is air on a ground that holds it.
+    DeadBush {
+        block: u32,
+        tries: i32,
+    },
 }
 
 /// A block that must touch others: names each side accepts (`None` when the side is free), and how many of the four
@@ -724,6 +747,8 @@ struct Rule {
     scatter_chance: Option<(u32, u32)>,
     x: Coordinate,
     z: Coordinate,
+    /// `coordinate_eval_order` draws z before x (`zxy`).
+    z_first: bool,
     feature: usize,
     /// Accepted biome, by index in the biome table of mc-rs.
     biomes: Vec<bool>,
@@ -857,6 +882,32 @@ impl Proxy<'_> {
             Some(b) => !b.tree,
             None => self.air(p),
         }
+    }
+
+    /// Whether `p` holds leaves a tree placed.
+    fn leaves(&self, p: [i32; 3]) -> bool {
+        self.placed
+            .get(&p)
+            .is_some_and(|b| b.tree && state::short_name(b.block).ends_with("leaves"))
+    }
+
+    /// Whether `p` holds a log a tree placed.
+    fn log(&self, p: [i32; 3]) -> bool {
+        self.placed
+            .get(&p)
+            .is_some_and(|b| b.tree && state::short_name(b.block).ends_with("_log"))
+    }
+
+    /// Shade test of `MushroomFeature` (ELF `0x49ec660`): `p` is under the light heightmap of its column, or a block
+    /// that is not see-through stands in the ten above it. The leaves count (the eight brown mushrooms of a BDS
+    /// 1.26.70.3 taiga all pass with them, none without).
+    // shortcut: the heightmap is the noise and the blocks are the trees of the origin chunk, without those of its
+    // neighbours, and a tree block higher than ten above counts as the heightmap does; to revisit with the decoration
+    // order of the neighbouring chunks.
+    fn shaded(&self, p: [i32; 3]) -> bool {
+        (self.top_of)(p[0], p[2]) > p[1]
+            || (p[1] + 1..p[1] + 40)
+                .any(|y| self.placed.get(&[p[0], y, p[2]]).is_some_and(|b| b.tree))
     }
 
     /// Whether the block under a fallen log holds it: the noise or a log.
@@ -1275,6 +1326,17 @@ impl SurfaceDecor {
                     chance: *chance,
                 },
                 RawFeature::HugeMushroom {} => Feature::HugeMushroom,
+                RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
+                    block: block(b),
+                    tries: *tries,
+                },
+                RawFeature::BerryBush { block: b, tries } => Feature::BerryBush {
+                    states: std::array::from_fn(|growth| {
+                        state::with_int(block(b), "growth", growth as i32)
+                            .unwrap_or_else(|| panic!("growth {growth} of {b} in {name}"))
+                    }),
+                    tries: *tries,
+                },
                 RawFeature::ForestFoliage {
                     offset,
                     points,
@@ -1310,6 +1372,7 @@ impl SurfaceDecor {
                 scatter_chance: r.scatter_chance,
                 x: Coordinate::parse(&r.x),
                 z: Coordinate::parse(&r.z),
+                z_first: r.z_first,
                 feature: index[r.feature.as_str()],
                 biomes: biome_names.iter().map(|n| r.biomes.contains(n)).collect(),
             })
@@ -1439,9 +1502,14 @@ impl SurfaceDecor {
         let iterations = rule.iterations.at(ox * 16, oz * 16);
         let mut feature: Option<BedrockRandom> = None;
         for _ in 0..iterations {
-            // Without an evaluation order, x comes before z; the height reads the column they give.
-            let lx = rule.x.sample(&mut scatter);
-            let lz = rule.z.sample(&mut scatter);
+            // x comes before z unless the evaluation order puts z first; the height reads the column they give.
+            let (lx, lz) = if rule.z_first {
+                let lz = rule.z.sample(&mut scatter);
+                (rule.x.sample(&mut scatter), lz)
+            } else {
+                let lx = rule.x.sample(&mut scatter);
+                (lx, rule.z.sample(&mut scatter))
+            };
             let (x, z) = (ox * 16 + lx, oz * 16 + lz);
             // shortcut: `query.heightmap` is read on the noise, without the trees and structures BDS has placed by
             // then; to revisit when the trees are at their BDS places.
@@ -1733,6 +1801,54 @@ impl SurfaceDecor {
                 }
                 placed
             }
+            Feature::BerryBush { states, tries } => {
+                let mut q = p;
+                let mut placed = false;
+                for _ in 0..*tries {
+                    let below = [q[0], q[1] - 1, q[2]];
+                    if ctx.proxy.air(q) && ctx.proxy.grows_on(below, &["minecraft:grass_block"]) {
+                        let block = states[ctx.rng.next_int(8) as usize];
+                        ctx.out.push(attempt(q, block, Write::Plant));
+                        ctx.proxy.put(q, block, false);
+                        placed = true;
+                    }
+                    let mut offset = |mask: u32| {
+                        let a = ctx.rng.next_u32() & mask;
+                        let b = ctx.rng.next_u32() & mask;
+                        a as i32 - b as i32
+                    };
+                    let dx = offset(7);
+                    let dz = offset(7);
+                    let dy = offset(3);
+                    q = [p[0] + dx, p[1] + dy, p[2] + dz];
+                }
+                placed
+            }
+            Feature::DeadBush { block, tries } => {
+                let mut base = p;
+                while base[1] > MIN_Y && (ctx.proxy.air(base) || ctx.proxy.leaves(base)) {
+                    base[1] -= 1;
+                }
+                base[1] -= 1;
+                let mut placed = false;
+                for _ in 0..*tries {
+                    let mut offset = |mask: u32| {
+                        let a = ctx.rng.next_u32() & mask;
+                        let b = ctx.rng.next_u32() & mask;
+                        a as i32 - b as i32
+                    };
+                    let dz = offset(7);
+                    let dy = offset(3);
+                    let dx = offset(7);
+                    let q = [base[0] + dx, base[1] + dy, base[2] + dz];
+                    if ctx.proxy.air(q) && ctx.proxy.on_ground(q) {
+                        ctx.out.push(attempt(q, *block, Write::Plant));
+                        ctx.proxy.put(q, *block, false);
+                        placed = true;
+                    }
+                }
+                placed
+            }
             Feature::HugeMushroom => {
                 let shape = Shape::draw(ctx.rng);
                 let proxy = &*ctx.proxy;
@@ -1758,7 +1874,12 @@ impl SurfaceDecor {
             }
             Feature::Mushroom { block } => {
                 let below = [p[0], p[1] - 1, p[2]];
-                let ok = ctx.proxy.air(p) && !ctx.proxy.air(below);
+                let ok = ctx.proxy.air(p)
+                    && ctx.proxy.holds(below)
+                    && (ctx.proxy.log(below)
+                        || MUSHROOM_SHADE
+                            .iter()
+                            .all(|&(dx, dz)| ctx.proxy.shaded([p[0] + dx, p[1], p[2] + dz])));
                 if ok {
                     ctx.out.push(attempt(p, *block, Write::Plant));
                     ctx.proxy.put(p, *block, false);
@@ -2736,11 +2857,38 @@ impl SurfaceDecor {
                 Feature::LegacyFlower { .. } | Feature::FlowerBed { .. } if here == BLOCKS.air => {
                     grid[at] = a.block;
                 }
+                Feature::DeadBush { .. } if here == BLOCKS.air => {
+                    grid[at] = a.block;
+                }
+                Feature::BerryBush { .. } if here == BLOCKS.air && below == BLOCKS.grass_block => {
+                    grid[at] = a.block;
+                }
                 _ => {}
             }
         }
     }
 }
+
+/// Columns the shade test of `MushroomFeature` checks around its position (ELF `0x49b9020`): the position, its four
+/// neighbours, the four diagonals, then the four columns two blocks away.
+// shortcut: the two block lists that skip the shade test are not read; a BDS 1.26.70.3 birch forest has its two
+// mushrooms on fallen logs in the open, so a log skips it here, to revisit with the mycelium and the podzol of the
+// mega taigas and the mushroom fields.
+const MUSHROOM_SHADE: [(i32, i32); 13] = [
+    (0, 0),
+    (0, -1),
+    (1, 0),
+    (0, 1),
+    (-1, 0),
+    (1, -1),
+    (-1, -1),
+    (1, 1),
+    (-1, 1),
+    (0, -2),
+    (2, 0),
+    (0, 2),
+    (-2, 0),
+];
 
 /// What the rules of a pass share in the origin chunk.
 struct World<'a, 'b> {
@@ -2951,7 +3099,9 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 4]) {
         | Feature::Mushroom { .. }
         | Feature::ForestFoliage { .. }
         | Feature::Seagrass { .. }
-        | Feature::HugeMushroom => {}
+        | Feature::HugeMushroom
+        | Feature::BerryBush { .. }
+        | Feature::DeadBush { .. } => {}
         Feature::SingleBlock { block, .. } => {
             let name = state::short_name(*block);
             if name == "bush" {
@@ -3224,6 +3374,84 @@ mod tests {
                 expected,
                 "seed {seed}"
             );
+        }
+    }
+
+    /// Taiga plants: a berry bush takes air over the grass with a growth of `nextInt(8)`; a mushroom in the open
+    /// stays out, one under a canopy that shades its thirteen columns grows; a dead bush draws its offsets around the
+    /// block under the ground, so only a draw of `y` at +2 reaches the air above it.
+    #[test]
+    fn taiga_plants_follow_bds() {
+        let names = [
+            "minecraft:taiga".to_string(),
+            "minecraft:old_growth_spruce_taiga".to_string(),
+        ];
+        let decor = SurfaceDecor::load(&names);
+        for name in &names {
+            assert!(decor.covers(name, DecorKind::Grass));
+        }
+        let find = |pred: &dyn Fn(&Feature) -> bool| decor.features.iter().position(pred).unwrap();
+        let berry = find(&|f| matches!(f, Feature::BerryBush { tries: 1, .. }));
+        let mushroom = find(&|f| matches!(f, Feature::Mushroom { .. }));
+        let dead_bush = find(&|f| matches!(f, Feature::DeadBush { tries: 4, .. }));
+        let top_of = |_: i32, _: i32| 70;
+        let run = |feature: usize, seed: u32, placed: HashMap<[i32; 3], Placed>| {
+            let mut proxy = Proxy {
+                top_of: &top_of,
+                placed,
+            };
+            let mut out = Vec::new();
+            decor.run_feature(
+                feature,
+                [0, 71, 0],
+                &mut Context {
+                    rng: &mut BedrockRandom::new(seed),
+                    proxy: &mut proxy,
+                    out: &mut out,
+                    biome: 0,
+                    source_set: &mut true,
+                    given: &mut None,
+                },
+            );
+            out
+        };
+        for seed in 0..20 {
+            let out = run(berry, seed, HashMap::new());
+            let growth = BedrockRandom::new(seed).next_int(8);
+            assert_eq!(out.len(), 1, "seed {seed}");
+            assert_eq!(
+                state::get_int(out[0].block, "growth"),
+                Some(growth),
+                "seed {seed}"
+            );
+        }
+        assert!(run(mushroom, 0, HashMap::new()).is_empty());
+        let leaf = BLOCKS.get("minecraft:spruce_leaves");
+        let canopy: HashMap<[i32; 3], Placed> = MUSHROOM_SHADE
+            .iter()
+            .map(|&(dx, dz)| {
+                (
+                    [dx, 76, dz],
+                    Placed {
+                        block: leaf,
+                        tree: true,
+                    },
+                )
+            })
+            .collect();
+        assert_eq!(run(mushroom, 0, canopy).len(), 1);
+        for seed in 0..40 {
+            let mut rng = BedrockRandom::new(seed);
+            let mut expected = 0;
+            for _ in 0..4 {
+                let mut offset =
+                    |mask: u32| (rng.next_u32() & mask) as i32 - (rng.next_u32() & mask) as i32;
+                let (_, dy, _) = (offset(7), offset(3), offset(7));
+                expected += usize::from(dy == 2);
+            }
+            let out = run(dead_bush, seed, HashMap::new());
+            assert_eq!(out.len(), expected, "seed {seed}");
+            assert!(out.iter().all(|a| a.pos[1] == 71), "seed {seed}");
         }
     }
 
