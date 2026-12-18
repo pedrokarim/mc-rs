@@ -1474,6 +1474,7 @@ relayée aux autres joueurs, drapeau « côté serveur » seul, sans retour à
 harnais de choix, est celle de BDS depuis le chantier de l'inventaire (section suivante). `UnlockedRecipes` et les
 attributs des mobs sont ceux de BDS depuis le chantier des paquets restants (« Paquets restants »), et la suite
 passe à 13 harnais sur 13. mc-rs annonce 19 commandes de plus que BDS, voulues : le rapport les liste comme ajouts.
+Relevé refait le 18 décembre 2026, joueur du banc hors ligne : `connexion` et `paquets-du-client`, 23 harnais sur 23.
 Hors de ce chantier, `refus-plein/ping-plein` échoue côté BDS : sa
 découverte LAN ne répond pas sur le port 7551 pendant que mc-rs annonce un joueur sur un.
 

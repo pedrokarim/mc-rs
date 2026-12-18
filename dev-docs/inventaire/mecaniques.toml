@@ -678,16 +678,16 @@ evidence = "dev-docs/39-NETHERNET.md"
 [[mechanic]]
 group = "Réseau et serveur"
 name = "Séquence de connexion et paquets de départ"
-status = "partiel"
-detail = "ordre de BDS, registre d'objets, créatif, recettes, inventaire et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 2 harnais sur 13 échouent : UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS"
-evidence = "banc : connexion/item-registry, connexion/crafting-data, connexion/metadonnees-joueur ; doc 38"
+status = "vérifié"
+detail = "ordre de BDS, registre d'objets, créatif, recettes débloquées, inventaire, attributs et métadonnées du joueur comme BDS 1.26.70.3 (connexion, 13 harnais sur 13, 18 décembre 2026) ; les 19 commandes de plus que BDS sont des ajouts voulus de mc-rs"
+evidence = "banc : connexion (dev-docs/inventaire/banc-paquets-connexion.md) ; doc 38"
 
 [[mechanic]]
 group = "Réseau et serveur"
 name = "Demandes du client hors des gestes de jeu"
-status = "partiel"
-detail = "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP"
-evidence = "banc : paquets-du-client/emote, paquets-du-client/capacite-demandee, paquets-du-client/permissions-demandees"
+status = "vérifié"
+detail = "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case, nom (GuiDataPickItem) et inventaire renvoyé de BDS (paquets-du-client, 10 harnais sur 10, 18 décembre 2026)"
+evidence = "banc : paquets-du-client (dev-docs/inventaire/banc-paquets-connexion.md)"
 
 [[mechanic]]
 group = "Réseau et serveur"

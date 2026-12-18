@@ -19,7 +19,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 104 | 81 | 0 | 38 | 0 | 83 % |
+| Paquets | 223 | 111 | 74 | 0 | 38 | 0 | 83 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 70 | 60 | 1 | 0 | 0 | 99 % |
@@ -40,7 +40,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Mobs | 15 | 3 | 7 | 5 | 0 | 0 | 67 % |
 | Mécaniques : Villages | 4 | 0 | 0 | 4 | 0 | 0 | 0 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Réseau et serveur | 9 | 2 | 3 | 4 | 0 | 0 | 56 % |
+| Mécaniques : Réseau et serveur | 9 | 4 | 3 | 2 | 0 | 0 | 78 % |
 
 ## Éléments absents ou partiels
 
@@ -123,6 +123,4 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Réseau et serveur
 
 - `Transport NetherNet (client 1.26.6x)` (partiel) : un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65
-- `Séquence de connexion et paquets de départ` (partiel) : ordre de BDS, registre d'objets, créatif, recettes, inventaire et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 2 harnais sur 13 échouent : UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS
-- `Demandes du client hors des gestes de jeu` (partiel) : emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP
 - `Réglages de server.properties` (partiel) : max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)

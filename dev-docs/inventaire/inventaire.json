@@ -4,8 +4,8 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 104,
-   "fait": 81,
+   "vérifié": 111,
+   "fait": 74,
    "partiel": 0,
    "à évaluer": 38,
    "absent": 0
@@ -151,9 +151,9 @@
    "absent": 0
   },
   "Mécaniques : Réseau et serveur": {
-   "vérifié": 2,
+   "vérifié": 4,
    "fait": 3,
-   "partiel": 4,
+   "partiel": 2,
    "à évaluer": 0,
    "absent": 0
   }
@@ -178,14 +178,14 @@
    "id": "PlayStatus (2)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (PLAY_STATUS)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "ServerToClientHandshake (3)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (SERVER_TO_CLIENT_HANDSHAKE)",
-   "evidence": "banc : administration/allowlist-refus"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -206,14 +206,14 @@
    "id": "ResourcePacksInfo (6)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (RESOURCE_PACKS_INFO)",
-   "evidence": "banc : reglages-serveur/reseau-et-packs"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "ResourcePackStack (7)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (RESOURCE_PACK_STACK)",
-   "evidence": "banc : reglages-serveur/reseau-et-packs"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -234,14 +234,14 @@
    "id": "SetTime (10)",
    "status": "vérifié",
    "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur",
-   "evidence": "banc : commandes/time-set"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "StartGame (11)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (START_GAME)",
-   "evidence": "banc : connexion/startgame"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -346,7 +346,7 @@
    "id": "UpdateAttributes (29)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_ATTRIBUTES)",
-   "evidence": "banc : connexion/attributs-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -360,14 +360,14 @@
    "id": "PlayerEquipment (31)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_EQUIPMENT)",
-   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "MobArmorEquipment (32)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (MOB_ARMOR_EQUIPMENT)",
-   "evidence": "banc : survie-combat/armure-pose"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -430,14 +430,14 @@
    "id": "SetHealth (42)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (SET_HEALTH)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "SetSpawnPosition (43)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (SET_SPAWN_POSITION)",
-   "evidence": "banc : survie-regles/ancre-nether"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -451,7 +451,7 @@
    "id": "Respawn (45)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (RESPAWN)",
-   "evidence": "banc : joueur/mort"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -472,14 +472,14 @@
    "id": "PlayerHotbar (48)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (PLAYER_HOTBAR)",
-   "evidence": "banc : paquets-du-client/choix-de-bloc-creatif"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "InventoryContent (49)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (INVENTORY_CONTENT)",
-   "evidence": "banc : connexion/inventaire-initial"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -500,7 +500,7 @@
    "id": "CraftingData (52)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (CRAFTING_DATA)",
-   "evidence": "banc : connexion/crafting-data"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -528,14 +528,14 @@
    "id": "SetCommandsEnabled (59)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (SET_COMMANDS_ENABLED)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "SetDifficulty (60)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (SET_DIFFICULTY)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -549,14 +549,14 @@
    "id": "SetPlayerGameType (62)",
    "status": "vérifié",
    "detail": "décrit dans mc-rs-proto, jamais utilisé par le serveur",
-   "evidence": "banc : commandes/gamemode-creative"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "PlayerList (63)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (PLAYER_LIST)",
-   "evidence": "banc : connexion/liste-des-joueurs"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -605,14 +605,14 @@
    "id": "ChunkRadiusUpdated (70)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (CHUNK_RADIUS_UPDATED)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "GameRulesChanged (72)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (GAME_RULES_CHANGED)",
-   "evidence": "banc : connexion/reglages-initiaux"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -640,7 +640,7 @@
    "id": "AvailableCommands (76)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (AVAILABLE_COMMANDS)",
-   "evidence": "banc : administration/deop-console"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -897,9 +897,9 @@
   {
    "domain": "Paquets",
    "id": "SetLocalPlayerAsInit (113)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_LOCAL_PLAYER_AS_INITIALIZED)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -932,9 +932,9 @@
   {
    "domain": "Paquets",
    "id": "AvailableActorIDList (119)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (AVAILABLE_ACTOR_IDENTIFIERS)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -948,7 +948,7 @@
    "id": "BiomeDefinitionList (122)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (BIOME_DEFINITION_LIST)",
-   "evidence": "banc : connexion/biome-definitions"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -962,7 +962,7 @@
    "id": "LevelEventGeneric (124)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (LEVEL_EVENT_GENERIC)",
-   "evidence": "banc : dimensions/portail-vers-le-nether"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1074,7 +1074,7 @@
    "id": "NetworkSettings (143)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (NETWORK_SETTINGS)",
-   "evidence": "banc : administration/allowlist-refus"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1088,7 +1088,7 @@
    "id": "CreativeContent (145)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (CREATIVE_CONTENT)",
-   "evidence": "banc : connexion/creative-content"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1130,7 +1130,7 @@
    "id": "UpdatePlayerGameType (151)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_PLAYER_GAME_TYPE)",
-   "evidence": "banc : commandes/gamemode-creative"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1191,9 +1191,9 @@
   {
    "domain": "Paquets",
    "id": "PlayerFogSetting (160)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (PLAYER_FOG)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1207,7 +1207,7 @@
    "id": "ItemRegistryPacket (162)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (ITEM_REGISTRY)",
-   "evidence": "banc : connexion/item-registry"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1354,14 +1354,14 @@
    "id": "UpdateAbilitiesPacket (187)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_ABILITIES)",
-   "evidence": "banc : connexion/capacites"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "UpdateAdventureSettingsPacket (188)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_ADVENTURE_SETTINGS)",
-   "evidence": "banc : connexion/capacites"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1422,16 +1422,16 @@
   {
    "domain": "Paquets",
    "id": "CameraPresets (198)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (CAMERA_PRESETS)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
    "id": "UnlockedRecipes (199)",
    "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (UNLOCKED_RECIPES)",
-   "evidence": "banc : survie-outils/buche-main-nue"
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1443,9 +1443,9 @@
   {
    "domain": "Paquets",
    "id": "TrimData (302)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (TRIM_DATA)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1513,9 +1513,9 @@
   {
    "domain": "Paquets",
    "id": "JigsawStructureDataPacket (313)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (JIGSAW_STRUCTURE_DATA)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -1562,9 +1562,9 @@
   {
    "domain": "Paquets",
    "id": "CameraAimAssistPresets (320)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "envoyé par le serveur ; utilisé par le serveur (CAMERA_AIM_ASSIST_PRESETS)",
-   "evidence": ""
+   "evidence": "banc : connexion/paquets-de-connexion"
   },
   {
    "domain": "Paquets",
@@ -36051,16 +36051,16 @@
   {
    "domain": "Mécaniques : Réseau et serveur",
    "id": "Séquence de connexion et paquets de départ",
-   "status": "partiel",
-   "detail": "ordre de BDS, registre d'objets, créatif, recettes, inventaire et métadonnées du joueur relevés sur BDS 1.26.70.3 ; 2 harnais sur 13 échouent : UnlockedRecipes absent, attributs des mobs vus à l'arrivée, 18 commandes de plus que BDS",
-   "evidence": "banc : connexion/item-registry, connexion/crafting-data, connexion/metadonnees-joueur ; doc 38"
+   "status": "vérifié",
+   "detail": "ordre de BDS, registre d'objets, créatif, recettes débloquées, inventaire, attributs et métadonnées du joueur comme BDS 1.26.70.3 (connexion, 13 harnais sur 13, 18 décembre 2026) ; les 19 commandes de plus que BDS sont des ajouts voulus de mc-rs",
+   "evidence": "banc : connexion (dev-docs/inventaire/banc-paquets-connexion.md) ; doc 38"
   },
   {
    "domain": "Mécaniques : Réseau et serveur",
    "id": "Demandes du client hors des gestes de jeu",
-   "status": "partiel",
-   "detail": "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case et nom (GuiDataPickItem) de BDS, inventaire renvoyé sous la forme de PMMP",
-   "evidence": "banc : paquets-du-client/emote, paquets-du-client/capacite-demandee, paquets-du-client/permissions-demandees"
+   "status": "vérifié",
+   "detail": "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case, nom (GuiDataPickItem) et inventaire renvoyé de BDS (paquets-du-client, 10 harnais sur 10, 18 décembre 2026)",
+   "evidence": "banc : paquets-du-client (dev-docs/inventaire/banc-paquets-connexion.md)"
   },
   {
    "domain": "Mécaniques : Réseau et serveur",

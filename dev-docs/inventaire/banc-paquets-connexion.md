@@ -5,7 +5,7 @@ Rapport des suites `connexion` et `paquets-du-client`, lancées ensemble par
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**23 harnais, 21 réussis, 2 échoués.**
+**23 harnais, 23 réussis, 0 échoués.**
 
 ### Suite `connexion`
 
@@ -13,13 +13,13 @@ Séquence de connexion et paquets de départ, monde neuf en survie. Fichier : `
 
 | Harnais | Domaine | Résultat | Écart |
 |---|---|---|---|
-| `paquets-de-connexion` | réseau | **échoué** | Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf deux écarts. mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée. ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus) (3 écarts) |
+| `paquets-de-connexion` | réseau | réussi |  |
 | `startgame` | réseau | réussi |  |
 | `item-registry` | réseau | réussi |  |
 | `creative-content` | objets | réussi |  |
 | `crafting-data` | objets | réussi |  |
 | `biome-definitions` | génération | réussi |  |
-| `commandes-disponibles` | commandes | **échoué** | Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf). AvailableCommands, commandes : 82 valeur(s) chez BDS, 101 chez mc-rs (20 écarts) |
+| `commandes-disponibles` | commandes | réussi |  |
 | `attributs-initiaux` | réseau | réussi |  |
 | `capacites` | réseau | réussi |  |
 | `liste-des-joueurs` | réseau | réussi |  |
@@ -44,47 +44,32 @@ Paquets que le client envoie hors des gestes que le banc joue déjà (emote, enc
 | `permissions-demandees` | réseau | réussi |  |
 | `couleurs-des-joueurs` | réseau | réussi |  |
 
-### Détail des écarts
+### Ajouts de mc-rs
 
-#### `connexion/paquets-de-connexion`
-
-Ordre des paquets de mise en place envoyés de la connexion au spawn, sans chunks ni entités, ni les paquets périodiques (SyncWorldClocks, CurrentStructureFeature) dont la place dépend de l'instant de la connexion.
-
-Écart connu : Connexion : la séquence est celle de BDS jusqu'à l'entrée en jeu, sauf deux écarts. mc-rs n'envoie pas UnlockedRecipes, faute de déblocage des recettes par joueur ; il renvoie les attributs des mobs qu'il montre au joueur (UpdateAttributes après chaque AddActor), que BDS n'envoie pas pour les mobs vus à l'arrivée.
-
-```text
-ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
-ordre des paquets (40 types suivis) : en trop chez mc-rs : UpdateAttributes (après PlayStatus)
-ordre des paquets (40 types suivis) : absent de mc-rs : UnlockedRecipes (après PlayStatus)
-```
+Valeurs que mc-rs envoie en plus de BDS, voulues : elles ne font pas échouer le harnais.
 
 #### `connexion/commandes-disponibles`
 
-Noms des commandes annoncées au client (AvailableCommands), pour un opérateur.
-
-Écart connu : Choix assumé : mc-rs annonce les 82 commandes de BDS et 18 autres, de serveur (héritées de PMMP : ban, ban-ip, banlist, pardon, pardon-ip, defaultgamemode, seed, status, timings, version, plugins, gc, dumpmemory) ou propres à mc-rs (ability, boss, dimension, menu, mf).
-
 ```text
-AvailableCommands, commandes : 82 valeur(s) chez BDS, 101 chez mc-rs
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ability"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"ban-ip"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"banlist"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"boss"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"defaultgamemode"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dimension"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"dumpmemory"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"gc"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"genbench"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"menu"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"mf"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"pardon"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"pardon-ip"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"plugins"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"seed"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"status"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"timings"}
-AvailableCommands, commandes : seulement chez mc-rs : {"Name":"version"}
+AvailableCommands, commandes : {"Description":"Ban a player name","Flags":0,"Name":"ban","Overloads":[{"Chaining":false,"Parameters":[{"Name":"player","Optional":false,"Options":0,"Type":1048584},{"Name":"reason","Optional":true,"O… (249 car.)
+AvailableCommands, commandes : {"Description":"Ban an IP address or online player IP","Flags":0,"Name":"ban-ip","Overloads":[{"Chaining":false,"Parameters":[{"Name":"target","Optional":false,"Options":0,"Type":1048632}]}],"Permissi… (211 car.)
+AvailableCommands, commandes : {"Description":"Explain Rust memory management","Flags":0,"Name":"gc","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"List loaded plugins","Flags":0,"Name":"plugins","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Manage a boss bar (server-wide)","Flags":0,"Name":"boss","Overloads":[{"Chaining":false,"Parameters":[{"Name":"action","Optional":false,"Options":0,"Type":3145997},{"Name":"value","Opt… (263 car.)
+AvailableCommands, commandes : {"Description":"Measure chunk generation while you explore","Flags":0,"Name":"genbench","Overloads":[{"Chaining":false,"Parameters":[{"Name":"action","Optional":false,"Options":0,"Type":3145989},{"Nam… (440 car.)
+AvailableCommands, commandes : {"Description":"Menu Forge : ouvrir, lister ou recharger les menus exportés","Flags":0,"Name":"mf","Overloads":[{"Chaining":false,"Parameters":[{"Name":"action","Optional":false,"Options":0,"Type":314… (386 car.)
+AvailableCommands, commandes : {"Description":"Open the hub menu or a specific UI panel","Flags":0,"Name":"menu","Overloads":[{"Chaining":false,"Parameters":[{"Name":"panel","Optional":true,"Options":0,"Type":3145991}]}],"Permissio… (210 car.)
+AvailableCommands, commandes : {"Description":"Remove a player ban","Flags":0,"Name":"pardon","Overloads":[{"Chaining":false,"Parameters":[{"Name":"player","Optional":false,"Options":0,"Type":68157456}]}],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Remove an IP ban","Flags":0,"Name":"pardon-ip","Overloads":[{"Chaining":false,"Parameters":[{"Name":"ip","Optional":false,"Options":0,"Type":1048632}]}],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Show basic server status","Flags":0,"Name":"status","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Show current bans","Flags":0,"Name":"banlist","Overloads":[{"Chaining":false,"Parameters":[{"Name":"type","Optional":true,"Options":0,"Type":3145994}]}],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Show lightweight memory/debug info","Flags":0,"Name":"dumpmemory","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Show or change the default world gamemode","Flags":0,"Name":"defaultgamemode","Overloads":[{"Chaining":false,"Parameters":[{"Name":"gamemode","Optional":true,"Options":0,"Type":3145996… (225 car.)
+AvailableCommands, commandes : {"Description":"Show server version","Flags":0,"Name":"version","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Show the time spent in each phase of the server tick","Flags":0,"Name":"timings","Overloads":[{"Chaining":false,"Parameters":[{"Name":"action","Optional":true,"Options":0,"Type":314598… (226 car.)
+AvailableCommands, commandes : {"Description":"Show the world seed","Flags":0,"Name":"seed","Overloads":[],"PermissionLevel":1}
+AvailableCommands, commandes : {"Description":"Teleport a player to a dimension","Flags":0,"Name":"dimension","Overloads":[{"Chaining":false,"Parameters":[{"Name":"dimension","Optional":false,"Options":0,"Type":3145995},{"Name":"pl… (273 car.)
+AvailableCommands, commandes : {"Description":"Toggle a player ability","Flags":0,"Name":"ability","Overloads":[{"Chaining":false,"Parameters":[{"Name":"target","Optional":false,"Options":0,"Type":1048584},{"Name":"ability","Option… (322 car.)
 ```
 
 <!-- parity:fin -->
