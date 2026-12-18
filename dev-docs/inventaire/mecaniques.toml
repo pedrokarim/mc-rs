@@ -613,9 +613,9 @@ evidence = "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Prise des points d'intér�
 [[mechanic]]
 group = "Villages"
 name = "Commerce avec les villageois"
-status = "partiel"
-detail = "UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; offres de chaque métier et du marchand ambulant comparées à BDS 1.26.70.3 (suite de parité echanges, 14 sur 14 : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers) ; remise de guérison relevée sur BDS (chaque prix baissé de la partie entière de 125 × son multiplicateur, au moins un) et appliquée (suite de parité villages-restes) ; cartes d'exploration centrées sur la structure visée (suite cartes) ; reste l'ordre des remises du héros et de la guérison"
-evidence = "dev-docs/38-PARITE-BDS.md (Tables de butin et échanges) ; dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; scripts/dev/bds_capture/harnesses/78-echanges.json ; scripts/dev/bds_capture/harnesses/88-villages-restes.json ; crates/mc-rs-server/src/entity_interact/trading.rs"
+status = "vérifié"
+detail = "UpdateTrade, échange, expérience, montée de niveau et Héros du village comme BDS ; offres de chaque métier et du marchand ambulant comparées à BDS 1.26.70.3 (suite de parité echanges, 14 sur 14 : livres enchantés, armures teintes, cartes d'exploration, flèches à effet, paliers) ; remise de guérison relevée sur BDS (chaque prix baissé de la partie entière de 125 × son multiplicateur, au moins un) et appliquée (suite de parité villages-restes) ; cartes d'exploration centrées sur la structure visée (suite cartes) ; remise du héros avant celle de la guérison, comme BDS (villages-restes/guerison-heros)"
+evidence = "dev-docs/38-PARITE-BDS.md (Tables de butin et échanges) ; dev-docs/07-ENTITY-SYSTEM.md (Commerce) ; scripts/dev/bds_capture/harnesses/78-echanges.json ; scripts/dev/bds_capture/harnesses/88-villages-restes.json (guerison-prix, guerison-heros) ; crates/mc-rs-server/src/entity_interact/trading.rs"
 
 [[mechanic]]
 group = "Villages"

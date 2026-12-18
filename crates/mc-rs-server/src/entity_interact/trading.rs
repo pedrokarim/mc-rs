@@ -820,19 +820,19 @@ impl Pricing {
 /// Prix affiché du premier objet demandé. Guérison relevée sur BDS 1.26.70.3 (bibliothécaire guéri,
 /// `villages-explo`) : chaque prix baisse de la partie entière de 125 × le multiplicateur de l'offre (24 papiers
 /// à 0,05 : 18 ; livre enchanté à 28 émeraudes et 0,2 : 3), sans descendre sous un.
-// shortcut: remise de guérison appliquée avant celle du héros, l'ordre des deux n'est pas relevé ; à mesurer avec un
-// joueur Héros du village devant un villageois guéri.
+/// The hero discount comes first, then the cure one (BDS 1.26.70.3, `villages-restes/guerison-heros`: cured cleric,
+/// player under Hero of the Village V, 32 rotten flesh shown at 9, 22 nether warts at 4).
 fn priced_first_input(offer: &Offer, pricing: Pricing) -> ItemStack {
     let mut input = offer.want_a.clone();
-    if pricing.cure > 0 {
-        let discount = (pricing.cure as f32 * offer.price_multiplier).floor() as i32;
-        input.count = (i32::from(input.count) - discount).max(1) as u16;
-    }
     if let Some(amplifier) = pricing.hero {
         // BDS 1.26.66.1, cx-hero-prix-bds : la remise est tronquée, puis vaut au moins un.
         let fraction = 0.30 + 0.0625 * f32::from(amplifier);
         let discount = (f32::from(input.count) * fraction) as u16;
         input.count = input.count.saturating_sub(discount.max(1)).max(1);
+    }
+    if pricing.cure > 0 {
+        let discount = (pricing.cure as f32 * offer.price_multiplier).floor() as i32;
+        input.count = (i32::from(input.count) - discount).max(1) as u16;
     }
     input
 }
@@ -1408,6 +1408,32 @@ mod tests {
                 priced_first_input(&offer(count, multiplier), cured).count,
                 price
             );
+        }
+    }
+
+    #[test]
+    fn hero_discount_comes_before_the_cure_one() {
+        // Cured cleric, player under Hero of the Village V, on BDS 1.26.70.3 (`villages-restes/guerison-heros`).
+        let pricing = Pricing {
+            hero: Some(4),
+            cure: 125,
+        };
+        let offer = |count: u16| Offer {
+            net_id: 1,
+            want_a: ItemStack::new(1, count, 0),
+            want_b: None,
+            exact_meta: [false; 2],
+            gives: ItemStack::new(1, 1, 0),
+            max_uses: 16,
+            uses: 0,
+            trader_exp: 1,
+            reward_exp: true,
+            price_multiplier: 0.05,
+            price_multiplier_b: 0.0,
+            tier: 0,
+        };
+        for (count, price) in [(32, 9), (3, 1), (2, 1), (4, 1), (9, 1), (5, 1), (22, 4)] {
+            assert_eq!(priced_first_input(&offer(count), pricing).count, price);
         }
     }
 

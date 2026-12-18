@@ -620,7 +620,12 @@ puis laisse place au villageois avec le son « unfect » ; mc-rs garde le jou
 (`mcrs:CuredBy`) et la finit au premier tick. Le noyé ne vise un villageois que s'il est dans l'eau ou s'il fait
 nuit (`drowned.json`) : de jour, au sec, il ne le frappe pas (`noye-jour`).
 
-Restent : l'ordre des remises du héros et de la guérison, pris ici guérison d'abord ; la poursuite d'un
+Devant un joueur sous Héros du village, la remise du héros passe avant celle de la guérison (`guerison-heros` :
+prêtre guéri, joueur sous Héros du village V, soit 55 % de remise). 32 chairs putréfiées valent 9 chez BDS :
+32 − 17 = 15, puis 15 − 6 ; dans l'autre ordre, 26 − 14 = 12. Les 22 verrues du Nether valent 4, les 9 fioles 1.
+mc-rs applique cet ordre, à l'écran comme au paiement.
+
+Restent : la poursuite d'un
 villageois qui fuit, que le noyé et le zombie de mc-rs manquent parfois en 6 s quand ceux de BDS frappent en 1 à
 2 s (`noye-nuit`) ; les golems et bébés tortues comme cibles des zombies.
 

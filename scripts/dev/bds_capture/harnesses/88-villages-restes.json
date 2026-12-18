@@ -236,6 +236,114 @@
      "order": "sequence"
     }
    ]
+  },
+  {
+   "name": "guerison-heros",
+   "domain": "villages",
+   "description": "Comme guerison-prix, le joueur sous Héros du village de niveau 5 (village_hero 4) à l'ouverture de l'écran du prêtre guéri : ordre des deux remises, lu dans les prix des offres.",
+   "steps": [
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/difficulty hard"
+    },
+    {
+     "command": "/time set 18000"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -6.5"
+    },
+    {
+     "wait_chunks": 4
+    },
+    {
+     "command": "/fill 2996 -60 -6 3006 -56 4 air"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/fill 2999 -60 -1 3001 -58 1 glass"
+    },
+    {
+     "command": "/setblock 3000 -60 0 air"
+    },
+    {
+     "command": "/setblock 3000 -59 0 air"
+    },
+    {
+     "command": "/setblock 3000 -60 -1 air"
+    },
+    {
+     "command": "/summon zombie_villager 3000.5 -60 0.5 0 0 minecraft:become_cleric"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @e[type=zombie_villager] weakness 300 0"
+    },
+    {
+     "command": "/give @s golden_apple 1"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -1.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "interact": "minecraft:zombie_villager_v2"
+    },
+    {
+     "wait": "303s"
+    },
+    {
+     "command": "/tp @s 3000.5 -60 -1.5"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "command": "/effect @s village_hero 120 4 true"
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "interact": "minecraft:villager_v2"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "close": true
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/effect @s clear"
+    }
+   ],
+   "compare": [
+    {
+     "label": "écran du prêtre guéri, joueur Héros du village",
+     "packets": [
+      "UpdateTrade"
+     ],
+     "fields": [
+      "DisplayName",
+      "TradeTier",
+      "WindowType"
+     ],
+     "order": "sequence"
+    }
+   ]
   }
  ]
 }
