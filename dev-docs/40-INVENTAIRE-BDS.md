@@ -99,7 +99,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Joueur
 
-- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale et saut tenu menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suite marche 12 harnais sur 12 ; restent un recul reçu touches tenues, et le serveur suit le client accroupi, à la nage, en vol, dans un liquide, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente
+- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu et accroupi menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suite marche 16 harnais sur 18 ; restent la marche lente d'un client immobile, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client à la nage, en vol, dans un liquide, sur une échelle, sur la glace et les blocs qui freinent, avec un effet de vitesse, de lenteur, de saut, de lévitation ou de chute lente
 
 ### Mécaniques : Postes de travail
 

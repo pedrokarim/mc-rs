@@ -265,6 +265,9 @@ pub struct PlayerAuthInput {
     /// Identifiant unique du véhicule que le client simule lui-même
     /// (gophertunnel `ClientPredictedVehicle`).
     pub client_predicted_vehicle: Option<i64>,
+    /// Move vector of the analogue input (`AnalogMoveVector`), the only one BDS 1.26.70.3 moves the player with;
+    /// `None` when the end of the packet could not be read.
+    pub analogue_move_vector: Option<[f32; 2]>,
     /// Erreur rencontrée dans les blocs optionnels qui suivent le mouvement :
     /// le mouvement reste exploitable, le reste du paquet est abandonné.
     pub trailing_error: Option<String>,
@@ -838,14 +841,14 @@ struct PlayerAuthInputTail {
     block_actions: Vec<BlockAction>,
     vehicle_rotation: Option<[f32; 2]>,
     client_predicted_vehicle: Option<i64>,
+    analogue_move_vector: Option<[f32; 2]>,
 }
 
-/// Ordre 2193 (gophertunnel `packet/player_auth_input.go` `Marshal`,
-/// CloudburstProtocol `PlayerAuthInputSerializer_v2193`) : cinq optionnels
-/// simples (transaction UseItem, ItemStackRequest, actions de bloc, rotation
-/// de véhicule, véhicule prédit), puis vecteurs analogique, orientation
-/// caméra et mouvement brut (ignorés). La présence est portée par les
-/// booléens, plus par les drapeaux.
+/// Order since 2193 (gophertunnel `packet/player_auth_input.go` `Marshal`, CloudburstProtocol
+/// `PlayerAuthInputSerializer_v2193`, unchanged up to 2259): five single optionals (UseItem transaction,
+/// ItemStackRequest, block actions, vehicle rotation, predicted vehicle), whose presence is carried by their
+/// booleans and no longer by the flags, then the analogue move vector, the camera orientation and the raw move
+/// vector; the last two are read and dropped.
 fn decode_player_auth_input_tail(
     reader: &mut ProtoReader,
 ) -> Result<PlayerAuthInputTail, ProtoReadError> {
@@ -854,12 +857,16 @@ fn decode_player_auth_input_tail(
     let block_actions = read_optional(reader, decode_block_actions)?.unwrap_or_default();
     let vehicle_rotation = read_optional(reader, |r| Ok([r.read_f32_le()?, r.read_f32_le()?]))?;
     let client_predicted_vehicle = read_optional(reader, |r| r.read_var_i64())?;
+    let analogue_move_vector = [reader.read_f32_le()?, reader.read_f32_le()?];
+    let _camera_orientation = read_vec3(reader)?;
+    let _raw_move_vector = [reader.read_f32_le()?, reader.read_f32_le()?];
     Ok(PlayerAuthInputTail {
         item_interaction,
         item_stack_request,
         block_actions,
         vehicle_rotation,
         client_predicted_vehicle,
+        analogue_move_vector: Some(analogue_move_vector),
     })
 }
 
@@ -893,6 +900,7 @@ impl PlayerAuthInput {
                     block_actions: Vec::new(),
                     vehicle_rotation: None,
                     client_predicted_vehicle: None,
+                    analogue_move_vector: None,
                 },
                 Some(e.to_string()),
             ),
@@ -913,6 +921,7 @@ impl PlayerAuthInput {
             item_stack_request: tail.item_stack_request,
             vehicle_rotation: tail.vehicle_rotation,
             client_predicted_vehicle: tail.client_predicted_vehicle,
+            analogue_move_vector: tail.analogue_move_vector,
             trailing_error,
         })
     }
@@ -2874,10 +2883,14 @@ mod tests {
         for _ in 0..2 {
             w.write_bool(false); // véhicule
         }
+        for v in [0.0, 0.7, 0.0, 0.0, 1.0, 0.0, 0.7] {
+            w.write_f32_le(v); // analogue move vector, camera orientation, raw move vector
+        }
         let bytes = w.into_bytes();
 
         let pai = PlayerAuthInput::decode(&mut ProtoReader::new(&bytes)).unwrap();
         assert_eq!(pai.trailing_error, None);
+        assert_eq!(pai.analogue_move_vector, Some([0.0, 0.7]));
         assert_eq!(pai.input_flags, (1u128 << 25) | (1u128 << 65));
         assert_eq!(pai.block_actions.len(), 1);
         assert_eq!(pai.block_actions[0].position, [1, 64, -3]);

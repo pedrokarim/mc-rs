@@ -41,9 +41,14 @@ const CORRECTION_INTERVAL: u64 = 6;
 const OFFSET_LIFETIME: u64 = 10;
 /// Velocity added at most per input to bring the body toward the client.
 const PULL_TOWARD_CLIENT: f32 = 0.005;
-/// Distance on one axis under which the body takes the client's coordinate: a first walking step of 0.098 is taken,
-/// a first sprinting step of 0.1274 is not (BDS 1.26.70.3).
-// shortcut: seuil relevé entre 0,098 et 0,1274, à resserrer par des essais de décalage d'un client qui prédit.
+/// Factor of the move vector when sneaking, applied by the server itself: an analogue vector of 1 with the sneak
+/// flags moves the player as an analogue vector of 0.3 without them (BDS 1.26.70.3, suite `marche`).
+const SNEAK_FACTOR: f32 = 0.3;
+/// Distance on one axis under which the body takes the client's coordinate: a first sprinting step of 0.09975 is
+/// taken, one of 0.10007 is not (BDS 1.26.70.3, suite `marche`, harnesses `seuil-*`).
+// shortcut: sous un pas d'environ 0,07 par entrée (vecteur analogique de 0,3, accroupi), BDS cesse de reprendre un
+// client immobile après un nombre d'entrées qui dépend de la vitesse et du passé (17 depuis le repos à 0,3, 9 à 0,4,
+// jamais à 0,2) ; mc-rs le reprend toujours, à reprendre quand la règle sera trouvée (doc 44, « Joueur à pied »).
 const TAKE_CLIENT_AXIS: f32 = 0.1;
 
 /// `PlayerAuthInputFlags` bits of the jump key (gophertunnel `InputFlagJumpDown`, `InputFlagJumping`) and of the
@@ -73,7 +78,8 @@ pub(super) struct MotionInput {
     pub tick: u64,
     pub position: [f32; 3],
     pub yaw: f32,
-    pub move_vector: [f32; 2],
+    /// Analogue move vector: BDS reads neither `MoveVector` nor `RawMoveVector`.
+    pub move_vector: Option<[f32; 2]>,
     pub input_flags: u128,
     pub delta: [f32; 3],
     pub riding: bool,
@@ -152,7 +158,16 @@ impl Connection {
         let since_correction = body
             .last_correction
             .map_or(u64::MAX, |t| input.tick.saturating_sub(t));
-        step(&mut cache, body, input, speed, air_speed, self.is_sprinting);
+        let sneaking = self.is_sneaking;
+        step(
+            &mut cache,
+            body,
+            input,
+            speed,
+            air_speed,
+            self.is_sprinting,
+            sneaking,
+        );
         if since_correction > CORRECTION_INTERVAL {
             pull_toward(&mut body.velocity, body.feet, body.client_feet);
         }
@@ -198,11 +213,12 @@ impl Connection {
 
     /// Situations the model does not cover yet: the server takes the client's position there, as before.
     fn trusts_client(&self, input: &MotionInput) -> bool {
-        // shortcut: accroupi, nage, vol, vol plané, monture, effets de vitesse, de lenteur, de saut, de lévitation et
-        // de chute lente, liquides, échelles, toiles et blocs qui freinent ou glissent ne sont pas relevés sur BDS ;
-        // le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
+        // shortcut: nage, vol, vol plané, monture, accroupi au bord d'un vide, effets de vitesse, de lenteur, de saut,
+        // de lévitation et de chute lente, liquides, échelles, toiles et blocs qui freinent ou glissent ne sont pas
+        // relevés sur BDS ; le serveur y suit le client, à relever un par un (doc 44, « Joueur à pied »).
         input.riding
-            || self.is_sneaking
+            || input.move_vector.is_none()
+            || (self.is_sneaking && self.at_edge(feet_of(input.position)))
             || self.is_swimming
             || self.player.flying
             || self.player.gliding
@@ -218,6 +234,30 @@ impl Connection {
             .iter()
             .any(|e| self.player.effects.has(*e))
             || self.special_blocks_around(feet_of(input.position))
+    }
+
+    /// Some side of the player has nothing under it down to a step: BDS holds back a sneaking player there, by a rule
+    /// not measured yet (BDS stopped a player who did not move at x 21.2733 from the edge of a block at x 21).
+    fn at_edge(&self, feet: [f32; 3]) -> bool {
+        let Ok(mut cache) = self.chunk_cache.lock() else {
+            return true;
+        };
+        let reach = f64::from(PLAYER_WIDTH) / 2.0;
+        [(-reach, 0.0), (reach, 0.0), (0.0, -reach), (0.0, reach)]
+            .iter()
+            .any(|(dx, dz)| {
+                let below = [
+                    f64::from(feet[0]) + dx,
+                    f64::from(feet[1]) - mob_physics::STEP_HEIGHT,
+                    f64::from(feet[2]) + dz,
+                ];
+                mob_physics::fits(
+                    &mut cache,
+                    below,
+                    f64::from(PLAYER_WIDTH),
+                    f64::from(PLAYER_HEIGHT),
+                )
+            })
     }
 
     /// Liquids, climbable blocks and blocks that change the movement, at the feet, the head or under the player.
@@ -289,6 +329,7 @@ fn step(
     speed: f32,
     air_speed: f32,
     sprinting: bool,
+    sneaking: bool,
 ) {
     let yaw = input.yaw.to_radians();
     let forward = [-yaw.sin(), yaw.cos()];
@@ -306,7 +347,11 @@ fn step(
     } else {
         air_speed
     };
-    let [ax, az] = input_acceleration(input.move_vector, input.yaw, speed);
+    let mut move_vector = input.move_vector.unwrap_or_default();
+    if sneaking {
+        move_vector = move_vector.map(|c| c * SNEAK_FACTOR);
+    }
+    let [ax, az] = input_acceleration(move_vector, input.yaw, speed);
     body.velocity[0] += ax;
     body.velocity[2] += az;
 }

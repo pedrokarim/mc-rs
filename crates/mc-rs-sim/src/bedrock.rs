@@ -582,9 +582,10 @@ pub fn encode_player_auth_input(input: &AuthInput) -> Vec<u8> {
     for _ in 0..5 {
         w.write_bool(false);
     }
-    // Clavier/souris : pas de stick analogique.
-    w.write_f32_le(0.0);
-    w.write_f32_le(0.0);
+    // Analogue move vector: BDS 1.26.70.3 moves the player with this one only, keyboard included
+    // (dev-docs/44, « Joueur à pied »).
+    w.write_f32_le(input.move_vec[0]);
+    w.write_f32_le(input.move_vec[1]);
     let camera = direction_vector(input.pitch, input.yaw);
     w.write_f32_le(camera[0]);
     w.write_f32_le(camera[1]);
@@ -740,9 +741,9 @@ mod tests {
         for _ in 0..5 {
             assert!(!r.read_bool().unwrap());
         }
-        // analogMoveVector
+        // analogMoveVector = moveVector
         assert_eq!(r.read_f32_le().unwrap(), 0.0);
-        assert_eq!(r.read_f32_le().unwrap(), 0.0);
+        assert_eq!(r.read_f32_le().unwrap(), 1.0);
         // cameraOrientation (yaw 90 → -X, cf. PMMP getDirectionVector)
         let camera = [
             r.read_f32_le().unwrap(),

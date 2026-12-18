@@ -151,7 +151,7 @@ impl Connection {
                 tick: pkt.tick,
                 position: reported,
                 yaw: pkt.yaw,
-                move_vector: [pkt.move_vec_x, pkt.move_vec_z],
+                move_vector: pkt.analogue_move_vector,
                 input_flags: pkt.input_flags,
                 delta: pkt.delta,
                 riding: riding != 0,

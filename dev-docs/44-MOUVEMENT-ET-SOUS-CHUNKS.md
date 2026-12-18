@@ -194,12 +194,13 @@ et saut), sans bouger : la position qu'il annonce reste celle où la dernière 
 le client, et BDS révèle sa simulation du joueur par ses corrections de type 0. Avec `predict`, le bot marche lui-même
 sur un sol plat comme le client. Ce que fait BDS, à chaque `PlayerAuthInput` :
 
-- il avance sa copie du corps du joueur avec la physique vanilla : le vecteur de déplacement, ramené à une longueur de
-  1, × 0,98 × la vitesse de déplacement (0,1 ; × 1,3 en sprint) le long du lacet au sol, × 0,02 (0,026 en sprint) en
-  l'air ; touche de saut tenue au sol, vitesse verticale de 0,42, et en sprint un élan de 0,2 vers l'avant ; collisions,
-  gravité, frottement du sol (0,546 sur la pierre) ou de l'air (0,91) selon l'état au début de l'entrée. À vitesse
-  établie, la marche fait 0,2159 bloc par tick et le sprint 0,2806 ;
-- un axe à moins de 0,1 du client prend la coordonnée du client (seuil entre 0,098, repris, et 0,1274, pas repris) ;
+- il avance sa copie du corps du joueur avec la physique vanilla : le vecteur analogique (`AnalogMoveVector`, le seul
+  des trois vecteurs du paquet qu'il lit, même en mode souris), ramené à une longueur de 1, × 0,3 si le joueur est
+  accroupi, × 0,98 × la vitesse de déplacement (0,1 ; × 1,3 en sprint) le long du lacet au sol, × 0,02 (0,026 en sprint)
+  en l'air ; touche de saut tenue au sol, vitesse verticale de 0,42, et en sprint un élan de 0,2 vers l'avant ;
+  collisions, gravité, frottement du sol (0,546 sur la pierre) ou de l'air (0,91) selon l'état au début de l'entrée. À
+  vitesse établie, la marche fait 0,2159 bloc par tick et le sprint 0,2806 ;
+- un axe à moins de 0,1 du client prend la coordonnée du client (un premier pas de 0,09975 est repris, un de 0,10007 ne l'est pas) ;
 - au-delà d'une distance au carré de 0,5, le seuil `player-position-acceptance-threshold` de BDS, il corrige aussitôt,
   puis au plus toutes les 6 entrées ;
 - un écart qui dure 10 entrées est corrigé ; un écart ne compte qu'à partir de 6 entrées après une correction, si bien
@@ -212,10 +213,31 @@ relance à 16 entrées y étaient déjà. Ce modèle redonne au dix-millième le
 de côté, de la diagonale, des touches tenues une à huit entrées et du saut tenu quand le bot retombe de lui-même après
 chaque correction. Un bot qui marche comme le client n'est jamais corrigé.
 
+Vecteurs et accroupi, relevés le même jour. Un vecteur analogique de 0,3 avec `MoveVector` et `RawMoveVector` à 1 fait
+marcher le joueur au pas lent ; l'inverse le fait marcher au pas normal ; un vecteur analogique nul ne le fait pas
+avancer. Accroupi, le facteur de 0,3 vient du serveur : avec `MoveVector` à 0,3 ou à 1 et le vecteur analogique à 1, BDS
+donne les mêmes corrections qu'un joueur debout au vecteur analogique de 0,3, et un bot qui marche lui-même au pas
+accroupi n'est jamais corrigé. La position annoncée par un client accroupi reste celle des yeux à 1,62 au-dessus des
+pieds : un client accroupi immobile n'est pas corrigé.
+
+Règles de BDS pas encore trouvées :
+
+- sous un pas d'environ 0,07 bloc par entrée, BDS cesse de reprendre la position d'un client immobile au bout d'un
+  nombre d'entrées qui dépend de la vitesse et de ce qui précède : depuis le repos, 17 entrées au vecteur 0,3 (accroupi
+  ou non), 9 à 0,4, jamais à 0,15 ni à 0,2 ; après une correction, 14 ou 15 entrées à 0,3 (corrections aux entrées 27,
+  51, 76, 100 et 124, trois passes identiques) et 7 à 0,4. Une pause de 11 entrées remet le compte à zéro, une pause de
+  2 ou 4 entrées n'en efface qu'une partie. Ni une somme des distances reprises, ni un compteur qui décroît, ni un
+  frottement à part sur les entrées reprises ne redonnent ces nombres. Un client qui marche lui-même n'est jamais
+  concerné ;
+- accroupi au bord d'un vide, BDS retient un client immobile : le corps s'arrête à x 21,2733 au bord d'un bloc qui finit
+  à x 21, sa vitesse sur cet axe tombe à 0, et sans s'accroupir il passe le bord. Un client qui avance lui-même au-delà
+  du bord est suivi et tombe : la reprise de sa position l'emporte.
+
 mc-rs fait de même depuis le 18 décembre 2026 avec le réglage `[movement] simulate_players` (coupé par défaut,
 `connection/player_motion.rs`, collisions de `mob_physics`). Le corps est replacé à la destination d'une téléportation,
 et repart de la position du client quand le serveur a déplacé le joueur autrement (réapparition, dimension). Suite
-`marche` : 12 harnais sur 12 avec le réglage.
+`marche` : 16 harnais sur 18 avec le réglage, les deux autres sont les règles à trouver ci-dessus (harnais
+`accroupi-immobile` et `accroupi-bord`).
 
 Délai de réponse, mesuré le 18 décembre 2026 entre l'écriture d'une entrée par le bot et la réception de sa correction.
 gophertunnel garde les paquets écrits et les envoie toutes les 50 ms (`FlushRate`), à une phase propre à chaque
@@ -227,9 +249,10 @@ l'entrée qui la précède partent ensemble). Écarts restants, chacun en `short
 
 - un recul reste suivi par `knockback.rs`, la marche reprend après lui. Le corps commun reprend la hauteur du client, et
   la suite `reculs` dépend alors de la phase d'envoi du bot, dont les entrées n'y partent pas aussitôt ;
-- le serveur suit le client accroupi, à la nage, en vol, en vol plané, en monture, dans un liquide, sur une échelle, une
-  liane, un échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de
-  lenteur, de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.
+- mc-rs reprend toujours un client immobile qui avance lentement, et il suit le client accroupi au bord d'un vide ;
+- le serveur suit le client à la nage, en vol, en vol plané, en monture, dans un liquide, sur une échelle, une liane, un
+  échafaudage, dans une toile, sur la glace, le slime et les blocs qui freinent, avec un effet de vitesse, de lenteur,
+  de saut, de lévitation ou de chute lente, et près d'un chunk pas chargé : rien de cela n'est relevé.
 
 ### Travail à prévoir
 

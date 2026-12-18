@@ -314,6 +314,248 @@
       ]
     },
     {
+      "name": "seuil-dessous",
+      "domain": "joueur",
+      "description": "Sprint tenu une entrée avec un vecteur de 0,783 : premier pas de 0,09975, sous le seuil de 0,1, repris du client, aucune correction.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0.783
+            ],
+            "seconds": 0.05,
+            "idle": 2,
+            "sprint": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seuil-dessus",
+      "domain": "joueur",
+      "description": "Sprint tenu une entrée avec un vecteur de 0,7855 : premier pas de 0,10007, au-dessus du seuil de 0,1, pas repris, puis corrigé.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              0.7855
+            ],
+            "seconds": 0.05,
+            "idle": 2,
+            "sprint": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vecteur-analogique",
+      "domain": "joueur",
+      "description": "Touche avant tenue deux secondes, MoveVector et RawMoveVector à 0,3, vecteur analogique à 1 : le serveur mène le joueur au pas, il ne lit que le vecteur analogique.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1,
+            "scale": [
+              0.3,
+              0.3,
+              1
+            ]
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accroupi-suivre",
+      "domain": "joueur",
+      "description": "Accroupi, touche avant tenue trois secondes, le bot marche lui-même à 0,3 du pas comme le client : aucune correction.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 3,
+            "idle": 1,
+            "sneak": true,
+            "predict": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accroupi-immobile",
+      "domain": "joueur",
+      "description": "Accroupi, touche avant tenue deux secondes, le bot ne bouge pas : BDS le reprend 17 entrées, puis le corrige.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 2,
+            "idle": 1,
+            "sneak": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "mc-rs reprend toujours un client immobile qui avance lentement ; la règle de BDS (17 entrées à 0,3 du pas, 9 à 0,4, jamais à 0,2) n'est pas trouvée (doc 44, Joueur à pied)."
+    },
+    {
+      "name": "accroupi-bord",
+      "domain": "joueur",
+      "description": "Accroupi, le bot marche lui-même vers le bord de la plateforme sans s'y arrêter : BDS le suit et le laisse tomber.",
+      "prepare": [
+        {
+          "command": "/tp @s 20.0 200 0.5 -90 0"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "steps": [
+        {
+          "keys": {
+            "move": [
+              0,
+              1
+            ],
+            "seconds": 3,
+            "idle": 1,
+            "sneak": true,
+            "predict": true
+          }
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CorrectPlayerMovePrediction"
+          ],
+          "ignore": [
+            "Tick"
+          ]
+        }
+      ],
+      "known": "au bord d'un vide, mc-rs suit le client accroupi : la règle de BDS qui retient le joueur n'est pas relevée (doc 44, Joueur à pied)."
+    },
+    {
       "name": "saut",
       "domain": "joueur",
       "description": "Touche avant et saut tenus : saut de 0,42, accélération de 0,0196 en l'air.",

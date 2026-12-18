@@ -26,6 +26,12 @@ type keysStep struct {
 	Sprint bool `json:"sprint"`
 	// Jump: the jump key is held with the move keys (JumpDown, Jumping, StartJumping on the first input).
 	Jump bool `json:"jump"`
+	// Sneak: the sneak key is held from the first input of the step to the end of the move keys (SneakDown,
+	// Sneaking, StartSneaking on the first input, StopSneaking on the first input after).
+	Sneak bool `json:"sneak"`
+	// Scale: factors for MoveVector, RawMoveVector and AnalogueMoveVector, in that order, 0 for 1: the client
+	// scales MoveVector when sneaking, the server may read any of the three.
+	Scale [3]float32 `json:"scale"`
 	// Predict: the bot walks itself on flat ground as the client does (keysWalk) and reports its position, which
 	// the server should never correct.
 	Predict bool `json:"predict"`
@@ -41,6 +47,10 @@ type keysState struct {
 	sprint  bool
 	jump    bool
 	predict bool
+	// sneak: inputs left with the sneak key held, sneaking: it was held at the previous input.
+	sneak    int
+	sneaking bool
+	scale    [3]float32
 	// vx, vz: horizontal velocity of the bot's own walk (Predict), after the friction of the tick.
 	vx, vz float32
 	// held: the keys of the previous input, for the Start and Stop flags.
@@ -64,7 +74,10 @@ func (b *botSession) keys(k keysStep) string {
 	}
 	plan = append(plan, keysHold{mgl32.Vec2{k.Move[0], k.Move[1]}, inputsOf(k.Seconds)})
 	plan = append(plan, keysHold{mgl32.Vec2{}, inputsOf(k.Idle)})
-	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict}
+	s := &keysState{sprint: k.Sprint, jump: k.Jump, predict: k.Predict, scale: k.Scale}
+	if k.Sneak {
+		s.sneak = inputsOf(k.Before) + inputsOf(k.Seconds)
+	}
 	b.mu.Lock()
 	b.keysHeld, s.start = s, math.MaxUint64
 	b.mu.Unlock()
@@ -124,6 +137,7 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 	}
 	move, was := hold.move, s.held.move
 	s.held = hold
+	b.keysSneak(s, flags)
 	if s.predict {
 		b.keysWalk(s, move, pk)
 	}
@@ -133,7 +147,13 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 		}
 		return
 	}
-	pk.MoveVector, pk.RawMoveVector, pk.AnalogueMoveVector = move, move, move
+	vectors := [3]*mgl32.Vec2{&pk.MoveVector, &pk.RawMoveVector, &pk.AnalogueMoveVector}
+	for i, v := range vectors {
+		*v = move
+		if s.scale[i] != 0 {
+			*v = move.Mul(s.scale[i])
+		}
+	}
 	if move[1] > 0 {
 		flags.Set(packet.InputFlagUp)
 	}
@@ -163,13 +183,36 @@ func (b *botSession) keysInput(pk *packet.PlayerAuthInput, flags *protocol.Input
 	}
 }
 
+// keysSneak sets the sneak flags of the input; called with mu held.
+func (b *botSession) keysSneak(s *keysState, flags *protocol.InputFlags) {
+	if b.tick < s.start {
+		return
+	}
+	if s.sneak > 0 {
+		s.sneak--
+		flags.Set(packet.InputFlagSneakDown)
+		flags.Set(packet.InputFlagSneaking)
+		if !s.sneaking {
+			flags.Set(packet.InputFlagStartSneaking)
+		}
+		s.sneaking = true
+		return
+	}
+	if s.sneaking {
+		flags.Set(packet.InputFlagStopSneaking)
+		s.sneaking = false
+	}
+}
+
 // Walking on flat ground, measured on BDS 1.26.70.3 (dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md, « Joueur à pied »), the
 // model of connection/player_motion.rs in mc-rs: the move vector, at most 1 long, × 0.98 × the movement speed (0.1,
-// × 1.3 sprinting) along the yaw, then the ground friction of stone (0.6 × 0.91).
+// × 1.3 sprinting, × 0.3 sneaking) along the yaw, then the ground friction of stone (0.6 × 0.91). The bot does not
+// stop at the edge of a block when sneaking.
 const (
 	keysInputDamping   = 0.98
 	keysWalkSpeed      = 0.1
 	keysSprintFactor   = 1.3
+	keysSneakFactor    = 0.3
 	keysGroundFriction = 0.546
 )
 
@@ -183,6 +226,9 @@ func (b *botSession) keysWalk(s *keysState, move mgl32.Vec2, pk *packet.PlayerAu
 	speed := float32(keysWalkSpeed)
 	if s.sprint && move != (mgl32.Vec2{}) {
 		speed *= keysSprintFactor
+	}
+	if s.sneaking {
+		speed *= keysSneakFactor
 	}
 	yaw := float64(b.yaw) * math.Pi / 180
 	fx, fz := float32(-math.Sin(yaw)), float32(math.Cos(yaw))
