@@ -15,7 +15,8 @@ Usage, from the repository root:
 The rule (AGENTS.md, "Taille des fichiers et des fonctions"): a file over FILE_LIMIT lines or a function over
 FUNCTION_LIMIT lines does not grow. The ones already past it are listed in file_sizes_limits.toml with their size
 of the day; --check fails when one of them grows or when another one passes the limit. The list only goes down:
---update lowers an entry that shrank and removes one split under the limit, it never adds nor raises one.
+--update lowers an entry that shrank and removes one split under the limit, it never adds nor raises one. A long
+function moved to another file keeps its entry (same name, gone from its old file, not longer).
 """
 
 import argparse
@@ -103,8 +104,18 @@ def check(update: bool) -> int:
         ("file", files, limit_files, FILE_LIMIT),
         ("function", fns, limit_fns, FUNCTION_LIMIT),
     ):
+        # A function moved to another file keeps the entry it had: same name, old key gone from the code.
+        gone = [key for key in limits if key not in current]
         for key, lines in sorted(current.items()):
             allowed = limits.get(key)
+            if allowed is None and kind == "function":
+                name = key.rsplit("::", 1)[1]
+                old = next((g for g in gone if g.rsplit("::", 1)[1] == name and limits[g] >= lines), None)
+                if old is not None:
+                    gone.remove(old)
+                    lowered.append(f"{kind} {old}: moved to {key}")
+                    allowed = limits.pop(old)
+                    limits[key] = allowed
             if allowed is None:
                 failures.append(f"{kind} {key}: {lines} lines, over the limit of {rule}: split it")
             elif lines > allowed:
