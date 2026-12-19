@@ -247,6 +247,16 @@ UNUSED_BY_BDS = {
 }
 
 
+# Packets a passing harness compares while it ignores a field that differs from BDS (doc 38, table of the ignored
+# fields): partial, whatever the harness says, until the field matches.
+FIELD_GAPS = {
+    "StartGame": "DayCycleLockTime : 0 chez mc-rs, 2 ou 10 chez BDS selon les jeux de relevés, cycle du jour actif ; règle non trouvée, champ ignoré par le banc",
+    "PlayerList": "Trusted du skin : vrai chez mc-rs ; BDS l'envoie faux dans 882 relevés, vrai dans reglages-serveur et absent dans administration ; règle non trouvée, à relever avec un client connecté par Xbox (le mettre à faux pourrait masquer les skins)",
+    "CorrectPlayerMovePredictionPacket": "OnGround ignoré dans nage/suivre-* : mc-rs le tire du drapeau VerticalCollision, que le bot lève aussi dans l'eau et la lave ; à tirer de la simulation de mc-rs, après avoir refait ces harnais avec un bot qui ne le lève plus dans les liquides",
+    "MapData": "marqueur du joueur sur une carte agrandie : X = -63 chez mc-rs, -64 chez BDS sur la carte d'échelle 1 (cartes/agrandissement) ; mc-rs garde la formule de l'échelle 0 (shortcut: dans map/mod.rs)",
+}
+
+
 GOPHERTUNNEL_IDS = os.path.join(ROOT, ".reference", "gophertunnel", "minecraft", "protocol", "packet", "id.go")
 BDS_PACKETS = os.path.join(ROOT, "dev-docs", "inventaire", "paquets-bds.json")
 
@@ -355,6 +365,8 @@ def packets(sources, harnesses):
         # Un harnais réussi prouve la parité, même pour un paquet que mc-rs ignore comme BDS (emote, enclume).
         if value in compared:
             status, evidence = "vérifié", proof(compared[value])
+        if status in DONE and name in FIELD_GAPS:
+            status, detail = "partiel", " ; ".join(filter(None, [detail, FIELD_GAPS[name]]))
         if status != "vérifié" and name in UNUSED_BY_BDS:
             status, detail = "fait", " ; ".join(filter(None, [direction, UNUSED_BY_BDS[name]]))
         if status == "absent":
@@ -414,7 +426,20 @@ NEVER_CREATED = {
 
 
 # Entities whose mechanic is missing, in whole or in part: (status, detail).
-MISSING_MECHANIC: dict[str, tuple[str, str]] = {}
+MISSING_MECHANIC: dict[str, tuple[str, str]] = {
+    "minecraft:sulfur_cube": (
+        "partiel",
+        "apparition, œuf et seau comme BDS (suites entites et objets) ; à la mort du grand cube, mc-rs pose les petits à sa place, BDS les tire jusqu'à quatre blocs de lui (entites/*-sulfur_cube, position ignorée) ; sauts et comportements propres absents",
+    ),
+    "minecraft:vex": (
+        "partiel",
+        "invoqué par l'évocateur, vole et frappe ; monstres/vex échoue (18 et 19 décembre) : sur la durée du harnais, BDS touche le joueur deux fois, mc-rs une ; ne vise pas encore les villageois",
+    ),
+    "minecraft:ravager": (
+        "partiel",
+        "attaque retardée absente (delayed_attack : 0,75 s, coup à mi-course) : BDS joue attack.strong six ticks avant chaque coup, toutes les 31 ticks, mc-rs frappe comme un mob de mêlée (sons-melee/ravager)",
+    ),
+}
 
 
 def entities(dump, sources, harnesses):
@@ -459,7 +484,10 @@ def entities(dump, sources, harnesses):
             status = "fait" if refusal else "absent"
             out.append(item("Entités", ident, status, NEVER_CREATED[ident], proof(refusal) if refusal else ""))
             continue
-        if ident in dump.get("aliases", {}):
+        # A missing mechanic keeps the entity partial even when a harness creates it.
+        if ident in MISSING_MECHANIC:
+            status, detail = MISSING_MECHANIC[ident]
+        elif ident in dump.get("aliases", {}):
             status, detail = "fait", f"/summon crée {dump['aliases'][ident]}, comme BDS"
         elif ident == "minecraft:player":
             status, detail = "fait", "le joueur (connexion), pas un mob : /summon player refusé comme chez BDS"
@@ -473,9 +501,6 @@ def entities(dump, sources, harnesses):
             status, detail = "fait", "entité non vivante que /summon crée"
         elif ident in projectiles:
             status, detail = "fait", "projectile lancé par le joueur (projectile/mod.rs)"
-        # A missing mechanic keeps the entity partial even when a harness creates it.
-        elif ident in MISSING_MECHANIC:
-            status, detail = MISSING_MECHANIC[ident]
         elif created:
             status, detail = "fait", "entité créée par sa source (objet du joueur, tir d'un mob)"
         elif f'"{ident}"' in server_text:

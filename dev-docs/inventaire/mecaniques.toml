@@ -172,8 +172,8 @@ evidence = "crates/mc-rs-server/src/explosion.rs ; banc : survie-regles/creeper-
 group = "Monde"
 name = "Chargement et envoi des chunks au joueur"
 status = "partiel"
-detail = "harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs"
-evidence = "doc 38, suite chunks ; roadmap.html"
+detail = "plus de colonne vide dans la vue : une colonne sortie de la vue est oubliée et renvoyée à son retour, publication centrée sur le milieu du chunk du joueur comme BDS (vols droit, aller-retour, zigzag, sprint et téléportations de chunks-vol réussis sur mc-rs et sur BDS, 19 décembre) ; reste le carré : BDS envoie tout le carré de demi-côté R chunks, mc-rs le cercle, car avec le carré le vol de 30 bots de bds-capture load tombe à 15,5 à 17,3 TPS (à reprendre quand il tiendra 20 TPS) ; harnais surface, colonne-0-0 et bedrock échoués (génération : bedrock du fond et relief) ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs"
+evidence = "banc : chunks-vol, chunks/vue-complete ; doc 38 (Trous dans le terrain) ; roadmap.html"
 
 [[mechanic]]
 group = "Monde"
@@ -245,7 +245,7 @@ evidence = "banc : connexion/capacites, commandes/gamemode-spectator"
 group = "Joueur"
 name = "Mouvement du joueur tenu par le serveur"
 status = "partiel"
-detail = "téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile"
+detail = "téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile ; OnGround des corrections dans l'eau et la lave pris au drapeau VerticalCollision du bot, que le vrai client ne lève pas en nageant (champ ignoré dans nage/suivre-*, à tirer de la simulation de mc-rs)"
 evidence = "banc : mouvement (8 harnais), reculs (5), marche (18), nage (24), echelles (9), effets-mouvement (10), glace (6), slime-miel (11), echafaudage-mouvement (9), bulles (6) ; dev-docs/44-MOUVEMENT-ET-SOUS-CHUNKS.md (État de mc-rs, Joueur à pied)"
 
 [[mechanic]]
@@ -376,6 +376,13 @@ group = "Combat"
 name = "Effets de statut appliqués"
 status = "vérifié"
 evidence = "banc : commandes/effect"
+
+[[mechanic]]
+group = "Combat"
+name = "Attributs du joueur renvoyés avec sa vie"
+status = "partiel"
+detail = "au premier coup d'un nuage de potion persistante, BDS envoie ses 14 attributs (faim, saturation, épuisement, niveau…) avec la vie, mc-rs la vie seule ; même écart à l'explosion d'un cristal sur un joueur sous Résistance ; règle de BDS non trouvée"
+evidence = "banc : nuages/persistant-degats et dragon/cristal-resistance, échoués (dev-docs/inventaire/banc-nuages.md)"
 
 # ── Redstone et blocs actifs ──────────────────────────────────────────────────────────────────────
 
@@ -520,8 +527,8 @@ evidence = "banc : mobs/cochons-errants"
 [[mechanic]]
 group = "Mobs"
 name = "Combat des monstres"
-status = "vérifié"
-detail = "coups du zombie, son attack un tick après le coup de douze mobs de mêlée et angry du hoglin, du zoglin et du piglin barbare (suite sons-melee, sauf l'attaque retardée du ravageur), squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur et coups du vex réussis au banc ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; charges à la lance du cavalier du cheval zombie par la machine de BDS (repli au sud de la cible, utilisation de 238 ticks), coups en série ou replis selon la vitesse du cheval, zombie à pied ; bloqué contre le joueur après une utilisation, le zombie à pied de mc-rs le contourne et celui de BDS attend"
+status = "partiel"
+detail = "coups du zombie, son attack un tick après le coup de douze mobs de mêlée et angry du hoglin, du zoglin et du piglin barbare (suite sons-melee, sauf l'attaque retardée du ravageur), squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur réussis au banc ; coups du vex : sur la durée de monstres/vex, BDS touche le joueur deux fois et mc-rs une (échoué les 18 et 19 décembre) ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; charges à la lance du cavalier du cheval zombie par la machine de BDS (repli au sud de la cible, utilisation de 238 ticks), coups en série ou replis selon la vitesse du cheval, zombie à pied ; bloqué contre le joueur après une utilisation, le zombie à pied de mc-rs le contourne et celui de BDS attend"
 evidence = "banc : survie-combat/zombie-attaque, survie-combat/squelette, survie-combat/squelette-tir, monstres/creeper-meche, monstres/sorciere, monstres/pillard, monstres/araignee, monstres/evocateur, monstres/vex, mobs-restes/araignees-cible, mobs-restes/araignees-cavernes-cible, mobs-restes/sorciere-angle-7, mobs-restes/sorciere-recul, monstres/cavalier, cavalier/serie, cavalier/long, cavalier/a-pied-ouest, cavalier/a-pied-nord, sons-melee/zombie, sons-melee/husk, sons-melee/drowned, sons-melee/hoglin ; dev-docs/18-MOB-AI.md (Mobs spéciaux, Tirs des mobs, Charge du cheval zombie)"
 
 [[mechanic]]
@@ -534,8 +541,8 @@ evidence = "banc : blocs-masse/infestes, mobs-restes/poissons-argent-cible ; d
 [[mechanic]]
 group = "Mobs"
 name = "Montures et cavaliers"
-status = "fait"
-detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer"
+status = "partiel"
+detail = "cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer ; monstres/cavalier échoue avant toute comparaison les 18 et 19 décembre : BDS ne répond pas en 3 s au /effect instant_health du harnais, à refaire"
 evidence = "banc : monstres/cavalier ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Chevaux zombies) ; dev-docs/18-MOB-AI.md (Charge du cheval zombie)"
 
 [[mechanic]]
@@ -584,7 +591,7 @@ evidence = "banc : equipement-des-mobs/zombie, equipement-des-mobs/vache, equipe
 group = "Mobs"
 name = "Combat du dragon de l'Ender"
 status = "partiel"
-detail = "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; growl en vol et mob.warning joués au point d'attache de la tête comme BDS (5,6875 blocs vers la tête, 1 au-dessus) ; restent le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI)"
+detail = "état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; growl en vol et mob.warning joués au point d'attache de la tête comme BDS (5,6875 blocs vers la tête, 1 au-dessus) ; restent le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI) ; dragon/cristal-resistance échoue le 19 décembre : sous Résistance, le joueur garde 8,775 PV après l'explosion d'un cristal chez mc-rs, 6,775 chez BDS, qui renvoie aussi faim, saturation et épuisement avec la vie"
 evidence = "banc : dragon/vol, dragon/cristaux, dragon/flammes, dragon/cristal-resistance, dragon/cristal-frappe ; dev-docs/28-DIMENSIONS-SUIVIS.md (Combat du dragon) ; dev-docs/18-MOB-AI.md (Dragon de l'Ender)"
 
 [[mechanic]]
@@ -702,6 +709,13 @@ name = "Demandes du client hors des gestes de jeu"
 status = "vérifié"
 detail = "emote relayée aux autres joueurs, vol demandé (RequestAbility), commande des réglages, permissions demandées par un opérateur comme BDS ; choix de bloc et d'entité : objet, case, nom (GuiDataPickItem) et inventaire renvoyé de BDS (paquets-du-client, 10 harnais sur 10, 18 décembre 2026)"
 evidence = "banc : paquets-du-client (dev-docs/inventaire/banc-paquets-connexion.md)"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Identifiants des joueurs dans les paquets"
+status = "fait"
+detail = "un joueur garde son identifiant unique d'une session à l'autre, distinct de l'identifiant d'exécution de la session ; UpdatePlayerGameType de /gamemode, cible et attache de /camera, acteur de /particle et joueurs de SetScore portent l'identifiant unique, comme BDS (le vrai client restait dans son ancien mode) ; seuls les harnais de /gamemode le mesurent"
+evidence = "banc : commandes/gamemode-creative, gamemode-survival, gamemode-adventure, gamemode-spectator, gamemode-retour-survie ; commit b72deab5"
 
 [[mechanic]]
 group = "Réseau et serveur"

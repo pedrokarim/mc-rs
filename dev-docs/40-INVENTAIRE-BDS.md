@@ -19,10 +19,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 111 | 74 | 0 | 38 | 0 | 83 % |
+| Paquets | 223 | 107 | 74 | 4 | 38 | 0 | 81 % |
 | Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 96 | 35 | 0 | 0 | 0 | 100 % |
+| Entités | 131 | 94 | 34 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -34,15 +34,22 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
 | Mécaniques : Joueur | 21 | 20 | 0 | 1 | 0 | 0 | 95 % |
-| Mécaniques : Combat | 9 | 8 | 1 | 0 | 0 | 0 | 100 % |
+| Mécaniques : Combat | 10 | 8 | 1 | 1 | 0 | 0 | 90 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
-| Mécaniques : Mobs | 15 | 3 | 7 | 5 | 0 | 0 | 67 % |
+| Mécaniques : Mobs | 15 | 2 | 6 | 7 | 0 | 0 | 53 % |
 | Mécaniques : Villages | 5 | 1 | 0 | 4 | 0 | 0 | 20 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Réseau et serveur | 9 | 4 | 3 | 2 | 0 | 0 | 78 % |
+| Mécaniques : Réseau et serveur | 10 | 4 | 4 | 2 | 0 | 0 | 80 % |
 
 ## Éléments absents ou partiels
+
+### Paquets
+
+- `StartGame (11)` (partiel) : envoyé par le serveur ; utilisé par le serveur (START_GAME) ; DayCycleLockTime : 0 chez mc-rs, 2 ou 10 chez BDS selon les jeux de relevés, cycle du jour actif ; règle non trouvée, champ ignoré par le banc
+- `PlayerList (63)` (partiel) : utilisé par le serveur (PLAYER_LIST) ; Trusted du skin : vrai chez mc-rs ; BDS l'envoie faux dans 882 relevés, vrai dans reglages-serveur et absent dans administration ; règle non trouvée, à relever avec un client connecté par Xbox (le mettre à faux pourrait masquer les skins)
+- `MapData (67)` (partiel) : utilisé par le serveur (CLIENTBOUND_MAP_ITEM_DATA) ; marqueur du joueur sur une carte agrandie : X = -63 chez mc-rs, -64 chez BDS sur la carte d'échelle 1 (cartes/agrandissement) ; mc-rs garde la formule de l'échelle 0 (shortcut: dans map/mod.rs)
+- `CorrectPlayerMovePredictionPacket (161)` (partiel) : envoyé par le serveur ; utilisé par le serveur (CORRECT_PLAYER_MOVE_PREDICTION) ; OnGround ignoré dans nage/suivre-* : mc-rs le tire du drapeau VerticalCollision, que le bot lève aussi dans l'eau et la lave ; à tirer de la simulation de mc-rs, après avoir refait ces harnais avec un bot qui ne le lève plus dans les liquides
 
 ### Commandes
 
@@ -58,6 +65,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `commandBlockOutput` (absent) : envoyée au client, sans effet sur le serveur
 - `maxCommandChainLength` (absent) : envoyée au client, sans effet sur le serveur
 - `commandBlocksEnabled` (absent) : envoyée au client, sans effet sur le serveur
+
+### Entités
+
+- `minecraft:ravager` (partiel) : attaque retardée absente (delayed_attack : 0,75 s, coup à mi-course) : BDS joue attack.strong six ticks avant chaque coup, toutes les 31 ticks, mc-rs frappe comme un mob de mêlée (sons-melee/ravager)
+- `minecraft:sulfur_cube` (partiel) : apparition, œuf et seau comme BDS (suites entites et objets) ; à la mort du grand cube, mc-rs pose les petits à sa place, BDS les tire jusqu'à quatre blocs de lui (entites/*-sulfur_cube, position ignorée) ; sauts et comportements propres absents
+- `minecraft:vex` (partiel) : invoqué par l'évocateur, vole et frappe ; monstres/vex échoue (18 et 19 décembre) : sur la durée du harnais, BDS touche le joueur deux fois, mc-rs une ; ne vise pas encore les villageois
 
 ### Blocs
 
@@ -87,11 +100,15 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Décor : arbres, fleurs, herbes` (partiel) : herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; bouleaux et fleurs sauvages de la forêt de bouleaux (70,8 % des cases d'arbres et 55,6 % des plantes au même bloc) ; chênes, chênes à branches, lianes, tapis de feuilles, fleurs et herbe de la forêt (68,1 % des cases d'arbres et 53,7 % des plantes, 53 troncs de chêne sur 74 dans leur colonne) ; chênes des plaines (3 troncs sur 3 dans leur colonne) et nids d'abeilles, sans leurs abeilles ; arbres, lilas et fleurs de la forêt de fleurs (73,9 % des cases d'arbres et 58,4 % des plantes, 65 troncs de chêne sur 88 dans leur colonne) ; pins, épicéas, fougères, baies et champignons de la taïga et des plaines enneigées (79,4 % des cases d'arbres de la taïga, 83 troncs sur 102 dans leur colonne, 55,7 % des cases de plantes) ; pins et épicéas géants, podzol et rochers de la méga-taïga (74,7 % des cases d'arbres, 243 colonnes de rochers sur 243) ; pins et épicéas de montagne de la grove (65,3 % des cases d'arbres, 196 troncs sur 268 dans leur colonne) ; acacias, herbe et fleurs de la savane (84,6 % des cases d'arbres, 47 troncs sur 53 dans leur colonne, 77,7 % des cases de plantes) ; arbres et herbe de la savane morcelée (60,7 % des cases d'arbres) ; arbres géants, arbres, buissons, lianes, cacao, herbe, fougères, melons et lianes posées après coup de la jungle (30,4 % des cases d'arbres, 60 troncs sur 167 dans leur colonne, mc-rs en pose 296 ; 51,2 % des cases de plantes) ; bambous, podzol, arbres et herbe de la jungle de bambous (61,3 % des cases d'arbres, 74,8 % des cases de plantes, 1 948 colonnes de bambou sur 2 144) ; arbres et melons de la lisière de jungle (84,3 % des cases d'arbres) ; chênes à lianes, champignons géants, herbe, champignons et buissons morts du marais (77,0 % des cases d'arbres, 36 troncs sur 47 dans leur colonne ; 66,8 % des cases de plantes) ; arbres et plantes des autres biomes pas encore
 - `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
 - `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
-- `Chargement et envoi des chunks au joueur` (partiel) : harnais surface, colonne-0-0 et bedrock échoués au dernier lancement ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
+- `Chargement et envoi des chunks au joueur` (partiel) : plus de colonne vide dans la vue : une colonne sortie de la vue est oubliée et renvoyée à son retour, publication centrée sur le milieu du chunk du joueur comme BDS (vols droit, aller-retour, zigzag, sprint et téléportations de chunks-vol réussis sur mc-rs et sur BDS, 19 décembre) ; reste le carré : BDS envoie tout le carré de demi-côté R chunks, mc-rs le cercle, car avec le carré le vol de 30 bots de bds-capture load tombe à 15,5 à 17,3 TPS (à reprendre quand il tiendra 20 TPS) ; harnais surface, colonne-0-0 et bedrock échoués (génération : bedrock du fond et relief) ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
 
 ### Mécaniques : Joueur
 
-- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile
+- `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile ; OnGround des corrections dans l'eau et la lave pris au drapeau VerticalCollision du bot, que le vrai client ne lève pas en nageant (champ ignoré dans nage/suivre-*, à tirer de la simulation de mc-rs)
+
+### Mécaniques : Combat
+
+- `Attributs du joueur renvoyés avec sa vie` (partiel) : au premier coup d'un nuage de potion persistante, BDS envoie ses 14 attributs (faim, saturation, épuisement, niveau…) avec la vie, mc-rs la vie seule ; même écart à l'explosion d'un cristal sur un joueur sous Résistance ; règle de BDS non trouvée
 
 ### Mécaniques : Postes de travail
 
@@ -99,10 +116,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Mobs
 
+- `Combat des monstres` (partiel) : coups du zombie, son attack un tick après le coup de douze mobs de mêlée et angry du hoglin, du zoglin et du piglin barbare (suite sons-melee, sauf l'attaque retardée du ravageur), squelette au corps à corps et à l'arc, mèche du creeper, potions de la sorcière (visée balistique, recul de la potion de dégâts, cible à 10 blocs), arbalète du pillard, délai de cible des araignées (une chance sur 100 par tick, 48 apparitions relevées), crocs de l'évocateur réussis au banc ; coups du vex : sur la durée de monstres/vex, BDS touche le joueur deux fois et mc-rs une (échoué les 18 et 19 décembre) ; slime et cube de magma par bonds, coups au contact (area_attack) ; contre un joueur adossé, le slime touche 9 fois en 12 s chez mc-rs et 6 chez BDS, qui fait reculer le joueur lui-même (chantier mouvement) ; charges à la lance du cavalier du cheval zombie par la machine de BDS (repli au sud de la cible, utilisation de 238 ticks), coups en série ou replis selon la vitesse du cheval, zombie à pied ; bloqué contre le joueur après une utilisation, le zombie à pied de mc-rs le contourne et celui de BDS attend
 - `Poisson d'argent des blocs infestés` (partiel) : libéré au tick suivant la casse d'un bloc infesté, au coin du bloc, avec AddActor et le son spawn comme BDS ; prise de cible tirée une chance sur 200 par tick comme chez BDS (attack_interval de 10 s, 9 poissons sur 28 en 4 à 5 s), première morsure une seconde après ; manquent la colère partagée entre poissons (broadcast_anger), le réveil des blocs infestés voisins et le retour dans la pierre (shortcut dans ai/species.rs)
+- `Montures et cavaliers` (partiel) : cavalier zombie sur cheval zombie : apparition, liens et 72 et 69 métadonnées comme BDS ; charges à la lance, le cheval se replace après chaque coup : 3 à 5 coups en 12 s chez mc-rs, 4 à 6 chez BDS (comparés à un près) ; l'angle du repositionnement reste à mesurer ; monstres/cavalier échoue avant toute comparaison les 18 et 19 décembre : BDS ne répond pas en 3 s au /effect instant_health du harnais, à refaire
 - `Mobs volants` (partiel) : chauve-souris, abeille (vol, fleur, ruche, abri, cultures, ruche cassée, colère, piqûre, sauvegarde), perroquet (chute, tirage des vols, apprivoisement, épaule, descente après une chute, sauvegarde sur l’épaule, suivi du maître de nœud en nœud, téléportation au-delà de 12 blocs, attente au sol puis montée sur l’épaule à 2 blocs des pieds), vex (charge, cible gardée à 16 blocs, errance) et allay (don, ramassage, lancer, suivi, réserve, bloc musical), blaze (salves, montée vers sa cible, feu), ghast (charge, boule qui explose, errance) et phantom (piqué, coup, cercle, cadence) comme BDS ; restent le chercheur de chemin du perroquet (nœuds posés selon le relevé de BDS) et la fin de son vol vers le maître (BDS s’arrête vers 6 blocs et repart, mc-rs sous 5), le corps à corps du blaze et le piqué du phantom interrompu par un coup ou un mur
 - `Montures du joueur (cheval, cochon, arpenteur)` (partiel) : montée, sièges, liens, descente, selle et inventaire des montures relevés sur BDS ; bateau mené par le serveur et corrigé en type 1 comme BDS (rames, rotation, tolérance) derrière [movement] simulate_boats, coupé par défaut : suite montures 9 harnais sur 11 avec le réglage ; restent le seuil de reprise de la position du client pendant la conduite (reculer, tourner), la traction vers le client entre 0,0775 et √0,5, les vagues (hauteur comparée à 0,1 près), le joueur qui pousse le bateau et le bateau sans conducteur qui coule ; réglage coupé, mc-rs suit la position prédite par le client sans correction ; jamais essayé avec un vrai client ; aucun code pour la carotte et le champignon biscornu sur un bâton
-- `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; growl en vol et mob.warning joués au point d'attache de la tête comme BDS (5,6875 blocs vers la tête, 1 au-dessus) ; restent le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI)
+- `Combat du dragon de l'Ender` (partiel) : état du combat de BDS (cristaux, mort, portail de sortie, œuf, portails de l'End, réapparition par quatre cristaux) et soin par le cristal le plus proche relevés sur BDS ; vol, nœuds, pose, charge, boules de feu et blocs cassés du dragon, explosion d'un cristal frappé, nuages de la boule de feu et des flammes du dragon posé (suite dragon) ; growl en vol et mob.warning joués au point d'attache de la tête comme BDS (5,6875 blocs vers la tête, 1 au-dessus) ; restent le tangage, la poussée des ailes et la partie du corps touchée (18-MOB-AI) ; dragon/cristal-resistance échoue le 19 décembre : sous Résistance, le joueur garde 8,775 PV après l'explosion d'un cristal chez mc-rs, 6,775 chez BDS, qui renvoie aussi faim, saturation et épuisement avec la vie
 - `Wither` (partiel) : construction par les crânes, charge, explosions, mi-vie et ses wither squelettes, mort, barre de boss, cibles et crânes noirs et bleus comme BDS ; vie en facile et en difficile, marche au sol sans cible, montée à 5 blocs au-dessus de la cible, crânes bleus tirés au hasard par les têtes latérales, blocs cassés 20 ticks après un coup (suite wither-restes), coups des morts-vivants et effet Wither sans dégâts (wither/insensible) ; ruées au-dessus de la moitié de la vie (délai de 40 ticks après le crâne bleu, vol vers un point à 10 blocs de la cible, repos, horloge des crânes de 20 ticks, wither-restes/ruees et wither/attaque) ; restent la ruée directe sous la moitié de la vie (crânes seulement retenus 50 ticks), le coup reçu à plus de 30 blocs et le but que BDS ne finit pas une passe sur deux ou trois (voir 19-MOB-SYSTEM-ETAT-DES-LIEUX)
 
 ### Mécaniques : Villages
