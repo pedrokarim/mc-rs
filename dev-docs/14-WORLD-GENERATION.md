@@ -1097,16 +1097,34 @@ mc-rs s’y arrête.
 
 ### Troncs au-dessus du vide
 
-Sur les zones relevées, mc-rs pose quelques troncs sans rien dessous, que BDS n’a jamais : 3 dans la savane, 4 dans
-la méga-taïga (dont un épicéa géant de 69 bûches), 5 dans la grove, 3 dans la jungle, 2 dans la jungle de bambous,
-aucun dans la lisière de jungle ni dans la savane morcelée hors d’une bûche. Ce ne sont pas des branches coupées
-au bord d’un chunk : chacun est entier, à l’intérieur d’un chunk, au-dessus d’une colonne vide jusqu’au plancher
-d’une grotte, d’un lac de lave ou d’une eau. Les règles décident chaque arbre sur la hauteur du bruit
-(`chunk_surfaces`), la même pour tous les chunks qui rejouent la règle, et cette hauteur ne voit pas les canyons ni
-les grottes creusés avant la décoration : là où un carver a ouvert le haut d’une colonne, l’arbre pousse à
-l’ancienne hauteur. Le tronc s’écrit dans l’air et sa base est refusée faute de sol. BDS pose l’arbre sur le sol
-creusé (un acacia de la savane, 4 blocs plus bas) ou ne le pose pas. Le corriger demande une hauteur qui voie les
-carvers des chunks voisins, donc leur creusement (`shortcut:` dans `noise_chunk.rs`).
+Sur les zones relevées, mc-rs posait des troncs sans rien dessous, que BDS n’a jamais : 3 dans la savane, 4 dans la
+méga-taïga (dont un épicéa géant de 69 bûches), 5 dans la grove, 3 dans la jungle. Chacun était entier, à
+l’intérieur d’un chunk, au-dessus d’une colonne vide jusqu’au plancher d’une grotte, d’un lac de lave ou d’une eau.
+Les règles décident chaque arbre sur la hauteur du bruit (`chunk_surfaces`), la même pour tous les chunks qui
+rejouent la règle, et cette hauteur ne voit pas les canyons ni les grottes creusés avant la décoration. BDS, qui lit
+le monde, pose l’arbre sur le sol creusé (un acacia de la savane, 4 blocs plus bas) ou ne le pose pas.
+
+Chaque chunk garde maintenant, après ses carvers, les colonnes dont le sommet du bruit a été vidé, avec le plus haut
+bloc qui y reste, l’air sauté et un fluide gardé (`carved_columns`, `noise_chunk.rs`). Le plan d’un chunk d’origine
+lit celles de ce chunk seulement : la hauteur y est le sol creusé, et ce bloc est celui qu’un arbre demande comme
+sol. Un arbre tiré là pousse sur la terre ou l’herbe creusée, et pas sur l’eau, la lave ou la pierre. Le terrain de
+base d’un voisin pas encore généré est calculé pour lui et repris à sa génération, comme pour les lacs et les
+donjons. Test : `no_trunk_over_a_carved_column`.
+
+Après correction, il ne reste aucun tronc dans le vide dans la savane, la grove et la jungle. Les cases d’arbres au
+bloc de BDS passent de 84,6 à 85,6 % dans la savane, de 74,7 à 75,4 % dans la méga-taïga et de 30,4 à 31,3 % dans
+la jungle ; celles de la grove ne changent pas. L’acacia de la colonne (-22, 7) n’est pas posé du tout : la grotte de
+mc-rs y laisse de la pierre là où BDS laisse de la terre. Reste dans la méga-taïga un épicéa géant au-dessus d’un lac
+de lave. Les lacs sont posés après les carvers, et le lac d’un voisin lit le terrain des chunks qui l’entourent : les
+prendre en compte faisait arriver la vue complète 12 à 13 s après l’entrée en jeu (3 à 6 s sans les lacs)
+(`shortcut:` dans `noise_chunk.rs`). Les deux bûches de la jungle de bambous sans rien dessous sont des buissons
+posés sur des tiges de bambou que BDS n’a pas à cet endroit.
+
+`bds-capture genbench`, mc-rs seul, binaires de `main` et de la branche en alternance, machine au repos (deux autres
+paires, faussées par un jeu lancé à côté, ne comptent pas) : vue complète 2,8 à 3,2 s après l’entrée en jeu (`main`
+2,7 à 3,1 s), téléportation complète en 3,4 à 3,6 s et une fois 6,3 s (`main` 3,5 à 4,1 s), dans la plage de BDS
+(1,9 à 4,7 s et 8,1 à 10,0 s). Sur un thread épinglé, `noise_generation_throughput` donne 22,7 et 25,9 s pour les 797
+chunks, contre 23,3 et 27,7 s pour `main`.
 
 ### Grove : pins et épicéas de montagne
 
@@ -1211,8 +1229,8 @@ cinq essais de `scatter_tall_grass_feature`. Relevé sur BDS 1.26.70.3, graine 4
 morcelée, 60,7 % des cases d’arbres au bloc de BDS (5,3 % avant) et 25,2 % des 111 cases de plantes (1,8 %) ;
 sur le rectangle, 80,2 % des cases d’arbres (68,7 %) et 70,0 % des plantes (68,5 %). Le plateau ne change pas
 (88,2 % des arbres, 72,9 % des plantes). mc-rs pose plus de bois que BDS dans la savane morcelée (1 153 cases contre
-644). Les branches d’acacia de mc-rs tiennent toutes à leur tronc : une seule bûche y flotte, au-dessus d’une
-colonne creusée (voir « Troncs au-dessus du vide »).
+644). Les branches d’acacia de mc-rs tiennent toutes à leur tronc ; la seule bûche qui flottait, au-dessus d’une
+colonne creusée, ne flotte plus (voir « Troncs au-dessus du vide »).
 
 ### Jungle : arbres géants, buissons, lianes, cacao, herbe et melons
 

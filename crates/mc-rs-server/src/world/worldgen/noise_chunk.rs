@@ -16,12 +16,13 @@
 //! continuité du bruit aux frontières.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use super::super::block_registry::BLOCKS;
 use super::super::chunk_serializer;
 use super::density::{self, NoiseRouter};
 use super::fifo_cache::FifoCache;
+use super::surface_decor::CarvedColumn;
 
 /// Plancher du monde (overworld 1.18+).
 pub(super) const MIN_Y: i32 = -64;
@@ -164,6 +165,58 @@ fn tree_density(seed: u64, cx: i32, cz: i32, compute: impl FnOnce() -> f64) -> f
     }
     g.1.insert((cx, cz), mean);
     mean
+}
+
+/// Carved columns of each chunk ([`carved_columns`]), for the decoration of the chunks around it. Most chunks have
+/// none, the others a few hundred bytes.
+type CarvedCache = FifoCache<(u64, i32, i32), Arc<[CarvedColumn]>>;
+static CARVED: LazyLock<Mutex<CarvedCache>> = LazyLock::new(|| Mutex::new(FifoCache::new(16_384)));
+
+/// Columns of the terrain `grid` whose top block of the noise (`surfaces`) a carver or the adaptation to the puzzle
+/// structures emptied: the highest block left under it, air skipped, a fluid kept. This is the ground the heightmap of
+/// BDS sees when it decorates the chunk.
+fn carved_columns(grid: &[u32], surfaces: &[[i32; 16]; 16]) -> Arc<[CarvedColumn]> {
+    let mut out = Vec::new();
+    for (lx, col) in surfaces.iter().enumerate() {
+        for (lz, &top) in col.iter().enumerate() {
+            let block = grid[grid_index(lx, top, lz)];
+            if block != BLOCKS.air && block != BLOCKS.water && block != BLOCKS.lava {
+                continue;
+            }
+            let mut y = top;
+            while y > MIN_Y && grid[grid_index(lx, y, lz)] == BLOCKS.air {
+                y -= 1;
+            }
+            out.push(CarvedColumn {
+                column: (lx * 16 + lz) as u8,
+                top: y,
+                block: grid[grid_index(lx, y, lz)],
+            });
+        }
+    }
+    out.into()
+}
+
+/// Carved columns of the chunk `(cx, cz)`, from its terrain before features (computed for it if needed, and kept for
+/// its own generation).
+// shortcut: the lava lakes, laid after the carvers, are left out: a lake of a neighbour reads the terrain of the chunks
+// around it, and taking them in made the full view arrive 12 to 13 s after entering the game, 3 to 6 s without
+// them (`bds-capture genbench`); a mega spruce over a lava lake still floats on a BDS 1.26.70.3 mega taiga of 64 chunks,
+// to revisit if the lakes of a chunk can be known without the terrain of its neighbours.
+fn carved_columns_of(seed: u64, cx: i32, cz: i32) -> Arc<[CarvedColumn]> {
+    let key = (seed, cx, cz);
+    let hit = CARVED.lock().unwrap().get(&key).cloned();
+    if let Some(columns) = hit {
+        return columns;
+    }
+    let grid = terrain_grid(seed, cx, cz);
+    let hit = CARVED.lock().unwrap().get(&key).cloned();
+    if let Some(columns) = hit {
+        return columns;
+    }
+    let columns = carved_columns(&grid, &surfaces_of(seed, cx, cz));
+    CARVED.lock().unwrap().insert(key, columns.clone());
+    columns
 }
 
 /// Plus haut bloc de densité positive de chaque colonne du chunk `(cx, cz)` (`[x][z]`), sans générer le
@@ -826,6 +879,10 @@ fn base_terrain(
     // la surface : l'herbe creusée se reporte sur la terre du dessous.
     super::canyon::carve_canyons(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
     super::carver::carve_caves(&mut grid, &mut aquifer, seed, chunk_x, chunk_z);
+    CARVED
+        .lock()
+        .unwrap()
+        .insert((seed, chunk_x, chunk_z), carved_columns(&grid, &surfaces));
 
     // Eau du terrain de base, carvers compris (ils remplissent d'eau les canyons et les grottes sous l'océan) :
     // un bloc posé ensuite à sa place la garde s'il le peut (waterlogging). Pris avant les carvers, le
@@ -1022,10 +1079,7 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
     }
     // 6c) Grass, tall grass, flowers and bushes of the surface rules of BDS, which run after the structures, from this
     // chunk and from its neighbours. Their draws read the heightmap of the noise (`chunk_surfaces`), the same from
-    // every chunk.
-    // shortcut: that heightmap ignores the canyons and caves carved in 3b, so a tree grows at the old height over a
-    // carved column, its trunk in the air (17 trunks on 6 areas of 64 chunks, none on BDS); to revisit with a
-    // heightmap that sees the carvers of the neighbouring chunks.
+    // every chunk, except where a carver emptied the top of a column of the origin chunk (`carved_columns_of`).
     let decor_entities = {
         let surfaces: std::cell::RefCell<HashMap<(i32, i32), SurfaceGrid>> =
             std::cell::RefCell::new(HashMap::new());
@@ -1036,7 +1090,10 @@ pub(crate) fn generate_chunk_grid(chunk_x: i32, chunk_z: i32, seed: u64) -> Chun
                 .or_insert_with(|| chunk_surfaces(seed, &router, x >> 4, z >> 4));
             s[(x & 15) as usize][(z & 15) as usize]
         };
-        SURFACE_DECOR.place(&mut grid, seed, chunk_x, chunk_z, &biomes_of, &top_of)
+        let carved_of = |x: i32, z: i32| carved_columns_of(seed, x, z);
+        SURFACE_DECOR.place(
+            &mut grid, seed, chunk_x, chunk_z, &biomes_of, &top_of, &carved_of,
+        )
     };
     // 6d) Snow and ice of the cold biomes, which BDS lays after the structures.
     super::decoration::freeze_top_layer(&mut grid, &biome_idx, &BIOMES.names);
@@ -1140,6 +1197,29 @@ fn serialize_chunk(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Trees over a column a carver emptied, seed 4817747595384169343. On BDS 1.26.70.3 the acacia of column (-22, 7)
+    /// stands on the ground a cave left at y 66, four blocks under the top of the noise, and the grove spruce of column
+    /// (-3063, -2669) is not placed, the column being carved down to water. mc-rs grew both at the top of the noise,
+    /// their trunks in the air. The cave of mc-rs leaves stone at y 66 where BDS leaves dirt, so the acacia is not
+    /// placed at all.
+    #[test]
+    fn no_trunk_over_a_carved_column() {
+        let seed = 4817747595384169343;
+        let name = |b: u32| crate::block::state::short_name(b);
+        for (x, z, log) in [(-22, 7, "acacia_log"), (-3063, -2669, "spruce_log")] {
+            let (grid, ..) = generate_chunk_grid(x >> 4, z >> 4, seed);
+            let (lx, lz) = ((x & 15) as usize, (z & 15) as usize);
+            for y in (MIN_Y + 1)..MAX_Y {
+                if name(grid[grid_index(lx, y, lz)]) == log {
+                    let below = name(grid[grid_index(lx, y - 1, lz)]);
+                    assert!(below != "air", "{log} over air at ({x}, {y}, {z})");
+                }
+            }
+        }
+    }
+
+    #[test]
 
     /// Le varech repose sur du varech ou sur un bloc à face pleine (`Kelp::supported`), même là où un canyon
     /// a creusé le fond de l'océan après le calcul de la surface : relevé sur la graine du banc de charge, où

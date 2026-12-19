@@ -25,7 +25,10 @@
 //! A chunk replays the rules of its 3×3 neighbourhood, chunk by chunk from north-west to south-east. The draws of a
 //! feature depend on the world (a placed lower half, an air origin): so that they stay the same whichever chunk
 //! replays the rule, they are decided on the heightmap of the noise ([`SurfaceDecor::place`], `top_of`), shared by
-//! all chunks. The blocks are then written in the current chunk where its own grid allows them.
+//! all chunks. Where a carver emptied the top of a column of the origin chunk, its ground is the block left under it
+//! ([`CarvedColumn`]), read on the terrain of that chunk before its features, as the heightmap of BDS sees it: a tree
+//! drawn there grows on the carved ground, or not at all over water, lava or stone. The blocks are then written in the
+//! current chunk where its own grid allows them.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -948,6 +951,15 @@ type PlanKey = (u64, i32, i32);
 static PLANS: LazyLock<Mutex<FifoCache<PlanKey, Plan>>> =
     LazyLock::new(|| Mutex::new(FifoCache::new(2048)));
 
+/// A column of a chunk whose top block of the noise a carver emptied: the highest block left under it.
+#[derive(Clone, Copy)]
+pub(super) struct CarvedColumn {
+    /// Column in the chunk, `x * 16 + z`.
+    pub(super) column: u8,
+    pub(super) top: i32,
+    pub(super) block: u32,
+}
+
 /// A block an earlier feature of the origin chunk placed.
 #[derive(Clone, Copy)]
 struct Placed {
@@ -1611,8 +1623,9 @@ impl SurfaceDecor {
     }
 
     /// Places in `grid` (chunk `(cx, cz)`) the vegetation of this chunk and of its neighbours. `biomes_of` gives the
-    /// biomes of any chunk, `top_of` the highest solid block of the noise at any world column. Returns the block
-    /// entities of the blocks placed (bee nests).
+    /// biomes of any chunk, `top_of` the highest solid block of the noise at any world column, `carved_of` the carved
+    /// columns of any chunk. Returns the block entities of the blocks placed (bee nests).
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn place(
         &self,
         grid: &mut [u32],
@@ -1621,6 +1634,7 @@ impl SurfaceDecor {
         cz: i32,
         biomes_of: &dyn Fn(i32, i32) -> Arc<ChunkBiomes>,
         top_of: &dyn Fn(i32, i32) -> i32,
+        carved_of: &dyn Fn(i32, i32) -> Arc<[CarvedColumn]>,
     ) -> Vec<BlockEntity> {
         let seeds = ChunkSeeds::new(seed);
         let mut entities = Vec::new();
@@ -1628,13 +1642,14 @@ impl SurfaceDecor {
         // origin chunks go from north-west to south-east, to revisit if a load order of BDS can be reproduced.
         for oz in cz - 1..=cz + 1 {
             for ox in cx - 1..=cx + 1 {
-                let plan = self.plan(seed, &seeds, ox, oz, biomes_of, top_of);
+                let plan = self.plan(seed, &seeds, ox, oz, biomes_of, top_of, carved_of);
                 self.write(grid, cx, cz, &plan, &mut entities);
             }
         }
         entities
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn plan(
         &self,
         seed: u64,
@@ -1643,6 +1658,7 @@ impl SurfaceDecor {
         oz: i32,
         biomes_of: &dyn Fn(i32, i32) -> Arc<ChunkBiomes>,
         top_of: &dyn Fn(i32, i32) -> i32,
+        carved_of: &dyn Fn(i32, i32) -> Arc<[CarvedColumn]>,
     ) -> Plan {
         let key = (seed, ox, oz);
         if let Some(plan) = PLANS.lock().unwrap().get(&key) {
@@ -1663,9 +1679,39 @@ impl SurfaceDecor {
         }
         let single = unique.len() == 1;
         let chunk_seed = seeds.at(ox, oz);
+        // The carved columns of the origin chunk only: a column of a neighbour would read its terrain, and the plan
+        // must not depend on the chunk that computes it. The block left on top is a placed block, so that the soil a
+        // tree asks for is checked against it.
+        let carved = carved_of(ox, oz);
+        let mut placed = HashMap::new();
+        let mut carved_tops = [i32::MIN; 256];
+        for c in carved.iter() {
+            carved_tops[c.column as usize] = c.top;
+            let p = [
+                ox * 16 + (c.column >> 4) as i32,
+                c.top,
+                oz * 16 + (c.column & 15) as i32,
+            ];
+            placed.insert(
+                p,
+                Placed {
+                    block: c.block,
+                    tree: false,
+                },
+            );
+        }
+        let top = |x: i32, z: i32| -> i32 {
+            if !carved.is_empty() && x >> 4 == ox && z >> 4 == oz {
+                let carved_top = carved_tops[((x & 15) * 16 + (z & 15)) as usize];
+                if carved_top != i32::MIN {
+                    return carved_top;
+                }
+            }
+            top_of(x, z)
+        };
         let mut proxy = Proxy {
-            top_of,
-            placed: HashMap::new(),
+            top_of: &top,
+            placed,
         };
         let mut out = Vec::new();
         for pass in 0..PASSES.len() {
