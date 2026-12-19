@@ -34,48 +34,7 @@ pub(super) fn apply(world: &mut World, lightning: &mut Lightning, event: Event) 
                 dimension,
             );
         }
-        Event::Teleport { owner, target } => {
-            // `EnderPearl::onHit`: particle and sound at the start, sound at the arrival, then 5 points of fall
-            // damage.
-            let Some(conn) = world
-                .connections
-                .values_mut()
-                .find(|c| c.entity_runtime_id == owner && c.is_in_game())
-            else {
-                return;
-            };
-            let level_event = |event_id, position| {
-                LevelEvent {
-                    event_id,
-                    position,
-                    event_data: 0,
-                }
-                .encode()
-            };
-            let origin = conn.feet_position();
-            let target = to_f32(target);
-            conn.player.out.to_all(
-                packet_id::LEVEL_EVENT,
-                level_event(LevelEvent::PARTICLE_ENDERMAN_TELEPORT, origin),
-            );
-            conn.player.out.to_all(
-                packet_id::LEVEL_EVENT,
-                level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, origin),
-            );
-            let eye = [target[0], target[1] + crate::player::EYE_HEIGHT, target[2]];
-            let addr = conn.addr;
-            for pkt in conn.teleport_to(eye) {
-                let prepared = conn.prepare_for_send(pkt);
-                world
-                    .raknet
-                    .send_to_session(&addr, prepared, Reliability::ReliableOrdered, true);
-            }
-            conn.player.out.to_all(
-                packet_id::LEVEL_EVENT,
-                level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, target),
-            );
-            conn.attack(&mut DamageSource::new(DamageCause::Fall, 5.0));
-        }
+        Event::Teleport { owner, target } => teleport_owner(world, owner, target),
         Event::DropXp {
             dimension,
             position,
@@ -96,63 +55,7 @@ pub(super) fn apply(world: &mut World, lightning: &mut Lightning, event: Event) 
             area,
             potion,
             direct_hit,
-        } => {
-            let effects = crate::player::items::potion_effects(u32::from(potion));
-            let hit: Vec<(u64, bool, f64)> = targets_in(world, dimension)
-                .into_iter()
-                .filter(|t| t.bbox.intersects(&area))
-                .filter_map(|t| {
-                    let distance = ray::distance_squared(t.eye, position);
-                    if distance > 16.0 {
-                        return None;
-                    }
-                    let multiplier = if Some(t.runtime_id) == direct_hit {
-                        1.0
-                    } else {
-                        1.0 - distance.sqrt() / 4.0
-                    };
-                    Some((t.runtime_id, t.is_player, multiplier))
-                })
-                .collect();
-            for (runtime_id, is_player, multiplier) in hit {
-                // Lasting effects scaled down with the distance; under a second: nothing. PMMP also scales them to
-                // three quarters, BDS 1.26.66.1 does not: the poison potion of a witch gives the player it hits its
-                // 900 ticks (`special.json`).
-                let scaled = effects.iter().filter_map(|effect| {
-                    if effect.kind.is_instant() {
-                        return Some(effect.clone());
-                    }
-                    let duration = (f64::from(effect.duration_ticks) * multiplier).round() as i32;
-                    (duration >= 20).then(|| {
-                        let mut effect = effect.clone();
-                        effect.duration_ticks = duration;
-                        effect
-                    })
-                });
-                if !is_player {
-                    // BDS 1.26.66.1 (`special.json`): the witch also takes the poison of its own potion.
-                    // shortcut: an instant effect hits a mob at full potency, without the distance factor; revisit with a harming potion thrown near a mob on BDS.
-                    for effect in scaled {
-                        crate::mob_effects::apply_from_world(world, runtime_id, effect, 1.0);
-                    }
-                    continue;
-                }
-                let Some(conn) = player_mut(world, runtime_id) else {
-                    continue;
-                };
-                for effect in scaled {
-                    if effect.kind.is_instant() {
-                        conn.apply_instant_effect(
-                            &effect,
-                            multiplier as f32,
-                            Some(position.map(|v| v as f32)),
-                        );
-                    } else {
-                        conn.add_effect(effect);
-                    }
-                }
-            }
-        }
+        } => splash(world, dimension, position, area, potion, direct_hit),
         Event::Cloud(_) | Event::WitherSkull { .. } | Event::ChargeExplosion { .. } => {}
         Event::AfterSync(event) => apply(world, lightning, *event),
         Event::TargetHit { owner, level } => {
@@ -212,6 +115,116 @@ pub(super) fn apply(world: &mut World, lightning: &mut Lightning, event: Event) 
                 .encode();
                 let at = [position[0] as f32, position[1] as f32, position[2] as f32];
                 broadcast_near(world, dimension, at, packet_id::UPDATE_BLOCK, &payload);
+            }
+        }
+    }
+}
+
+/// `EnderPearl::onHit`: the thrower moves to `target`.
+fn teleport_owner(world: &mut World, owner: u64, target: Vec3) {
+    // `EnderPearl::onHit`: particle and sound at the start, sound at the arrival, then 5 points of fall
+    // damage.
+    let Some(conn) = world
+        .connections
+        .values_mut()
+        .find(|c| c.entity_runtime_id == owner && c.is_in_game())
+    else {
+        return;
+    };
+    let level_event = |event_id, position| {
+        LevelEvent {
+            event_id,
+            position,
+            event_data: 0,
+        }
+        .encode()
+    };
+    let origin = conn.feet_position();
+    let target = to_f32(target);
+    conn.player.out.to_all(
+        packet_id::LEVEL_EVENT,
+        level_event(LevelEvent::PARTICLE_ENDERMAN_TELEPORT, origin),
+    );
+    conn.player.out.to_all(
+        packet_id::LEVEL_EVENT,
+        level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, origin),
+    );
+    let eye = [target[0], target[1] + crate::player::EYE_HEIGHT, target[2]];
+    let addr = conn.addr;
+    for pkt in conn.teleport_to(eye) {
+        let prepared = conn.prepare_for_send(pkt);
+        world
+            .raknet
+            .send_to_session(&addr, prepared, Reliability::ReliableOrdered, true);
+    }
+    conn.player.out.to_all(
+        packet_id::LEVEL_EVENT,
+        level_event(LevelEvent::SOUND_ENDERMAN_TELEPORT, target),
+    );
+    conn.attack(&mut DamageSource::new(DamageCause::Fall, 5.0));
+}
+
+/// `SplashPotion::onHit`: the effects of `potion` on the entities in `area`, scaled by their distance.
+fn splash(
+    world: &mut World,
+    dimension: i32,
+    position: Vec3,
+    area: Aabb,
+    potion: u16,
+    direct_hit: Option<u64>,
+) {
+    let effects = crate::player::items::potion_effects(u32::from(potion));
+    let hit: Vec<(u64, bool, f64)> = targets_in(world, dimension)
+        .into_iter()
+        .filter(|t| t.bbox.intersects(&area))
+        .filter_map(|t| {
+            let distance = ray::distance_squared(t.eye, position);
+            if distance > 16.0 {
+                return None;
+            }
+            let multiplier = if Some(t.runtime_id) == direct_hit {
+                1.0
+            } else {
+                1.0 - distance.sqrt() / 4.0
+            };
+            Some((t.runtime_id, t.is_player, multiplier))
+        })
+        .collect();
+    for (runtime_id, is_player, multiplier) in hit {
+        // Lasting effects scaled down with the distance; under a second: nothing. PMMP also scales them to
+        // three quarters, BDS 1.26.66.1 does not: the poison potion of a witch gives the player it hits its
+        // 900 ticks (`special.json`).
+        let scaled = effects.iter().filter_map(|effect| {
+            if effect.kind.is_instant() {
+                return Some(effect.clone());
+            }
+            let duration = (f64::from(effect.duration_ticks) * multiplier).round() as i32;
+            (duration >= 20).then(|| {
+                let mut effect = effect.clone();
+                effect.duration_ticks = duration;
+                effect
+            })
+        });
+        if !is_player {
+            // BDS 1.26.66.1 (`special.json`): the witch also takes the poison of its own potion.
+            // shortcut: an instant effect hits a mob at full potency, without the distance factor; revisit with a harming potion thrown near a mob on BDS.
+            for effect in scaled {
+                crate::mob_effects::apply_from_world(world, runtime_id, effect, 1.0);
+            }
+            continue;
+        }
+        let Some(conn) = player_mut(world, runtime_id) else {
+            continue;
+        };
+        for effect in scaled {
+            if effect.kind.is_instant() {
+                conn.apply_instant_effect(
+                    &effect,
+                    multiplier as f32,
+                    Some(position.map(|v| v as f32)),
+                );
+            } else {
+                conn.add_effect(effect);
             }
         }
     }

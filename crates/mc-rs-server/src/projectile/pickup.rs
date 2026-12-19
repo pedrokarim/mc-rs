@@ -50,7 +50,11 @@ impl Connection {
 
     /// Allay `giveTridentToPlayer` : l'emplacement d'où il est parti s'il est vide (rien s'il
     /// tient déjà un trident), sinon l'inventaire. Renvoie ce qui n'a pas trouvé de place.
-    pub(super) fn return_trident(&mut self, item: ItemStack, favored_slot: Option<u8>) -> Option<ItemStack> {
+    pub(super) fn return_trident(
+        &mut self,
+        item: ItemStack,
+        favored_slot: Option<u8>,
+    ) -> Option<ItemStack> {
         if let Some(slot) = favored_slot.map(usize::from) {
             if let Some(current) = self.inventory.slots.get(slot).map(|s| s.item.clone()) {
                 if current.is_air() {

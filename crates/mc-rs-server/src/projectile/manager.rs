@@ -145,6 +145,67 @@ impl ProjectileManager {
         weather: &WorldState,
         lightning: &mut Lightning,
     ) {
+        self.take_launched(world);
+
+        self.accumulator += 1;
+        if self.accumulator < SERVER_TICKS_PER_GAME_TICK {
+            return;
+        }
+        self.accumulator = 0;
+        self.tick_ender_eyes(world);
+        if self.projectiles.is_empty()
+            && self.clouds.is_empty()
+            && self.queued_clouds.is_empty()
+            && self.fireworks.is_empty()
+            && self.hooks.is_empty()
+        {
+            return;
+        }
+        self.reel_hooks(world);
+
+        let dimensions = self.dimensions();
+        // Joueurs qui peuvent reprendre leur trident (vivants, hors spectateurs).
+        let owners: Vec<(u64, i32, Vec3)> = world
+            .connections
+            .values()
+            .filter(|c| c.is_in_game() && c.is_alive() && c.gamemode != 3)
+            .map(|c| (c.entity_runtime_id, c.current_dimension, to_f64(c.position)))
+            .collect();
+        let feet_of = feet_of(world);
+        for projectile in &mut self.projectiles {
+            projectile.owner_eye = projectile.owner.and_then(|o| {
+                owners
+                    .iter()
+                    .find(|(id, _, _)| *id == o)
+                    .map(|&(_, dim, eye)| (dim, eye))
+            });
+        }
+
+        let mut hits = Hits::default();
+        for dimension in dimensions {
+            self.update_dimension(worlds, world, weather, dimension, &feet_of, &mut hits);
+        }
+        let after_sync = self.apply_events(world, lightning, hits.events);
+        apply_hits(
+            world,
+            &self.fireworks,
+            hits.blasts,
+            hits.hooks,
+            !after_sync.is_empty(),
+        );
+        self.sync_all(world);
+        for event in after_sync {
+            apply(world, lightning, event);
+        }
+        self.projectiles.retain(|p| !p.despawn);
+        self.clouds.retain(|c| !c.despawn);
+        self.fireworks.retain(|f| !f.despawn);
+        self.hooks.retain(|h| !h.despawn);
+    }
+
+    /// Projectiles, fireworks, hooks and eyes of ender launched since the last server tick, `/summon` included:
+    /// taken in and shown.
+    fn take_launched(&mut self, world: &mut World) {
         let mut launched = std::mem::take(&mut self.queued);
         let mut fireworks = Vec::new();
         let mut hooks = Vec::new();
@@ -188,23 +249,10 @@ impl ProjectileManager {
             hook.sync(world);
         }
         self.hooks.append(&mut hooks);
+    }
 
-        self.accumulator += 1;
-        if self.accumulator < SERVER_TICKS_PER_GAME_TICK {
-            return;
-        }
-        self.accumulator = 0;
-        self.tick_ender_eyes(world);
-        if self.projectiles.is_empty()
-            && self.clouds.is_empty()
-            && self.queued_clouds.is_empty()
-            && self.fireworks.is_empty()
-            && self.hooks.is_empty()
-        {
-            return;
-        }
-        self.reel_hooks(world);
-
+    /// Dimensions that hold a projectile, a cloud, a firework or a hook.
+    fn dimensions(&self) -> Vec<i32> {
         let mut dimensions: Vec<i32> = self
             .projectiles
             .iter()
@@ -215,105 +263,91 @@ impl ProjectileManager {
             .collect();
         dimensions.sort_unstable();
         dimensions.dedup();
+        dimensions
+    }
 
-        // Joueurs qui peuvent reprendre leur trident (vivants, hors spectateurs).
-        let owners: Vec<(u64, i32, Vec3)> = world
-            .connections
-            .values()
-            .filter(|c| c.is_in_game() && c.is_alive() && c.gamemode != 3)
-            .map(|c| (c.entity_runtime_id, c.current_dimension, to_f64(c.position)))
-            .collect();
-        // Pieds des joueurs vivants, pour les fusées accrochées.
-        let feet_of: Vec<(u64, i32, Vec3)> = world
-            .connections
-            .values()
-            .filter(|c| c.is_in_game() && c.is_alive())
-            .map(|c| {
-                (
-                    c.entity_runtime_id,
-                    c.current_dimension,
-                    to_f64(c.feet_position()),
-                )
-            })
-            .collect();
-        for projectile in &mut self.projectiles {
-            projectile.owner_eye = projectile.owner.and_then(|o| {
-                owners
-                    .iter()
-                    .find(|(id, _, _)| *id == o)
-                    .map(|&(_, dim, eye)| (dim, eye))
-            });
-        }
-
-        let mut events = Vec::new();
-        let mut blasts = Vec::new();
-        let mut hook_hits = Vec::new();
+    /// One game tick of the projectiles, fireworks, hooks and clouds of `dimension`, then the pickups there.
+    fn update_dimension(
+        &mut self,
+        worlds: &Worlds,
+        world: &mut World,
+        weather: &WorldState,
+        dimension: i32,
+        feet_of: &[(u64, i32, Vec3)],
+        hits: &mut Hits,
+    ) {
         let mut rng = rand::thread_rng();
         let thundering = weather.is_thunderstorm();
-        for dimension in dimensions {
-            let targets = targets_in(world, dimension);
-            let cache_arc = worlds.arc(dimension);
-            let Ok(mut cache) = cache_arc.lock() else {
+        let targets = targets_in(world, dimension);
+        let cache_arc = worlds.arc(dimension);
+        let Ok(mut cache) = cache_arc.lock() else {
+            return;
+        };
+        for projectile in self
+            .projectiles
+            .iter_mut()
+            .filter(|p| p.dimension == dimension && !p.despawn)
+        {
+            // Tronçon déchargé : l'entité part avec lui.
+            let (x, z) = (
+                projectile.position[0].floor() as i32,
+                projectile.position[2].floor() as i32,
+            );
+            if !cache.is_loaded(x, z) {
+                projectile.despawn = true;
                 continue;
-            };
-            for projectile in self
-                .projectiles
-                .iter_mut()
-                .filter(|p| p.dimension == dimension && !p.despawn)
-            {
-                // Tronçon déchargé : l'entité part avec lui.
-                let (x, z) = (
-                    projectile.position[0].floor() as i32,
-                    projectile.position[2].floor() as i32,
-                );
-                if !cache.is_loaded(x, z) {
-                    projectile.despawn = true;
-                    continue;
-                }
-                projectile.update(&mut cache, &targets, thundering, &mut events);
             }
-            for (index, firework) in self.fireworks.iter_mut().enumerate() {
-                if firework.dimension != dimension || firework.despawn {
-                    continue;
-                }
-                let owner_feet = firework.attached_to().and_then(|o| {
-                    feet_of
-                        .iter()
-                        .find(|(id, dim, _)| *id == o && *dim == dimension)
-                        .map(|&(_, _, feet)| feet)
-                });
-                if let Some(blast) = firework.update(&mut cache, owner_feet, &targets) {
-                    blasts.push((index, blast));
-                }
-            }
-            for hook in self
-                .hooks
-                .iter_mut()
-                .filter(|h| h.dimension == dimension && !h.despawn)
-            {
-                let owner = feet_of
-                    .iter()
-                    .find(|(id, _, _)| *id == hook.owner)
-                    .map(|&(_, dimension, feet)| fishing::Owner { feet, dimension });
-                if let Some(target) =
-                    hook.update(&mut cache, owner, &targets, weather.is_raining, &mut rng)
-                {
-                    hook_hits.push((hook.owner, target));
-                }
-            }
-            drop(cache);
-            for cloud in self
-                .clouds
-                .iter_mut()
-                .filter(|c| c.dimension == dimension && !c.despawn)
-            {
-                for (runtime_id, effects) in cloud.update(&targets) {
-                    apply_cloud_effects(world, runtime_id, &effects);
-                }
-            }
-            self.pick_up(world, dimension, &targets);
+            projectile.update(&mut cache, &targets, thundering, &mut hits.events);
         }
+        for (index, firework) in self.fireworks.iter_mut().enumerate() {
+            if firework.dimension != dimension || firework.despawn {
+                continue;
+            }
+            let owner_feet = firework.attached_to().and_then(|o| {
+                feet_of
+                    .iter()
+                    .find(|(id, dim, _)| *id == o && *dim == dimension)
+                    .map(|&(_, _, feet)| feet)
+            });
+            if let Some(blast) = firework.update(&mut cache, owner_feet, &targets) {
+                hits.blasts.push((index, blast));
+            }
+        }
+        for hook in self
+            .hooks
+            .iter_mut()
+            .filter(|h| h.dimension == dimension && !h.despawn)
+        {
+            let owner = feet_of
+                .iter()
+                .find(|(id, _, _)| *id == hook.owner)
+                .map(|&(_, dimension, feet)| fishing::Owner { feet, dimension });
+            if let Some(target) =
+                hook.update(&mut cache, owner, &targets, weather.is_raining, &mut rng)
+            {
+                hits.hooks.push((hook.owner, target));
+            }
+        }
+        drop(cache);
+        for cloud in self
+            .clouds
+            .iter_mut()
+            .filter(|c| c.dimension == dimension && !c.despawn)
+        {
+            for (runtime_id, effects) in cloud.update(&targets) {
+                apply_cloud_effects(world, runtime_id, &effects);
+            }
+        }
+        self.pick_up(world, dimension, &targets);
+    }
 
+    /// Applies the events of the tick, the queued clouds first; returns those to apply after the sync.
+    fn apply_events(
+        &mut self,
+        world: &mut World,
+        lightning: &mut Lightning,
+        events: Vec<Event>,
+    ) -> Vec<Event> {
         let queued_clouds = std::mem::take(&mut self.queued_clouds);
         let mut after_sync = Vec::new();
         for event in queued_clouds
@@ -353,31 +387,11 @@ impl ProjectileManager {
                 event => apply(world, lightning, event),
             }
         }
+        after_sync
+    }
 
-        for (index, blast) in blasts {
-            explode_firework(world, &self.fireworks[index], blast);
-        }
-        // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
-        for (owner, target) in hook_hits {
-            apply_damage(
-                world,
-                Some(owner),
-                target,
-                0.0,
-                [0.0; 3],
-                false,
-                false,
-                0.0,
-                true,
-                false,
-            );
-        }
-        if !after_sync.is_empty() {
-            // Ordre de BDS pour une flèche plantée dans un joueur : le coup (ActorEvent, santé), le retrait
-            // de la flèche, puis `bow.hit`.
-            world.flush();
-        }
-
+    /// Sends what moved: projectiles, clouds, fireworks and hooks, and frees the rod of a hook that despawned.
+    fn sync_all(&mut self, world: &mut World) {
         for projectile in &mut self.projectiles {
             sync(world, projectile);
         }
@@ -398,15 +412,70 @@ impl ProjectileManager {
                 }
             }
         }
-        for event in after_sync {
-            apply(world, lightning, event);
-        }
-        self.projectiles.retain(|p| !p.despawn);
-        self.clouds.retain(|c| !c.despawn);
-        self.fireworks.retain(|f| !f.despawn);
-        self.hooks.retain(|h| !h.despawn);
     }
+}
 
+/// What the projectiles of a tick hit, applied once every dimension moved.
+#[derive(Default)]
+struct Hits {
+    events: Vec<Event>,
+    /// Fireworks that blew up, by index.
+    blasts: Vec<(usize, firework::Blast)>,
+    /// Entities caught by a hook: owner, target.
+    hooks: Vec<(u64, Target)>,
+}
+
+/// Feet of the living players: runtime id, dimension, position.
+fn feet_of(world: &World) -> Vec<(u64, i32, Vec3)> {
+    // Pieds des joueurs vivants, pour les fusées accrochées.
+    world
+        .connections
+        .values()
+        .filter(|c| c.is_in_game() && c.is_alive())
+        .map(|c| {
+            (
+                c.entity_runtime_id,
+                c.current_dimension,
+                to_f64(c.feet_position()),
+            )
+        })
+        .collect()
+}
+
+/// Firework blasts and hook hits of the tick; `flush` when events wait for after the sync.
+fn apply_hits(
+    world: &mut World,
+    fireworks: &[Firework],
+    blasts: Vec<(usize, firework::Blast)>,
+    hooks: Vec<(u64, Target)>,
+    flush: bool,
+) {
+    for (index, blast) in blasts {
+        explode_firework(world, &fireworks[index], blast);
+    }
+    // Allay `EntityFishingHookPhysicsComponentImpl::onHitEntity` : une attaque sans dégâts.
+    for (owner, target) in hooks {
+        apply_damage(
+            world,
+            Some(owner),
+            target,
+            0.0,
+            [0.0; 3],
+            false,
+            false,
+            0.0,
+            true,
+            false,
+        );
+    }
+    if flush {
+        // Ordre de BDS pour une flèche plantée dans un joueur : le coup (ActorEvent, santé), le retrait
+        // de la flèche, puis `bow.hit`.
+        world.flush();
+    }
+}
+
+impl ProjectileManager {
     /// Moulinets demandés depuis le dernier tick (Allay `ItemFishingRodBaseComponentImpl::reelIn`) : prise et
     /// expérience, entité tirée vers le joueur, usure de la canne si une entité était accrochée.
     fn reel_hooks(&mut self, world: &mut World) {

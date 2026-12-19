@@ -74,8 +74,6 @@
 "mc-rs-server/src/mob_spawner.rs::attempt_at" = 301
 "mc-rs-server/src/mob_storage.rs::save_living" = 161
 "mc-rs-server/src/player/world.rs::player_attack_entity" = 300
-"mc-rs-server/src/projectile/events.rs::apply" = 213
-"mc-rs-server/src/projectile/manager.rs::tick" = 268
 "mc-rs-server/src/world/biome.rs::get_biome" = 510
 "mc-rs-server/src/world/structure.rs::build_structure_defs" = 789
 "mc-rs-server/src/world/terrain_generator.rs::generate_terrain_chunk" = 221
