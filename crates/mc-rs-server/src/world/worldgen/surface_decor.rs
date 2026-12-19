@@ -659,6 +659,18 @@ struct Attempt {
     write: Write,
 }
 
+impl Attempt {
+    /// The attempts of feature `index`, from their position, block and write.
+    fn of(index: usize) -> impl Fn([i32; 3], u32, Write) -> Attempt {
+        move |pos, block, write| Attempt {
+            pos,
+            block,
+            feature: index as u32,
+            write,
+        }
+    }
+}
+
 /// Placements of an origin chunk: they do not depend on the chunk being written, and the nine chunks around replay
 /// them.
 type Plan = Arc<Vec<Attempt>>;
@@ -994,538 +1006,35 @@ impl SurfaceDecor {
     /// Places feature `index` at `p`; true when it placed something (the result `aggregate_feature` and
     /// `scatter_feature` read).
     fn run_feature(&self, index: usize, p: [i32; 3], ctx: &mut Context) -> bool {
-        let attempt = |pos: [i32; 3], block: u32, write: Write| Attempt {
-            pos,
-            block,
-            feature: index as u32,
-            write,
-        };
-        match &self.features[index] {
-            Feature::Scatter {
-                iterations,
-                chance,
-                order,
-                coords,
-                feature,
-            } => {
-                let passes = match chance {
-                    None => true,
-                    Some(Chance::Ratio(num, den)) => num == den || ctx.rng.next_u32() % den < *num,
-                    Some(Chance::Percent {
-                        by_biome,
-                        without_source,
-                    }) => {
-                        let percent = if *ctx.source_set {
-                            by_biome[ctx.biome as usize]
-                        } else {
-                            *without_source
-                        };
-                        percent >= 100.0
-                            || (percent > 0.0 && ctx.rng.next_float() * 100.0 < percent)
-                    }
-                };
-                *ctx.source_set = true;
-                let mut placed = false;
-                for i in 0..if passes { *iterations } else { 0 } {
-                    let mut d = [0i32; 3];
-                    // The grid counter counts the iterations down: on BDS 1.26.70.3 the cocoa of a jungle tree goes
-                    // to (0, 1), (1, 0), (2, 0), (0, −1) in that order (both layers of a tree whose draws all match).
-                    let mut grid = (*iterations - 1 - i) as u32;
-                    for &axis in order {
-                        d[axis] = match coords[axis] {
-                            // shortcut: the noise top ignores the carvers, so the 2 seagrass BDS grows in a carved
-                            // pond of the measured swamp are missed (its 9 others stand where the surface of mc-rs
-                            // differs); to revisit when the rules can read the carved terrain of the neighbours.
-                            Coord::Heightmap => {
-                                (ctx.proxy.top_of)(p[0] + d[0], p[2] + d[2]) + 1 - p[axis]
-                            }
-                            ref c => c.sample(ctx.rng, &mut grid),
-                        };
-                    }
-                    placed |=
-                        self.run_feature(*feature, [p[0] + d[0], p[1] + d[1], p[2] + d[2]], ctx);
-                }
-                placed
+        let feature = &self.features[index];
+        match feature {
+            Feature::Scatter { .. }
+            | Feature::Sequence { .. }
+            | Feature::Search { .. }
+            | Feature::Weighted { .. }
+            | Feature::Aggregate { .. } => self.run_composite(feature, p, ctx),
+            Feature::SingleBlock { .. }
+            | Feature::Attached(_)
+            | Feature::DoublePlant { .. }
+            | Feature::ForestFoliage { .. }
+            | Feature::LegacyFlower { .. }
+            | Feature::FlowerBed { .. } => self.run_plant(index, feature, p, ctx),
+            Feature::BerryBush { .. } | Feature::DeadBush { .. } | Feature::Melon { .. } => {
+                self.run_shrub(index, feature, p, ctx)
             }
-            Feature::SingleBlock { block, .. } => {
-                ctx.rng.next_u32();
-                ctx.out.push(attempt(p, *block, Write::Plant));
-                let ok = ctx.proxy.air(p) && ctx.proxy.on_ground(p);
-                if ok {
-                    ctx.proxy.put(p, *block, false);
-                }
-                ok
+            Feature::Bamboo { .. } | Feature::Vines { .. } => {
+                self.run_climber(index, feature, p, ctx)
             }
-            Feature::Attached(a) => {
-                // The block list draws first, then the sides are checked. Without `may_replace`, the block takes air or
-                // a plant placed before it: on BDS 1.26.70.3 a cocoa replaces the vine its jungle tree hung beside the
-                // trunk.
-                ctx.rng.next_u32();
-                if !ctx.proxy.takes_leaf(p) || !attaches(a, p, ctx.proxy) {
-                    return false;
-                }
-                // shortcut: a cocoa beside two logs takes the first side in the order north, south, west, east;
-                // to measure when such a cocoa shows on BDS.
-                let block = match a.facing {
-                    Some(states) => (0..4)
-                        .find(|&i| attached_side(a, p, i, ctx.proxy))
-                        .map_or(a.block, |i| states[i]),
-                    None => a.block,
-                };
-                ctx.out.push(attempt(p, block, Write::Attached));
-                ctx.proxy.put(p, block, true);
-                true
-            }
-            Feature::Sequence { features } => {
-                let mut q = p;
-                for &f in features {
-                    *ctx.given = None;
-                    if !self.run_feature(f, q, ctx) {
-                        return false;
-                    }
-                    q = ctx.given.take().unwrap_or(q);
-                }
-                true
-            }
-            Feature::Search { from, to, feature } => (from[1]..=*to).any(|dy| {
-                let q = [p[0] + from[0], p[1] + dy, p[2] + from[2]];
-                self.run_feature(*feature, q, ctx)
-            }),
-            Feature::Weighted { features } => {
-                let total = features.iter().fold(0, |t, (_, w)| (t as f32 + w) as i32);
-                let mut pick = if total == 0 {
-                    0
-                } else {
-                    ctx.rng.next_int(total)
-                };
-                for &(f, w) in features {
-                    pick = (pick as f32 - w) as i32;
-                    if pick < 0 {
-                        return self.run_feature(f, p, ctx);
-                    }
-                }
-                false
-            }
-            Feature::DoublePlant { lower, upper, .. } => {
-                ctx.rng.next_u32();
-                ctx.out.push(attempt(p, *lower, Write::Plant));
-                let up = [p[0], p[1] + 1, p[2]];
-                let ok = ctx.proxy.air(p) && ctx.proxy.on_ground(p) && ctx.proxy.air(up);
-                if ok {
-                    ctx.rng.next_u32();
-                    ctx.proxy.put(p, *lower, false);
-                    ctx.proxy.put(up, *upper, false);
-                }
-                ok
-            }
-            Feature::ForestFoliage {
-                offset,
-                points,
-                tries,
-                plants,
-            } => {
-                let mut placed = false;
-                for _ in 0..ctx.rng.next_int(5) + offset {
-                    let plant = plants[ctx.rng.next_int(plants.len() as i32) as usize];
-                    for _ in 0..*points {
-                        // x then z in the origin chunk, then y below the heightmap plus 32.
-                        let x = p[0] + ctx.rng.next_int(16);
-                        let z = p[2] + ctx.rng.next_int(16);
-                        let height = ctx.proxy.tree_height(x, z) + 32;
-                        if height > 0 {
-                            let y = ctx.rng.next_int(height);
-                            placed |= self.double_plant_patch(index, plant, [x, y, z], *tries, ctx);
-                        }
-                    }
-                }
-                placed
-            }
-            Feature::LegacyFlower { kind, tries } => {
-                if !ctx.proxy.air(p) {
-                    return false;
-                }
-                let flower = match kind {
-                    FlowerKind::Plains => plains_flower(ctx.rng, p),
-                    FlowerKind::FlowerForest => flower_forest_flower(p),
-                    FlowerKind::Overworld if ctx.rng.next_int(3) == 0 => {
-                        BLOCKS.get("minecraft:dandelion")
-                    }
-                    FlowerKind::Overworld => BLOCKS.get("minecraft:poppy"),
-                    FlowerKind::Swamp => BLOCKS.get("minecraft:blue_orchid"),
-                };
-                let mut q = p;
-                let mut placed = false;
-                for _ in 0..*tries {
-                    ctx.out.push(attempt(q, flower, Write::Plant));
-                    if ctx.proxy.air(q) && ctx.proxy.on_ground(q) {
-                        ctx.proxy.put(q, flower, false);
-                        placed = true;
-                    }
-                    let mut offset = |mask: u32| {
-                        let a = ctx.rng.next_u32() & mask;
-                        let b = ctx.rng.next_u32() & mask;
-                        a as i32 - b as i32
-                    };
-                    let dz = offset(7);
-                    let dy = offset(3);
-                    let dx = offset(7);
-                    q = [p[0] + dx, p[1] + dy, p[2] + dz];
-                }
-                placed
-            }
-            Feature::FlowerBed { states } => {
-                let growth = ctx.rng.next_int(4) as usize;
-                let direction = ctx.rng.next_int(4) as usize;
-                if !(ctx.proxy.air(p) && ctx.proxy.on_ground(p)) {
-                    return false;
-                }
-                let block = states[growth][direction];
-                ctx.out.push(attempt(p, block, Write::Plant));
-                ctx.proxy.put(p, block, false);
-                true
-            }
-            Feature::Aggregate {
-                early_out,
-                features,
-            } => {
-                let mut placed = false;
-                for &f in features {
-                    if self.run_feature(f, p, ctx) {
-                        placed = true;
-                        if *early_out == EarlyOut::FirstSuccess {
-                            break;
-                        }
-                    } else if *early_out == EarlyOut::FirstFailure && !placed {
-                        break;
-                    }
-                }
-                placed
-            }
-            Feature::Tree(tree) => self.place_tree(index, tree, p, ctx),
-            Feature::LegacyTrees {
-                count,
-                selector,
-                trees,
-            } => {
-                let n = if ctx.rng.next_int(10) == 0 {
-                    (count * ctx.rng.next_float()) as i32
-                } else if *count >= 1.0 {
-                    ctx.rng.next_int(10).max(7) + *count as i32 - 7
-                } else {
-                    i32::from(ctx.rng.next_float() < *count)
-                };
-                self.legacy_tree_loop(n, *selector, trees, p, ctx)
-            }
-            Feature::SwampFoliage { seagrass, trees } => {
-                let n = if ctx.rng.next_int(10) == 0 {
-                    (2.0 * ctx.rng.next_float()) as i32
-                } else {
-                    ctx.rng.next_int(10).max(7) - 5
-                };
-                for _ in 0..10 {
-                    let x = p[0] + ctx.rng.next_int(16);
-                    let z = p[2] + ctx.rng.next_int(16);
-                    self.run_feature(*seagrass, [x, p[1] + 54, z], ctx);
-                }
-                self.legacy_tree_loop(n, Selector::Swamp, trees, p, ctx)
-            }
-            Feature::Seagrass { states, chance } => {
-                // Down to the first solid block of the column, then up to its first water or air block. Water there
-                // that stands on the ground draws `nextFloat()`: the seagrass at `chance` or more, otherwise the tall
-                // seagrass when the block above is water too. The seagrass of a biome colder than 0.15 needs water
-                // above it, which no biome of these rules is.
-                let ground = (ctx.proxy.top_of)(p[0], p[2]);
-                let q = [p[0], ground + 1, p[2]];
-                let covered = (q[1]..p[1]).any(|y| {
-                    ctx.proxy
-                        .placed
-                        .get(&[p[0], y, p[2]])
-                        .is_some_and(|b| b.tree || y == q[1])
-                });
-                let mut placed = false;
-                if q[1] < SEA_LEVEL && !covered {
-                    let blocks: &[u32] = if ctx.rng.next_float() >= *chance {
-                        &states[..1]
-                    } else if q[1] + 1 < SEA_LEVEL {
-                        &states[1..]
-                    } else {
-                        &[]
-                    };
-                    for (dy, &block) in blocks.iter().enumerate() {
-                        let at = [q[0], q[1] + dy as i32, q[2]];
-                        ctx.out.push(attempt(at, block, Write::Water));
-                        ctx.proxy.put(at, block, false);
-                        placed = true;
-                    }
-                }
-                // Four draws move the next iteration, drawn after the last one too.
-                for _ in 0..4 {
-                    ctx.rng.next_u32();
-                }
-                placed
-            }
-            Feature::BerryBush { states, tries } => {
-                let mut q = p;
-                let mut placed = false;
-                for _ in 0..*tries {
-                    let below = [q[0], q[1] - 1, q[2]];
-                    if ctx.proxy.air(q) && ctx.proxy.grows_on(below, &["minecraft:grass_block"]) {
-                        let block = states[ctx.rng.next_int(8) as usize];
-                        ctx.out.push(attempt(q, block, Write::Plant));
-                        ctx.proxy.put(q, block, false);
-                        placed = true;
-                    }
-                    let mut offset = |mask: u32| {
-                        let a = ctx.rng.next_u32() & mask;
-                        let b = ctx.rng.next_u32() & mask;
-                        a as i32 - b as i32
-                    };
-                    let dx = offset(7);
-                    let dz = offset(7);
-                    let dy = offset(3);
-                    q = [p[0] + dx, p[1] + dy, p[2] + dz];
-                }
-                placed
-            }
-            Feature::Bamboo {
-                stalk,
-                large,
-                small,
-                ..
-            } => {
-                if !ctx.proxy.air(p) || !ctx.proxy.on_ground(p) {
-                    return false;
-                }
-                let mut h =
-                    (p[2] as u32).wrapping_mul(0x6ebfff5) ^ (p[0] as u32).wrapping_mul(0x2fc20f);
-                h = h.wrapping_mul(0x285b825).wrapping_add(0xb).wrapping_mul(h);
-                let count = ctx.rng.next_int(8 + ((h >> 24) % 5) as i32) + 5;
-                let mut q = p;
-                for i in 0..count {
-                    if !ctx.proxy.air(q) {
-                        break;
-                    }
-                    let write = if i == 0 { Write::Plant } else { Write::Stalk };
-                    ctx.out.push(attempt(q, *stalk, write));
-                    ctx.proxy.put(q, *stalk, false);
-                    q[1] += 1;
-                }
-                if q[1] - p[1] >= 3 {
-                    for (dy, block) in [(0, *large), (-1, *large), (-2, *small)] {
-                        let at = [q[0], q[1] + dy, q[2]];
-                        ctx.out.push(attempt(at, block, Write::Stalk));
-                        ctx.proxy.put(at, block, false);
-                    }
-                }
-                true
-            }
-            Feature::PodzolArea { block, .. } => {
-                let r = ctx.rng.next_int(4) + 1;
-                for x in -r..=r {
-                    for z in -r..=r {
-                        if x * x + z * z <= r * r {
-                            let at = [p[0] + x, p[1] - 1, p[2] + z];
-                            ctx.out.push(attempt(at, *block, Write::Convert));
-                        }
-                    }
-                }
-                true
-            }
-            Feature::ForestRock { block, radius } => {
-                let r = *radius;
-                for _ in 0..ctx.rng.next_int(3) {
-                    let dz = ctx.rng.next_int(16);
-                    let dx = ctx.rng.next_int(16);
-                    let (x, z) = (p[0] + dx, p[2] + dz);
-                    let q = [x, (ctx.proxy.top_of)(x, z) + 1, z];
-                    self.forest_rock(index, *block, r, q, ctx);
-                }
-                true
-            }
-            Feature::Vines { block } => {
-                // The 1.26.52.3 code walks up to the highest block of the chunks around the column; above the blocks
-                // the proxy knows, the walk only meets air and draws nothing.
-                let top = ctx
-                    .proxy
-                    .placed
-                    .keys()
-                    .map(|q| q[1])
-                    .max()
-                    .unwrap_or(0)
-                    .max((ctx.proxy.top_of)(p[0], p[2]));
-                let mut q = [p[0], 64, p[2]];
-                let mut placed = false;
-                while q[1] <= top {
-                    if ctx.proxy.air(q) {
-                        let face = VINE_FACES.iter().find(|(_, [dx, dz])| {
-                            ctx.proxy.holds_vine([q[0] + dx, q[1], q[2] + dz])
-                        });
-                        if let Some(&(bits, _)) = face {
-                            let vine = state::with_int(*block, "vine_direction_bits", bits)
-                                .expect("vine_direction_bits");
-                            ctx.out.push(attempt(q, vine, Write::Beside));
-                            ctx.proxy.put(q, vine, false);
-                            placed = true;
-                        }
-                    } else {
-                        for axis in [0, 2] {
-                            let a = ctx.rng.next_u32() & 3;
-                            let b = ctx.rng.next_u32() & 3;
-                            q[axis] += a as i32 - b as i32;
-                        }
-                    }
-                    q[1] += 1;
-                }
-                placed
-            }
-            Feature::Melon { block, tries } => {
-                let mut placed = false;
-                for _ in 0..*tries {
-                    let mut offset = |mask: u32| {
-                        let a = ctx.rng.next_u32() & mask;
-                        let b = ctx.rng.next_u32() & mask;
-                        a as i32 - b as i32
-                    };
-                    let dz = offset(7);
-                    let dy = offset(3);
-                    let dx = offset(7);
-                    let q = [p[0] + dx, p[1] + dy, p[2] + dz];
-                    let below = [q[0], q[1] - 1, q[2]];
-                    if ctx.proxy.replaceable(q, &MELON_REPLACES)
-                        && ctx.proxy.grows_on(below, &["minecraft:grass_block"])
-                    {
-                        ctx.out.push(attempt(q, *block, Write::Plant));
-                        ctx.proxy.put(q, *block, false);
-                        placed = true;
-                    }
-                }
-                placed
-            }
-            Feature::DeadBush { block, tries } => {
-                let mut base = p;
-                while base[1] > MIN_Y && (ctx.proxy.air(base) || ctx.proxy.leaves(base)) {
-                    base[1] -= 1;
-                }
-                base[1] -= 1;
-                let mut placed = false;
-                for _ in 0..*tries {
-                    let mut offset = |mask: u32| {
-                        let a = ctx.rng.next_u32() & mask;
-                        let b = ctx.rng.next_u32() & mask;
-                        a as i32 - b as i32
-                    };
-                    let dz = offset(7);
-                    let dy = offset(3);
-                    let dx = offset(7);
-                    let q = [base[0] + dx, base[1] + dy, base[2] + dz];
-                    if ctx.proxy.air(q) && ctx.proxy.on_ground(q) {
-                        ctx.out.push(attempt(q, *block, Write::Plant));
-                        ctx.proxy.put(q, *block, false);
-                        placed = true;
-                    }
-                }
-                placed
-            }
-            Feature::HugeMushroom => {
-                let shape = Shape::draw(ctx.rng);
-                let proxy = &*ctx.proxy;
-                let room = |q: [i32; 3]| match proxy.placed.get(&q) {
-                    Some(b) => state::name(b.block).ends_with("_leaves"),
-                    None => proxy.air(q),
-                };
-                let fits = p[1] > MIN_Y
-                    && p[1] + shape.height + 1 < MAX_Y
-                    && proxy.grows_on([p[0], p[1] - 1, p[2]], &SOIL)
-                    && (0..=shape.height + 1).all(|dy| {
-                        let r = if dy > 3 { MAX_RADIUS } else { 0 };
-                        (-r..=r)
-                            .all(|dx| (-r..=r).all(|dz| room([p[0] + dx, p[1] + dy, p[2] + dz])))
-                    });
-                if fits {
-                    shape.blocks(p, |q, block| {
-                        ctx.out.push(attempt(q, block, Write::Leaf));
-                        ctx.proxy.put(q, block, true);
-                    });
-                }
-                fits
-            }
-            Feature::Mushroom { block } => {
-                let below = [p[0], p[1] - 1, p[2]];
-                let ok = ctx.proxy.air(p)
-                    && ctx.proxy.holds(below)
-                    && (ctx.proxy.log(below)
-                        || MUSHROOM_SHADE
-                            .iter()
-                            .all(|&(dx, dz)| ctx.proxy.shaded([p[0] + dx, p[1], p[2] + dz])));
-                if ok {
-                    ctx.out.push(attempt(p, *block, Write::Plant));
-                    ctx.proxy.put(p, *block, false);
-                }
-                // shortcut: the 1.26.52.3 code draws six offsets after its try, a BDS 1.26.70.3 fallen birch with two
-                // mushrooms gives five draws per mushroom with the chance of `optional_log_brown_mushroom_feature`,
-                // so four here; to measure on more mushrooms (taiga, forest).
-                for _ in 0..4 {
-                    ctx.rng.next_u32();
-                }
-                ok
+            Feature::Tree(_)
+            | Feature::LegacyTrees { .. }
+            | Feature::SwampFoliage { .. }
+            | Feature::Seagrass { .. }
+            | Feature::PodzolArea { .. }
+            | Feature::ForestRock { .. } => self.run_ground(index, feature, p, ctx),
+            Feature::HugeMushroom | Feature::Mushroom { .. } => {
+                self.run_mushroom(index, feature, p, ctx)
             }
         }
-    }
-
-    /// `DoublePlantFeature::place` with a given plant (ELF `0x49a1160`): nothing when `p` is more than 4 blocks above
-    /// the height of the chunks within 7 blocks, otherwise `tries` tries at `p` moved by `(u32 & 7) - (u32 & 7)` on z,
-    /// `(u32 & 3) - (u32 & 3)` on y and the same as z on x, drawn in that order; a try places the plant on air whose
-    /// block above is air too.
-    fn double_plant_patch(
-        &self,
-        index: usize,
-        (lower, upper): (u32, u32),
-        p: [i32; 3],
-        tries: i32,
-        ctx: &mut Context,
-    ) -> bool {
-        // shortcut: the height BDS keeps per chunk (`LevelChunk + 0xfd8`) is taken as the highest column of the noise
-        // plus 10: on the BDS 1.26.70.3 forests, 8 to 12 give 19 double flowers out of 19 and 15 out of 17 at their
-        // block, 0 gives 19 and 5, no test 19 (with 10 more) and 15; to read in `LevelChunk` when a mountain forest
-        // differs.
-        let mut top = MIN_Y;
-        for cx in (p[0] - 7) >> 4..=(p[0] + 7) >> 4 {
-            for cz in (p[2] - 7) >> 4..=(p[2] + 7) >> 4 {
-                for lx in 0..16 {
-                    for lz in 0..16 {
-                        top = top.max(ctx.proxy.tree_height(cx * 16 + lx, cz * 16 + lz) + 10);
-                    }
-                }
-            }
-        }
-        if top < p[1] - 4 {
-            return false;
-        }
-        let mut placed = false;
-        for _ in 0..tries {
-            let mut offset = |mask: u32| {
-                let a = ctx.rng.next_u32() & mask;
-                let b = ctx.rng.next_u32() & mask;
-                a as i32 - b as i32
-            };
-            let dz = offset(7);
-            let dy = offset(3);
-            let dx = offset(7);
-            let q = [p[0] + dx, p[1] + dy, p[2] + dz];
-            let up = [q[0], q[1] + 1, q[2]];
-            if ctx.proxy.on_ground(q) && ctx.proxy.air(q) && ctx.proxy.air(up) {
-                ctx.out.push(Attempt {
-                    pos: q,
-                    block: lower,
-                    feature: index as u32,
-                    write: Write::Plant,
-                });
-                ctx.proxy.put(q, lower, false);
-                ctx.proxy.put(up, upper, false);
-                placed = true;
-            }
-        }
-        placed
     }
 
     /// Writes in the chunk `(cx, cz)` the attempts of a plan that fall in it and that its grid allows.
@@ -1716,11 +1225,6 @@ const MUSHROOM_SHADE: [(i32, i32); 13] = [
     (-2, 0),
 ];
 
-/// Faces `VinesFeature` tries, in its order (2 to 5), as the direction bits of the vine and the offset of the block
-/// that holds it: the face is that of the holding block, opposite the vine (tables at ELF `0x1491886` and
-/// `0x1adfef8` of the 1.26.52.3 code).
-const VINE_FACES: [(i32, [i32; 2]); 4] = [(1, [0, 1]), (4, [0, -1]), (8, [1, 0]), (2, [-1, 0])];
-
 /// Blocks a melon takes the place of: air and the grass and ferns of the earlier rules. With the melon rule after the
 /// grass of the jungle, 35 of the 52 melons of a BDS 1.26.70.3 jungle are at their block this way, 26 on air only.
 const MELON_REPLACES: [&str; 3] = ["minecraft:air", "minecraft:short_grass", "minecraft:fern"];
@@ -1809,95 +1313,6 @@ fn fits(tree: &Tree, p: [i32; 3], height: i32, proxy: &Proxy) -> bool {
     true
 }
 
-/// Flower of the plains (ELF `0xd2d6c50`, kind 3): a tulip where the noise at `(x / 200, z / 200)` is below −0.8,
-/// otherwise a dandelion one time in four, or one of four other flowers.
-fn plains_flower(rng: &mut BedrockRandom, p: [i32; 3]) -> u32 {
-    static FLOWERS: LazyLock<[u32; 9]> = LazyLock::new(|| {
-        [
-            // shortcut: order of the tulips unread (BDS fills the table at start-up), Java order assumed; to measure
-            // on a BDS world where the noise is below −0.8.
-            BLOCKS.get("minecraft:orange_tulip"),
-            BLOCKS.get("minecraft:red_tulip"),
-            BLOCKS.get("minecraft:pink_tulip"),
-            BLOCKS.get("minecraft:white_tulip"),
-            BLOCKS.get("minecraft:dandelion"),
-            BLOCKS.get("minecraft:poppy"),
-            BLOCKS.get("minecraft:azure_bluet"),
-            BLOCKS.get("minecraft:oxeye_daisy"),
-            BLOCKS.get("minecraft:cornflower"),
-        ]
-    });
-    if query_noise(p[0] as f32 / 200.0, p[2] as f32 / 200.0) < -0.8 {
-        return FLOWERS[rng.next_int(4) as usize];
-    }
-    if rng.next_int(4) < 1 {
-        return FLOWERS[4];
-    }
-    FLOWERS[5 + rng.next_int(4) as usize]
-}
-
-/// Flower of the flower forest (ELF `0xd2d6c50`, kind 0): `(noise(x / 48, z / 48) + 1) / 2`, kept within 0 and
-/// 0.9999, picks one of eleven flowers. BDS fills the table at start-up; its order is read on the flowers of a BDS
-/// 1.26.70.3 flower forest, each slot holding one flower only (558 flowers; slot 0, six poppies).
-fn flower_forest_flower(p: [i32; 3]) -> u32 {
-    static FLOWERS: LazyLock<[u32; 11]> = LazyLock::new(|| {
-        [
-            "poppy",
-            "poppy",
-            "allium",
-            "azure_bluet",
-            "red_tulip",
-            "orange_tulip",
-            "white_tulip",
-            "pink_tulip",
-            "oxeye_daisy",
-            "cornflower",
-            "lily_of_the_valley",
-        ]
-        .map(|n| BLOCKS.get(&format!("minecraft:{n}")))
-    });
-    let v = (query_noise(p[0] as f32 / 48.0, p[2] as f32 / 48.0) + 1.0) * 0.5;
-    let v = if v > 0.9999 { 0.9999 } else { v.max(0.0) };
-    FLOWERS[(v * FLOWERS.len() as f32) as usize]
-}
-
-/// Marks in `kinds` the plants a feature and the features it calls place.
-/// Whether a block at `p` touches what `a` asks: the top and the bottom when listed, and `min_sides` of the four
-/// horizontal sides (ELF `0xd30bc80`). A side lists block names; `minecraft:air` matches air.
-/// Whether side `i` (north, south, west, east) of `p` holds a block `a` hangs on.
-fn attached_side(a: &Attached, p: [i32; 3], i: usize, proxy: &Proxy) -> bool {
-    let [x, y, z] = p;
-    let q = [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]][i];
-    a.sides[i]
-        .as_ref()
-        .is_some_and(|names| match proxy.placed.get(&q) {
-            Some(b) => names.contains(&state::name(b.block)),
-            None => proxy.air(q) && names.contains(&"minecraft:air"),
-        })
-}
-
-fn attaches(a: &Attached, p: [i32; 3], proxy: &Proxy) -> bool {
-    let matches = |q: [i32; 3], names: &[&str]| match proxy.placed.get(&q) {
-        Some(b) => names.contains(&state::name(b.block)),
-        None => proxy.air(q) && names.contains(&"minecraft:air"),
-    };
-    let [x, y, z] = p;
-    if a.top.as_ref().is_some_and(|t| !matches([x, y + 1, z], t))
-        || a.bottom
-            .as_ref()
-            .is_some_and(|b| !matches([x, y - 1, z], b))
-    {
-        return false;
-    }
-    let around = [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]];
-    let touching = around
-        .iter()
-        .zip(&a.sides)
-        .filter(|(q, side)| side.as_ref().is_some_and(|names| matches(**q, names)))
-        .count();
-    touching as i32 >= a.min_sides
-}
-
 /// Block entity of a block the rules place: a bee nest gets a `Beehive`, saved by BDS 1.26.70.3 as
 /// `ShouldSpawnBees: 0` once its bees are out.
 // shortcut: the two or three bees BDS puts out of each nest it places (measured with `/place feature`) are not spawned,
@@ -1956,6 +1371,12 @@ fn collect_kinds(features: &[Feature], index: usize, kinds: &mut [bool; 5]) {
 
 /// The rules and features read from their JSON file.
 mod load;
+
+// Feature families `run_feature` dispatches to.
+mod composite;
+mod ground;
+mod plants;
+mod shrubs;
 
 /// Trees: trunks, canopies and their decorations.
 mod trees;
