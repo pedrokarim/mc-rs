@@ -1,0 +1,1963 @@
+{
+  "suite": "commandes-give",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "give-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /give, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/give @s minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @p minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @a minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @r minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @e[type=player] minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give {bot} minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @e[type=cow] minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give Nobody minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/give @s activator_rail"
+        },
+        {
+          "command": "/give @s minecraft:gray_candle"
+        },
+        {
+          "command": "/give @s jungle_hanging_sign"
+        },
+        {
+          "command": "/give @s minecraft:copper_bars"
+        },
+        {
+          "command": "/give @s infested_stone_bricks"
+        },
+        {
+          "command": "/give @s minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/give @s minecraft:verdant_froglight"
+        },
+        {
+          "command": "/give @s minecraft:cherry_wood"
+        },
+        {
+          "command": "/give @s lapis_ore"
+        },
+        {
+          "command": "/give @s minecraft:red_flower"
+        },
+        {
+          "command": "/give @s turtle_spawn_egg"
+        },
+        {
+          "command": "/give @s minecraft:iron_shovel"
+        },
+        {
+          "command": "/give @s pink_cushion"
+        },
+        {
+          "command": "/give @s minecraft:bamboo_raft"
+        },
+        {
+          "command": "/give @s minecraft:spawn_egg"
+        },
+        {
+          "command": "/give @s cyan_terracotta"
+        },
+        {
+          "command": "/give @s MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/give @s gray_candle"
+        },
+        {
+          "command": "/give @s MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/give @s copper_bars"
+        },
+        {
+          "command": "/give @s MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/give @s poplar_pressure_plate"
+        },
+        {
+          "command": "/give @s MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/give @s verdant_froglight"
+        },
+        {
+          "command": "/give @s MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/give @s cherry_wood"
+        },
+        {
+          "command": "/give @s MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/give @s red_flower"
+        },
+        {
+          "command": "/give @s MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/give @s iron_shovel"
+        },
+        {
+          "command": "/give @s MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/give @s bamboo_raft"
+        },
+        {
+          "command": "/give @s MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/give @s spawn_egg"
+        },
+        {
+          "command": "/give @s MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 2147483648"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:keep_on_death\":{}}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\"}}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_inventory\"}}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"grass_block\"]}}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {}"
+        },
+        {
+          "command": "/give @s minecraft:cyan_terracotta 1 1 {\"minecraft:unknown\":{}}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "give-1",
+      "domain": "commandes",
+      "description": "Lines of /give out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/give @s stone 32767"
+        },
+        {
+          "command": "/give @s stone 32768"
+        },
+        {
+          "command": "/give @s stone 1 32767"
+        },
+        {
+          "command": "/give @s stone 1 32768"
+        },
+        {
+          "command": "/give @s stone 0 -1"
+        },
+        {
+          "command": "/give @s stone 1 1 {"
+        },
+        {
+          "command": "/give @s stone 1 1 []"
+        },
+        {
+          "command": "/give @s stone 1 1 1"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"notablock\"]}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:item_lock\":{\"mode\":\"bad\"}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:item_lock\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:keep_on_death\":1}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:keep_on_death\":{},\"minecraft:unknown\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:unknown\":{},\"minecraft:other\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:aaa\":{},\"minecraft:zzz\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"unknown\":{}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":1}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":{\"blocks\":[]}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":{\"blocks\":\"stone\"}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_destroy\":{\"blocks\":[1]}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"stone\"],\"x\":1}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\",\"x\":1}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:item_lock\":{\"mode\":1}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:keep_on_death\":{\"x\":1}}"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"minecraft:keep_on_death\":{},\"minecraft:keep_on_death\":1}"
+        },
+        {
+          "command": "/give @s stone 1 1 [1]"
+        },
+        {
+          "command": "/give @s stone 1 1 [ ]"
+        },
+        {
+          "command": "/give @s stone 1 1 {\"a\" 1}"
+        },
+        {
+          "command": "/give @s stone 1 1 { x"
+        },
+        {
+          "command": "/tellraw @s {"
+        },
+        {
+          "command": "/tellraw @s []"
+        },
+        {
+          "command": "/tellraw @s [1]"
+        },
+        {
+          "command": "/tellraw @s {\"rawtext\":[{\"text\":\"a\"}]} x"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "give-2",
+      "domain": "commandes",
+      "description": "Lines of /give out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/give @s red_flower"
+        },
+        {
+          "command": "/give @s red_flower 1 1"
+        },
+        {
+          "command": "/give @s wool"
+        },
+        {
+          "command": "/give @s dye"
+        },
+        {
+          "command": "/give @s coral"
+        },
+        {
+          "command": "/give @s cyan_terracotta 1 1"
+        },
+        {
+          "command": "/give @s iron_sword 1 5"
+        },
+        {
+          "command": "/give @s wool 1 14"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "give-3",
+      "domain": "commandes",
+      "description": "Lines of /give out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.armor.chest 0 iron_chestplate"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.legs 0 iron_helmet"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.feet 0 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.head 0 diamond_sword"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.offhand 0 diamond_sword"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 stone 1 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 2 cyan_terracotta 1 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 3 wool 1 14"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 4 iron_sword 1 5"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 5 red_flower"
+        },
+        {
+          "command": "/replaceitem entity @s slot.enderchest 3 stone 4"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "give-4",
+      "domain": "commandes",
+      "description": "Lines of /give out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.armor.legs 0 elytra"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.chest 0 elytra"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.feet 0 diamond_boots"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.head 0 carved_pumpkin"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.legs 0 keep diamond_leggings"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.chest 0 iron_helmet"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "give-volatile",
+      "domain": "commandes",
+      "description": "Answers whose parameters depend on timing: /give @s stone 1 1 {\"a\":}, JSON error text: JsonCpp's on BDS, serde_json's in mc-rs",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/give @s stone 1 1 {\"a\":}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ],
+          "ignore": [
+            "OutputMessages.Parameters"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clear-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /clear, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/clear @p"
+        },
+        {
+          "command": "/clear @a"
+        },
+        {
+          "command": "/clear @r"
+        },
+        {
+          "command": "/clear @e[type=player]"
+        },
+        {
+          "command": "/clear {bot}"
+        },
+        {
+          "command": "/clear @e[type=cow]"
+        },
+        {
+          "command": "/clear Nobody"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clear @s activator_rail"
+        },
+        {
+          "command": "/clear @s minecraft:gray_candle"
+        },
+        {
+          "command": "/clear @s jungle_hanging_sign"
+        },
+        {
+          "command": "/clear @s minecraft:copper_bars"
+        },
+        {
+          "command": "/clear @s infested_stone_bricks"
+        },
+        {
+          "command": "/clear @s minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/clear @s minecraft:verdant_froglight"
+        },
+        {
+          "command": "/clear @s minecraft:cherry_wood"
+        },
+        {
+          "command": "/clear @s lapis_ore"
+        },
+        {
+          "command": "/clear @s minecraft:red_flower"
+        },
+        {
+          "command": "/clear @s turtle_spawn_egg"
+        },
+        {
+          "command": "/clear @s minecraft:iron_shovel"
+        },
+        {
+          "command": "/clear @s pink_cushion"
+        },
+        {
+          "command": "/clear @s minecraft:bamboo_raft"
+        },
+        {
+          "command": "/clear @s minecraft:spawn_egg"
+        },
+        {
+          "command": "/clear @s cyan_terracotta"
+        },
+        {
+          "command": "/clear @s MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/clear @s gray_candle"
+        },
+        {
+          "command": "/clear @s MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/clear @s copper_bars"
+        },
+        {
+          "command": "/clear @s MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/clear @s poplar_pressure_plate"
+        },
+        {
+          "command": "/clear @s MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/clear @s verdant_froglight"
+        },
+        {
+          "command": "/clear @s MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/clear @s cherry_wood"
+        },
+        {
+          "command": "/clear @s MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/clear @s red_flower"
+        },
+        {
+          "command": "/clear @s MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/clear @s iron_shovel"
+        },
+        {
+          "command": "/clear @s MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/clear @s bamboo_raft"
+        },
+        {
+          "command": "/clear @s MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/clear @s spawn_egg"
+        },
+        {
+          "command": "/clear @s MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/clear @s minecraft:cyan_terracotta 1 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "clear-1",
+      "domain": "commandes",
+      "description": "Lines of /clear out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/give @s stone 5"
+        },
+        {
+          "command": "/clear @s stone -1 2"
+        },
+        {
+          "command": "/clear @s stone -2"
+        },
+        {
+          "command": "/clear @s stone 0 -1"
+        },
+        {
+          "command": "/clear @s stone 0 -2"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "replaceitem-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /replaceitem, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block 0 199 0 slot.container 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ^ ^ ^1 slot.container 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 0 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container -1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 24000 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 2147483647 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container -2147483648 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 2147483648 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 activator_rail"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:gray_candle"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 jungle_hanging_sign"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:copper_bars"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 infested_stone_bricks"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:verdant_froglight"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cherry_wood"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 lapis_ore"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:red_flower"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 turtle_spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:iron_shovel"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 pink_cushion"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:bamboo_raft"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 gray_candle"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 copper_bars"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 verdant_froglight"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 cherry_wood"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 red_flower"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 iron_shovel"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 bamboo_raft"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:keep_on_death\":{}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\"}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_inventory\"}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"grass_block\"]}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 minecraft:cyan_terracotta 1 1 {\"minecraft:unknown\":{}}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "replaceitem-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /replaceitem, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @p slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @a slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @r slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @e[type=player] slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity {bot} slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @e[type=cow] slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity Nobody slot.weapon.mainhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.offhand 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.head 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.chest 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.legs 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.feet 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.body 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.inventory 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.enderchest 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.saddle 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.chest 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.equippable 1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand -1 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 24000 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 2147483647 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand -2147483648 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 2147483648 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 activator_rail"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:gray_candle"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 jungle_hanging_sign"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:copper_bars"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 infested_stone_bricks"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:verdant_froglight"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cherry_wood"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 lapis_ore"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:red_flower"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 turtle_spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:iron_shovel"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 pink_cushion"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:bamboo_raft"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 gray_candle"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 copper_bars"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 verdant_froglight"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 cherry_wood"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 red_flower"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 iron_shovel"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 bamboo_raft"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:keep_on_death\":{}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\"}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_inventory\"}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"grass_block\"]}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 minecraft:cyan_terracotta 1 1 {\"minecraft:unknown\":{}}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "replaceitem-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /replaceitem, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block 0 199 0 slot.container 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ^ ^ ^1 slot.container 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 0 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container -1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 24000 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 2147483647 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container -2147483648 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 2147483648 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 keep minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy activator_rail"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:gray_candle"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy jungle_hanging_sign"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:copper_bars"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy infested_stone_bricks"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:verdant_froglight"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cherry_wood"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy lapis_ore"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:red_flower"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy turtle_spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:iron_shovel"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy pink_cushion"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:bamboo_raft"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy gray_candle"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy copper_bars"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy verdant_froglight"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy cherry_wood"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy red_flower"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy iron_shovel"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy bamboo_raft"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy spawn_egg"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 2147483648"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:keep_on_death\":{}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\"}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_inventory\"}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"grass_block\"]}}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {}"
+        },
+        {
+          "command": "/replaceitem block ~ ~ ~ slot.container 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:unknown\":{}}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "replaceitem-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /replaceitem, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @p slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @a slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @r slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @e[type=player] slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity {bot} slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @e[type=cow] slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity Nobody slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.offhand 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.head 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.chest 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.legs 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.feet 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.body 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.inventory 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.enderchest 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.saddle 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.chest 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.equippable 1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand -1 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 24000 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 2147483647 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand -2147483648 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 2147483648 destroy minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 keep minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy activator_rail"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:gray_candle"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy jungle_hanging_sign"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:copper_bars"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy infested_stone_bricks"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:verdant_froglight"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cherry_wood"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy lapis_ore"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:red_flower"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy turtle_spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:iron_shovel"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy pink_cushion"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:bamboo_raft"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy cyan_terracotta"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy gray_candle"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:GRAY_CANDLE"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy copper_bars"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:COPPER_BARS"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy poplar_pressure_plate"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:POPLAR_PRESSURE_PLATE"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy verdant_froglight"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:VERDANT_FROGLIGHT"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy cherry_wood"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:CHERRY_WOOD"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy red_flower"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:RED_FLOWER"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy iron_shovel"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:IRON_SHOVEL"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy bamboo_raft"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:BAMBOO_RAFT"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy spawn_egg"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy MINECRAFT:SPAWN_EGG"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 0"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta -1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 24000"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 2147483647"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta -2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 0"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 -1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 24000"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 2147483647"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 -2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 2147483648"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:keep_on_death\":{}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_slot\"}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:item_lock\":{\"mode\":\"lock_in_inventory\"}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:can_destroy\":{\"blocks\":[\"stone\"]}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:can_place_on\":{\"blocks\":[\"grass_block\"]}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 1 destroy minecraft:cyan_terracotta 1 1 {\"minecraft:unknown\":{}}"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "replaceitem-4",
+      "domain": "commandes",
+      "description": "Lines of /replaceitem out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.hotbar -1 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 8 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 9 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.inventory 26 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.inventory 27 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.enderchest 26 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.enderchest 27 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.head 5 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.offhand -3 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.armor.body 0 stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 65"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 0"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 1 -1"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 1 32768"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 1 0 {}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 stone 1 0 {\"minecraft:unknown\":{}}"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 keep stone"
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 destroy dirt"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    }
+  ]
+}

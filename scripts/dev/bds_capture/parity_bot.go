@@ -895,6 +895,11 @@ func (b *botSession) requestRespawn() {
 	b.conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: b.selfRuntime, ActionType: protocol.PlayerActionRespawn})
 }
 
+// sameBlock : l'état de bloc `state` (« nom » ou « nom[propriétés] ») est-il celui du bloc `name` ?
+func sameBlock(state, name string) bool {
+	return state == name || strings.HasPrefix(state, name+"[")
+}
+
 // itemText : « minecraft:nom xN » (+ méta, + état de bloc nommé).
 func (b *botSession) itemText(it protocol.ItemInstance, pal *blockPalette) string {
 	if it.Stack.NetworkID == 0 {
@@ -908,7 +913,9 @@ func (b *botSession) itemText(it protocol.ItemInstance, pal *blockPalette) strin
 	if it.Stack.MetadataValue != 0 {
 		extra = append(extra, fmt.Sprintf("meta %d", it.Stack.MetadataValue))
 	}
-	if it.Stack.BlockRuntimeID != 0 && pal != nil {
+	// Sans hachage (mc-rs), l'état 0 de la palette est un vrai bloc (la terre cuite cyan, premier par ordre de
+	// hachage) : il n'est nommé que pour l'objet du même nom, les autres objets portent 0 sans bloc.
+	if pal != nil && (it.Stack.BlockRuntimeID != 0 || (!b.hashes && sameBlock(pal.blockState(0, false), name))) {
 		extra = append(extra, "bloc "+pal.blockState(uint32(it.Stack.BlockRuntimeID), b.hashes))
 	}
 	if len(it.Stack.NBTData) > 0 {

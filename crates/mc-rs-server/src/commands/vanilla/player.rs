@@ -10,7 +10,6 @@ use super::{addr_of, name_of, names_of, notify, players, targets, targets_or_sel
 use crate::commands::context::CommandCx;
 use crate::commands::names;
 use crate::commands::state::input_lock_bit;
-use crate::inventory_manager::InvKey;
 
 // --- /gamemode ---
 
@@ -385,7 +384,9 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
     let data = data.max(0);
     let durable = crate::durability::max_durability_by_name(identifier).is_some();
     let (identifier, meta) = match crate::item_upgrade::legacy_variant_family(identifier) {
-        Some(legacy) if data > 0 && !durable => {
+        // An old identifier still in the catalog is given as its variant, data 0 included (`red_flower` gives a
+        // poppy on BDS 1.26.70.3, suite `commandes-give`).
+        Some(legacy) if (data > 0 || legacy == identifier) && !durable => {
             match crate::item_upgrade::upgrade_since(&legacy, data, 0) {
                 (variant, meta) if variant != legacy => (variant, meta),
                 _ => (identifier.to_string(), data),
@@ -397,7 +398,15 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
     // Objets-blocs au sens de BDS : ni le lit ni les portes ne portent de bloc (`inventory::is_block_item`).
     let block_runtime_id = crate::inventory::item_to_block(id).map_or(0, |b| b as i32);
     let mut stack = ItemStack::new(id, count, block_runtime_id);
-    stack.meta = meta.max(0) as u32;
+    // A block without variants drops the data value (`cyan_terracotta 1 1` has meta 0 on BDS 1.26.70.3, suite
+    // `commandes-give`).
+    let plain_block = crate::inventory::item_to_block(id).is_some();
+    stack.meta = if plain_block && crate::item_upgrade::legacy_variant_family(&identifier).is_none()
+    {
+        0
+    } else {
+        meta.max(0) as u32
+    };
     if durable {
         // BDS 1.26.66.1 écrit `Damage` même à 0 sur un objet usable donné par /give (harnais `survie-combat/armure`
         // de dev-docs/38-PARITE-BDS.md).
@@ -453,145 +462,6 @@ pub fn item_stack(identifier: &str, count: u16, data: i32) -> Option<ItemStack> 
         });
     }
     Some(stack)
-}
-
-/// Composants `minecraft:can_place_on` et `minecraft:can_destroy` (seuls lus par mc-rs).
-fn apply_components(stack: &mut ItemStack, json: &str) {
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
-        return;
-    };
-    let blocks = |key: &str| -> Vec<String> {
-        value
-            .get(key)
-            .and_then(|v| v.get("blocks"))
-            .and_then(|v| v.as_array())
-            .map(|a| {
-                a.iter()
-                    .filter_map(|b| b.as_str())
-                    .map(item_identifier)
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-    let mut extra =
-        crate::item_extra_data::ItemExtraData::parse(&stack.extra_data).unwrap_or_default();
-    extra.can_place_on = blocks("minecraft:can_place_on");
-    extra.can_destroy = blocks("minecraft:can_destroy");
-    // shortcut: item_lock et keep_on_death ne sont pas écrits, à faire quand l'inventaire les lit.
-    stack.extra_data = extra.encode(crate::item_extra_data::is_shield(stack.id));
-}
-
-/// `/give <joueur> <item> [quantité] [données] [composants]`.
-pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let Some(targets) = players(env, cx, parsed, "player") else {
-        return;
-    };
-    let identifier = item_identifier(parsed.text("itemName").unwrap_or_default());
-    let amount = parsed.int("amount").unwrap_or(1);
-    if !(1..=32767).contains(&amount) {
-        let key = if amount < 1 {
-            "commands.generic.num.tooSmall"
-        } else {
-            "commands.generic.num.tooBig"
-        };
-        let bound = if amount < 1 { 1 } else { 32767 };
-        cx.out
-            .error(key, vec![amount.to_string(), bound.to_string()]);
-        return;
-    }
-    let data = parsed.int("data").unwrap_or(0);
-    let Some(mut stack) = item_stack(&identifier, 1, data) else {
-        cx.out
-            .error("commands.give.item.notFound", vec![identifier]);
-        return;
-    };
-    if let Some(json) = parsed.text("components") {
-        apply_components(&mut stack, json);
-    }
-    // Nom de l'objet donné, variante comprise (`white_wool 1 3` : « Light Blue Wool »).
-    // shortcut: le nom d'une potion ne suit pas sa meta (BDS : « Potion of Night Vision » pour 5), à reprendre avec la table des types de potions.
-    let registered = crate::item_registry::item_name_by_id(stack.id);
-    // Carte d'exploration (`filled_map 1 5`) : son nom propre, « Treasure Map » chez BDS 1.26.70.3 (suite `cartes`).
-    let exploration = (registered == Some(crate::map::FILLED_MAP))
-        .then(|| crate::map::exploration::name_of(stack.meta))
-        .flatten();
-    let item_name = match exploration {
-        Some(name) => name.to_string(),
-        None => registered
-            .map(names::item_name)
-            .unwrap_or_else(|| names::item_name(&identifier)),
-    };
-    // BDS ne donne pas plus que 36 piles pleines : 32767 diamants en donnent 2304, 100 épées 36.
-    // La réponse garde le nombre demandé, le message au joueur le nombre donné.
-    let max_stack = crate::item_registry::item_name_by_id(stack.id)
-        .map(crate::stack_sizes::max_stack_size)
-        .unwrap_or(64)
-        .max(1) as i32;
-    let given = amount.min(36 * max_stack);
-    for target in &targets {
-        let Some(addr) = addr_of(env, target) else {
-            continue;
-        };
-        if env
-            .rt
-            .give_items(addr, stack.clone(), given as u32)
-            .is_err()
-        {
-            continue;
-        }
-        notify(
-            env,
-            addr,
-            "commands.give.successRecipient",
-            &[item_name.clone(), given.to_string()],
-        );
-        cx.out.success(
-            "commands.give.success",
-            vec![item_name.clone(), amount.to_string(), name_of(target)],
-        );
-    }
-    cx.out.count(targets.len() as u32);
-}
-
-/// `/clear [joueur] [item] [données] [nombre max]`.
-pub fn clear(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let Some(targets) = players(env, cx, parsed, "player") else {
-        return;
-    };
-    let filter = match parsed.text("itemName") {
-        Some(name) => {
-            let identifier = item_identifier(name);
-            let Some(id) = crate::item_registry::network_id(&identifier) else {
-                cx.out
-                    .error("commands.give.item.notFound", vec![identifier]);
-                return;
-            };
-            Some((id, parsed.int("data").filter(|d| *d >= 0)))
-        }
-        None => None,
-    };
-    let max = parsed.int("maxCount").filter(|m| *m >= 0);
-    let mut done = 0;
-    for target in &targets {
-        let Some(addr) = addr_of(env, target) else {
-            continue;
-        };
-        let name = name_of(target);
-        let removed = env.rt.clear_items(addr, filter, max);
-        if removed == 0 {
-            cx.out.error("commands.clear.failure.no.items", vec![name]);
-            continue;
-        }
-        if max == Some(0) {
-            cx.out
-                .success("commands.clear.testing", vec![name, removed.to_string()]);
-        } else {
-            cx.out
-                .success("commands.clear.success", vec![name, removed.to_string()]);
-        }
-        done += 1;
-    }
-    cx.out.count(done);
 }
 
 // --- /kill, /damage ---
@@ -730,259 +600,6 @@ pub fn clearspawnpoint(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCom
         );
     }
     cx.out.count(found.len() as u32);
-}
-
-// --- /replaceitem ---
-
-/// Case d'inventaire d'un emplacement de `/replaceitem entity` : (inventaire, case, nombre de cases).
-pub fn equipment_slot(slot_type: &str, slot: i32, held: usize) -> Option<(InvKey, usize, i32)> {
-    let index = usize::try_from(slot).ok();
-    Some(match slot_type {
-        "slot.weapon.mainhand" => (InvKey::Main, held, 1),
-        "slot.weapon.offhand" => (InvKey::Offhand, 0, 1),
-        "slot.armor.head" => (InvKey::Armor, 0, 1),
-        "slot.armor.chest" => (InvKey::Armor, 1, 1),
-        "slot.armor.legs" => (InvKey::Armor, 2, 1),
-        "slot.armor.feet" => (InvKey::Armor, 3, 1),
-        "slot.hotbar" => (InvKey::Main, index?, 9),
-        "slot.inventory" => (InvKey::Main, index? + 9, 27),
-        _ => return None,
-    })
-}
-
-/// `/replaceitem entity <cible> <emplacement> <case> [destroy|keep] <item> [quantité] [données]
-/// [composants]`, `/replaceitem block <position> slot.container …`.
-/// `/replaceitem block <position> slot.container <case> <item> [nombre]` : une case d'un coffre,
-/// d'un tonneau, d'un entonnoir… Réponses relevées sur BDS (suite `blocknames`, harnais
-/// `container`) : `success`, `noContainer`, `badSlotNumber`, et `failed` avec le type d'emplacement
-/// `none` quand `keep` trouve la case occupée.
-fn replace_container_item(
-    env: &mut Env<'_>,
-    cx: &mut CommandCx,
-    parsed: &ParsedCommand,
-    pos: [i32; 3],
-    identifier: &str,
-    amount: i32,
-    keep: bool,
-) {
-    let slot_type = parsed
-        .text("slotType")
-        .unwrap_or("slot.container")
-        .to_string();
-    let slot_id = parsed.int("slotId").unwrap_or(0);
-    let Some(slots) = env.rt.container_slots(pos) else {
-        cx.out.error(
-            "commands.replaceitem.noContainer",
-            vec![format!("Pos({},{},{})", pos[0], pos[1], pos[2])],
-        );
-        return;
-    };
-    let item_name = names::item_name(identifier);
-    if slot_id < 0 || slot_id as usize >= slots.len() {
-        cx.out.error(
-            "commands.replaceitem.badSlotNumber",
-            vec![
-                slot_id.to_string(),
-                "0".into(),
-                (slots.len().saturating_sub(1)).to_string(),
-            ],
-        );
-        return;
-    }
-    let Some(stack) = replacement_stack(identifier, amount, parsed) else {
-        cx.out
-            .error("commands.give.item.notFound", vec![identifier.to_string()]);
-        return;
-    };
-    let failed = vec![
-        slot_type.clone(),
-        slot_id.to_string(),
-        amount.to_string(),
-        item_name.clone(),
-    ];
-    if keep && !slots[slot_id as usize].is_air() {
-        let mut params = failed;
-        params[0] = "none".to_string();
-        cx.out.error("commands.replaceitem.failed", params);
-        return;
-    }
-    if env
-        .rt
-        .set_container_slot(pos, slot_id as usize, stack)
-        .is_err()
-    {
-        cx.out.error("commands.replaceitem.failed", failed);
-        return;
-    }
-    cx.out.success("commands.replaceitem.success", failed);
-    cx.out.count(1);
-}
-
-/// L'objet posé par `/replaceitem`, composants compris. `air` vide la case, comme chez BDS 1.26.66.1
-/// (harnais `survie-combat/armure-pose`) : le registre de mc-rs connaît `minecraft:air` comme
-/// objet-bloc, qui partirait sinon en objet d'identifiant -158.
-fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> Option<ItemStack> {
-    if identifier == "minecraft:air" {
-        return Some(ItemStack::AIR);
-    }
-    let mut stack = item_stack(identifier, amount as u16, parsed.int("data").unwrap_or(0))?;
-    if let Some(json) = parsed.text("components") {
-        apply_components(&mut stack, json);
-    }
-    Some(stack)
-}
-
-/// `/replaceitem entity` sur un mob, relevé sur BDS 1.26.66.1 (harnais `equipement-des-mobs`) : tout
-/// mob a les deux mains, les quatre pièces d'armure et le corps (une vache prend un casque, un zombie une
-/// armure de cheval) ; le numéro de case est ignoré (`slot.armor.head 3` réussit) ; `keep` sur une case
-/// occupée donne `failed`, comme pour un joueur ; `slot.hotbar` et `slot.inventory` donnent
-/// `commands.generic.exception`, sauf `slot.inventory` sur l'allay, sa réserve d'une case (BDS 1.26.70.3, relevé
-/// `volants_allay2`).
-// shortcut: les autres emplacements (selle, coffre, `slot.equippable`) et les entités qui ne sont pas des mobs
-// suivis (porte-armure, wagonnet) répondent `failed`, à relever sur BDS avant de les brancher.
-/// `failed` : paramètres de `commands.replaceitem.failed` (emplacement, case, nombre, nom de l'objet).
-fn replace_mob_item(
-    env: &mut Env<'_>,
-    cx: &mut CommandCx,
-    target: &SelectorEntity,
-    failed: &[String],
-    keep: bool,
-    stack: &ItemStack,
-) -> bool {
-    let slot_type = failed[0].as_str();
-    if matches!(slot_type, "slot.hotbar" | "slot.inventory")
-        && env.rt.mob_slot_item(target.id, slot_type).is_none()
-    {
-        cx.out.error("commands.generic.exception", Vec::new());
-        return false;
-    }
-    let replaced = match env.rt.mob_slot_item(target.id, slot_type) {
-        Some(current) if !(keep && current.is_some()) => {
-            env.rt.replace_mob_slot(target.id, slot_type, stack.clone())
-        }
-        _ => false,
-    };
-    if !replaced {
-        cx.out.error("commands.replaceitem.failed", failed.to_vec());
-        return false;
-    }
-    cx.out.success(
-        "commands.replaceitem.success.entity",
-        vec![
-            failed[0].clone(),
-            failed[1].clone(),
-            name_of(target),
-            failed[2].clone(),
-            failed[3].clone(),
-        ],
-    );
-    true
-}
-
-pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let slot_type = parsed.text("slotType").unwrap_or_default().to_string();
-    let slot_id = parsed.int("slotId").unwrap_or(0);
-    let identifier = item_identifier(parsed.text("itemName").unwrap_or_default());
-    let amount = parsed.int("amount").unwrap_or(1).clamp(1, 64);
-    let keep = parsed.enum_value("oldItemHandling") == Some("keep");
-    let item_name = names::item_name(&identifier);
-    if parsed.has("block") {
-        let pos = super::block_position(cx, parsed, "position").unwrap_or_default();
-        replace_container_item(env, cx, parsed, pos, &identifier, amount, keep);
-        return;
-    }
-    let Some(found) = parsed.target("target").and_then(|t| targets(env, cx, t)) else {
-        return;
-    };
-    // Un item du catalogue de BDS absent du registre de mc-rs : même réponse que `/give`, jamais
-    // de l'air posé en silence.
-    let Some(stack) = replacement_stack(&identifier, amount, parsed) else {
-        cx.out
-            .error("commands.give.item.notFound", vec![identifier]);
-        return;
-    };
-    let mut done = 0;
-    for target in &found {
-        if !target.is_player {
-            let failed = [
-                slot_type.clone(),
-                slot_id.to_string(),
-                amount.to_string(),
-                item_name.clone(),
-            ];
-            if replace_mob_item(env, cx, target, &failed, keep, &stack) {
-                done += 1;
-            }
-            continue;
-        }
-        let Some(addr) = addr_of(env, target) else {
-            cx.out.error(
-                "commands.replaceitem.failed",
-                vec![
-                    slot_type.clone(),
-                    slot_id.to_string(),
-                    amount.to_string(),
-                    item_name.clone(),
-                ],
-            );
-            continue;
-        };
-        let held = env.rt.player_held_slot(addr);
-        let Some((key, index, slots)) = equipment_slot(&slot_type, slot_id, held) else {
-            cx.out.error(
-                "commands.replaceitem.failed",
-                vec![
-                    slot_type.clone(),
-                    slot_id.to_string(),
-                    amount.to_string(),
-                    item_name.clone(),
-                ],
-            );
-            continue;
-        };
-        if slot_id < 0 || slot_id >= slots {
-            cx.out.error(
-                "commands.replaceitem.badSlotNumber",
-                vec![slot_id.to_string(), "0".into(), (slots - 1).to_string()],
-            );
-            continue;
-        }
-        if keep
-            && env
-                .rt
-                .player_slot_item(addr, key, index)
-                .is_some_and(|i| !i.is_air())
-        {
-            cx.out.error(
-                "commands.replaceitem.failed",
-                vec![
-                    slot_type.clone(),
-                    slot_id.to_string(),
-                    amount.to_string(),
-                    item_name.clone(),
-                ],
-            );
-            continue;
-        }
-        if env
-            .rt
-            .replace_player_slot(addr, key, index, stack.clone())
-            .is_ok()
-        {
-            cx.out.success(
-                "commands.replaceitem.success.entity",
-                vec![
-                    slot_type.clone(),
-                    slot_id.to_string(),
-                    name_of(target),
-                    amount.to_string(),
-                    item_name.clone(),
-                ],
-            );
-            done += 1;
-        }
-    }
-    cx.out.count(done);
 }
 
 // --- /recipe ---

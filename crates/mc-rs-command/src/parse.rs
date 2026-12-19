@@ -216,7 +216,7 @@ impl ParseError {
 /// Échec de lecture d'un argument : position (octets) et longueur du morceau fautif, ou erreur de
 /// sens.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Fail {
+pub(crate) enum Fail {
     At { pos: usize, len: Option<usize> },
     Semantic(SelectorError),
 }
@@ -244,7 +244,7 @@ struct Parser<'a> {
     validator: &'a dyn ParseValidator,
 }
 
-fn is_space(b: u8) -> bool {
+pub(crate) fn is_space(b: u8) -> bool {
     b == b' ' || b == b'\t' || b == b'\n' || b == b'\r'
 }
 
@@ -461,56 +461,6 @@ impl<'a> Parser<'a> {
         Ok((TargetArg::Name(name), end))
     }
 
-    fn read_json(&self, pos: usize) -> Result<(String, usize), Fail> {
-        let bytes = self.text.as_bytes();
-        if pos >= bytes.len() || !matches!(bytes[pos], b'{' | b'[') {
-            return Err(at(pos));
-        }
-        let mut depth = 0i32;
-        let mut in_quote = false;
-        let mut escape = false;
-        for (i, &b) in bytes.iter().enumerate().skip(pos) {
-            if in_quote {
-                if escape {
-                    escape = false;
-                } else if b == b'\\' {
-                    escape = true;
-                } else if b == b'"' {
-                    in_quote = false;
-                }
-                continue;
-            }
-            match b {
-                b'"' => in_quote = true,
-                b'{' | b'[' => depth += 1,
-                b'}' | b']' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        let text = &self.text[pos..=i];
-                        if !json_is_valid(text) {
-                            return Err(self.json_fail(pos));
-                        }
-                        return Ok((text.to_string(), i + 1));
-                    }
-                }
-                _ => {}
-            }
-        }
-        Err(self.json_fail(pos))
-    }
-
-    /// Position signalée pour un JSON invalide : le deuxième mot, comme BDS
-    /// (`/tellraw @s {bad json` → `json`).
-    fn json_fail(&self, pos: usize) -> Fail {
-        let first_end = self.word_end(pos);
-        let next = self.skip_ws(first_end);
-        if next < self.text.len() {
-            at(next)
-        } else {
-            at(pos)
-        }
-    }
-
     fn read_block_states(&self, pos: usize) -> Result<(Vec<(String, StateValue)>, usize), Fail> {
         let bytes = self.text.as_bytes();
         if pos >= bytes.len() || bytes[pos] != b'[' {
@@ -590,6 +540,7 @@ impl<'a> Parser<'a> {
     fn read_arg(
         &self,
         kind: ArgKind,
+        name: &str,
         pos: usize,
         command: usize,
     ) -> Result<(ArgValue, usize), Fail> {
@@ -693,7 +644,8 @@ impl<'a> Parser<'a> {
                     len,
                 ))
             }
-            ArgKind::Json => self.read_json(pos).map(|(j, e)| (ArgValue::Json(j), e)),
+            ArgKind::Json => crate::json_arg::read(self.text, pos, name != "components")
+                .map(|(j, e)| (ArgValue::Json(j), e)),
             ArgKind::BlockStates => self
                 .read_block_states(pos)
                 .map(|(s, e)| (ArgValue::BlockStates(s), e)),
@@ -771,7 +723,7 @@ impl<'a> Parser<'a> {
                 return Err(at(p));
             }
             let kind = ArgKind::from_type_info(param.type_info);
-            let (value, end) = self.read_arg(kind, p, command)?;
+            let (value, end) = self.read_arg(kind, &param.name, p, command)?;
             args.push(ParsedArg {
                 name: param.name.clone(),
                 value,
@@ -842,92 +794,6 @@ impl<'a> Parser<'a> {
             token: self.text[pos..end].to_string(),
             after,
         }
-    }
-}
-
-/// JSON minimal (objets, tableaux, chaînes, nombres, littéraux) pour valider `json`.
-pub fn json_is_valid(text: &str) -> bool {
-    fn ws(b: &[u8], mut i: usize) -> usize {
-        while i < b.len() && is_space(b[i]) {
-            i += 1;
-        }
-        i
-    }
-    fn value(b: &[u8], i: usize, depth: usize) -> Option<usize> {
-        if depth > 64 {
-            return None;
-        }
-        let i = ws(b, i);
-        match *b.get(i)? {
-            b'{' => {
-                let mut i = ws(b, i + 1);
-                if b.get(i) == Some(&b'}') {
-                    return Some(i + 1);
-                }
-                loop {
-                    if b.get(i) != Some(&b'"') {
-                        return None;
-                    }
-                    i = string(b, i)?;
-                    i = ws(b, i);
-                    if b.get(i) != Some(&b':') {
-                        return None;
-                    }
-                    i = value(b, i + 1, depth + 1)?;
-                    i = ws(b, i);
-                    match b.get(i) {
-                        Some(b',') => i = ws(b, i + 1),
-                        Some(b'}') => return Some(i + 1),
-                        _ => return None,
-                    }
-                }
-            }
-            b'[' => {
-                let mut i = ws(b, i + 1);
-                if b.get(i) == Some(&b']') {
-                    return Some(i + 1);
-                }
-                loop {
-                    i = value(b, i, depth + 1)?;
-                    i = ws(b, i);
-                    match b.get(i) {
-                        Some(b',') => i += 1,
-                        Some(b']') => return Some(i + 1),
-                        _ => return None,
-                    }
-                }
-            }
-            b'"' => string(b, i),
-            b't' if b[i..].starts_with(b"true") => Some(i + 4),
-            b'f' if b[i..].starts_with(b"false") => Some(i + 5),
-            b'n' if b[i..].starts_with(b"null") => Some(i + 4),
-            c if c == b'-' || c.is_ascii_digit() => {
-                let mut j = i + 1;
-                while j < b.len()
-                    && (b[j].is_ascii_digit() || matches!(b[j], b'.' | b'e' | b'E' | b'+' | b'-'))
-                {
-                    j += 1;
-                }
-                Some(j)
-            }
-            _ => None,
-        }
-    }
-    fn string(b: &[u8], i: usize) -> Option<usize> {
-        let mut j = i + 1;
-        while j < b.len() {
-            match b[j] {
-                b'\\' => j += 2,
-                b'"' => return Some(j + 1),
-                _ => j += 1,
-            }
-        }
-        None
-    }
-    let b = text.as_bytes();
-    match value(b, 0, 0) {
-        Some(end) => ws(b, end) == b.len(),
-        None => false,
     }
 }
 
@@ -1081,13 +947,5 @@ mod tests {
         // `if` sans suite est accepté (le test seul).
         assert!(parse_command(&c, "execute if entity @s", &Types).is_ok());
         assert!(parse_command(&c, "execute as @s", &Types).is_err());
-    }
-
-    #[test]
-    fn json_validation() {
-        assert!(json_is_valid("{\"rawtext\":[{\"text\":\"x\"}]}"));
-        assert!(json_is_valid("[1, 2.5, true, null]"));
-        assert!(!json_is_valid("{bad json}"));
-        assert!(!json_is_valid("{\"a\":}"));
     }
 }

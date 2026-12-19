@@ -439,7 +439,8 @@ fn loot_replace(
             continue;
         };
         let held = env.rt.player_held_slot(addr);
-        let Some((key, base, slots)) = super::player::equipment_slot(&slot_type, slot_id, held)
+        let Some((key, base, slots)) =
+            super::replaceitem::equipment_slot(&slot_type, slot_id, held)
         else {
             cx.out.error(
                 "commands.loot.failure.invalidSlotTypeForEntity",

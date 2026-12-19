@@ -193,6 +193,31 @@ impl Default for PlayerInventory {
 }
 
 impl PlayerInventory {
+    /// The item in a slot of the main inventory, the armor or the offhand (`None` for any other inventory).
+    pub fn slot_item(
+        &self,
+        key: crate::inventory_manager::InvKey,
+        slot: usize,
+    ) -> Option<ItemStack> {
+        use crate::inventory_manager::InvKey;
+        let wrapper = match key {
+            InvKey::Main => self.slots.get(slot)?,
+            InvKey::Armor => self.armor.get(slot)?,
+            InvKey::Offhand if slot == 0 => &self.offhand,
+            _ => return None,
+        };
+        Some(wrapper.item.clone())
+    }
+
+    /// A slot of the ender chest: puts `item` there when given, and returns what the slot held.
+    pub fn ender_chest_slot(&mut self, slot: usize, item: Option<ItemStack>) -> Option<ItemStack> {
+        let stored = self.ender_chest.get_mut(slot)?;
+        Some(match item {
+            Some(item) => std::mem::replace(stored, item),
+            None => stored.clone(),
+        })
+    }
+
     pub fn new() -> Self {
         Self {
             slots: vec![ItemStackWrapper::air(); 36],

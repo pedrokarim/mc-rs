@@ -3,7 +3,6 @@
 # Paths are relative to crates/; a function is `path::name`.
 
 [files]
-"mc-rs-command/src/parse.rs" = 1093
 "mc-rs-command/src/selector.rs" = 1169
 "mc-rs-proto/src/packets/player.rs" = 3370
 "mc-rs-proto/src/packets/world.rs" = 2030
@@ -11,9 +10,8 @@
 "mc-rs-server/src/ai/executor.rs" = 2364
 "mc-rs-server/src/block/families/plants.rs" = 1138
 "mc-rs-server/src/block_break.rs" = 1055
-"mc-rs-server/src/commands/execution.rs" = 2761
+"mc-rs-server/src/commands/execution.rs" = 2760
 "mc-rs-server/src/commands/tests.rs" = 1113
-"mc-rs-server/src/commands/vanilla/player.rs" = 1273
 "mc-rs-server/src/config.rs" = 1087
 "mc-rs-server/src/connection/health.rs" = 2330
 "mc-rs-server/src/connection/item_use.rs" = 1446

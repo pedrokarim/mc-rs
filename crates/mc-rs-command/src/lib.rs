@@ -5,6 +5,7 @@
 pub mod catalog;
 pub mod coords;
 mod helpers;
+mod json_arg;
 mod map;
 mod number;
 pub mod parse;

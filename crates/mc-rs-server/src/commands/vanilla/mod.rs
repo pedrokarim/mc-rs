@@ -19,8 +19,10 @@ mod chat;
 mod entities;
 mod execute;
 mod functions;
+mod give;
 mod player;
 mod presentation;
+mod replaceitem;
 mod scoreboard;
 mod server;
 mod structure;
@@ -59,13 +61,13 @@ pub fn handler(name: &str) -> Option<VanillaHandler> {
         "xp" => player::xp,
         "effect" => player::effect,
         "enchant" => player::enchant,
-        "give" => player::give,
-        "clear" => player::clear,
+        "give" => give::give,
+        "clear" => give::clear,
         "kill" => player::kill,
         "damage" => player::damage,
         "spawnpoint" => player::spawnpoint,
         "clearspawnpoint" => player::clearspawnpoint,
-        "replaceitem" => player::replaceitem,
+        "replaceitem" => replaceitem::replaceitem,
         "recipe" => player::recipe,
         "inputpermission" => player::inputpermission,
         "kick" => player::kick,

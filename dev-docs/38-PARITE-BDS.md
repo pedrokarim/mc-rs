@@ -442,6 +442,47 @@ change, et pour `default` à chaque fois, même si le joueur y est déjà (le ty
 le sautait quand le mode du défaut était déjà celui du joueur. Les noms se lisent sans tenir compte de la casse
 (`Creative`, `C`), chez les deux serveurs.
 
+#### `/give`, `/clear` et `/replaceitem` (suite `commandes-give`, 13 harnais sur 13)
+
+Bornes des nombres : `/give` refuse une quantité hors de 1 à 32 767 puis une donnée hors de 0 à 32 767
+(`commands.generic.num.tooSmall` ou `tooBig` avec la borne) ; mc-rs ne contrôlait pas la donnée. `/clear` prend la
+donnée et le nombre maximal à partir de -1 (tout) ; mc-rs lisait -2 comme -1. `/replaceitem entity` refuse une
+quantité hors de 1 à 64, où mc-rs la ramenait dans l’intervalle ; `/replaceitem block` ne la contrôle pas avant
+`noContainer`, et aucune des deux formes ne borne la donnée.
+
+Cases d’un joueur pour `/replaceitem entity` : les mains et les quatre pièces d’armure prennent n’importe quel
+numéro (`slot.weapon.mainhand 24000` remplit la main), la barre (0 à 8), l’inventaire (0 à 26) et le coffre de
+l’Ender (0 à 26) répondent `badSlotNumber` avec leur dernière case, numéros négatifs compris. mc-rs refusait tout
+numéro autre que 0 pour une case unique, ne connaissait pas le coffre de l’Ender et répondait `failed` pour un
+numéro négatif. `slot.armor.body` réussit sur un joueur (mc-rs n’y range rien, ce que BDS en fait n’est pas relevé) ;
+selle, coffre, `slot.armor` et `slot.equippable` répondent `commands.generic.exception`. Le torse, les jambes et les
+pieds ne gardent que l’objet porté là (élytres au torse) : `slot.armor.chest 0 iron_helmet` répond « réussi »
+et laisse la case telle quelle. La tête prend tout, épée comprise.
+
+Composants (`/give` et `/replaceitem`) : BDS les lit par ordre alphabétique et nomme le premier refusé : objet
+vide (« No data was provided. »), composant inconnu (« Component 'minecraft:other' is not a supported
+component. »), valeur qui n’est pas un objet (« was not an object. »), contenu invalide (« could not be
+updated. » : liste de blocs vide ou bloc inconnu, `mode` hors de `lock_in_slot` et `lock_in_inventory`,
+`keep_on_death` non vide). Un nom sans espace de noms est lu dans `minecraft:`. Ces messages ne sont pas des clés de
+traduction. mc-rs acceptait tout.
+
+Lecture du JSON (`/tellraw`, composants) : BDS cherche l’erreur de syntaxe sur les jetons, avant de lire le JSON.
+Une clé doit être suivie de `:` (`{"a" 1}` est refusé sur `1`), un objet resté ouvert est refusé en fin de ligne
+(`{ x`), les composants refusent un tableau sur `[`, `/tellraw` accepte un tableau d’objets (`[]` est refusé sur
+`]`, `[1]` sur `1`). Les valeurs ne sont pas vérifiées à ce stade : `{"a":}` passe, puis JsonCpp le refuse avec
+`commands.generic.json.invalid`. mc-rs envoie la même clé avec le texte de serde_json, BDS celui de JsonCpp
+(« * Line 1, Column 6… ») : c’est un écart connu, rangé dans le harnais `give-volatile`, qui ne compare pas les
+paramètres.
+
+Objets donnés : un ancien identifiant encore au catalogue donne sa variante, donnée 0 comprise (`red_flower` donne un
+coquelicot, `wool` de la laine blanche) ; mc-rs gardait `red_flower`. Un bloc sans variante perd sa donnée
+(`cyan_terracotta 1 1` a la meta 0). Le nom dans la réponse de `/replaceitem` suit la variante (« Granite » pour
+`stone 1 1`), comme pour `/give`.
+
+Le banc lui-même : l’affichage de l’inventaire prenait l’état de bloc 0 pour « pas de bloc ». Chez mc-rs,
+l’état 0 de la palette est la terre cuite cyan (BDS numérote par hachage) : il est maintenant nommé pour l’objet
+du même nom.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

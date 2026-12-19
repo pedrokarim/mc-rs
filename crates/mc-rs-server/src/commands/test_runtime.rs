@@ -32,6 +32,7 @@ pub struct TestPlayer {
     pub spawn_position: [f32; 3],
     /// 36 cases.
     pub inventory: Vec<ItemStack>,
+    pub ender_chest: Vec<ItemStack>,
     pub held_slot: usize,
     pub effects: crate::effects::EffectManager,
     pub level: i32,
@@ -57,6 +58,7 @@ impl TestPlayer {
             dimension: 0,
             spawn_position: position,
             inventory: vec![ItemStack::AIR; 36],
+            ender_chest: vec![ItemStack::AIR; 27],
             held_slot: 0,
             effects: crate::effects::EffectManager::new(),
             level: 0,
@@ -615,6 +617,19 @@ impl ServerCommandRuntime for TestRuntime {
             p.inventory[slot] = item;
         }
         Ok(())
+    }
+
+    fn ender_chest_slot(
+        &mut self,
+        addr: SocketAddr,
+        slot: usize,
+        item: Option<ItemStack>,
+    ) -> Option<ItemStack> {
+        let stored = self.by_addr(addr)?.ender_chest.get_mut(slot)?;
+        Some(match item {
+            Some(item) => std::mem::replace(stored, item),
+            None => stored.clone(),
+        })
     }
 
     fn reload_server_state(&mut self) -> Result<(), String> {

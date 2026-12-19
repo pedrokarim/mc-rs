@@ -184,6 +184,16 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         slot_index: usize,
         item: ItemStack,
     ) -> Result<(), String>;
+    /// A slot of the player's ender chest: puts `item` there when given, and returns what the slot held (`None`
+    /// for a player or slot that does not exist).
+    // shortcut: an ender chest open at that moment keeps its own copy and writes it back when closed, so the
+    // change is lost; to redo when the open window reads the player's ender chest directly.
+    fn ender_chest_slot(
+        &mut self,
+        addr: SocketAddr,
+        slot: usize,
+        item: Option<ItemStack>,
+    ) -> Option<ItemStack>;
     /// Recharge l'état persistant (ops/whitelist/bans) depuis disque. Note :
     /// ne reload PAS server.toml, ni les chunks, ni les plugins déjà chargés.
     fn reload_server_state(&mut self) -> Result<(), String>;

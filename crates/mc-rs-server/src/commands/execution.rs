@@ -1594,20 +1594,16 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let Some(connection) = self.connections.get_mut(&addr) else {
             return Err("Player not connected.".into());
         };
-        // Vérifie que le slot existe — bornes selon InvKey :
-        let bounds_ok = match inv_key {
-            crate::inventory_manager::InvKey::Main => slot_index < 36,
-            crate::inventory_manager::InvKey::Armor => slot_index < 4,
-            crate::inventory_manager::InvKey::Offhand => slot_index < 1,
-            _ => false,
-        };
-        if !bounds_ok {
+        if connection
+            .inventory
+            .slot_item(inv_key, slot_index)
+            .is_none()
+        {
             return Err(format!("Slot {slot_index} out of range for {inv_key:?}"));
         }
         connection
             .inventory_manager
             .set_slot(&mut connection.inventory, inv_key, slot_index, item);
-        // Flush sync wire au joueur — même pattern que /enchant l.1325.
         // `send_prepared` chiffre lui-même : chiffrer ici aussi fausse la somme de contrôle et le
         // client ferme la connexion.
         let sync_pkts = connection.tick_inventory_flush();
@@ -2228,21 +2224,24 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
     }
 
+    fn ender_chest_slot(
+        &mut self,
+        addr: SocketAddr,
+        slot: usize,
+        item: Option<ItemStack>,
+    ) -> Option<ItemStack> {
+        let inventory = &mut self.connections.get_mut(&addr)?.inventory;
+        inventory.ender_chest_slot(slot, item)
+    }
+
     fn player_slot_item(
         &self,
         addr: SocketAddr,
         inv_key: crate::inventory_manager::InvKey,
         slot: usize,
     ) -> Option<ItemStack> {
-        use crate::inventory_manager::InvKey;
         let inventory = &self.connections.get(&addr)?.inventory;
-        let wrapper = match inv_key {
-            InvKey::Main => inventory.slots.get(slot)?,
-            InvKey::Armor => inventory.armor.get(slot)?,
-            InvKey::Offhand => &inventory.offhand,
-            _ => return None,
-        };
-        Some(wrapper.item.clone())
+        inventory.slot_item(inv_key, slot)
     }
 
     fn player_effects(&self, addr: SocketAddr) -> Vec<crate::effects::EffectInstance> {

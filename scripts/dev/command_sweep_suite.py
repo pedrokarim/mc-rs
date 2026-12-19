@@ -78,6 +78,7 @@ EXCLUDED = {
 GROUPS = {
     "time": ["time", "daylock"],
     "gamemode": ["gamemode"],
+    "give": ["give", "clear", "replaceitem"],
 }
 
 # Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
@@ -103,6 +104,7 @@ PREPARE = [
 GROUP_PREPARE = {
     "time": [{"command": "/time resume"}],
     "gamemode": [{"command": "/gamemode survival"}],
+    "give": [{"command": "/clear @s"}],
 }
 
 # Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
@@ -133,6 +135,66 @@ EXTRA_LINES = {
         ["/gamemode Creative", "/gamemode CREATIVE", "/gamemode C", "/gamemode creative Nobody", "/gamemode survival"],
         ["/gamemode default", "/gamemode survival", "/gamemode default", "/gamemode creative", "/gamemode d", "/gamemode 5"],
     ],
+    "give": [
+        [
+            "/give @s stone 32767", "/give @s stone 32768", "/give @s stone 1 32767", "/give @s stone 1 32768",
+            "/give @s stone 0 -1", "/give @s stone 1 1 {", "/give @s stone 1 1 []", "/give @s stone 1 1 1",
+            '/give @s stone 1 1 {"can_destroy":{"blocks":["stone"]}}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":{}}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":{"blocks":["notablock"]}}',
+            '/give @s stone 1 1 {"minecraft:item_lock":{"mode":"bad"}}',
+            '/give @s stone 1 1 {"minecraft:item_lock":{}}',
+            '/give @s stone 1 1 {"minecraft:keep_on_death":1}',
+            '/give @s stone 1 1 {"minecraft:keep_on_death":{},"minecraft:unknown":{}}',
+            '/give @s stone 1 1 {"minecraft:unknown":{},"minecraft:other":{}}',
+            '/give @s stone 1 1 {"minecraft:aaa":{},"minecraft:zzz":{}}',
+            '/give @s stone 1 1 {"unknown":{}}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":1}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":{"blocks":[]}}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":{"blocks":"stone"}}',
+            '/give @s stone 1 1 {"minecraft:can_destroy":{"blocks":[1]}}',
+            '/give @s stone 1 1 {"minecraft:can_place_on":{"blocks":["stone"],"x":1}}',
+            '/give @s stone 1 1 {"minecraft:item_lock":{"mode":"lock_in_slot","x":1}}',
+            '/give @s stone 1 1 {"minecraft:item_lock":{"mode":1}}',
+            '/give @s stone 1 1 {"minecraft:keep_on_death":{"x":1}}',
+            '/give @s stone 1 1 {"minecraft:keep_on_death":{},"minecraft:keep_on_death":1}',
+            "/give @s stone 1 1 [1]", "/give @s stone 1 1 [ ]", '/give @s stone 1 1 {"a":}',
+            '/give @s stone 1 1 {"a" 1}', "/give @s stone 1 1 { x", "/tellraw @s {", "/tellraw @s []",
+            "/tellraw @s [1]", '/tellraw @s {"rawtext":[{"text":"a"}]} x',
+        ],
+        [
+            "/give @s red_flower", "/give @s red_flower 1 1", "/give @s wool", "/give @s dye", "/give @s coral",
+            "/give @s cyan_terracotta 1 1", "/give @s iron_sword 1 5", "/give @s wool 1 14",
+        ],
+        [
+            "/replaceitem entity @s slot.armor.chest 0 iron_chestplate", "/replaceitem entity @s slot.armor.legs 0 iron_helmet",
+            "/replaceitem entity @s slot.armor.feet 0 stone", "/replaceitem entity @s slot.armor.head 0 diamond_sword",
+            "/replaceitem entity @s slot.weapon.offhand 0 diamond_sword", "/replaceitem entity @s slot.hotbar 1 stone 1 1",
+            "/replaceitem entity @s slot.hotbar 2 cyan_terracotta 1 1", "/replaceitem entity @s slot.hotbar 3 wool 1 14",
+            "/replaceitem entity @s slot.hotbar 4 iron_sword 1 5", "/replaceitem entity @s slot.hotbar 5 red_flower",
+            "/replaceitem entity @s slot.enderchest 3 stone 4",
+        ],
+        [
+            "/replaceitem entity @s slot.armor.legs 0 elytra", "/replaceitem entity @s slot.armor.chest 0 elytra",
+            "/replaceitem entity @s slot.armor.feet 0 diamond_boots", "/replaceitem entity @s slot.armor.head 0 carved_pumpkin",
+            "/replaceitem entity @s slot.armor.legs 0 keep diamond_leggings", "/replaceitem entity @s slot.armor.chest 0 iron_helmet",
+        ],
+    ],
+    "clear": [["/give @s stone 5", "/clear @s stone -1 2", "/clear @s stone -2", "/clear @s stone 0 -1", "/clear @s stone 0 -2"]],
+    "replaceitem": [
+        [
+            "/replaceitem entity @s slot.hotbar -1 stone", "/replaceitem entity @s slot.hotbar 8 stone",
+            "/replaceitem entity @s slot.hotbar 9 stone", "/replaceitem entity @s slot.inventory 26 stone",
+            "/replaceitem entity @s slot.inventory 27 stone", "/replaceitem entity @s slot.enderchest 26 stone",
+            "/replaceitem entity @s slot.enderchest 27 stone", "/replaceitem entity @s slot.armor.head 5 stone",
+            "/replaceitem entity @s slot.weapon.offhand -3 stone", "/replaceitem entity @s slot.armor.body 0 stone",
+            "/replaceitem entity @s slot.hotbar 0 stone 65", "/replaceitem entity @s slot.hotbar 0 stone 0",
+            "/replaceitem entity @s slot.hotbar 0 stone 1 -1", "/replaceitem entity @s slot.hotbar 0 stone 1 32768",
+            "/replaceitem entity @s slot.hotbar 0 stone 1 0 {}",
+            '/replaceitem entity @s slot.hotbar 0 stone 1 0 {"minecraft:unknown":{}}',
+            "/replaceitem entity @s slot.hotbar 0 keep stone", "/replaceitem entity @s slot.hotbar 0 destroy dirt",
+        ],
+    ],
     "daylock": [
         ["/daylock false", "/daylock true"],
         ["/time set 1000", "/daylock true", "/time set 7000", "/daylock", "/time set 8000", "/time pause", "/daylock true"],
@@ -148,12 +210,14 @@ EFFECTS = {
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
     ],
+    "give": [{"inventory": True}],
 }
 
 # Lines whose answer carries a value that depends on timing, and why. They go to a harness of their own whose
 # comparison leaves the message parameters out.
 VOLATILE = {
     "/time query gametime": "world age in ticks, counted from a start that differs by a few ticks",
+    '/give @s stone 1 1 {"a":}': "JSON error text: JsonCpp's on BDS, serde_json's in mc-rs",
 }
 
 
@@ -175,6 +239,21 @@ def namespace_variants(value):
         return []
     short = value[len("minecraft:") :]
     return [short, value.upper()]
+
+
+# Values of a parameter by its name, where its type alone gives no useful line (the item components of `/give`
+# are JSON of a given shape).
+PARAM_VALUES = {
+    "components": [
+        '{"minecraft:keep_on_death":{}}',
+        '{"minecraft:item_lock":{"mode":"lock_in_slot"}}',
+        '{"minecraft:item_lock":{"mode":"lock_in_inventory"}}',
+        '{"minecraft:can_destroy":{"blocks":["stone"]}}',
+        '{"minecraft:can_place_on":{"blocks":["grass_block"]}}',
+        "{}",
+        '{"minecraft:unknown":{}}',
+    ],
+}
 
 
 class Values:
@@ -230,7 +309,9 @@ class Values:
             90: ["say sweep"],  # command
         }.get(kind, ["sweep"])
 
-    def of(self, type_info):
+    def of(self, type_info, name=None):
+        if name in PARAM_VALUES:
+            return PARAM_VALUES[name]
         low = type_info & 0xFFFF
         if type_info & ARG_FLAG_CHAINED:
             return ["run say sweep"]
@@ -247,7 +328,7 @@ class Values:
 def overload_lines(name, overload, values):
     """Test lines of one overload: base line, each value of each parameter, optional parameters added."""
     params = overload["parameters"]
-    choices = [values.of(p["type"]) for p in params]
+    choices = [values.of(p["type"], p["name"]) for p in params]
     base = [c[0] for c in choices]
     mandatory = [i for i, p in enumerate(params) if not p["optional"]]
     first_optional = len(params)
@@ -344,8 +425,9 @@ def request_ids(suite, harness, count):
 
 
 def answers(path):
-    """Answers in a harness window, by request UUID: CommandOutput messages, then the Text packets after it."""
-    by_id, order, last = {}, [], None
+    """Answers in a harness window, by request UUID: CommandOutput messages and the Text packets that came
+    before it (the servers send the Text of a command, `/give` to its recipient, ahead of its CommandOutput)."""
+    by_id, order, pending = {}, [], []
     if not path.exists():
         return by_id, order
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -353,17 +435,18 @@ def answers(path):
         packet = record.get("packet") or {}
         if record.get("name") == "CommandOutput":
             origin = packet.get("CommandOrigin") or {}
-            last = str(origin.get("UUID", "")).lower()
-            by_id[last] = {
+            rid = str(origin.get("UUID", "")).lower()
+            by_id[rid] = {
                 "success": packet.get("SuccessCount"),
                 "messages": [
                     [m.get("Message"), m.get("Parameters"), m.get("Success")] for m in packet.get("OutputMessages") or []
                 ],
-                "text": [],
+                "text": pending,
             }
-            order.append(last)
-        elif record.get("name") == "Text" and last in by_id:
-            by_id[last]["text"].append([packet.get("TextType"), packet.get("Message"), packet.get("Parameters")])
+            pending = []
+            order.append(rid)
+        elif record.get("name") == "Text":
+            pending.append([packet.get("TextType"), packet.get("Message"), packet.get("Parameters")])
     return by_id, order
 
 
