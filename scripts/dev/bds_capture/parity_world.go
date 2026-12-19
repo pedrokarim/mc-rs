@@ -264,6 +264,8 @@ type worldModel struct {
 	chunks           map[[2]int32]*chunkColumn
 	// Blocs changés après la réception de leur chunk (UpdateBlock, couche 0).
 	updates map[[3]int32]uint32
+	// What the bot holds of each column, as the client would (parity_terrain.go).
+	terrain terrainState
 }
 
 // allAirID : valeur rendue pour un bloc d'un sous-chunk entièrement vide, qui n'a pas de palette (ni
@@ -402,6 +404,7 @@ func (w *worldModel) subChunkEntry(cx, cy, cz int32, result byte, payload []byte
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	c := w.column(cx, cz)
+	w.terrain.answer(cx, cy, cz, result)
 	switch result {
 	case 1: // SubChunkResultSuccess
 		_, sub, err := decodeSubChunk(bytes.NewBuffer(payload), int(cy))
@@ -416,6 +419,13 @@ func (w *worldModel) subChunkEntry(cx, cy, cz int32, result byte, payload []byte
 	}
 	w.dropUpdates(cx, cz, int(cy))
 	return nil
+}
+
+// announceColumn : LevelChunk of a column, followed in request mode by the request of all its sub-chunks.
+func (w *worldModel) announceColumn(cx, cz int32, requested bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.terrain.announce(cx, cz, requested, w.minSub, w.minSub+w.subCount)
 }
 
 // dropUpdates oublie les UpdateBlock d'un sous-chunk qui vient d'être reçu en entier.

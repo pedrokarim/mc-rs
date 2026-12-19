@@ -357,6 +357,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 		if c.Census != nil {
 			a, b = fillCensus(a, b), fillCensus(b, a)
 		}
+		if c.Terrain {
+			return prefix(terrainDiffs(a, b))
+		}
 		var diffs []string
 		diffTrees(toAny(a), toAny(b), "", &diffs, c.tolerance())
 		return prefix(diffs)
@@ -633,6 +636,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		b.mu.Unlock()
 	case st.Keys != nil:
 		return b.keys(*st.Keys)
+	case st.Fly != nil:
+		return b.fly(*st.Fly)
 	case st.Tame != "":
 		return b.tameEntity(st.Tame)
 	case st.Reconnect != "":
@@ -766,6 +771,8 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 				out = append(out, line)
 			}
 		}
+	case c.Terrain:
+		out = terrainObservation(b)
 	case c.Inventory:
 		b.mu.Lock()
 		keys := make([][2]uint32, 0, len(b.inv))

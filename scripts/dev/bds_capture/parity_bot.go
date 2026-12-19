@@ -129,6 +129,7 @@ type botSession struct {
 	driving *driveState
 	// keysHeld: movement keys held on foot (keys step).
 	keysHeld *keysState
+	flying   *flyState // flight under way (fly step, parity_terrain.go)
 	// stay: the bot does not fall until the end of the harness (step stay).
 	stay bool
 	// inputs: tick of each PlayerAuthInput sent and when it left (under mu), the reference of the `input_tick`
@@ -318,6 +319,7 @@ func (b *botSession) readLoop() {
 func (b *botSession) handle(pk packet.Packet) {
 	b.trackEntities(pk)
 	b.trackLife(pk)
+	b.trackTerrain(pk)
 	switch p := pk.(type) {
 	case *packet.LevelChunk:
 		w := b.view(p.Dimension)
@@ -326,6 +328,7 @@ func (b *botSession) handle(pk packet.Packet) {
 		if err := w.levelChunk(p.Position[0], p.Position[1], count, p.RawPayload); err != nil {
 			log.Printf("[%s] LevelChunk %d %v : %v", b.target, p.Dimension, p.Position, err)
 		}
+		w.announceColumn(p.Position[0], p.Position[1], count == 0 || limited)
 		if count == 0 || limited {
 			// Mode requête (BDS) : le vrai client demande ensuite chaque sous-chunk de la colonne, dans la dimension du
 			// LevelChunk et à leur hauteur absolue (la demande est centrée sur y = 0).
@@ -606,6 +609,7 @@ func (b *botSession) sendInput() bool {
 	pk.Delta = delta
 	b.driveInput(pk, &flags)
 	b.keysInput(pk, &flags)
+	b.flyInput(pk, &flags)
 	if b.teleportAck {
 		flags.Set(packet.InputFlagHandledTeleport)
 		b.teleportAck = false
@@ -889,27 +893,6 @@ func (b *botSession) requestRespawn() {
 		time.Sleep(20 * time.Millisecond)
 	}
 	b.conn.WritePacket(&packet.PlayerAction{EntityRuntimeID: b.selfRuntime, ActionType: protocol.PlayerActionRespawn})
-}
-
-// waitChunks attend que les chunks dans le rayon donné autour du joueur aient tous leurs sous-chunks.
-func (b *botSession) waitChunks(radius int32, timeout time.Duration) bool {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		b.mu.Lock()
-		cx, cz := int32(math.Floor(float64(b.pos[0])))>>4, int32(math.Floor(float64(b.pos[2])))>>4
-		b.mu.Unlock()
-		ok := true
-		for x := cx - radius; x <= cx+radius && ok; x++ {
-			for z := cz - radius; z <= cz+radius && ok; z++ {
-				ok = b.cur().hasColumn(x, z)
-			}
-		}
-		if ok {
-			return true
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	return false
 }
 
 // itemText : « minecraft:nom xN » (+ méta, + état de bloc nommé).

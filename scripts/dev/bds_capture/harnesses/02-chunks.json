@@ -36,6 +36,12 @@
       "known": "Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs).",
       "description": "Couche de bedrock du chunk (0, 0), de y = -64 à -60.",
       "compare": [{"blocks": {"from": [0, -64, 0], "to": [15, -60, 15]}}]
+    },
+    {
+      "name": "vue-complete",
+      "domain": "génération",
+      "description": "Chaque colonne de la vue annoncée a reçu tous ses sous-chunks, sans aucun refus depuis la connexion.",
+      "compare": [{"terrain": true}]
     }
   ]
 }

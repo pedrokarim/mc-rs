@@ -86,6 +86,8 @@ type step struct {
 	Drive *driveStep `json:"drive"`
 	// Keys: movement keys held on foot, without moving (keys.go).
 	Keys *keysStep `json:"keys"`
+	// Fly: flight along a path in spectator mode (parity_terrain.go).
+	Fly *flyStep `json:"fly"`
 	// Stay: from this step to the end of the harness, the bot no longer falls, after a teleport or a correction
 	// included: it stays where the server put it (in a liquid, where its fall would follow the air).
 	Stay bool `json:"stay"`
@@ -177,6 +179,8 @@ func (s step) String() string {
 		return "clic sur " + s.Interact
 	case s.Drive != nil:
 		return "conduite de " + s.Drive.Vehicle
+	case s.Fly != nil:
+		return fmt.Sprintf("vol (%d points, %g blocs/s)", len(s.Fly.Path), s.Fly.Speed)
 	case s.Tame != "":
 		return "apprivoisement de " + s.Tame
 	case s.Reconnect != "":
@@ -295,6 +299,9 @@ type compareSpec struct {
 	Surface *region `json:"surface"`
 	// Inventaire du joueur (fenêtres 0, 119, 120) en fin de harnais.
 	Inventory bool `json:"inventory"`
+	// Terrain: every column in the view the server announced holds all its sub-chunks, and no sub-chunk was
+	// refused since the connection (parity_terrain.go). Fails on either server.
+	Terrain bool `json:"terrain"`
 	// Derniers attributs reçus pour le joueur (noms complets, `minecraft:health`) ; ["*"] = tous.
 	Attributes []string `json:"attributes"`
 	// Position du joueur (yeux) en fin de harnais.
@@ -344,6 +351,8 @@ func (c compareSpec) label() string {
 		return fmt.Sprintf("surface %v → %v", c.Surface.From, c.Surface.To)
 	case c.Inventory:
 		return "inventaire"
+	case c.Terrain:
+		return "terrain de la vue"
 	case len(c.Attributes) > 0:
 		return "attributs"
 	case c.Position:
@@ -368,7 +377,7 @@ func (c compareSpec) tolerance() float64 {
 }
 
 func (c compareSpec) live() bool {
-	return c.Blocks != nil || c.Census != nil || c.Biomes != nil || c.Surface != nil || c.Inventory ||
+	return c.Blocks != nil || c.Census != nil || c.Biomes != nil || c.Surface != nil || c.Inventory || c.Terrain ||
 		len(c.Attributes) > 0 || c.Position
 }
 

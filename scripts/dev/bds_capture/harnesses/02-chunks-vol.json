@@ -1,0 +1,67 @@
+{
+  "suite": "chunks-vol",
+  "description": "Vols du joueur en spectateur au-dessus du terrain : à la fin de chaque vol, chaque colonne de la vue annoncée par le serveur a reçu tous ses sous-chunks, sans aucun refus depuis la connexion (trou de terrain vu par Karim le 19/12).",
+  "setup": [
+    {"console": "gamerule randomTickSpeed 0"},
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/gamemode spectator"},
+    {"stay": true},
+    {"command": "/tp @s 8.5 100 8.5"},
+    {"wait_chunks": 2},
+    {"wait": "3s"}
+  ],
+  "harnesses": [
+    {
+      "name": "droit",
+      "domain": "génération",
+      "description": "Vol droit de 320 blocs vers l'est, à la vitesse de vol du spectateur (10,85 blocs/s).",
+      "prepare": [{"stay": true}, {"command": "/tp @s 8.5 100 8.5"}, {"wait_chunks": 2}, {"wait": "2s"}],
+      "steps": [{"fly": {"path": [[328.5, 8.5]], "speed": 10.85}}],
+      "settle": "10s",
+      "compare": [{"terrain": true}]
+    },
+    {
+      "name": "aller-retour",
+      "domain": "génération",
+      "description": "Vol de 240 blocs vers le nord en sprint (21,7 blocs/s), puis retour au point de départ : les colonnes quittées doivent revenir.",
+      "prepare": [{"stay": true}, {"command": "/tp @s 8.5 100 8.5"}, {"wait_chunks": 2}, {"wait": "2s"}],
+      "steps": [{"fly": {"path": [[8.5, -231.5], [8.5, 8.5]], "speed": 21.7}}],
+      "settle": "10s",
+      "compare": [{"terrain": true}]
+    },
+    {
+      "name": "zigzag",
+      "domain": "génération",
+      "description": "Vol en zigzag vers l'ouest, six branches de 48 blocs de part et d'autre de z = 8.",
+      "prepare": [{"stay": true}, {"command": "/tp @s 8.5 100 8.5"}, {"wait_chunks": 2}, {"wait": "2s"}],
+      "steps": [{"fly": {"path": [[-31.5, 56.5], [-71.5, -39.5], [-111.5, 56.5], [-151.5, -39.5], [-191.5, 56.5], [-231.5, -39.5]], "speed": 10.85}}],
+      "settle": "10s",
+      "compare": [{"terrain": true}]
+    },
+    {
+      "name": "rapide",
+      "domain": "génération",
+      "description": "Vol en sprint (21,7 blocs/s) de 400 blocs vers le sud-est, plus vite que la génération.",
+      "prepare": [{"stay": true}, {"command": "/tp @s 8.5 100 8.5"}, {"wait_chunks": 2}, {"wait": "2s"}],
+      "steps": [{"fly": {"path": [[291.5, 291.5]], "speed": 21.7}}],
+      "settle": "10s",
+      "compare": [{"terrain": true}]
+    },
+    {
+      "name": "teleportations",
+      "domain": "génération",
+      "description": "Cinq téléportations à une seconde d'intervalle, la dernière au point de départ.",
+      "prepare": [{"stay": true}, {"command": "/tp @s 8.5 100 8.5"}, {"wait_chunks": 2}, {"wait": "2s"}],
+      "steps": [
+        {"command": "/tp @s 600.5 100 8.5"}, {"wait": "1s"},
+        {"command": "/tp @s 600.5 100 600.5"}, {"wait": "1s"},
+        {"command": "/tp @s -600.5 100 600.5"}, {"wait": "1s"},
+        {"command": "/tp @s 120.5 100 8.5"}, {"wait": "1s"},
+        {"command": "/tp @s 8.5 100 8.5"}
+      ],
+      "settle": "10s",
+      "compare": [{"terrain": true}]
+    }
+  ]
+}
