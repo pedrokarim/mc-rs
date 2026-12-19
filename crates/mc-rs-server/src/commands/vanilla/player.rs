@@ -20,7 +20,8 @@ fn game_mode(value: &str, default_mode: i32) -> Option<(i32, &'static str, i32)>
         "survival" | "s" | "0" => (0, "survival", 0),
         "creative" | "c" | "1" => (1, "creative", 1),
         "adventure" | "a" | "2" => (2, "adventure", 2),
-        "spectator" | "6" => (3, "spectator", 6),
+        // BDS 1.26.70.3 takes spectator by name only: `/gamemode 6` is invalid (suite commandes-gamemode).
+        "spectator" => (3, "spectator", 6),
         "default" | "d" | "5" => (default_mode, "serverDefault", 5),
         _ => return None,
     })
@@ -54,7 +55,8 @@ pub fn gamemode(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             "gameMode.changed",
             std::slice::from_ref(&mode_key),
         );
-        if env.rt.player_gamemode(addr) != Some(mode) {
+        // BDS sends the mode when it changes, and `default` each time (its type 5 is never the current one).
+        if env.rt.player_gamemode(addr) != Some(mode) || network == 5 {
             env.rt.set_player_gamemode(addr, mode);
             // UpdatePlayerGameType: type, unique ID and the target's input tick, as BDS 1.26.70.3; a server
             // tick ahead of the client's inputs keeps the real client in its former mode.

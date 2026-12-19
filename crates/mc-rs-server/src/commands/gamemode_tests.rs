@@ -32,3 +32,31 @@ fn gamemode_sends_the_targets_input_tick() {
     assert_eq!(r.read_var_i64().unwrap(), steve);
     assert_eq!(r.read_var_u64().unwrap(), 322);
 }
+
+/// BDS 1.26.70.3 (suite `commandes-gamemode`): spectator by name only, `6` is invalid; `default` sends its type 5
+/// each time, another mode only when it changes.
+#[test]
+fn gamemode_numbers_and_default_follow_bds() {
+    let system = build_command_system();
+    let mut rt = TestRuntime::new(&system);
+    let out = rt.run(&system, "gamemode 6 Steve");
+    assert_eq!(out.lines[0].message, "commands.gamemode.fail.invalid");
+    assert_eq!(out.lines[0].params, ["6"]);
+    let sent = |rt: &TestRuntime| {
+        rt.packets
+            .iter()
+            .filter(|(_, id, _)| *id == packet_id::UPDATE_PLAYER_GAME_TYPE)
+            .count()
+    };
+    for (line, total) in [
+        ("gamemode survival Steve", 0),
+        ("gamemode default Steve", 1),
+        ("gamemode default Steve", 2),
+        ("gamemode survival Steve", 2),
+        ("gamemode creative Steve", 3),
+        ("gamemode creative Steve", 3),
+    ] {
+        rt.run(&system, line);
+        assert_eq!(sent(&rt), total, "{line}");
+    }
+}

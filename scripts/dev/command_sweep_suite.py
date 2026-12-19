@@ -77,6 +77,7 @@ EXCLUDED = {
 # Groups of commands, played as one suite each (`commandes-<group>`), in the order of the brief.
 GROUPS = {
     "time": ["time", "daylock"],
+    "gamemode": ["gamemode"],
 }
 
 # Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
@@ -101,6 +102,7 @@ PREPARE = [
 # Extra preparation per group (a paused clock would freeze the next harnesses).
 GROUP_PREPARE = {
     "time": [{"command": "/time resume"}],
+    "gamemode": [{"command": "/gamemode survival"}],
 }
 
 # Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
@@ -126,6 +128,11 @@ EXTRA_LINES = {
     ],
     # The clock runs only between `/daylock false` and `/daylock true`: a periodic SyncWorldClocks sent while it
     # runs carries a time the comparison cannot match.
+    "gamemode": [
+        ["/gamemode 2", "/gamemode 3", "/gamemode 4", "/gamemode 5", "/gamemode 6", "/gamemode 7"],
+        ["/gamemode Creative", "/gamemode CREATIVE", "/gamemode C", "/gamemode creative Nobody", "/gamemode survival"],
+        ["/gamemode default", "/gamemode survival", "/gamemode default", "/gamemode creative", "/gamemode d", "/gamemode 5"],
+    ],
     "daylock": [
         ["/daylock false", "/daylock true"],
         ["/time set 1000", "/daylock true", "/time set 7000", "/daylock", "/time set 8000", "/time pause", "/daylock true"],
@@ -136,7 +143,11 @@ EXTRA_LINES = {
 # both servers, at moments that differ: only the packets sent with an answer count (`near`), and a state sent
 # again unchanged counts once (`collapse`).
 EFFECTS = {
-    "time": {"packets": ["SyncWorldClocks"], "near": ["CommandOutput", "Text"], "collapse": True},
+    "time": [{"packets": ["SyncWorldClocks"], "near": ["CommandOutput", "Text"], "collapse": True}],
+    "gamemode": [
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
+        {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
+    ],
 }
 
 # Lines whose answer carries a value that depends on timing, and why. They go to a harness of their own whose
@@ -200,7 +211,7 @@ class Values:
             5: ["1", "*"],  # wildcard int
             6: ["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"],  # operator
             7: ["=", "<", "<=", ">", ">="],  # compare operator
-            8: ["@s", "@p", "@a", "@r", "@e[type=player]", "{bot}"],  # target
+            8: ["@s", "@p", "@a", "@r", "@e[type=player]", "{bot}", "@e[type=cow]", "Nobody"],  # target
             10: ["@s", "*"],  # wildcard target
             17: ["sweep"],  # file path
             23: ["1..5", "1", "..5", "5.."],  # integer range
@@ -297,9 +308,7 @@ def build_group(catalog, group):
                 "steps": [{"command": line} for line in lines],
                 "compare": [{"packets": ["CommandOutput", "Text"]}],
             }
-            effects = EFFECTS.get(group)
-            if effects:
-                harness["compare"].append(dict(effects))
+            harness["compare"] += [dict(effect) for effect in EFFECTS.get(group, [])]
             harnesses.append(harness)
             print(f"  {command}-{index}: {len(lines)} lines")
         if volatile:

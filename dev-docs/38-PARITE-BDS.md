@@ -434,6 +434,14 @@ Dans le message français « Temps de « minecraft:overworld » réglé à 10
 entoure `%1$s` d'une espace fine insécable (U+202F) puis d'une espace insécable, et la police du client n'a pas U+202F.
 mc-rs envoie la même clé et les mêmes paramètres que BDS (harnais `time-1`) : rien à corriger dans le serveur.
 
+#### `/gamemode` (suite `commandes-gamemode`, 5 harnais sur 5)
+
+BDS accepte `0`, `1`, `2` et `5` (défaut) en nombre, le spectateur seulement par son nom : `/gamemode 6` répond
+`commands.gamemode.fail.invalid`, mc-rs passait le joueur en spectateur. Il envoie l'UpdatePlayerGameType quand le mode
+change, et pour `default` à chaque fois, même si le joueur y est déjà (le type 5 n'est jamais le mode courant) ; mc-rs
+le sautait quand le mode du défaut était déjà celui du joueur. Les noms se lisent sans tenir compte de la casse
+(`Creative`, `C`), chez les deux serveurs.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

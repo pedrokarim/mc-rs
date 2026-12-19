@@ -1,0 +1,399 @@
+{
+  "suite": "commandes-gamemode",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "gamemode-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /gamemode, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode default"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/gamemode spectator"
+        },
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/gamemode adventure"
+        },
+        {
+          "command": "/gamemode d"
+        },
+        {
+          "command": "/gamemode c"
+        },
+        {
+          "command": "/gamemode s"
+        },
+        {
+          "command": "/gamemode a"
+        },
+        {
+          "command": "/gamemode default @s"
+        },
+        {
+          "command": "/gamemode default @p"
+        },
+        {
+          "command": "/gamemode default @a"
+        },
+        {
+          "command": "/gamemode default @r"
+        },
+        {
+          "command": "/gamemode default @e[type=player]"
+        },
+        {
+          "command": "/gamemode default {bot}"
+        },
+        {
+          "command": "/gamemode default @e[type=cow]"
+        },
+        {
+          "command": "/gamemode default Nobody"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType",
+            "UpdatePlayerGameType"
+          ],
+          "input_tick": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateAbilities",
+            "UpdateAdventureSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamemode-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /gamemode, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode 1"
+        },
+        {
+          "command": "/gamemode 0"
+        },
+        {
+          "command": "/gamemode -1"
+        },
+        {
+          "command": "/gamemode 24000"
+        },
+        {
+          "command": "/gamemode 2147483647"
+        },
+        {
+          "command": "/gamemode -2147483648"
+        },
+        {
+          "command": "/gamemode 2147483648"
+        },
+        {
+          "command": "/gamemode 1 @s"
+        },
+        {
+          "command": "/gamemode 1 @p"
+        },
+        {
+          "command": "/gamemode 1 @a"
+        },
+        {
+          "command": "/gamemode 1 @r"
+        },
+        {
+          "command": "/gamemode 1 @e[type=player]"
+        },
+        {
+          "command": "/gamemode 1 {bot}"
+        },
+        {
+          "command": "/gamemode 1 @e[type=cow]"
+        },
+        {
+          "command": "/gamemode 1 Nobody"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType",
+            "UpdatePlayerGameType"
+          ],
+          "input_tick": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateAbilities",
+            "UpdateAdventureSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamemode-2",
+      "domain": "commandes",
+      "description": "Lines of /gamemode out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode 2"
+        },
+        {
+          "command": "/gamemode 3"
+        },
+        {
+          "command": "/gamemode 4"
+        },
+        {
+          "command": "/gamemode 5"
+        },
+        {
+          "command": "/gamemode 6"
+        },
+        {
+          "command": "/gamemode 7"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType",
+            "UpdatePlayerGameType"
+          ],
+          "input_tick": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateAbilities",
+            "UpdateAdventureSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamemode-3",
+      "domain": "commandes",
+      "description": "Lines of /gamemode out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode Creative"
+        },
+        {
+          "command": "/gamemode CREATIVE"
+        },
+        {
+          "command": "/gamemode C"
+        },
+        {
+          "command": "/gamemode creative Nobody"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType",
+            "UpdatePlayerGameType"
+          ],
+          "input_tick": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateAbilities",
+            "UpdateAdventureSettings"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamemode-4",
+      "domain": "commandes",
+      "description": "Lines of /gamemode out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode survival"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode default"
+        },
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/gamemode default"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/gamemode d"
+        },
+        {
+          "command": "/gamemode 5"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SetPlayerGameType",
+            "UpdatePlayerGameType"
+          ],
+          "input_tick": [
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "UpdateAbilities",
+            "UpdateAdventureSettings"
+          ]
+        }
+      ]
+    }
+  ]
+}
