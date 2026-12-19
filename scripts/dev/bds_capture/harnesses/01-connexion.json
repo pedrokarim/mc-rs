@@ -74,7 +74,7 @@
       "name": "attributs-initiaux",
       "domain": "réseau",
       "description": "Attributs du joueur envoyés à la connexion : premier UpdateAttributes complet. BDS en envoie aussitôt un second de 57 entrées, qui répète les 17 mêmes attributs avec les mêmes valeurs.",
-      "compare": [{"window": "login", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "input_tick": ["Tick"], "order": "first"}]
+      "compare": [{"window": "login", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"], "order": "first"}]
     },
     {
       "name": "capacites",
@@ -102,7 +102,7 @@
       "name": "metadonnees-joueur",
       "domain": "entités",
       "description": "Métadonnées du joueur : premier SetActorData le concernant, le seul complet (BDS n'envoie ensuite que des clés modifiées).",
-      "compare": [{"window": "login", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "input_tick": ["Tick"], "order": "first"}]
+      "compare": [{"window": "login", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"], "order": "first"}]
     },
     {
       "name": "reglages-initiaux",

@@ -119,7 +119,7 @@
             "UpdateAttributes"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "each": "Attributes",
           "fields": [
@@ -203,7 +203,7 @@
             "UpdateAttributes"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "each": "Attributes",
           "fields": [
@@ -284,7 +284,7 @@
             "UpdateAttributes"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "each": "Attributes",
           "fields": [
@@ -302,7 +302,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.0",
@@ -369,7 +369,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -383,7 +383,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.7"
@@ -398,7 +398,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.7"
@@ -461,7 +461,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.7"
@@ -476,7 +476,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.7"
@@ -569,7 +569,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -620,7 +620,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",

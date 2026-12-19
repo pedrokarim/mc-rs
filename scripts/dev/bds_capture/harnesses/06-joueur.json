@@ -39,7 +39,7 @@
       "steps": [{"command": "/damage @s 5"}, {"wait": "1s"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}},
         {"attributes": ["minecraft:health"]}
       ]
     },
@@ -52,7 +52,7 @@
       "steps": [{"command": "/kill @s"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}},
         {"packets": ["Respawn"]},
         {"attributes": ["minecraft:health"]}
       ]
@@ -65,7 +65,7 @@
       "steps": [{"respawn": true}],
       "compare": [
         {"packets": ["Respawn"]},
-        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self"}, "input_tick": ["Tick"]},
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"]},
         {"packets": ["SetHealth"]},
         {"packets": ["UpdateAbilities"]},
         {"attributes": ["*"]},

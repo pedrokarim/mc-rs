@@ -233,7 +233,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EventType"
@@ -291,7 +291,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EventType"
@@ -386,7 +386,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EventType"
@@ -450,7 +450,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self",
+            "EntityRuntimeID": "$self_runtime",
             "EventType": 2
           },
           "fields": [
@@ -530,7 +530,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self",
+            "EntityRuntimeID": "$self_runtime",
             "EventType": 2
           },
           "fields": [

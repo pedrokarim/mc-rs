@@ -121,7 +121,7 @@
             "SetActorMotion"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -177,7 +177,7 @@
             "SetActorMotion"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -247,7 +247,7 @@
             "SetActorMotion"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -317,7 +317,7 @@
             "SetActorMotion"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"

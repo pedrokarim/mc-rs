@@ -770,7 +770,7 @@ async fn main() {
                             name: p.name.clone(),
                             uuid: p.uuid,
                             xuid: p.xuid.clone(),
-                            entity_id: p.entity_id as u64,
+                            entity_id: p.runtime_id,
                             position: p.position,
                             yaw: p.yaw,
                             pitch: p.pitch,
@@ -3867,8 +3867,7 @@ fn process_peer_events(
 
                         // If player just joined, broadcast to others
                         if let Some((name, uuid, xuid, runtime_id, position)) = join_info {
-                            let entity_id = runtime_id as i64;
-
+                            let unique_id = crate::player_registry::unique_id_of(runtime_id);
                             let player_gamemode =
                                 connections.get(&addr).map(|c| c.gamemode).unwrap_or(0);
                             let is_op = server_state.joins_as_op(&name);
@@ -3882,7 +3881,8 @@ fn process_peer_events(
                                     name: name.clone(),
                                     uuid,
                                     xuid: xuid.clone(),
-                                    entity_id,
+                                    runtime_id,
+                                    unique_id,
                                     position,
                                     pitch: 0.0,
                                     yaw: 0.0,
@@ -3900,8 +3900,8 @@ fn process_peer_events(
                             crate::player::presence::on_join(connections, raknet, addr);
 
                             info!(
-                                "[{}] {} joined the game (entity_id={})",
-                                addr, name, entity_id
+                                "[{}] {} joined the game (runtime_id={}, unique_id={})",
+                                addr, name, runtime_id, unique_id
                             );
 
                             // PMMP `PlayerJoinEvent`. Fire pour les plugins.
@@ -4370,7 +4370,7 @@ fn process_peer_events(
                                 player_addr: addr,
                                 display_name: player_info.name.clone(),
                                 xuid: player_info.xuid.clone(),
-                                entity_runtime_id: player_info.entity_id as u64,
+                                entity_runtime_id: player_info.runtime_id,
                                 quit_message: format!("{} left the game", player_info.name),
                                 quit_reason: "Client Disconnect".to_string(),
                             };

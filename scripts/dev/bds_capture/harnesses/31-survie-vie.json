@@ -42,7 +42,7 @@
       "compare": [
         {"packets": ["CompletedUsingItem"], "fields": ["UsedItemID", "UseMethod"]},
         {"attributes": ["minecraft:player.hunger", "minecraft:player.saturation"], "tolerance": 0.2},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"], "order": "set"},
         {"inventory": true}
       ]
     },
@@ -67,7 +67,7 @@
       ],
       "compare": [
         {"packets": ["CompletedUsingItem"], "fields": ["UsedItemID", "UseMethod"]},
-        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Operation", "EffectType"]},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Operation", "EffectType"]},
         {"inventory": true}
       ]
     },
@@ -84,7 +84,7 @@
       ],
       "compare": [
         {"attributes": ["minecraft:health"]},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"position": true}
       ]
     },
@@ -112,7 +112,7 @@
       "settle": "2s",
       "compare": [
         {"attributes": ["minecraft:health"], "tolerance": 2.1},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"], "order": "set"}
       ]
     },
     {
@@ -129,7 +129,7 @@
       ],
       "compare": [
         {"attributes": ["minecraft:health"], "tolerance": 2.1},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"], "order": "set"}
       ]
     },
     {
@@ -147,7 +147,7 @@
       ],
       "compare": [
         {"attributes": ["minecraft:health"], "tolerance": 2.1},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"}
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"], "order": "set"}
       ]
     },
     {

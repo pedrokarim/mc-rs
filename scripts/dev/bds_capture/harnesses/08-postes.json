@@ -257,7 +257,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["ItemStackResponse"]},
-        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier"], "order": "first"}
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EffectType", "Amplifier"], "order": "first"}
       ]
     },
     {

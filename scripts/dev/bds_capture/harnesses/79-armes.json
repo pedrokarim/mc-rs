@@ -46,7 +46,7 @@
       "settle": "1500ms",
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
         {"label": "flèche, position et élan", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Position", "Velocity"], "tolerance": 0.3},
         {"inventory": true}
@@ -77,7 +77,7 @@
       "settle": "1s",
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["AddActor"], "fields": ["EntityType"]},
         {"inventory": true}
       ]
@@ -106,7 +106,7 @@
       "settle": "1500ms",
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
         {"inventory": true}
       ]
@@ -135,7 +135,7 @@
       "settle": "1500ms",
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["EntityType"]},
         {"inventory": true}
       ]
@@ -232,7 +232,7 @@
       "settle": "2s",
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 10]}},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["AddActor"], "fields": ["EntityType"]},
         {"inventory": true}
       ]
@@ -350,7 +350,7 @@
       "compare": [
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 240, 10]}},
         {"packets": ["AddActor"], "fields": ["EntityType"]},
-        {"label": "drapeaux du joueur", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0"], "present": true, "bits": {"EntityMetadata.0": [4, 8, 41, 56]}, "order": "set"},
+        {"label": "drapeaux du joueur", "packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0"], "present": true, "bits": {"EntityMetadata.0": [4, 8, 41, 56]}, "order": "set"},
         {"inventory": true}
       ]
     },
@@ -439,7 +439,7 @@
       "settle": "1s",
       "compare": [
         {"packets": ["ActorEvent"], "actor_type": "minecraft:zombie", "fields": ["EventType"]},
-        {"packets": ["SetActorMotion"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Velocity"], "tolerance": 0.05},
+        {"packets": ["SetActorMotion"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Velocity"], "tolerance": 0.05},
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "any", "within": {"from": [-10, 190, -10], "to": [10, 215, 1]}},
         {"attributes": ["minecraft:player.hunger", "minecraft:player.exhaustion", "minecraft:player.saturation"], "tolerance": 0.2},
         {"inventory": true}

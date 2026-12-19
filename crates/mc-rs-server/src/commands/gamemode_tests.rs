@@ -16,7 +16,7 @@ fn gamemode_sends_the_targets_input_tick() {
     rt.game_tick = 5_800;
     rt.command_state.game_tick = 5_800;
     rt.player_mut("Steve").input_tick = 322;
-    let steve = rt.player("Steve").entity_id;
+    let steve = rt.player("Steve").unique_id;
 
     let out = rt.run(&system, "gamemode creative Steve");
     assert_eq!(out.success_count, 1, "{out:?}");
@@ -28,6 +28,7 @@ fn gamemode_sends_the_targets_input_tick() {
         .expect("UpdatePlayerGameType sent");
     let mut r = ProtoReader::new(payload);
     assert_eq!(r.read_var_i32().unwrap(), 1);
-    assert_eq!(r.read_var_i64().unwrap(), steve as i64);
+    // The unique ID StartGame announced, not the runtime ID: the real client ignores a packet about someone else.
+    assert_eq!(r.read_var_i64().unwrap(), steve);
     assert_eq!(r.read_var_u64().unwrap(), 322);
 }

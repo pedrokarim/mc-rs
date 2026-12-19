@@ -245,7 +245,8 @@ type compareSpec struct {
 	// Bits effacés d'un champ entier avant comparaison, des deux côtés : chemin → masque
 	// (`"EntityMetadata.0": 65536` pour un drapeau qu'un écart connu sépare de BDS).
 	Mask map[string]int64 `json:"mask"`
-	// Filtre : chemin → valeur attendue après normalisation (`"EntityRuntimeID": "$self"`).
+	// Filtre : chemin → valeur attendue après normalisation (`"EntityRuntimeID": "$self_runtime"`, `"$self"` pour
+	// un identifiant unique).
 	Where map[string]any `json:"where"`
 	// Filtre : paquets dont le champ Position (bloc) est dans la région, pour écarter les mises à jour
 	// aléatoires du monde (herbe qui s'étend, lianes) loin de l'action du harnais.

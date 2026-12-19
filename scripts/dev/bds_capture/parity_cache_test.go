@@ -87,7 +87,7 @@ func TestBDSCacheRoundTrip(t *testing.T) {
 	if got.norm.selfRuntime != 9 || got.norm.selfUnique != -9 {
 		t.Fatalf("joueur relu avec ses anciens numéros : %d, %d", got.norm.selfRuntime, got.norm.selfUnique)
 	}
-	if got.opName() != "Joueur" || !got.norm.bot.isFormerSelf(7, 0) || len(got.packets) != 1 {
+	if got.opName() != "Joueur" || !got.norm.bot.isFormerRuntime(7) || len(got.packets) != 1 {
 		t.Fatalf("identité ou paquets relus différents : %+v", got.norm)
 	}
 }

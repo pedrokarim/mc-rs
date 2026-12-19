@@ -58,7 +58,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -95,7 +95,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -127,7 +127,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -159,7 +159,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -202,7 +202,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -274,7 +274,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -317,7 +317,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"
@@ -402,7 +402,7 @@
             "MovePlayer"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "input_tick": [
             "Tick"

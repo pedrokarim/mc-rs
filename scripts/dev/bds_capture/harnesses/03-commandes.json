@@ -64,7 +64,7 @@
         {"packets": ["CommandOutput", "Text"]},
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
@@ -75,7 +75,7 @@
         {"packets": ["CommandOutput", "Text"]},
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
@@ -87,7 +87,7 @@
         {"packets": ["CommandOutput", "Text"]},
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
@@ -99,7 +99,7 @@
         {"packets": ["CommandOutput", "Text"]},
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
@@ -111,7 +111,7 @@
         {"packets": ["CommandOutput", "Text"]},
         {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
     },
     {
@@ -161,7 +161,7 @@
       "steps": [{"command": "/tp @s 2.5 200 2.5"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self"}, "input_tick": ["Tick"]},
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"]},
         {"position": true}
       ]
     },

@@ -5541,7 +5541,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -5610,7 +5610,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -5679,7 +5679,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -5748,7 +5748,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -5817,7 +5817,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -5886,7 +5886,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6150,7 +6150,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6219,7 +6219,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6288,7 +6288,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6357,7 +6357,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6426,7 +6426,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6495,7 +6495,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6564,7 +6564,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6633,7 +6633,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6702,7 +6702,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6771,7 +6771,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6840,7 +6840,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -6909,7 +6909,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7066,7 +7066,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7135,7 +7135,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7204,7 +7204,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7273,7 +7273,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7342,7 +7342,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7411,7 +7411,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7534,7 +7534,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7603,7 +7603,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7759,7 +7759,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7828,7 +7828,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7897,7 +7897,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -7966,7 +7966,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -8089,7 +8089,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -8158,7 +8158,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -8227,7 +8227,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -8296,7 +8296,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -8452,7 +8452,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -17140,7 +17140,7 @@
             "SetActorData"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EntityMetadata.92"
@@ -17847,7 +17847,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -28739,7 +28739,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -28808,7 +28808,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",
@@ -28938,7 +28938,7 @@
             "ActorEvent"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "EventType"
@@ -28950,7 +28950,7 @@
             "MobEffect"
           ],
           "where": {
-            "EntityRuntimeID": "$self"
+            "EntityRuntimeID": "$self_runtime"
           },
           "fields": [
             "Operation",

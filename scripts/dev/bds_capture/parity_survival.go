@@ -521,21 +521,34 @@ func restartServer(b *botSession, server *serverProc) string {
 	return b.redial(time.Second)
 }
 
-// isFormerSelf : identifiant du joueur dans une session précédente du bot, ou dans la session en cours après
-// une reconnexion (le normaliseur ne connaît que celui de la première).
-func (b *botSession) isFormerSelf(runtime uint64, unique int64) bool {
+// isFormerRuntime : identifiant d'exécution du joueur dans une session précédente du bot, ou dans la session en
+// cours après une reconnexion (le normaliseur ne connaît que celui de la première).
+func (b *botSession) isFormerRuntime(runtime uint64) bool {
 	if b == nil {
 		return false
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if len(b.surv.formerRuntime) > 0 && (runtime == b.selfRuntime || unique == b.selfUnique) {
+	if len(b.surv.formerRuntime) > 0 && runtime == b.selfRuntime {
 		return true
 	}
 	for _, r := range b.surv.formerRuntime {
 		if r == runtime {
 			return true
 		}
+	}
+	return false
+}
+
+// isFormerUnique : identifiant unique du joueur dans une session précédente du bot, ou dans la session en cours.
+func (b *botSession) isFormerUnique(unique int64) bool {
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if len(b.surv.formerRuntime) > 0 && unique == b.selfUnique {
+		return true
 	}
 	for _, u := range b.surv.formerUnique {
 		if u == unique {

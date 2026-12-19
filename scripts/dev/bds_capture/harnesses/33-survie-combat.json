@@ -38,7 +38,7 @@
       "compare": [
         {"packets": ["ItemStackResponse"]},
         {"label": "case d'armure renvoyée", "packets": ["InventorySlot"], "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
-        {"packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "each": "Attributes", "fields": ["Name", "Value"], "order": "set"},
+        {"packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "each": "Attributes", "fields": ["Name", "Value"], "order": "set"},
         {"inventory": true}
       ]
     },
@@ -83,7 +83,7 @@
       ],
       "compare": [
         {"packets": ["SetLastHurtBy"], "fields": ["EntityType"], "order": "set"},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"], "order": "set"},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"], "order": "set"},
         {"attributes": ["minecraft:health"], "tolerance": 3}
       ]
     },
@@ -147,7 +147,7 @@
         {"packets": ["PlayerArmourDamage"]},
         {"label": "case du casque", "packets": ["InventorySlot"], "where": {"WindowID": 120, "Slot": 0}, "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
         {"packets": ["LevelSoundEvent"], "fields": ["SoundType"], "order": "set"},
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"packets": ["CommandOutput"], "fields": ["SuccessCount", "OutputMessages"]},
         {"inventory": true}
       ]

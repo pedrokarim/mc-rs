@@ -431,8 +431,8 @@
       "settle": "500ms",
       "compare": [
         {"label": "changements", "changes": {"from": [0, 200, 5], "to": [0, 200, 5]}, "tolerance": 20},
-        {"label": "présage d'épreuve", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self", "EffectType": 31}, "fields": ["EffectType", "Operation", "Amplifier", "Duration"]},
-        {"label": "mauvais présage", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self", "EffectType": 28}, "fields": ["EffectType", "Operation", "Amplifier"]},
+        {"label": "présage d'épreuve", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime", "EffectType": 31}, "fields": ["EffectType", "Operation", "Amplifier", "Duration"]},
+        {"label": "mauvais présage", "packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime", "EffectType": 28}, "fields": ["EffectType", "Operation", "Amplifier"]},
         {"label": "apply_effect.trial_omen", "packets": ["LevelSoundEvent"], "where": {"SoundType": "apply_effect.trial_omen"}, "fields": ["SoundType"], "order": "count"},
         {"label": "événements", "packets": ["LevelEvent"], "within": {"from": [0, 200, 5], "to": [0, 200, 5]}, "fields": ["EventType", "EventData"], "where": {"EventData": 0}, "order": "set"}
       ]

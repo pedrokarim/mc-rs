@@ -105,7 +105,7 @@
       "compare": [
         {"blocks": {"from": [-3, 200, 1], "to": [-1, 200, 3]}},
         {"packets": ["SetSpawnPosition"], "fields": ["SpawnType", "Position", "Dimension"]},
-        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0"], "order": "last"},
+        {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EntityMetadata.0"], "order": "last"},
         {"packets": ["Text"], "fields": ["TextType", "Message", "Parameters"]}
       ]
     },

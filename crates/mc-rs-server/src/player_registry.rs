@@ -50,7 +50,11 @@ pub struct PlayerInfo {
     pub name: String,
     pub uuid: [u8; 16],
     pub xuid: String,
-    pub entity_id: i64,
+    /// Runtime ID of the session: entity_runtime_id fields, SetActorData, movement.
+    pub runtime_id: u64,
+    /// Unique ID kept in the save and announced by StartGame: every ActorUniqueID field (UpdatePlayerGameType,
+    /// links, camera target, RemoveActor). Distinct from `runtime_id` since ae68a403.
+    pub unique_id: i64,
     pub position: [f32; 3],
     pub pitch: f32,
     pub yaw: f32,
@@ -59,6 +63,23 @@ pub struct PlayerInfo {
     /// Dimension courante du joueur (0/1/2), synchronisée chaque tick depuis la
     /// connexion. Permet au spawner de positionner les mobs par dimension.
     pub dimension: i32,
+}
+
+impl PlayerInfo {
+    /// The player as command selectors see it. Its unique ID is the one StartGame announces, distinct from the
+    /// runtime ID since players keep theirs across sessions: a packet that names the player by unique ID
+    /// (UpdatePlayerGameType, camera target, particle actor) is ignored by the real client otherwise.
+    pub fn selector_entity(&self) -> mc_rs_command::SelectorEntity {
+        let mut entity =
+            mc_rs_command::SelectorEntity::new(self.runtime_id, "minecraft:player", self.position);
+        entity.unique_id = self.unique_id;
+        entity.name = Some(self.name.clone());
+        entity.families = vec!["player".to_string()];
+        entity.rotation = [self.yaw, self.pitch];
+        entity.dimension = self.dimension;
+        entity.gamemode = Some(self.gamemode);
+        entity
+    }
 }
 
 /// Tracks all connected players.
@@ -96,7 +117,8 @@ impl PlayerRegistry {
                 name,
                 uuid,
                 xuid,
-                entity_id,
+                runtime_id: entity_id as u64,
+                unique_id: unique_id_of(entity_id as u64),
                 position,
                 pitch: 0.0,
                 yaw: 0.0,
@@ -160,5 +182,35 @@ impl PlayerRegistry {
 
     pub fn count(&self) -> usize {
         self.players.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A player's selector entity carries its unique ID, not its runtime ID (`/gamemode` sent the runtime ID and
+    /// the real client 1.26.70 stayed in its former mode).
+    #[test]
+    fn selector_entity_carries_the_unique_id() {
+        let runtime = 9_000_001;
+        let unique = -4_294_967_295;
+        let player = PlayerInfo {
+            addr: "127.0.0.1:19132".parse().unwrap(),
+            name: "Steve".to_string(),
+            uuid: [0; 16],
+            xuid: String::new(),
+            runtime_id: runtime,
+            unique_id: unique,
+            position: [0.0, 64.0, 0.0],
+            pitch: 0.0,
+            yaw: 0.0,
+            head_yaw: 0.0,
+            gamemode: 0,
+            dimension: 0,
+        };
+        let entity = player.selector_entity();
+        assert_eq!(entity.id, runtime);
+        assert_eq!(entity.unique_id, unique);
     }
 }

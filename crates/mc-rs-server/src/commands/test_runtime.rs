@@ -20,6 +20,8 @@ pub struct TestPlayer {
     pub addr: SocketAddr,
     pub name: String,
     pub entity_id: u64,
+    /// Unique ID, distinct from the runtime ID as for a real player (kept in the save).
+    pub unique_id: i64,
     /// Pieds.
     pub position: [f32; 3],
     pub rotation: [f32; 2],
@@ -47,6 +49,7 @@ impl TestPlayer {
             addr: addr(port),
             name: name.to_string(),
             entity_id,
+            unique_id: entity_id as i64 - (1 << 32),
             position,
             rotation: [0.0, 0.0],
             gamemode: 0,
@@ -281,7 +284,7 @@ impl ServerCommandRuntime for TestRuntime {
         let mut out = Vec::new();
         for p in &self.players {
             let mut e = SelectorEntity::new(p.entity_id, "minecraft:player", p.position);
-            e.unique_id = p.entity_id as i64;
+            e.unique_id = p.unique_id;
             e.name = Some(p.name.clone());
             e.families = vec!["player".to_string()];
             e.rotation = p.rotation;

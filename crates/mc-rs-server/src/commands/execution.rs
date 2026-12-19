@@ -50,7 +50,8 @@ impl ExecutionContext<'_> {
             registry
                 .players
                 .values()
-                .map(|player| (player.name.clone(), player.entity_id)),
+                // SetScore names an online player by its unique ID.
+                .map(|player| (player.name.clone(), player.unique_id)),
         );
         ExecutionContext {
             source,
@@ -886,14 +887,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let mut entities = Vec::new();
         for player in self.registry.players.values() {
             let connection = self.connections.get(&player.addr);
-            let mut entity =
-                SelectorEntity::new(player.entity_id as u64, "minecraft:player", player.position);
-            entity.unique_id = player.entity_id;
-            entity.name = Some(player.name.clone());
-            entity.families = vec!["player".to_string()];
-            entity.rotation = [player.yaw, player.pitch];
-            entity.dimension = player.dimension;
-            entity.gamemode = Some(player.gamemode);
+            let mut entity = player.selector_entity();
             if let Some(connection) = connection {
                 // Le registre garde la position des yeux ; les sélecteurs mesurent depuis les pieds.
                 entity.position =
@@ -996,7 +990,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.registry
             .players
             .values()
-            .find(|player| player.entity_id as u64 == entity_id)
+            .find(|player| player.runtime_id == entity_id)
             .map(|player| player.addr)
     }
 

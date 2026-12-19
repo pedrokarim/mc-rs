@@ -115,8 +115,9 @@ sans aucune réponse devient un écart du harnais.
 
 Avant comparaison, ce qui change d'une session à l'autre est remplacé :
 
-- identifiants d'entité : `$self` pour le joueur, `$entity` pour les autres (le type reste visible dans
-  `AddActor`) ;
+- identifiants d'entité : `$self` pour l'identifiant unique du joueur, `$self_runtime` pour son identifiant
+  d'exécution, chacun seulement dans un champ de sa sorte (un champ dont le nom contient `Runtime` porte un
+  identifiant d'exécution), `$entity` pour les autres (le type reste visible dans `AddActor`) ;
 - états de blocs : le hash réseau de BDS et l'indice de palette de mc-rs deviennent le même texte,
   `minecraft:stone_slab[minecraft:vertical_half="bottom"]`, d'après `canonical_block_states.nbt` ;
 - `ExtraData` des sons de bloc (`place`, `break`, `hit`, `item.use.on`, et ceux de l'étagère : `place_item`,
@@ -279,7 +280,7 @@ Observations (`compare`, une par entrée) :
 
 Options des observations de paquets : `fields` (chemins gardés, `*` pour tout élément d'une liste), `ignore`
 (chemins retirés), `mask` (bits effacés d'un entier des deux côtés, chemin vers masque : `{"EntityMetadata.0": 65536}`
-retire NO_AI, que mc-rs pose sur ses mobs et BDS non), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self"}`),
+retire NO_AI, que mc-rs pose sur ses mobs et BDS non), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self_runtime"}`),
 `within` (paquets dont le champ `Position` est dans une région `from`/`to`, pour écarter les mises à jour
 aléatoires du monde loin de l'action),
 `actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus ; `minecraft:item` pour les objets au sol, d'après les `AddItemActor`), `window` (`login` pour la

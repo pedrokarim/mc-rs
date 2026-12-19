@@ -36,7 +36,7 @@ func TestVaultTileFieldsAreNormalized(t *testing.T) {
 	}
 	n := &normalizer{selfRuntime: 7, bot: &botSession{}}
 	got := n.nbtRuntimeIDs(map[string]any{"list": []any{map[string]any{"long": int64(7)}}})
-	want := map[string]any{"list": []any{map[string]any{"long": "$self"}}}
+	want := map[string]any{"list": []any{map[string]any{"long": "$self_runtime"}}}
 	if canonical(got) != canonical(want) {
 		t.Fatalf("joueurs reliés : %v, %v attendu", got, want)
 	}

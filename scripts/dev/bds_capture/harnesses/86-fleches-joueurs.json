@@ -51,7 +51,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 0.01},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -82,7 +82,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 0.01},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -113,7 +113,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 0.01},
+        {"label": "santé", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 0.01},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -144,7 +144,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -175,7 +175,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -206,7 +206,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -237,7 +237,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -268,7 +268,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     },
@@ -299,7 +299,7 @@
       ],
       "settle": "1s",
       "compare": [
-        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "fields": ["Attributes"], "tolerance": 5.0},
+        {"label": "santé (6 points plus un bonus critique tiré de 0 à 5)", "packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Attributes"], "tolerance": 5.0},
         {"label": "flèche", "packets": ["AddActor"], "actor_type": "minecraft:arrow", "fields": ["Velocity", "EntityMetadata.0"], "tolerance": 0.2}
       ]
     }

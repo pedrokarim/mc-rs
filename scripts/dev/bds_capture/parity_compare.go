@@ -58,24 +58,29 @@ func (n *normalizer) value(key string, v any) any {
 		}
 		return "$entity"
 	case isEntityKey(key):
+		// The bot's unique ID ($self) and runtime ID ($self_runtime) stay apart, each recognised only in a field of
+		// its kind: a server that names the player by its runtime ID in a unique ID field (UpdatePlayerGameType of
+		// /gamemode, ignored by the real client) no longer looks like BDS.
+		runtime := strings.Contains(key, "Runtime")
+		var id int64
 		switch x := v.(type) {
 		case int64:
-			if x == 0 {
-				return int64(0)
-			}
-			if x == n.selfUnique || uint64(x) == n.selfRuntime || n.bot.isFormerSelf(uint64(x), x) {
-				return "$self"
-			}
-			return "$entity"
+			id = x
 		case uint64:
-			if x == 0 {
-				return int64(0)
-			}
-			if x == n.selfRuntime || int64(x) == n.selfUnique || n.bot.isFormerSelf(x, int64(x)) {
-				return "$self"
-			}
-			return "$entity"
+			id = int64(x)
+		default:
+			return v
 		}
+		if id == 0 {
+			return int64(0)
+		}
+		if runtime && (uint64(id) == n.selfRuntime || n.bot.isFormerRuntime(uint64(id))) {
+			return "$self_runtime"
+		}
+		if !runtime && (id == n.selfUnique || n.bot.isFormerUnique(id)) {
+			return "$self"
+		}
+		return "$entity"
 	case isBlockKey(key) && n.palette != nil:
 		switch x := v.(type) {
 		case int64:

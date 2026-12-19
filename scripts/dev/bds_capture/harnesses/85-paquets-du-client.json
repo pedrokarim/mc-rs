@@ -35,7 +35,7 @@
           "send": {
             "packet": "Emote",
             "fields": {
-              "EntityRuntimeID": "$self",
+              "EntityRuntimeID": "$self_runtime",
               "EmoteLength": 40,
               "EmoteID": "4c8ae710-df2e-47cd-814d-cc7bf21a3d67",
               "XUID": "",
@@ -52,7 +52,7 @@
             "send": {
               "packet": "Emote",
               "fields": {
-                "EntityRuntimeID": "$self",
+                "EntityRuntimeID": "$self_runtime",
                 "EmoteLength": 40,
                 "EmoteID": "4c8ae710-df2e-47cd-814d-cc7bf21a3d67",
                 "XUID": "",

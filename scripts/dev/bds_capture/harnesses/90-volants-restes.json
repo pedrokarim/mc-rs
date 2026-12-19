@@ -267,7 +267,7 @@
       "EventType"
      ],
      "where": {
-      "EntityRuntimeID": "$self",
+      "EntityRuntimeID": "$self_runtime",
       "EventType": 2,
       "EventData": 3
      },
@@ -283,7 +283,7 @@
       "EventData"
      ],
      "where": {
-      "EntityRuntimeID": "$self",
+      "EntityRuntimeID": "$self_runtime",
       "EventType": 2,
       "EventData": 7
      },
@@ -550,7 +550,7 @@
       "EventType"
      ],
      "where": {
-      "EntityRuntimeID": "$self",
+      "EntityRuntimeID": "$self_runtime",
       "EventType": 2
      },
      "order": "count",
@@ -630,7 +630,7 @@
       "EventType"
      ],
      "where": {
-      "EntityRuntimeID": "$self",
+      "EntityRuntimeID": "$self_runtime",
       "EventType": 2
      },
      "order": "count",

@@ -62,7 +62,7 @@
         {"label": "UnlockedRecipes, recettes gardées", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
         {"inventory": true},
         {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
-        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier", "Operation"]},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EffectType", "Amplifier", "Operation"]},
         {"position": true}
       ]
     },
@@ -84,7 +84,7 @@
       "compare": [
         {"inventory": true},
         {"attributes": ["minecraft:health", "minecraft:player.hunger", "minecraft:player.level", "minecraft:movement"], "tolerance": 0.3},
-        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EffectType", "Amplifier", "Operation"]},
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EffectType", "Amplifier", "Operation"]},
         {"position": true}
       ]
     },

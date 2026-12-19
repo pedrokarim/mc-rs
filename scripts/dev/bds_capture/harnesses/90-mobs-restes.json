@@ -289,7 +289,7 @@
       "ActorEvent"
      ],
      "where": {
-      "EntityRuntimeID": "$self",
+      "EntityRuntimeID": "$self_runtime",
       "EventType": 2
      },
      "order": "count",
@@ -534,7 +534,7 @@
       "SetActorMotion"
      ],
      "where": {
-      "EntityRuntimeID": "$self"
+      "EntityRuntimeID": "$self_runtime"
      },
      "fields": [
       "Velocity"

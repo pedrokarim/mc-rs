@@ -68,7 +68,7 @@
       "description": "Le second joueur frappe le premier à mains nues : 1 point de dégâts, animation et recul.",
       "steps": [{"player2": {"attack": "minecraft:player"}}, {"wait": "1s"}],
       "compare": [
-        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EventType"]},
+        {"packets": ["ActorEvent"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["EventType"]},
         {"attributes": ["minecraft:health"]}
       ]
     },

@@ -330,7 +330,7 @@
       "UpdateAttributes"
      ],
      "where": {
-      "EntityRuntimeID": "$self"
+      "EntityRuntimeID": "$self_runtime"
      },
      "fields": [
       "Attributes"
