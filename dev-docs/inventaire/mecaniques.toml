@@ -60,6 +60,47 @@ harness = "armes/lance-ruee"
 status = "vérifié"
 detail = "l'élan vient du client ; le serveur dépense l'épuisement du coup, comme BDS"
 
+# Commandes balayées contre BDS 1.26.70.3 par le chantier commandes-suggestions (scripts/dev/command_sweep_suite.py,
+# suites `commandes-<groupe>`, dev-docs/38-PARITE-BDS.md) : détail pris quand le harnais passe ; `gap` laisse la
+# commande « partiel » avec sa cause.
+[measured_commands.time]
+harness = "commandes-time/time-0"
+detail = "toutes les formes du catalogue mesurées (suite commandes-time) : horloges SyncWorldClocks, bornes des nombres, noms des moments"
+
+[measured_commands.daylock]
+harness = "commandes-time/daylock-0"
+detail = "mesurée avec /time (suite commandes-time)"
+
+[measured_commands.gamemode]
+harness = "commandes-gamemode/gamemode-0"
+detail = "toutes les formes mesurées (suite commandes-gamemode) : numéros des modes comme BDS (spectateur par son nom seulement), mode par défaut"
+
+[measured_commands.give]
+harness = "commandes-give/give-0"
+detail = "toutes les formes mesurées (suite commandes-give) : bornes de la quantité et de la donnée, composants refusés avec le message de BDS, anciens identifiants, nom de la variante"
+gap = "texte de l'erreur JSON des composants (JsonCpp chez BDS, serde_json chez mc-rs, harnais give-volatile) ; nom d'une potion qui ne suit pas sa donnée (« Potion of Night Vision » pour 5 chez BDS, shortcut: dans give.rs)"
+
+[measured_commands.clear]
+harness = "commandes-give/clear-0"
+detail = "toutes les formes mesurées (suite commandes-give) : donnée et nombre maximal à partir de -1"
+
+[measured_commands.replaceitem]
+harness = "commandes-give/replaceitem-0"
+detail = "toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64"
+gap = "selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)"
+
+[measured_commands.teleport]
+harness = "commandes-tp/teleport-0"
+detail = "toutes les formes mesurées (suite commandes-tp) : victimes nommées dans une seule réponse, x et z ramenés à ±30 000 000, regard de facing, lacet de la tête, nombres refusés comme noms"
+gap = "envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses entrées (Tick figé, OnGround vrai), mc-rs continue (harnais teleport-11) : boucle du joueur, pas la commande"
+
+[measured_commands.effect]
+harness = "commandes-effect/effect-3"
+detail = "toutes les formes mesurées (suite commandes-effect) : fusion des effets et effets cachés, durée en ticks des effets instantanés, bornes, réponses jointes de clear ; les effets cachés ne sont pas gardés dans la sauvegarde du joueur (shortcut: dans effects.rs)"
+
+[measured_commands.summon]
+gap = "trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)"
+
 # ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
 
 [[mechanic]]
@@ -730,6 +771,13 @@ name = "Identifiants des joueurs dans les paquets"
 status = "fait"
 detail = "un joueur garde son identifiant unique d'une session à l'autre, distinct de l'identifiant d'exécution de la session ; UpdatePlayerGameType de /gamemode, cible et attache de /camera, acteur de /particle et joueurs de SetScore portent l'identifiant unique, comme BDS (le vrai client restait dans son ancien mode) ; seuls les harnais de /gamemode le mesurent"
 evidence = "banc : commandes/gamemode-creative, gamemode-survival, gamemode-adventure, gamemode-spectator, gamemode-retour-survie ; commit b72deab5"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Tick d'entrée des paquets sur le joueur sous charge"
+status = "partiel"
+detail = "MovePlayer, UpdatePlayerGameType et MobEffect portent le tick de la dernière entrée du joueur, comme BDS, quand la machine est calme ; quand d'autres programmes prennent plusieurs cœurs (compilations, un jeu), mc-rs envoie parfois un tick en retard de 3 à 17 entrées, BDS jamais sous la même charge (19 décembre 2026, binaires du 19 au matin et du soir en alternance : même irrégularité, pas une régression). Cause non cherchée : boucle de mc-rs qui prend du retard sur les entrées reçues"
+evidence = "banc : mouvement/tp-un-bloc, mouvement/lit, commandes-gamemode, commandes-tp, commandes-effect (échecs du Tick seulement sous charge)"
 
 [[mechanic]]
 group = "Réseau et serveur"

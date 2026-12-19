@@ -11,9 +11,9 @@
    "absent": 0
   },
   "Commandes": {
-   "vérifié": 35,
-   "fait": 41,
-   "partiel": 0,
+   "vérifié": 34,
+   "fait": 38,
+   "partiel": 4,
    "à évaluer": 0,
    "absent": 6
   },
@@ -153,7 +153,7 @@
   "Mécaniques : Réseau et serveur": {
    "vérifié": 4,
    "fait": 4,
-   "partiel": 2,
+   "partiel": 3,
    "à évaluer": 0,
    "absent": 0
   }
@@ -1759,8 +1759,8 @@
    "domain": "Commandes",
    "id": "clear",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : commandes/clear-armure"
+   "detail": "1 forme(s) ; toutes les formes mesurées (suite commandes-give) : donnée et nombre maximal à partir de -1",
+   "evidence": "banc : commandes-give/clear-0"
   },
   {
    "domain": "Commandes",
@@ -1793,9 +1793,9 @@
   {
    "domain": "Commandes",
    "id": "daylock",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; mesurée avec /time (suite commandes-time)",
+   "evidence": "banc : commandes-time/daylock-0"
   },
   {
    "domain": "Commandes",
@@ -1829,8 +1829,8 @@
    "domain": "Commandes",
    "id": "effect",
    "status": "vérifié",
-   "detail": "3 forme(s)",
-   "evidence": "banc : commandes/effect"
+   "detail": "3 forme(s) ; toutes les formes mesurées (suite commandes-effect) : fusion des effets et effets cachés, durée en ticks des effets instantanés, bornes, réponses jointes de clear ; les effets cachés ne sont pas gardés dans la sauvegarde du joueur (shortcut: dans effects.rs)",
+   "evidence": "banc : commandes-effect/effect-3"
   },
   {
    "domain": "Commandes",
@@ -1878,8 +1878,8 @@
    "domain": "Commandes",
    "id": "gamemode",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : commandes/gamemode-creative"
+   "detail": "2 forme(s) ; toutes les formes mesurées (suite commandes-gamemode) : numéros des modes comme BDS (spectateur par son nom seulement), mode par défaut",
+   "evidence": "banc : commandes-gamemode/gamemode-0"
   },
   {
    "domain": "Commandes",
@@ -1898,9 +1898,9 @@
   {
    "domain": "Commandes",
    "id": "give",
-   "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : commandes/give"
+   "status": "partiel",
+   "detail": "1 forme(s) ; toutes les formes mesurées (suite commandes-give) : bornes de la quantité et de la donnée, composants refusés avec le message de BDS, anciens identifiants, nom de la variante ; écart : texte de l'erreur JSON des composants (JsonCpp chez BDS, serde_json chez mc-rs, harnais give-volatile) ; nom d'une potion qui ne suit pas sa donnée (« Potion of Night Vision » pour 5 chez BDS, shortcut: dans give.rs)",
+   "evidence": "banc : commandes-give/give-0"
   },
   {
    "domain": "Commandes",
@@ -2052,9 +2052,9 @@
   {
    "domain": "Commandes",
    "id": "replaceitem",
-   "status": "vérifié",
-   "detail": "4 forme(s)",
-   "evidence": "banc : commandes/clear-armure"
+   "status": "partiel",
+   "detail": "4 forme(s) ; toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64 ; écart : selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)",
+   "evidence": "banc : commandes-give/replaceitem-0"
   },
   {
    "domain": "Commandes",
@@ -2178,8 +2178,8 @@
   {
    "domain": "Commandes",
    "id": "summon",
-   "status": "vérifié",
-   "detail": "4 forme(s)",
+   "status": "partiel",
+   "detail": "4 forme(s) ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)",
    "evidence": "banc : commandes/summon"
   },
   {
@@ -2192,9 +2192,9 @@
   {
    "domain": "Commandes",
    "id": "teleport",
-   "status": "fait",
-   "detail": "10 forme(s)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "10 forme(s) ; toutes les formes mesurées (suite commandes-tp) : victimes nommées dans une seule réponse, x et z ramenés à ±30 000 000, regard de facing, lacet de la tête, nombres refusés comme noms ; écart : envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses entrées (Tick figé, OnGround vrai), mc-rs continue (harnais teleport-11) : boucle du joueur, pas la commande",
+   "evidence": "banc : commandes-tp/teleport-0"
   },
   {
    "domain": "Commandes",
@@ -2206,9 +2206,9 @@
   {
    "domain": "Commandes",
    "id": "tellraw",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "1 forme(s)",
-   "evidence": ""
+   "evidence": "banc : commandes-give/give-1"
   },
   {
    "domain": "Commandes",
@@ -2242,8 +2242,8 @@
    "domain": "Commandes",
    "id": "time",
    "status": "vérifié",
-   "detail": "12 forme(s)",
-   "evidence": "banc : commandes/time-set"
+   "detail": "12 forme(s) ; toutes les formes du catalogue mesurées (suite commandes-time, rapport banc-commandes-time.md) : horloges SyncWorldClocks, bornes des nombres, noms des moments",
+   "evidence": "banc : commandes-time/time-0"
   },
   {
    "domain": "Commandes",
@@ -35100,7 +35100,7 @@
    "domain": "Effets",
    "id": "minecraft:weaving",
    "status": "fait",
-   "detail": "appliqué dans effect_reactions.rs",
+   "detail": "appliqué dans connection/input_tick.rs, effect_reactions.rs",
    "evidence": ""
   },
   {
@@ -36089,6 +36089,13 @@
    "status": "fait",
    "detail": "un joueur garde son identifiant unique d'une session à l'autre, distinct de l'identifiant d'exécution de la session ; UpdatePlayerGameType de /gamemode, cible et attache de /camera, acteur de /particle et joueurs de SetScore portent l'identifiant unique, comme BDS (le vrai client restait dans son ancien mode) ; seuls les harnais de /gamemode le mesurent",
    "evidence": "banc : commandes/gamemode-creative, gamemode-survival, gamemode-adventure, gamemode-spectator, gamemode-retour-survie ; commit b72deab5"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Tick d'entrée des paquets sur le joueur sous charge",
+   "status": "partiel",
+   "detail": "MovePlayer, UpdatePlayerGameType et MobEffect portent le tick de la dernière entrée du joueur, comme BDS, quand la machine est calme ; quand d'autres programmes prennent plusieurs cœurs (compilations, un jeu), mc-rs envoie parfois un tick en retard de 3 à 17 entrées, BDS jamais sous la même charge (19 décembre 2026, binaires du 19 au matin et du soir en alternance : même irrégularité, pas une régression). Cause non cherchée : boucle de mc-rs qui prend du retard sur les entrées reçues",
+   "evidence": "banc : mouvement/tp-un-bloc, mouvement/lit, commandes-gamemode, commandes-tp, commandes-effect (échecs du Tick seulement sous charge)"
   },
   {
    "domain": "Mécaniques : Réseau et serveur",

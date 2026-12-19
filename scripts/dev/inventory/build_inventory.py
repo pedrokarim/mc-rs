@@ -379,8 +379,11 @@ def packets(sources, harnesses):
     return out, tag
 
 
-def commands(harnesses):
+def commands(harnesses, measured):
+    """`measured` (table `measured_commands` de `mecaniques.toml`) : pour une commande balayée contre BDS, le harnais
+    qui la prouve et le détail, pris quand ce harnais passe ; `gap` la laisse « partiel » avec sa cause."""
     data = read_json(os.path.join(ROOT, "scripts", "docs-site", "commands.json"))
+    by_name = {f"{h['suite']}/{h['name']}": h for h in harnesses}
     used = {}
     for h in passing(harnesses):
         for c in h["commands"]:
@@ -393,9 +396,15 @@ def commands(harnesses):
             out.append(item("Commandes", c["name"], "absent", "annoncée avec sa complétion, pas exécutée"))
             continue
         h = used.get(c["name"])
-        out.append(
-            item("Commandes", c["name"], "vérifié" if h else "fait", f"{c['forms']} forme(s)", proof(h) if h else "")
-        )
+        detail = f"{c['forms']} forme(s)"
+        bench = measured.get(c["name"], {})
+        swept = by_name.get(bench.get("harness", ""))
+        if swept and swept["passed"]:
+            h, detail = swept, f"{detail} ; {bench['detail']}"
+        status = "vérifié" if h else "fait"
+        if bench.get("gap"):
+            status, detail = "partiel", f"{detail} ; écart : {bench['gap']}"
+        out.append(item("Commandes", c["name"], status, detail, proof(h) if h else ""))
     return out
 
 
@@ -1251,7 +1260,7 @@ def main():
     packet_entries, protocol_tag = packets(sources, harnesses)
     entries = (
         packet_entries
-        + commands(harnesses)
+        + commands(harnesses, mechanics.get("measured_commands", {}))
         + game_rules(mechanics, harnesses)
         + entities(dump, sources, harnesses)
         + blocks(dump, harnesses)

@@ -509,7 +509,7 @@ mot (`/kill 1`) ; `1e`, `1abc` et `abc1` restent des noms.
 entrées. Les `MovePlayer` suivants gardent le dernier `Tick` traité et `OnGround` vrai ; mc-rs continue de les
 traiter. Cela tient à la boucle du joueur et pas à la commande.
 
-#### `/effect` (suite `commandes-effect`, 9 harnais sur 9)
+#### `/effect` (suite `commandes-effect`, 10 harnais sur 10)
 
 Réponses : BDS cherche les cibles avant de contrôler les nombres, puis contrôle l’amplificateur (0 à 255) avant la
 durée (0 et plus) ; mc-rs ramenait l’amplificateur dans l’intervalle et lisait une durée négative comme un retrait.
@@ -521,6 +521,8 @@ Effets instantanés (soin, dégâts et saturation, comme `InstantEffect` chez PM
 `instant_health 40` dure 40 ticks et répond 2 s, la valeur par défaut 30 répond 1 s. Ils agissent à chaque tick de
 leur durée : `instant_health 20` soigne jusqu’à la vie pleine, `instant_damage 20` frappe deux fois (délai
 d’invulnérabilité). mc-rs les réduisait à un tick et ne comptait pas la saturation parmi eux.
+L’effet de saturation ne donne que de la nourriture à chaque tick, autant que son niveau, sans toucher à la
+saturation du joueur (harnais `effect-9`, en survie) ; avant, mc-rs remplissait les deux.
 
 Effet donné une seconde fois : BDS envoie toujours un `MobEffect` de modification avec l’état courant, même quand
 rien ne change ; mc-rs n’envoyait rien. Un effet plus fort remplace l’actuel. S’il dure moins et qu’aucun effet n’est

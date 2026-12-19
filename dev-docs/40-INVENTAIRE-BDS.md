@@ -20,7 +20,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Paquets | 223 | 107 | 74 | 4 | 38 | 0 | 81 % |
-| Commandes | 82 | 35 | 41 | 0 | 0 | 6 | 93 % |
+| Commandes | 82 | 34 | 38 | 4 | 0 | 6 | 88 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 94 | 34 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
@@ -40,7 +40,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Mobs | 15 | 2 | 6 | 7 | 0 | 0 | 53 % |
 | Mécaniques : Villages | 5 | 1 | 0 | 4 | 0 | 0 | 20 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Réseau et serveur | 10 | 4 | 4 | 2 | 0 | 0 | 80 % |
+| Mécaniques : Réseau et serveur | 11 | 4 | 4 | 3 | 0 | 0 | 73 % |
 
 ## Éléments absents ou partiels
 
@@ -55,10 +55,14 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 - `editor-allowlist` (absent) : annoncée avec sa complétion, pas exécutée
 - `gametest` (absent) : annoncée avec sa complétion, pas exécutée
+- `give` (partiel) : 1 forme(s) ; toutes les formes mesurées (suite commandes-give) : bornes de la quantité et de la donnée, composants refusés avec le message de BDS, anciens identifiants, nom de la variante ; écart : texte de l'erreur JSON des composants (JsonCpp chez BDS, serde_json chez mc-rs, harnais give-volatile) ; nom d'une potion qui ne suit pas sa donnée (« Potion of Night Vision » pour 5 chez BDS, shortcut: dans give.rs)
 - `place` (absent) : annoncée avec sa complétion, pas exécutée
 - `reloadpacketlimitconfig` (absent) : annoncée avec sa complétion, pas exécutée
+- `replaceitem` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64 ; écart : selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)
 - `script` (absent) : annoncée avec sa complétion, pas exécutée
 - `serveridentity` (absent) : annoncée avec sa complétion, pas exécutée
+- `summon` (partiel) : 4 forme(s) ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)
+- `teleport` (partiel) : 10 forme(s) ; toutes les formes mesurées (suite commandes-tp) : victimes nommées dans une seule réponse, x et z ramenés à ±30 000 000, regard de facing, lacet de la tête, nombres refusés comme noms ; écart : envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses entrées (Tick figé, OnGround vrai), mc-rs continue (harnais teleport-11) : boucle du joueur, pas la commande
 
 ### Règles de jeu
 
@@ -134,4 +138,5 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Réseau et serveur
 
 - `Transport NetherNet (client 1.26.6x)` (partiel) : un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65
+- `Tick d'entrée des paquets sur le joueur sous charge` (partiel) : MovePlayer, UpdatePlayerGameType et MobEffect portent le tick de la dernière entrée du joueur, comme BDS, quand la machine est calme ; quand d'autres programmes prennent plusieurs cœurs (compilations, un jeu), mc-rs envoie parfois un tick en retard de 3 à 17 entrées, BDS jamais sous la même charge (19 décembre 2026, binaires du 19 au matin et du soir en alternance : même irrégularité, pas une régression). Cause non cherchée : boucle de mc-rs qui prend du retard sur les entrées reçues
 - `Réglages de server.properties` (partiel) : max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)
