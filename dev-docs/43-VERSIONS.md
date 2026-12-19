@@ -123,12 +123,53 @@ juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la p
 
 ## 7. Journal des versions
 
-### Prochaine release (pas encore publiée)
+### 0.141.1 – 2026-12-19
+
+Protocole 2259, Minecraft 1.26.70. Première release depuis le changement de numérotation du 18/12/2026 :
+elle suit la 0.13.0.
+
+Nouveautés :
+
+- inventaire tenu par le serveur comme chez BDS : fenêtres, identifiants de pile, refus des demandes invalides ;
+- génération du monde : arbres et plantes des forêts, plaines, taïgas, savanes, jungles, marais et bosquets posés
+  par les règles de BDS, neige et glace des biomes froids, point d'apparition d'un monde neuf choisi comme BDS, arbres
+  posés sur le sol creusé par les grottes ;
+- chargement des chunks deux fois plus rapide, au niveau de BDS, et sous-chunks envoyés à la demande du client comme BDS
+  (`[world] sub_chunk_requests`) ;
+- mouvement : corrections du serveur à la téléportation, au changement de dimension, au lit et au recul comme BDS ;
+  déplacement du joueur et du bateau simulé par le serveur, en option (`[movement] simulate_players` et
+  `simulate_boats`, coupés par défaut) ;
+- mobs : abeille, perroquet, vex, allay, wither, dragon de l'Ender, slime, sorcière, araignées, cavalier du cheval
+  zombie, volants du Nether, sons d'attaque, nuages d'effet et naissance des petits mesurés contre BDS ;
+- villages : rassemblement, frontières et migration, zombification et guérison, fuite des villageois, golems et chats,
+  raids et patrouilles de pillards ;
+- chambres d'épreuve : coffre-fort, générateur d'épreuve et générateur d'objet sinistre ;
+- structures : états des blocs des villages, cité antique, portails en ruine du Nether, cartes d'exploration centrées
+  sur leur structure ;
+- blocs : pose, appui, casse, drops et tuiles mesurés contre BDS (588 des 599 blocs sans comportement codé conformes),
+  panneaux et étagères, vitesses de cassage ;
+- objets : usage des 436 objets mesuré contre BDS, sacs, juke-box et disques, pinceau ;
+- tables de butin et échanges des villageois comme chez BDS ;
+- joueur et administration : modes de jeu, `op`, `deop`, `kick`, liste d'autorisation, réglages `allow_cheats`,
+  `default_permission_level` et autres clés de `server.properties` de BDS ;
+- commandes `/camera`, `/camerashake` et `/hud`, catalogue des commandes de BDS 1.26.70.3 ;
+- découverte LAN NetherNet au format de BDS (`[nethernet] lan_visibility`, coupée par défaut).
+
+Corrections :
+
+- un joueur sans compte Xbox perdait sa position et son inventaire à chaque reconnexion : il est sauvegardé sous son
+  SelfSignedId, comme chez BDS ;
+- une image de skin dont la taille ne correspond pas à ses octets n'est plus envoyée au client ;
+- opérateurs, bannis et liste blanche lus sans tenir compte de la casse ;
+- remises des villageois : celle du héros du village s'applique avant celle de la guérison ; l'armurier propose ses
+  9 offres.
 
 Changements cassants :
 
 - les plugins Lua ne sont plus chargés, la section `[plugins]` de `server.toml` est ignorée : les plugins sont refaits
-  en WebAssembly ([`plugins/`](plugins/README.md)).
+  en WebAssembly ([`plugins/`](plugins/README.md)) ;
+- les règles de jeu sont gardées avec le monde (`level.dat.json`), comme chez BDS : les clés de `server.toml` ne fixent
+  plus que celles d'un monde neuf.
 
 ### 0.13.0 – 2026-12-10
 
