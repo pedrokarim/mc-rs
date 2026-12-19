@@ -114,8 +114,7 @@ impl Connection {
             effect.ambient = e.ambient;
             // BDS annonce les effets retrouvés à la reconnexion en MODIFY, pas en ADD (banc de parité,
             // `survie-sauvegarde/reconnexion`).
-            if let Some(EffectAction::Added { effect, replaced }) = self.player.effects.add(effect)
-            {
+            if let EffectAction::Added { effect, replaced } = self.player.effects.add(effect) {
                 self.announce_added_effect(&effect, replaced.as_ref(), MobEffect::EVENT_MODIFY);
             }
         }

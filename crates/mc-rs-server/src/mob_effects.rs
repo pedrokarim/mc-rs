@@ -54,7 +54,7 @@ fn immune(mob: &MobEntity, kind: EffectKind) -> bool {
     }
 }
 
-/// `/effect` on a mob. `None` if the effect is refused (immune species, stronger effect already active).
+/// `/effect` on a mob. `None` if the species is immune to the effect.
 pub fn add(mob: &mut MobEntity, effect: EffectInstance) -> Option<Vec<Step>> {
     add_scaled(mob, effect, 1.0)
 }
@@ -72,18 +72,22 @@ pub fn add_scaled(
         // Visible un tick, le temps d'agir (`tick` le retire sans le rejouer).
         effect.duration_ticks = 1;
     }
-    let action = mob.effects.add(effect.clone())?;
+    let action = mob.effects.add(effect.clone());
     let mut steps = Vec::new();
     if effect.kind.is_instant() {
         instant(mob, &effect, potency, &mut steps);
     }
-    if let EffectAction::Added { replaced, .. } = action {
-        let event = if replaced.is_some() {
-            MobEffect::EVENT_MODIFY
-        } else {
-            MobEffect::EVENT_ADD
-        };
-        changed(mob, &effect, Some(event), &mut steps);
+    match action {
+        EffectAction::Added {
+            effect,
+            replaced: None,
+        } => changed(mob, &effect, Some(MobEffect::EVENT_ADD), &mut steps),
+        // An effect given again is announced even when it did not change (BDS 1.26.70.3, suite
+        // `commandes-effect`: `/effect @e speed 5` on an armor stand with 28 s of speed left).
+        EffectAction::Added { effect, .. } | EffectAction::Refreshed(effect) => {
+            changed(mob, &effect, Some(MobEffect::EVENT_MODIFY), &mut steps)
+        }
+        _ => {}
     }
     Some(steps)
 }
@@ -167,6 +171,10 @@ pub fn tick(mob: &mut MobEntity) -> Vec<Step> {
             EffectAction::Removed(effect) => {
                 changed(mob, &effect, Some(MobEffect::EVENT_REMOVE), &mut steps)
             }
+            // A hidden effect takes over.
+            EffectAction::Added { effect, .. } => {
+                changed(mob, &effect, Some(MobEffect::EVENT_MODIFY), &mut steps)
+            }
             _ => {}
         }
     }
@@ -235,20 +243,8 @@ fn changed(mob: &mut MobEntity, effect: &EffectInstance, event: Option<u8>, step
     let speed = matches!(effect.kind, EffectKind::Speed | EffectKind::Slowness);
     let send_effect = speed || matches!(effect.kind, EffectKind::SlowFalling | EffectKind::Weaving);
     if let (true, Some(event_id)) = (send_effect, event) {
-        let packet = MobEffect {
-            actor_runtime_id: runtime_id,
-            event_id,
-            effect_id: i32::from(effect.kind.id()),
-            amplifier: i32::from(effect.amplifier),
-            particles: effect.visible,
-            duration_ticks: if event_id == MobEffect::EVENT_REMOVE {
-                0
-            } else {
-                effect.duration_ticks
-            },
-            tick: 0,
-            ambient: effect.ambient,
-        };
+        // A REMOVE keeps the remaining duration, as for a player (BDS 1.26.70.3, suite `commandes-effect`).
+        let packet = effect.packet(runtime_id, event_id, 0);
         steps.push(Step::Packet(packet_id::MOB_EFFECT, packet.encode()));
     }
     let bits = crate::effects::pack_visible_effects(

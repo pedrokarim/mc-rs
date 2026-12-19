@@ -931,7 +931,7 @@ impl ServerCommandRuntime for TestRuntime {
         effect: crate::effects::EffectInstance,
     ) -> bool {
         self.by_addr(addr)
-            .is_some_and(|p| p.effects.add(effect).is_some())
+            .is_some_and(|p| p.effects.add(effect).changed())
     }
 
     fn remove_player_effect(&mut self, addr: SocketAddr, kind: crate::effects::EffectKind) -> bool {

@@ -1,8 +1,10 @@
 //! Effets de potions — port sélectif de `.reference/PocketMine-MP/src/entity/effect/*`.
 //!
 //! Un effet = `EffectType` + durée + amplifier (0, 1, 2...) + visibility + is_ambient.
-//! Les effets sont appliqués tick par tick par l'`EffectManager`. Certains sont
-//! "instant" (applied une fois puis fini) — InstantHealth, InstantDamage.
+//! Effects are applied tick by tick by the `EffectManager`. Instant effects (InstantHealth, InstantDamage,
+//! Saturation) act on every tick they last.
+
+use mc_rs_proto::packets::world::MobEffect;
 
 /// Types d'effets vanilla PMMP (IDs réseau Bedrock).
 /// Port de `src/entity/effect/VanillaEffects.php`.
@@ -198,10 +200,13 @@ impl EffectKind {
         ]
     }
 
-    /// Effets "instantanés" qui ne s'appliquent qu'une fois au ajout.
-    /// Port PMMP `InstantEffect::isInstantEffect()`.
+    /// Instant effects (PMMP `InstantEffect`, saturation included). They act on every tick they last, and `/effect`
+    /// reads their duration in ticks (BDS 1.26.70.3, suite `commandes-effect`: `instant_health 20` heals for 20 ticks).
     pub fn is_instant(&self) -> bool {
-        matches!(self, Self::InstantHealth | Self::InstantDamage)
+        matches!(
+            self,
+            Self::InstantHealth | Self::InstantDamage | Self::Saturation
+        )
     }
 
     /// Couleur RGB de l'effet (bulles, potions) : celles de dragonfly (`entity/effect/*.go`), qui sont
@@ -309,6 +314,19 @@ pub struct EffectInstance {
     pub amplifier: u8,
     pub visible: bool,
     pub ambient: bool,
+    /// A weaker effect of the same kind that outlasts this one and takes over when it runs out (BDS 1.26.70.3,
+    /// suite `commandes-effect`); its duration runs down meanwhile.
+    // shortcut: the player's save keeps no hidden effect; to do once a reconnection with one is measured on BDS.
+    pub hidden: Option<Box<EffectInstance>>,
+}
+
+/// `a` lasts longer than `b`, an infinite duration being the longest.
+fn outlasts(a: i32, b: i32) -> bool {
+    match (a < 0, b < 0) {
+        (true, false) => true,
+        (false, false) => a > b,
+        _ => false,
+    }
 }
 
 impl EffectInstance {
@@ -317,9 +335,90 @@ impl EffectInstance {
             kind,
             duration_ticks,
             amplifier,
-            // BDS 1.26.70.3 donne `bad_omen` sans particules, même par `/effect` sans `hideParticles` (16 relevés).
-            visible: kind != EffectKind::BadOmen,
+            // BDS 1.26.70.3 gives `bad_omen` (16 records) and `darkness` (suite `commandes-effect`) without particles,
+            // even through `/effect` without `hideParticles`.
+            visible: !matches!(kind, EffectKind::BadOmen | EffectKind::Darkness),
             ambient: false,
+            hidden: None,
+        }
+    }
+
+    /// The same effect without its hidden ones, as a client sees it.
+    fn shown(&self) -> EffectInstance {
+        EffectInstance {
+            hidden: None,
+            ..self.clone()
+        }
+    }
+
+    /// The effect given again, as BDS 1.26.70.3 merges it (suite `commandes-effect`). A stronger effect takes the
+    /// place of this one; this one stays hidden under it when it lasts longer and nothing is hidden yet, otherwise
+    /// it is dropped. A weaker effect that lasts longer is hidden, below the hidden ones that it outlasts. The
+    /// same level that lasts longer only extends the duration. The particles always follow the new effect.
+    fn merge(&mut self, other: EffectInstance) {
+        let (visible, ambient) = (other.visible, other.ambient);
+        if other.amplifier > self.amplifier {
+            if outlasts(self.duration_ticks, other.duration_ticks) && self.hidden.is_none() {
+                self.hidden = Some(Box::new(self.shown()));
+            }
+            self.amplifier = other.amplifier;
+            self.duration_ticks = other.duration_ticks;
+        } else if outlasts(other.duration_ticks, self.duration_ticks) {
+            if other.amplifier == self.amplifier {
+                self.duration_ticks = other.duration_ticks;
+            } else {
+                self.hide(other);
+            }
+        }
+        // Java `MobEffectInstance.update`: an ambient effect stops being ambient when a plain one comes.
+        if !ambient {
+            self.ambient = false;
+        }
+        self.visible = visible;
+    }
+
+    /// The MobEffect packet of this effect. BDS 1.26.66.1 keeps the amplifier, the particles and the remaining
+    /// duration in a REMOVE (574 ticks for `/effect clear` one second after a 30 s effect, 0 when it runs out),
+    /// where PMMP (`MobEffectPacket::remove`) sends zeros; an infinite effect is sent with -1.
+    pub fn packet(&self, actor_runtime_id: u64, event_id: u8, tick: u64) -> MobEffect {
+        MobEffect {
+            actor_runtime_id,
+            event_id,
+            effect_id: i32::from(self.kind.id()),
+            amplifier: i32::from(self.amplifier),
+            particles: self.visible,
+            duration_ticks: if self.is_infinite() {
+                -1
+            } else {
+                self.duration_ticks.max(0)
+            },
+            tick,
+            ambient: self.ambient,
+        }
+    }
+
+    /// Puts `other` in the hidden chain, under the hidden effects that last longer.
+    fn hide(&mut self, other: EffectInstance) {
+        match &mut self.hidden {
+            None => self.hidden = Some(Box::new(other.shown())),
+            Some(hidden) if outlasts(other.duration_ticks, hidden.duration_ticks) => {
+                hidden.hide(other)
+            }
+            Some(_) => {}
+        }
+    }
+
+    /// One tick of the hidden chain: durations run down, an expired hidden effect leaves the chain.
+    fn tick_hidden(&mut self) {
+        let Some(hidden) = &mut self.hidden else {
+            return;
+        };
+        hidden.tick_hidden();
+        if !hidden.is_infinite() {
+            hidden.duration_ticks -= 1;
+            if hidden.duration_ticks <= 0 {
+                self.hidden = hidden.hidden.take();
+            }
         }
     }
 
@@ -348,8 +447,8 @@ pub enum EffectAction {
     },
     /// Épuisement (Faim).
     Exhaust(f32),
-    /// Saturation : nourriture `+niveau`, saturation `+niveau × 2`.
-    Feed { food: f32, saturation: f32 },
+    /// Saturation effect: food `+level`.
+    Feed(f32),
     /// L'effet a été ajouté : paquet MobEffect ADD/MODIFY et effets de bord (`Effect::add`).
     Added {
         effect: EffectInstance,
@@ -357,6 +456,16 @@ pub enum EffectAction {
     },
     /// L'effet a été retiré : paquet MobEffect REMOVE et effets de bord (`Effect::remove`).
     Removed(EffectInstance),
+    /// The effect was given again and did not change: BDS 1.26.70.3 still sends a MobEffect MODIFY with its
+    /// current state (suite `commandes-effect`).
+    Refreshed(EffectInstance),
+}
+
+impl EffectAction {
+    /// False for an effect given again that did not change.
+    pub fn changed(&self) -> bool {
+        !matches!(self, Self::Refreshed(_))
+    }
 }
 
 /// Effets d'une entité, port de PMMP `EffectManager` + `EffectCollection` (sans événements de
@@ -388,31 +497,29 @@ impl EffectManager {
         self.get(kind).map_or(0, EffectInstance::effect_level)
     }
 
-    /// `EffectCollection::canAdd` : refusé si l'existant est plus fort, ou aussi fort et plus long.
-    pub fn can_add(&self, effect: &EffectInstance) -> bool {
-        match self.get(effect.kind) {
-            Some(old) => {
-                !(effect.amplifier < old.amplifier
-                    || (effect.amplifier == old.amplifier
-                        && effect.duration_ticks < old.duration_ticks))
+    /// Adds an effect, merged with the active one of its kind ([`EffectInstance::merge`]). `Added` when the effect
+    /// a client sees changed (with the one it replaced, whose side effects the owner undoes first), `Refreshed`
+    /// when it did not.
+    pub fn add(&mut self, effect: EffectInstance) -> EffectAction {
+        let Some(active) = self.effects.iter_mut().find(|e| e.kind == effect.kind) else {
+            let effect = effect.shown();
+            self.effects.push(effect.clone());
+            return EffectAction::Added {
+                effect,
+                replaced: None,
+            };
+        };
+        let before = active.shown();
+        active.merge(effect);
+        let after = active.shown();
+        if after == before {
+            EffectAction::Refreshed(after)
+        } else {
+            EffectAction::Added {
+                effect: after,
+                replaced: Some(before),
             }
-            None => true,
         }
-    }
-
-    /// `EffectManager::add`. Renvoie l'action `Added` (avec l'effet remplacé, dont le
-    /// propriétaire défait d'abord les effets de bord), ou `None` si refusé.
-    pub fn add(&mut self, effect: EffectInstance) -> Option<EffectAction> {
-        if !self.can_add(&effect) {
-            return None;
-        }
-        let replaced = self
-            .effects
-            .iter()
-            .position(|e| e.kind == effect.kind)
-            .map(|i| self.effects.remove(i));
-        self.effects.push(effect.clone());
-        Some(EffectAction::Added { effect, replaced })
     }
 
     /// `EffectManager::remove`.
@@ -440,10 +547,22 @@ impl EffectManager {
             if interval > 0 && e.duration_ticks % interval == 0 {
                 apply_effect(e, health, max_health, 1.0, &mut out);
             }
+            e.tick_hidden();
             if !e.is_infinite() {
                 e.duration_ticks -= 1;
                 if e.duration_ticks <= 0 {
-                    expired.push(e.kind);
+                    // The hidden effect takes over, sent as a MobEffect MODIFY (BDS 1.26.70.3).
+                    match e.hidden.take() {
+                        Some(hidden) => {
+                            let ended = e.shown();
+                            *e = *hidden;
+                            out.push(EffectAction::Added {
+                                effect: e.shown(),
+                                replaced: Some(ended),
+                            });
+                        }
+                        None => expired.push(e.kind),
+                    }
                 }
             }
         }
@@ -500,10 +619,9 @@ pub fn apply_effect(
         // (`/effect @s hunger 4 99` : +0,5 par tick, faim de 20 à 15 et saturation de 5 à 0 en 4 s,
         // harnais `joueur/faim-effet` de dev-docs/38-PARITE-BDS.md).
         EffectKind::Hunger => out.push(EffectAction::Exhaust(0.005 * level)),
-        EffectKind::Saturation => out.push(EffectAction::Feed {
-            food: level,
-            saturation: level * 2.0,
-        }),
+        // BDS 1.26.70.3 only feeds: `/effect @s saturation 1 0` gives one food point and leaves the saturation as it
+        // was, where PMMP adds twice the level (suite `commandes-effect`, harness `effect-9`).
+        EffectKind::Saturation => out.push(EffectAction::Feed(level)),
         EffectKind::InstantHealth if health < max_health => {
             out.push(EffectAction::Heal((4u32 << amp) as f32 * potency))
         }
@@ -521,32 +639,70 @@ mod tests {
     use super::*;
 
     #[test]
-    fn add_stronger_replaces_and_weaker_is_refused() {
+    fn add_merges_like_bds() {
         let mut mgr = EffectManager::new();
-        assert!(mgr
-            .add(EffectInstance::new(EffectKind::Speed, 100, 0))
-            .is_some());
-        let action = mgr
-            .add(EffectInstance::new(EffectKind::Speed, 50, 1))
-            .unwrap();
+        let speed = |ticks, amplifier| EffectInstance::new(EffectKind::Speed, ticks, amplifier);
         assert!(matches!(
-            action,
+            mgr.add(speed(100, 0)),
+            EffectAction::Added { replaced: None, .. }
+        ));
+        assert!(matches!(
+            mgr.add(speed(50, 1)),
             EffectAction::Added {
                 replaced: Some(_),
                 ..
             }
         ));
-        assert!(mgr
-            .add(EffectInstance::new(EffectKind::Speed, 500, 0))
-            .is_none());
-        // Même niveau, plus court : refusé ; plus long : accepté.
-        assert!(mgr
-            .add(EffectInstance::new(EffectKind::Speed, 10, 1))
-            .is_none());
-        assert!(mgr
-            .add(EffectInstance::new(EffectKind::Speed, 60, 1))
-            .is_some());
+        // Weaker, or as strong and shorter: unchanged, still announced.
+        assert_eq!(mgr.add(speed(10, 1)), EffectAction::Refreshed(speed(50, 1)));
+        assert!(matches!(mgr.add(speed(60, 1)), EffectAction::Added { .. }));
         assert_eq!(mgr.get(EffectKind::Speed).unwrap().duration_ticks, 60);
+        // The particles follow the last command.
+        let mut hidden = speed(60, 1);
+        hidden.visible = false;
+        assert!(matches!(mgr.add(hidden), EffectAction::Added { .. }));
+    }
+
+    // Expected values: the MobEffect packets of BDS 1.26.70.3 (suite `commandes-effect`, harnesses `effect-5` to
+    // `effect-7`).
+    fn run(mgr: &mut EffectManager, ticks: usize) -> Vec<EffectAction> {
+        (0..ticks).flat_map(|_| mgr.tick(20.0, 20.0)).collect()
+    }
+
+    #[test]
+    fn a_stronger_shorter_effect_hides_the_first_one() {
+        let mut mgr = EffectManager::new();
+        let haste = |ticks, amplifier| EffectInstance::new(EffectKind::Haste, ticks, amplifier);
+        mgr.add(haste(600, 0));
+        mgr.add(haste(80, 1));
+        mgr.add(haste(40, 2));
+        // haste II is dropped: haste I comes back when haste III runs out.
+        let back = run(&mut mgr, 40);
+        assert!(
+            matches!(&back[..], [EffectAction::Added { effect, .. }] if effect.amplifier == 0
+            && effect.duration_ticks == 560)
+        );
+        let mut mgr = EffectManager::new();
+        mgr.add(haste(100, 0));
+        mgr.add(haste(40, 2));
+        mgr.add(haste(400, 1));
+        // haste II waits under haste I, which lasts less.
+        run(&mut mgr, 40);
+        assert_eq!(mgr.get(EffectKind::Haste).unwrap().amplifier, 0);
+        let last = run(&mut mgr, 60);
+        assert!(
+            matches!(&last[..], [EffectAction::Added { effect, .. }] if effect.amplifier == 1
+            && effect.duration_ticks == 300)
+        );
+    }
+
+    #[test]
+    fn a_stronger_longer_effect_replaces_the_first_one() {
+        let mut mgr = EffectManager::new();
+        mgr.add(EffectInstance::new(EffectKind::Speed, 100, 0));
+        mgr.add(EffectInstance::new(EffectKind::Speed, 200, 1));
+        let actions = run(&mut mgr, 200);
+        assert!(matches!(&actions[..], [EffectAction::Removed(_)]));
     }
 
     #[test]

@@ -509,6 +509,31 @@ mot (`/kill 1`) ; `1e`, `1abc` et `abc1` restent des noms.
 entrées. Les `MovePlayer` suivants gardent le dernier `Tick` traité et `OnGround` vrai ; mc-rs continue de les
 traiter. Cela tient à la boucle du joueur et pas à la commande.
 
+#### `/effect` (suite `commandes-effect`, 9 harnais sur 9)
+
+Réponses : BDS cherche les cibles avant de contrôler les nombres, puis contrôle l’amplificateur (0 à 255) avant la
+durée (0 et plus) ; mc-rs ramenait l’amplificateur dans l’intervalle et lisait une durée négative comme un retrait.
+Une durée nulle répond `success.removed` même quand la cible n’a pas l’effet. `clear` sans effet nommé donne une
+seule réponse `removed.all` aux noms joints (« Cow, Cow ») ; les autres réponses viennent une par cible. La durée
+plafonne à 1 000 000 secondes.
+
+Effets instantanés (soin, dégâts et saturation, comme `InstantEffect` chez PMMP) : `/effect` lit leur durée en ticks.
+`instant_health 40` dure 40 ticks et répond 2 s, la valeur par défaut 30 répond 1 s. Ils agissent à chaque tick de
+leur durée : `instant_health 20` soigne jusqu’à la vie pleine, `instant_damage 20` frappe deux fois (délai
+d’invulnérabilité). mc-rs les réduisait à un tick et ne comptait pas la saturation parmi eux.
+
+Effet donné une seconde fois : BDS envoie toujours un `MobEffect` de modification avec l’état courant, même quand
+rien ne change ; mc-rs n’envoyait rien. Un effet plus fort remplace l’actuel. S’il dure moins et qu’aucun effet n’est
+caché, l’ancien reste caché dessous et revient à l’expiration avec la durée qui lui reste, décomptée entre-temps ;
+sinon l’ancien est perdu (vitesse 0 puis 1 puis 2 : la vitesse 0 revient, pas la 1). Un effet plus faible qui dure
+plus longtemps se range dans les effets cachés, sous ceux qu’il dépasse en durée. Les particules suivent toujours la
+dernière commande. Un mob suit les mêmes règles, et son `MobEffect` de retrait porte la durée restante (mc-rs
+envoyait 0). `darkness` est sans particules par défaut, et le `MobEffect` du tissage porte le tick d’entrée du
+joueur, comme les effets de mouvement.
+
+Le banc compare la durée des `MobEffect` à 2 ticks près : celle d’un effet caché court depuis la commande qui l’a
+caché et bouge avec l’écart entre deux commandes.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

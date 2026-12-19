@@ -34,17 +34,18 @@ fn input_tick_for(subject: u64, recipient: u64, input_tick: u64) -> u64 {
     }
 }
 
-/// Tick of a MobEffect about the player: its input tick for speed, slowness, jump boost, levitation and slow falling,
-/// 0 for the other effects, whatever their source (command, beacon, shulker bullet, potion). Kept BDS 1.26.70.3
-/// records: 66 MobEffect of these five effects, all with the tick except the ones sent at login before the first
-/// input; 1,100 of the others, all with 0.
+/// Tick of a MobEffect about the player: its input tick for speed, slowness, jump boost, levitation, slow falling and
+/// weaving, 0 for the other effects, whatever their source (command, beacon, shulker bullet, potion). Kept BDS
+/// 1.26.70.3 records: 66 MobEffect of the first five effects, all with the tick except the ones sent at login before
+/// the first input; 1,100 of the others, all with 0. Weaving: suite `commandes-effect`.
 pub(super) fn effect_tick(kind: EffectKind, input_tick: u64) -> u64 {
     match kind {
         EffectKind::Speed
         | EffectKind::Slowness
         | EffectKind::JumpBoost
         | EffectKind::Levitation
-        | EffectKind::SlowFalling => input_tick,
+        | EffectKind::SlowFalling
+        | EffectKind::Weaving => input_tick,
         _ => 0,
     }
 }

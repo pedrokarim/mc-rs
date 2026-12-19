@@ -80,6 +80,7 @@ GROUPS = {
     "gamemode": ["gamemode"],
     "give": ["give", "clear", "replaceitem"],
     "tp": ["teleport"],
+    "effect": ["effect"],
 }
 
 # Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
@@ -112,11 +113,68 @@ GROUP_PREPARE = {
         {"wait": "2s"},
         {"command": "/kill @e[type=item]"},
     ],
+    # Creative: the damage effects (wither 255, fatal_poison) would kill the bench player in survival.
+    "effect": [
+        {"command": "/gamemode creative @s"},
+        {"command": "/effect @s clear"},
+        {"command": "/kill @e[type=!player]"},
+    ],
 }
 
 # Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
 # measured on BDS (time past the int32 range, names out of the catalogue).
 EXTRA_LINES = {
+    "effect": [
+        [
+            "/effect @s instant_health 40", "/effect @s instant_health 1", "/effect @s instant_health 0",
+            "/effect @s instant_damage 20 1", "/effect @s saturation 40", "/effect @s saturation 1",
+            {"wait": "3s"}, "/effect @s speed 10", "/effect @s speed 2 1", {"wait": "3s"}, "/effect @s slowness 2 1",
+            "/effect @s slowness 10", {"wait": "3s"}, "/effect @s haste 10", "/effect @s haste 2 1",
+            "/effect @s clear haste", {"wait": "3s"}, "/effect @s strength 10", "/effect @s strength 10 0 true",
+            "/effect @s strength 5", "/effect @s strength 20", "/effect @s strength 2 1", "/effect @s strength 1 2",
+            {"wait": "2s"}, "/effect @s strength 0", "/effect @s jump_boost infinite", "/effect @s jump_boost 5 1",
+            {"wait": "6s"}, "/effect @s clear",
+        ],
+        [
+            # The cow walks: far enough that `@e` lists it after the armor stand all the same.
+            "/summon armor_stand 2 200 0", "/summon cow 5 200 5", "/effect @e[type=armor_stand] speed",
+            "/effect @e[type=cow] speed", "/effect @e[type=cow] clear", "/effect @e[type=cow] clear speed",
+            "/effect @e speed 5", "/effect @e clear", "/effect @s speed 1.5", "/effect @s speed 1 1.5",
+            "/effect @s speed 1000001", "/effect @s speed 1000000", "/effect @s speed 99999999", "/effect @s clear",
+            "/effect @s clear unknown", "/effect @s unknown", "/effect @s 1", "/effect @s minecraft:speed",
+            "/effect @s SPEED", "/effect @s clear SPEED", "/effect @s clear", "/effect Nobody speed -1",
+            "/effect Nobody speed 1 256", "/effect @s speed -1 256",
+        ],
+        [
+            "/effect @s speed 30 0", "/effect @s speed 4 1", "/effect @s speed 2 2", {"wait": "3s"}, "/effect @s clear",
+            "/effect @s haste 30 0", "/effect @s haste 2 2", "/effect @s haste 5 1", {"wait": "3s"}, "/time query daytime",
+            {"wait": "3s"}, "/effect @s clear", "/summon cow 2 200 2", "/summon cow 3 200 2", "/effect @e[type=cow] speed",
+            "/effect @e[type=cow] clear speed", "/effect @e[type=cow] clear speed", "/effect @e[type=cow] clear",
+            "/effect @e[type=cow] speed", "/effect @e[type=cow] speed 0", "/effect @e[type=cow] speed 0",
+            "/effect @e[type=cow] speed infinite", "/effect @e[type=cow] clear",
+        ],
+        [
+            "/effect @s haste 5 0", "/effect @s haste 2 2", "/effect @s haste 20 1", {"wait": "6s"},
+            "/effect @s clear haste", "/effect @s strength 2 2", "/effect @s strength 20 1", "/effect @s strength 5 0", {"wait": "3s"},
+            "/effect @s clear",
+        ],
+        [
+            "/effect @s speed 5 0", "/effect @s speed 10 1", {"wait": "6s"}, "/effect @s clear", "/effect @s haste 2 2",
+            "/effect @s haste 4 0", "/effect @s haste 6 1", {"wait": "3s"}, "/time query daytime", {"wait": "4s"},
+            "/effect @s clear",
+        ],
+        [
+            "/gamemode survival", "/effect @s instant_damage 1 0", {"wait": "1s"}, "/effect @s instant_health 20 0",
+            {"wait": "2s"}, "/effect @s instant_damage 20 0", {"wait": "2s"}, "/effect @s saturation 1 0", {"wait": "1s"},
+            "/effect @s saturation 20 0", {"wait": "2s"}, "/gamemode creative", "/effect @s clear",
+        ],
+        [
+            "/gamemode survival", "/effect @s hunger 4 100", {"wait": "5s"}, "/effect @s saturation 1 0", {"wait": "1s"},
+            "/effect @s saturation 1 255", {"wait": "1s"}, "/effect @s saturation 1 128", {"wait": "1s"},
+            "/effect @s saturation 1 127", {"wait": "1s"}, "/effect @s saturation 1 2", {"wait": "1s"},
+            "/gamemode creative", "/effect @s clear",
+        ],
+    ],
     "time": [
         ["/time set minecraft:day next", "/time set minecraft:night previous", "/time set noon stay"],
         [
@@ -253,6 +311,18 @@ EFFECTS = {
         # BDS turns the yaw taken from an entity through floats: 30 comes back as 29.998.
         {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"], "tolerance": 0.01},
         {"position": True},
+    ],
+    # MobEffect carries the tick of the player's input: compared with that tick put aside. The duration left to a
+    # hidden effect runs from the command that hid it, so it moves with the time between two commands: compared
+    # to 2 ticks.
+    "effect": [
+        {
+            "packets": ["MobEffect"],
+            "where": {"EntityRuntimeID": "$self_runtime"},
+            "input_tick": ["Tick"],
+            "fields": ["Operation", "EffectType", "Amplifier", "Particles", "Ambient", "Tick"],
+        },
+        {"packets": ["MobEffect"], "where": {"EntityRuntimeID": "$self_runtime"}, "fields": ["Duration"], "tolerance": 2},
     ],
 }
 
@@ -416,8 +486,9 @@ def build_group(catalog, group):
         overloads = command_lines(catalog, command)
         catalogued = len(overloads)
         overloads += EXTRA_LINES.get(command, [])
-        volatile = [line for lines in overloads for line in lines if line in VOLATILE]
-        overloads = [[line for line in lines if line not in VOLATILE] for lines in overloads]
+        # A line is a command, or a step of its own (`{"wait": "3s"}` to let an effect run out).
+        volatile = [line for lines in overloads for line in lines if isinstance(line, str) and line in VOLATILE]
+        overloads = [[line for line in lines if not isinstance(line, str) or line not in VOLATILE] for lines in overloads]
         for index, lines in enumerate(overloads):
             description = (
                 f"Overload {index} of /{command}, as the AvailableCommands catalogue lists it."
@@ -429,7 +500,7 @@ def build_group(catalog, group):
                 "domain": "commandes",
                 "description": description,
                 "prepare": PREPARE + GROUP_PREPARE.get(group, []),
-                "steps": [{"command": line} for line in lines],
+                "steps": [line if isinstance(line, dict) else {"command": line} for line in lines],
                 "compare": [{"packets": ["CommandOutput", "Text"]}],
             }
             harness["compare"] += [dict(effect) for effect in EFFECTS.get(group, [])]
@@ -499,11 +570,12 @@ def report(group, results=None):
     data = json.loads((HARNESSES / f"99-commandes-{group}.json").read_text(encoding="utf-8"))
     differing = 0
     for harness in data["harnesses"]:
-        lines = [s["command"] for s in harness["steps"]]
-        ids = request_ids(suite, harness["name"], len(lines))
+        # The request UUID counts every step, waits included.
+        ids = request_ids(suite, harness["name"], len(harness["steps"]))
+        lines = [(step["command"], rid) for step, rid in zip(harness["steps"], ids) if "command" in step]
         bds, _ = answers(folder / f"bds_{harness['name']}.jsonl")
         mcrs, _ = answers(folder / f"mcrs_{harness['name']}.jsonl")
-        for line, rid in zip(lines, ids):
+        for line, rid in lines:
             a, b = bds.get(rid), mcrs.get(rid)
             if a == b:
                 continue

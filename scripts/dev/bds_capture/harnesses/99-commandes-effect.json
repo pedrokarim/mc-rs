@@ -1,0 +1,1550 @@
+{
+  "suite": "commandes-effect",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "effect-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /effect, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @p clear"
+        },
+        {
+          "command": "/effect @a clear"
+        },
+        {
+          "command": "/effect @r clear"
+        },
+        {
+          "command": "/effect @e[type=player] clear"
+        },
+        {
+          "command": "/effect {bot} clear"
+        },
+        {
+          "command": "/effect @e[type=cow] clear"
+        },
+        {
+          "command": "/effect Nobody clear"
+        },
+        {
+          "command": "/effect @s clear wither"
+        },
+        {
+          "command": "/effect @s clear freezing"
+        },
+        {
+          "command": "/effect @s clear speed"
+        },
+        {
+          "command": "/effect @s clear slowness"
+        },
+        {
+          "command": "/effect @s clear haste"
+        },
+        {
+          "command": "/effect @s clear mining_fatigue"
+        },
+        {
+          "command": "/effect @s clear strength"
+        },
+        {
+          "command": "/effect @s clear instant_health"
+        },
+        {
+          "command": "/effect @s clear instant_damage"
+        },
+        {
+          "command": "/effect @s clear jump_boost"
+        },
+        {
+          "command": "/effect @s clear nausea"
+        },
+        {
+          "command": "/effect @s clear regeneration"
+        },
+        {
+          "command": "/effect @s clear resistance"
+        },
+        {
+          "command": "/effect @s clear fire_resistance"
+        },
+        {
+          "command": "/effect @s clear water_breathing"
+        },
+        {
+          "command": "/effect @s clear invisibility"
+        },
+        {
+          "command": "/effect @s clear blindness"
+        },
+        {
+          "command": "/effect @s clear night_vision"
+        },
+        {
+          "command": "/effect @s clear hunger"
+        },
+        {
+          "command": "/effect @s clear weakness"
+        },
+        {
+          "command": "/effect @s clear poison"
+        },
+        {
+          "command": "/effect @s clear health_boost"
+        },
+        {
+          "command": "/effect @s clear absorption"
+        },
+        {
+          "command": "/effect @s clear saturation"
+        },
+        {
+          "command": "/effect @s clear levitation"
+        },
+        {
+          "command": "/effect @s clear fatal_poison"
+        },
+        {
+          "command": "/effect @s clear conduit_power"
+        },
+        {
+          "command": "/effect @s clear slow_falling"
+        },
+        {
+          "command": "/effect @s clear bad_omen"
+        },
+        {
+          "command": "/effect @s clear village_hero"
+        },
+        {
+          "command": "/effect @s clear darkness"
+        },
+        {
+          "command": "/effect @s clear trial_omen"
+        },
+        {
+          "command": "/effect @s clear wind_charged"
+        },
+        {
+          "command": "/effect @s clear weaving"
+        },
+        {
+          "command": "/effect @s clear oozing"
+        },
+        {
+          "command": "/effect @s clear infested"
+        },
+        {
+          "command": "/effect @s clear raid_omen"
+        },
+        {
+          "command": "/effect @s clear breath_of_the_nautilus"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /effect, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s wither"
+        },
+        {
+          "command": "/effect @p wither"
+        },
+        {
+          "command": "/effect @a wither"
+        },
+        {
+          "command": "/effect @r wither"
+        },
+        {
+          "command": "/effect @e[type=player] wither"
+        },
+        {
+          "command": "/effect {bot} wither"
+        },
+        {
+          "command": "/effect @e[type=cow] wither"
+        },
+        {
+          "command": "/effect Nobody wither"
+        },
+        {
+          "command": "/effect @s freezing"
+        },
+        {
+          "command": "/effect @s speed"
+        },
+        {
+          "command": "/effect @s slowness"
+        },
+        {
+          "command": "/effect @s haste"
+        },
+        {
+          "command": "/effect @s mining_fatigue"
+        },
+        {
+          "command": "/effect @s strength"
+        },
+        {
+          "command": "/effect @s instant_health"
+        },
+        {
+          "command": "/effect @s instant_damage"
+        },
+        {
+          "command": "/effect @s jump_boost"
+        },
+        {
+          "command": "/effect @s nausea"
+        },
+        {
+          "command": "/effect @s regeneration"
+        },
+        {
+          "command": "/effect @s resistance"
+        },
+        {
+          "command": "/effect @s fire_resistance"
+        },
+        {
+          "command": "/effect @s water_breathing"
+        },
+        {
+          "command": "/effect @s invisibility"
+        },
+        {
+          "command": "/effect @s blindness"
+        },
+        {
+          "command": "/effect @s night_vision"
+        },
+        {
+          "command": "/effect @s hunger"
+        },
+        {
+          "command": "/effect @s weakness"
+        },
+        {
+          "command": "/effect @s poison"
+        },
+        {
+          "command": "/effect @s health_boost"
+        },
+        {
+          "command": "/effect @s absorption"
+        },
+        {
+          "command": "/effect @s saturation"
+        },
+        {
+          "command": "/effect @s levitation"
+        },
+        {
+          "command": "/effect @s fatal_poison"
+        },
+        {
+          "command": "/effect @s conduit_power"
+        },
+        {
+          "command": "/effect @s slow_falling"
+        },
+        {
+          "command": "/effect @s bad_omen"
+        },
+        {
+          "command": "/effect @s village_hero"
+        },
+        {
+          "command": "/effect @s darkness"
+        },
+        {
+          "command": "/effect @s trial_omen"
+        },
+        {
+          "command": "/effect @s wind_charged"
+        },
+        {
+          "command": "/effect @s weaving"
+        },
+        {
+          "command": "/effect @s oozing"
+        },
+        {
+          "command": "/effect @s infested"
+        },
+        {
+          "command": "/effect @s raid_omen"
+        },
+        {
+          "command": "/effect @s breath_of_the_nautilus"
+        },
+        {
+          "command": "/effect @s wither 1"
+        },
+        {
+          "command": "/effect @s wither 0"
+        },
+        {
+          "command": "/effect @s wither -1"
+        },
+        {
+          "command": "/effect @s wither 24000"
+        },
+        {
+          "command": "/effect @s wither 2147483647"
+        },
+        {
+          "command": "/effect @s wither -2147483648"
+        },
+        {
+          "command": "/effect @s wither 2147483648"
+        },
+        {
+          "command": "/effect @s wither 1 1"
+        },
+        {
+          "command": "/effect @s wither 1 0"
+        },
+        {
+          "command": "/effect @s wither 1 -1"
+        },
+        {
+          "command": "/effect @s wither 1 24000"
+        },
+        {
+          "command": "/effect @s wither 1 2147483647"
+        },
+        {
+          "command": "/effect @s wither 1 -2147483648"
+        },
+        {
+          "command": "/effect @s wither 1 2147483648"
+        },
+        {
+          "command": "/effect @s wither 1 1 true"
+        },
+        {
+          "command": "/effect @s wither 1 1 false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /effect, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s wither infinite"
+        },
+        {
+          "command": "/effect @p wither infinite"
+        },
+        {
+          "command": "/effect @a wither infinite"
+        },
+        {
+          "command": "/effect @r wither infinite"
+        },
+        {
+          "command": "/effect @e[type=player] wither infinite"
+        },
+        {
+          "command": "/effect {bot} wither infinite"
+        },
+        {
+          "command": "/effect @e[type=cow] wither infinite"
+        },
+        {
+          "command": "/effect Nobody wither infinite"
+        },
+        {
+          "command": "/effect @s freezing infinite"
+        },
+        {
+          "command": "/effect @s speed infinite"
+        },
+        {
+          "command": "/effect @s slowness infinite"
+        },
+        {
+          "command": "/effect @s haste infinite"
+        },
+        {
+          "command": "/effect @s mining_fatigue infinite"
+        },
+        {
+          "command": "/effect @s strength infinite"
+        },
+        {
+          "command": "/effect @s instant_health infinite"
+        },
+        {
+          "command": "/effect @s instant_damage infinite"
+        },
+        {
+          "command": "/effect @s jump_boost infinite"
+        },
+        {
+          "command": "/effect @s nausea infinite"
+        },
+        {
+          "command": "/effect @s regeneration infinite"
+        },
+        {
+          "command": "/effect @s resistance infinite"
+        },
+        {
+          "command": "/effect @s fire_resistance infinite"
+        },
+        {
+          "command": "/effect @s water_breathing infinite"
+        },
+        {
+          "command": "/effect @s invisibility infinite"
+        },
+        {
+          "command": "/effect @s blindness infinite"
+        },
+        {
+          "command": "/effect @s night_vision infinite"
+        },
+        {
+          "command": "/effect @s hunger infinite"
+        },
+        {
+          "command": "/effect @s weakness infinite"
+        },
+        {
+          "command": "/effect @s poison infinite"
+        },
+        {
+          "command": "/effect @s health_boost infinite"
+        },
+        {
+          "command": "/effect @s absorption infinite"
+        },
+        {
+          "command": "/effect @s saturation infinite"
+        },
+        {
+          "command": "/effect @s levitation infinite"
+        },
+        {
+          "command": "/effect @s fatal_poison infinite"
+        },
+        {
+          "command": "/effect @s conduit_power infinite"
+        },
+        {
+          "command": "/effect @s slow_falling infinite"
+        },
+        {
+          "command": "/effect @s bad_omen infinite"
+        },
+        {
+          "command": "/effect @s village_hero infinite"
+        },
+        {
+          "command": "/effect @s darkness infinite"
+        },
+        {
+          "command": "/effect @s trial_omen infinite"
+        },
+        {
+          "command": "/effect @s wind_charged infinite"
+        },
+        {
+          "command": "/effect @s weaving infinite"
+        },
+        {
+          "command": "/effect @s oozing infinite"
+        },
+        {
+          "command": "/effect @s infested infinite"
+        },
+        {
+          "command": "/effect @s raid_omen infinite"
+        },
+        {
+          "command": "/effect @s breath_of_the_nautilus infinite"
+        },
+        {
+          "command": "/effect @s wither infinite 1"
+        },
+        {
+          "command": "/effect @s wither infinite 0"
+        },
+        {
+          "command": "/effect @s wither infinite -1"
+        },
+        {
+          "command": "/effect @s wither infinite 24000"
+        },
+        {
+          "command": "/effect @s wither infinite 2147483647"
+        },
+        {
+          "command": "/effect @s wither infinite -2147483648"
+        },
+        {
+          "command": "/effect @s wither infinite 2147483648"
+        },
+        {
+          "command": "/effect @s wither infinite 1 true"
+        },
+        {
+          "command": "/effect @s wither infinite 1 false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-3",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s instant_health 40"
+        },
+        {
+          "command": "/effect @s instant_health 1"
+        },
+        {
+          "command": "/effect @s instant_health 0"
+        },
+        {
+          "command": "/effect @s instant_damage 20 1"
+        },
+        {
+          "command": "/effect @s saturation 40"
+        },
+        {
+          "command": "/effect @s saturation 1"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s speed 10"
+        },
+        {
+          "command": "/effect @s speed 2 1"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s slowness 2 1"
+        },
+        {
+          "command": "/effect @s slowness 10"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s haste 10"
+        },
+        {
+          "command": "/effect @s haste 2 1"
+        },
+        {
+          "command": "/effect @s clear haste"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s strength 10"
+        },
+        {
+          "command": "/effect @s strength 10 0 true"
+        },
+        {
+          "command": "/effect @s strength 5"
+        },
+        {
+          "command": "/effect @s strength 20"
+        },
+        {
+          "command": "/effect @s strength 2 1"
+        },
+        {
+          "command": "/effect @s strength 1 2"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/effect @s strength 0"
+        },
+        {
+          "command": "/effect @s jump_boost infinite"
+        },
+        {
+          "command": "/effect @s jump_boost 5 1"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-4",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand 2 200 0"
+        },
+        {
+          "command": "/summon cow 5 200 5"
+        },
+        {
+          "command": "/effect @e[type=armor_stand] speed"
+        },
+        {
+          "command": "/effect @e[type=cow] speed"
+        },
+        {
+          "command": "/effect @e[type=cow] clear"
+        },
+        {
+          "command": "/effect @e[type=cow] clear speed"
+        },
+        {
+          "command": "/effect @e speed 5"
+        },
+        {
+          "command": "/effect @e clear"
+        },
+        {
+          "command": "/effect @s speed 1.5"
+        },
+        {
+          "command": "/effect @s speed 1 1.5"
+        },
+        {
+          "command": "/effect @s speed 1000001"
+        },
+        {
+          "command": "/effect @s speed 1000000"
+        },
+        {
+          "command": "/effect @s speed 99999999"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s clear unknown"
+        },
+        {
+          "command": "/effect @s unknown"
+        },
+        {
+          "command": "/effect @s 1"
+        },
+        {
+          "command": "/effect @s minecraft:speed"
+        },
+        {
+          "command": "/effect @s SPEED"
+        },
+        {
+          "command": "/effect @s clear SPEED"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect Nobody speed -1"
+        },
+        {
+          "command": "/effect Nobody speed 1 256"
+        },
+        {
+          "command": "/effect @s speed -1 256"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-5",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s speed 30 0"
+        },
+        {
+          "command": "/effect @s speed 4 1"
+        },
+        {
+          "command": "/effect @s speed 2 2"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s haste 30 0"
+        },
+        {
+          "command": "/effect @s haste 2 2"
+        },
+        {
+          "command": "/effect @s haste 5 1"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/time query daytime"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/summon cow 2 200 2"
+        },
+        {
+          "command": "/summon cow 3 200 2"
+        },
+        {
+          "command": "/effect @e[type=cow] speed"
+        },
+        {
+          "command": "/effect @e[type=cow] clear speed"
+        },
+        {
+          "command": "/effect @e[type=cow] clear speed"
+        },
+        {
+          "command": "/effect @e[type=cow] clear"
+        },
+        {
+          "command": "/effect @e[type=cow] speed"
+        },
+        {
+          "command": "/effect @e[type=cow] speed 0"
+        },
+        {
+          "command": "/effect @e[type=cow] speed 0"
+        },
+        {
+          "command": "/effect @e[type=cow] speed infinite"
+        },
+        {
+          "command": "/effect @e[type=cow] clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-6",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s haste 5 0"
+        },
+        {
+          "command": "/effect @s haste 2 2"
+        },
+        {
+          "command": "/effect @s haste 20 1"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/effect @s clear haste"
+        },
+        {
+          "command": "/effect @s strength 2 2"
+        },
+        {
+          "command": "/effect @s strength 20 1"
+        },
+        {
+          "command": "/effect @s strength 5 0"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-7",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s speed 5 0"
+        },
+        {
+          "command": "/effect @s speed 10 1"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/effect @s haste 2 2"
+        },
+        {
+          "command": "/effect @s haste 4 0"
+        },
+        {
+          "command": "/effect @s haste 6 1"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/time query daytime"
+        },
+        {
+          "wait": "4s"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-8",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/effect @s instant_damage 1 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s instant_health 20 0"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/effect @s instant_damage 20 0"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/effect @s saturation 1 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s saturation 20 0"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "name": "effect-9",
+      "domain": "commandes",
+      "description": "Lines of /effect out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/effect @s hunger 4 100"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/effect @s saturation 1 0"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s saturation 1 255"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s saturation 1 128"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s saturation 1 127"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/effect @s saturation 1 2"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/effect @s clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Ambient",
+            "Tick"
+          ]
+        },
+        {
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "fields": [
+            "Duration"
+          ],
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}

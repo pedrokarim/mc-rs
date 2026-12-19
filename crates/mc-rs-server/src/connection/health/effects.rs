@@ -5,15 +5,12 @@ use super::*;
 impl Connection {
     // ── Effets ─────────────────────────────────────────────────────────────
 
-    /// `Living::addEffect` (`EffectManager::add`) : vrai si l'effet a été appliqué.
+    /// `Living::addEffect` (`EffectManager::add`): true if the effect the client sees changed.
     pub fn add_effect(&mut self, effect: EffectInstance) -> bool {
-        match self.player.effects.add(effect) {
-            Some(action) => {
-                self.apply_effect_action(action);
-                true
-            }
-            None => false,
-        }
+        let action = self.player.effects.add(effect);
+        let changed = action.changed();
+        self.apply_effect_action(action);
+        changed
     }
 
     pub fn remove_effect(&mut self, kind: EffectKind) {
@@ -94,20 +91,13 @@ impl Connection {
             self.effect_side_effects(old, false);
         }
         self.effect_side_effects(effect, true);
-        let pkt = MobEffect {
-            actor_runtime_id: self.entity_runtime_id,
-            event_id,
-            effect_id: i32::from(effect.kind.id()),
-            amplifier: i32::from(effect.amplifier),
-            particles: effect.visible,
-            duration_ticks: if effect.is_infinite() {
-                -1
-            } else {
-                effect.duration_ticks
-            },
-            tick: super::super::input_tick::effect_tick(effect.kind, self.tick),
-            ambient: effect.ambient,
-        };
+        self.send_effect(effect, event_id);
+    }
+
+    /// The MobEffect of a player's effect, to the player.
+    fn send_effect(&mut self, effect: &EffectInstance, event_id: u8) {
+        let tick = super::super::input_tick::effect_tick(effect.kind, self.tick);
+        let pkt = effect.packet(self.entity_runtime_id, event_id, tick);
         self.player
             .out
             .to_self
@@ -126,10 +116,7 @@ impl Connection {
             EffectAction::Exhaust(amount) => {
                 self.hunger.exhaust(&mut self.attributes, amount);
             }
-            EffectAction::Feed { food, saturation } => {
-                self.hunger.add_food(&mut self.attributes, food);
-                self.hunger.add_saturation(&mut self.attributes, saturation);
-            }
+            EffectAction::Feed(food) => self.hunger.add_food(&mut self.attributes, food),
             EffectAction::Added { effect, replaced } => {
                 let event_id = if replaced.is_some() {
                     MobEffect::EVENT_MODIFY
@@ -140,29 +127,9 @@ impl Connection {
             }
             EffectAction::Removed(effect) => {
                 self.effect_side_effects(&effect, false);
-                // PMMP (`MobEffectPacket::remove`) met tout à zéro ; BDS 1.26.66.1 garde l'amplificateur,
-                // les particules et la durée restante (574 ticks pour un /effect clear une seconde après
-                // un effet de 30 s, 0 à l'expiration).
-                let pkt = MobEffect {
-                    actor_runtime_id: self.entity_runtime_id,
-                    event_id: MobEffect::EVENT_REMOVE,
-                    effect_id: i32::from(effect.kind.id()),
-                    amplifier: i32::from(effect.amplifier),
-                    particles: effect.visible,
-                    duration_ticks: if effect.is_infinite() {
-                        -1
-                    } else {
-                        effect.duration_ticks.max(0)
-                    },
-                    tick: super::super::input_tick::effect_tick(effect.kind, self.tick),
-                    ambient: effect.ambient,
-                };
-                self.player
-                    .out
-                    .to_self
-                    .push((packet_id::MOB_EFFECT, pkt.encode()));
-                self.player.metadata_dirty = true;
+                self.send_effect(&effect, MobEffect::EVENT_REMOVE);
             }
+            EffectAction::Refreshed(effect) => self.send_effect(&effect, MobEffect::EVENT_MODIFY),
         }
     }
 
