@@ -394,22 +394,13 @@ impl Connection {
         );
 
         // NetworkChunkPublisherUpdate
-        let spawn_x = self.position[0] as i32;
-        let spawn_y = self.position[1] as i32;
-        let spawn_z = self.position[2] as i32;
-        let publisher = NetworkChunkPublisherUpdate {
-            position: [spawn_x, spawn_y, spawn_z],
-            radius: (clamped * 16) as u32,
-        };
+        self.last_chunk_x = (self.position[0].floor() as i32) >> 4;
+        self.last_chunk_z = (self.position[2].floor() as i32) >> 4;
+        let publisher = self.chunk_publisher();
         responses.push(self.encode_compressed_packet(
             packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
             &publisher.encode(),
         ));
-
-        let spawn_chunk_x = spawn_x >> 4;
-        let spawn_chunk_z = spawn_z >> 4;
-        self.last_chunk_x = spawn_chunk_x;
-        self.last_chunk_z = spawn_chunk_z;
         self.order_chunks();
         self.chunk_order_countdown = u32::MAX;
         responses.extend(self.send_chunk_batch());
@@ -488,13 +479,7 @@ impl Connection {
             self.encode_compressed_packet(packet_id::CHUNK_RADIUS_UPDATED, &radius_pkt.encode()),
         );
 
-        let px = self.position[0] as i32;
-        let py = self.position[1] as i32;
-        let pz = self.position[2] as i32;
-        let publisher = NetworkChunkPublisherUpdate {
-            position: [px, py, pz],
-            radius: (clamped * 16) as u32,
-        };
+        let publisher = self.chunk_publisher();
         responses.push(self.encode_compressed_packet(
             packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
             &publisher.encode(),

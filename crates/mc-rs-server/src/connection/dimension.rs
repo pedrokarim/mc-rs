@@ -12,7 +12,6 @@
 //! per-connexion (order_chunks / send_chunk_batch / get_block …) opère ensuite
 //! automatiquement sur le bon monde.
 
-use mc_rs_proto::packets::chunks::NetworkChunkPublisherUpdate;
 use mc_rs_proto::packets::dimension::{ChangeDimension, PlayerAction, ShowCredits};
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::MovePlayer;
@@ -104,13 +103,10 @@ impl Connection {
             }
         }
         let mut responses = Vec::new();
-        let [px, py, pz] = eye.map(|v| v.floor() as i32);
+        let [px, _, pz] = eye.map(|v| v.floor() as i32);
         self.last_chunk_x = px >> 4;
         self.last_chunk_z = pz >> 4;
-        let publisher = NetworkChunkPublisherUpdate {
-            position: [px, py, pz],
-            radius: (self.view_distance * 16) as u32,
-        };
+        let publisher = self.chunk_publisher();
         responses.push(self.encode_compressed_packet(
             packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
             &publisher.encode(),
@@ -222,11 +218,8 @@ impl Connection {
         self.chunk_load_queue.clear();
         self.visible_entities.clear();
 
-        let px = position[0] as i32;
-        let py = position[1] as i32;
-        let pz = position[2] as i32;
-        self.last_chunk_x = px >> 4;
-        self.last_chunk_z = pz >> 4;
+        self.last_chunk_x = (position[0].floor() as i32) >> 4;
+        self.last_chunk_z = (position[2].floor() as i32) >> 4;
 
         // 2. ChangeDimension, à la position des pieds (BDS : (100, 50, 0) à l'arrivée dans l'End). Pour une
         // réapparition, BDS envoie la position d'attente (0, 32767, 0), redite par un second Respawn.
@@ -263,10 +256,7 @@ impl Connection {
         }
 
         // 3. NetworkChunkPublisherUpdate centré sur la nouvelle position.
-        let publisher = NetworkChunkPublisherUpdate {
-            position: [px, py, pz],
-            radius: (self.view_distance * 16) as u32,
-        };
+        let publisher = self.chunk_publisher();
         responses.push(self.encode_compressed_packet(
             packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
             &publisher.encode(),
@@ -342,7 +332,6 @@ impl Connection {
         spawn_block: [f32; 3],
         responses: &mut Vec<Vec<u8>>,
     ) {
-        let [px, py, pz] = self.position.map(|v| v.floor() as i32);
         let change = ChangeDimension {
             dimension,
             position: spawn_block,
@@ -353,10 +342,7 @@ impl Connection {
             .push(self.encode_compressed_packet(packet_id::CHANGE_DIMENSION, &change.encode()));
         let sleeping = self.sleeping_players_packet();
         responses.push(self.encode_compressed_packet(packet_id::LEVEL_EVENT_GENERIC, &sleeping));
-        let publisher = NetworkChunkPublisherUpdate {
-            position: [px, py, pz],
-            radius: (self.view_distance * 16) as u32,
-        };
+        let publisher = self.chunk_publisher();
         responses.push(self.encode_compressed_packet(
             packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
             &publisher.encode(),

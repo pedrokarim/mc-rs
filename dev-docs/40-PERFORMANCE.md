@@ -482,6 +482,27 @@ mc-rs envoie désormais ses chunks comme BDS : chaque colonne sans ses sous-chu
 de `genbench` de chaque mode, la vue complète arrive en 4,8 à 5,3 s (colonnes entières : 5,0 à 7,5 s), la
 téléportation se charge en 3,5 à 4,8 s (colonnes entières : 3,4 à 4,3 s), le vol reste à 99 % : pas de perte, dans le bruit de mesure.
 
+## Vol à 30 bots du 19 décembre, vue des colonnes
+
+Jusqu'au 19 décembre, aucun bot de `bds-capture load` ne recevait de chunk de mc-rs : le bot ignorait le `Respawn`
+« prêt » (état 1) de la connexion et restait à la hauteur annoncée (y = 32 769), d'où mc-rs écarte les entrées tant
+que le joueur n'a pas pris le point trouvé. Il prend maintenant ce point, comme le client. BDS 1.26.70.3 ne répond
+plus en RakNet, et ce banc ne s'y connecte pas encore en NetherNet : les lignes ci-dessous sont celles de mc-rs
+seul, `vol-30`, distance de vue 8, une minute par passe, machine sans autre charge.
+
+| Binaire | TPS | CPU moyen / pire s (%) | Mémoire fin (Mio) | Commande moy. / p99 (ms) | Chunks reçus |
+|---|---|---|---|---|---|
+| `main` (colonne gardée jusqu'à r + 2) | 18,68 | 408 / 970 | 3 549 | 57 / 159 | 19 873 |
+| `main`, seconde passe | 18,07 | 417 / 923 | 3 732 | 70 / 741 | 20 096 |
+| carré de BDS, oubli sans marge | 17,31 | 435 / 1 007 | 3 944 | 109 / 1 478 | 25 349 |
+| carré de BDS, seconde passe | 15,51 | 416 / 987 | 3 638 | 145 / 2 047 | 23 948 |
+| cercle, oubli sans marge (retenu) | 18,92 | 408 / 845 | 3 133 | 58 / 270 | 23 684 |
+| cercle, seconde passe | 17,95 | 414 / 965 | 3 759 | 84 / 520 | 25 348 |
+
+Le carré que BDS envoie compte 289 colonnes à distance 8, le cercle 201 : il coûte 1,6 à 2,4 TPS à trente bots, passe contre passe.
+mc-rs garde le cercle, qui suffit à combler les trous ([`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Trous dans le
+terrain »).
+
 ## À reprendre
 
 Le coût du générateur. Un chunk `noise` coûte 17 ms sur un thread (section « Coût du générateur `noise` »).

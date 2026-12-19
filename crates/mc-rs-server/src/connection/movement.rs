@@ -1,7 +1,6 @@
 use tracing::{debug, info};
 
 use mc_rs_proto::io::ProtoReader;
-use mc_rs_proto::packets::chunks::*;
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::player::*;
 use mc_rs_proto::packets::world::*;
@@ -221,22 +220,15 @@ impl Connection {
             .push((packet_id::MOVE_PLAYER, move_pkt.encode()));
 
         // Check if player moved to a new chunk -- queue chunks for tick-based sending
-        let chunk_x = (self.position[0] as i32) >> 4;
-        let chunk_z = (self.position[2] as i32) >> 4;
+        let chunk_x = (self.position[0].floor() as i32) >> 4;
+        let chunk_z = (self.position[2].floor() as i32) >> 4;
 
         if chunk_x != self.last_chunk_x || chunk_z != self.last_chunk_z {
             self.last_chunk_x = chunk_x;
             self.last_chunk_z = chunk_z;
 
             // CRITICAL: Tell client the new center of the chunk render area.
-            let ncpu = NetworkChunkPublisherUpdate {
-                position: [
-                    self.position[0] as i32,
-                    self.position[1] as i32,
-                    self.position[2] as i32,
-                ],
-                radius: (self.view_distance * 16) as u32,
-            };
+            let ncpu = self.chunk_publisher();
             responses.push(self.encode_compressed_packet(
                 packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
                 &ncpu.encode(),

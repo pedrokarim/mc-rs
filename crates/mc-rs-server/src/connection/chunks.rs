@@ -7,6 +7,7 @@ use mc_rs_proto::packets::packet_id;
 use super::{Connection, ConnectionState, CHUNKS_PER_TICK};
 
 mod failures;
+mod view;
 pub use failures::failed_sub_chunks;
 
 /// Chunks absents demandés d'avance aux workers par joueur et par envoi : assez pour occuper les 14 workers
@@ -30,50 +31,25 @@ enum ReadyChunk {
 }
 
 impl Connection {
-    /// Reorder the chunk load queue: spiral from player position, unload distant chunks.
+    /// Reorder the chunk load queue around the player's chunk, and forget the columns that left the view.
     /// Called when the player changes chunk or periodically.
     pub fn order_chunks(&mut self) {
-        self.chunk_load_queue.clear();
-        let cx = self.last_chunk_x;
-        let cz = self.last_chunk_z;
-        let r = self.view_distance;
-        let r_sq = r * r;
+        let (cx, cz, r) = (self.last_chunk_x, self.last_chunk_z, self.view_distance);
+        self.chunk_load_queue = view::columns_to_send(cx, cz, r, &self.sent_chunks).into();
+        self.sent_chunks
+            .retain(|&column| view::in_view(column, cx, cz, r));
+    }
 
-        // Collect all chunks in circular view distance, sorted by distance
-        let mut candidates: Vec<(i32, i32, i32)> = Vec::new();
-        for dx in -r..=r {
-            for dz in -r..=r {
-                let dist_sq = dx * dx + dz * dz;
-                if dist_sq <= r_sq {
-                    let chunk = (cx + dx, cz + dz);
-                    if !self.sent_chunks.contains(&chunk) {
-                        candidates.push((cx + dx, cz + dz, dist_sq));
-                    }
-                }
-            }
-        }
-
-        // Sort by distance (nearest first = spiral-like)
-        candidates.sort_by_key(|&(_, _, d)| d);
-
-        for (x, z, _) in candidates {
-            self.chunk_load_queue.push_back((x, z));
-        }
-
-        // Unload chunks outside view distance (+2 margin)
-        let unload_r_sq = (r + 2) * (r + 2);
-        let old: Vec<(i32, i32)> = self
-            .sent_chunks
-            .iter()
-            .filter(|&&(sx, sz)| {
-                let dx = sx - cx;
-                let dz = sz - cz;
-                dx * dx + dz * dz > unload_r_sq
-            })
-            .copied()
-            .collect();
-        for chunk in old {
-            self.sent_chunks.remove(&chunk);
+    /// NetworkChunkPublisherUpdate of the player's chunk: BDS 1.26.70.3 centers it on the middle of that chunk,
+    /// at the height of the eyes, radius in blocks.
+    pub(super) fn chunk_publisher(&self) -> NetworkChunkPublisherUpdate {
+        NetworkChunkPublisherUpdate {
+            position: [
+                (self.last_chunk_x << 4) + 8,
+                self.position[1].floor() as i32,
+                (self.last_chunk_z << 4) + 8,
+            ],
+            radius: (self.view_distance * 16) as u32,
         }
     }
 
@@ -99,14 +75,7 @@ impl Connection {
 
                 // Send NetworkChunkPublisherUpdate when there are chunks to load/unload
                 if !self.chunk_load_queue.is_empty() {
-                    let ncpu = NetworkChunkPublisherUpdate {
-                        position: [
-                            self.position[0] as i32,
-                            self.position[1] as i32,
-                            self.position[2] as i32,
-                        ],
-                        radius: (self.view_distance * 16) as u32,
-                    };
+                    let ncpu = self.chunk_publisher();
                     let mut responses = vec![self.encode_compressed_packet(
                         packet_id::NETWORK_CHUNK_PUBLISHER_UPDATE,
                         &ncpu.encode(),

@@ -969,8 +969,8 @@ impl Connection {
             self.sent_chunks.clear();
             self.chunk_load_queue.clear();
             self.visible_entities.clear();
-            self.last_chunk_x = (ev.respawn_position[0] as i32) >> 4;
-            self.last_chunk_z = (ev.respawn_position[2] as i32) >> 4;
+            self.last_chunk_x = (ev.respawn_position[0].floor() as i32) >> 4;
+            self.last_chunk_z = (ev.respawn_position[2].floor() as i32) >> 4;
             self.chunk_order_countdown = 0;
             let change = mc_rs_proto::packets::dimension::ChangeDimension {
                 dimension: target,

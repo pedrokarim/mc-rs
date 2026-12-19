@@ -239,6 +239,7 @@ capture du vrai client qui montre sa réponse à ce paquet.
 | `{"ignore_motion": true}` | le bot n'applique plus les reculs reçus (`SetActorMotion`), jusqu'à `{"ignore_motion": false}` : le serveur le corrige alors avec la trajectoire qu'il simule (suite `reculs`) |
 | `{"drive": {"vehicle": "minecraft:boat", "move": [0, 1], "before": 1, "seconds": 3, "idle": 2, "predict": true}}` | le bot assis garde `before` secondes le véhicule dans son `PlayerAuthInput` sans touche, tient les touches `seconds` secondes (avant si `move[1]` > 0, arrière si < 0, gauche si `move[0]` > 0, droite si < 0), puis les relâche `idle` secondes. Sans `predict`, il ne déplace pas le véhicule ; avec, il mène le bateau comme le client et annonce sa position jusqu'à ce qu'il disparaisse. Les durées comptent en entrées (20 par seconde). `sync` fait partir l'étape avec la correction de type 1 suivante (touches 3 entrées après), pour que les corrections tombent aux mêmes ticks sur les deux serveurs. `offset` décale la position annoncée, `paddle` ajoute les drapeaux d'aviron, `flags_only` envoie les touches par les seuls drapeaux, `then` enchaîne d'autres touches (suite `montures`) |
 | `{"keys": {"move": [0, 1], "seconds": 2, "idle": 1, "sprint": false, "jump": false}}` | le bot, à pied, tient les touches de déplacement `seconds` secondes comme le client les envoie (vecteur de déplacement et drapeaux, sprint et saut sur demande, le saut aussi sans touche de déplacement), précédées de `before` et suivies de `idle` secondes touches relâchées, durées comptées en entrées. Sans `predict`, il ne bouge pas (il retombe seulement après une correction) : le serveur révèle sa simulation du joueur par ses corrections. Ses entrées partent aussitôt écrites, sans attendre l'envoi groupé de gophertunnel toutes les 50 ms. Avec `predict`, il marche lui-même sur un sol plat comme le client (`slip` : glissement du bloc sous lui, 0,98 pour la glace, 0,6 par défaut ; `sticky` : slime ou miel, glissement 0,8 et ralentissement du pas) ; avec `predict` et `swim`, il nage lui-même avec la physique de l'eau de Java (`lava` : celle de la lave, `floor` : sur le fond, sans mouvement vertical, `ground` : hauteur des yeux où le fond l'arrête), et avec `sprint` il nage comme le client, la vitesse verticale tirée vers le regard, tant que la touche avant est tenue ; avec `predict` et `climb`, il grimpe à une échelle ou une liane contre laquelle il se tient, et redescend jusqu'à sa hauteur de départ, de `descend` par entrée tant que les touches sont tenues si l'option est donnée ; avec `predict` et `levitate` (niveau) ou `slow_fall`, il monte ou tombe sur place comme sous ces effets, jusqu'au sol à la hauteur des yeux `ground`. Avec `predict`, il reprend la vitesse d'une correction reçue. `command` (sans barre oblique) part juste avant la première entrée, sans attendre de réponse, pour qu'un effet commence avec la simulation du bot. `sneak` tient la touche d'accroupissement du début de l'étape à la fin des touches de déplacement ; `scale` multiplie `MoveVector`, `RawMoveVector` et le vecteur analogique, dans cet ordre (0 pour 1). `sync` fait partir l'étape avec la correction suivante (suite `marche`) |
+| `{"fly": {"path": [[328.5, 8.5]], "speed": 10.85}}` | le bot vole en spectateur, à sa hauteur, de point en point (x, z) en ligne droite à `speed` blocs par seconde, comme le client : touche avant, et sprint au-delà de 10,85 blocs par seconde. Le harnais le met en spectateur et pose `stay` (suite `chunks-vol`) |
 | `{"stay": true}` | jusqu'à la fin du harnais, le bot ne tombe plus, ni après une téléportation ni après une correction : il reste où le serveur l'a mis (dans un liquide, où sa chute suivrait celle de l'air) |
 | `{"use_air": true}` | clic dans le vide avec l'objet tenu, dans le `PlayerAuthInput` suivant (début de tension d'un arc) |
 | `{"release": true}` | relâchement de l'objet en usage (`ReleaseItem`, tir de l'arc) |
@@ -269,6 +270,7 @@ Observations (`compare`, une par entrée) :
 | `"surface": {…}` | le premier bloc non vide de chaque colonne, de `to.y` vers `from.y` |
 | `"biomes": {…, "step": 4}` | les biomes d'une région |
 | `"inventory": true` | l'inventaire du joueur en fin de fenêtre |
+| `"terrain": true` | les colonnes de la vue qui manquent au joueur en fin de fenêtre (voir [Trous dans le terrain](#trous-dans-le-terrain)) ; un trou fait échouer le harnais chez l'un comme chez l'autre serveur, BDS compris |
 | `"attributes": ["minecraft:health"]` | les derniers attributs reçus (`["*"]` pour tous) |
 | `"position": true` | la position du joueur en fin de fenêtre |
 | `"changes": {"from": […], "to": […]}` | chaque changement de bloc de la région (`UpdateBlock`, entrées de la couche 0 des `UpdateSubChunkBlocks`) avec son tick de jeu compté depuis le premier changement de la région ; rangés par position puis par tick, `tolerance` en ticks |
@@ -1675,6 +1677,42 @@ ajouts (ordre `superset`).
 Écarts restants. BDS place les yeux à 201,62 et mc-rs à 201,61998 (un dernier bit de différence, arrondi f32 de sa
 position). Avec une seule boussole et une seule magnétite relevées, mc-rs garde pour une magnétite déjà suivie
 son identifiant, lie une seule boussole d'un tas et envoie `Destroy` à tous les joueurs.
+
+### Trous dans le terrain
+
+Le 19 décembre 2026, en volant au-dessus du monde `monde_2026_12_19b`, Karim a vu une bande d'un chunk de large et de
+plusieurs dizaines de blocs de long rester vide. Le bot du banc tient maintenant la carte de ce que le client garde
+(`parity_terrain.go`) : une colonne compte quand son `LevelChunk` est arrivé et que chaque sous-chunk demandé a reçu
+une réponse de succès. L'observation `terrain` liste en fin de harnais les colonnes de la vue qui manquent. La suite
+`chunks-vol` vole tout droit, en aller-retour, en zigzag, en sprint, et enchaîne des téléportations ; le harnais
+`vue-complete` de la suite `chunks` fait la même vérification après la connexion.
+
+Ce que le client oublie n'est écrit nulle part. On le lit chez BDS, qui fonctionne avec lui. Relevé du 19 décembre
+sur BDS 1.26.70.3, dans les flux bruts de `chunks-vol` décodés par `bds-capture decode` :
+
+- BDS envoie tout le carré de demi-côté R chunks autour du chunk du joueur (R = rayon de la
+  `NetworkChunkPublisherUpdate` / 16, ici 6) : 1 547 colonnes envoyées hors du cercle, dans les coins du carré ;
+- il renvoie une colonne dès qu'elle revient dans le carré après en être sortie, même d'un seul chunk ;
+- il centre la `NetworkChunkPublisherUpdate` sur le milieu du chunk du joueur (x et z de la forme 16 k + 8), à la
+  hauteur des yeux arrondie vers le bas, et en envoie une à chaque changement de chunk.
+
+Le client garde donc au moins ce carré, et le bot oublie une colonne dès qu'elle en sort. Il exige chaque colonne
+du cercle de R - 1 chunks (le dernier anneau peut encore être en route), et ignore un refus de sous-chunk pour une
+colonne quittée entre-temps : BDS répond `LevelChunkDoesntExist` aux demandes qui arrivent après une
+téléportation.
+
+mc-rs envoyait le cercle et gardait une colonne pour envoyée jusqu'à r + 2 chunks. Une colonne sortie du carré
+mais restée dans ce cercle élargi n'était jamais renvoyée : au retour du joueur, le client l'avait oubliée. Dans le
+vol en zigzag, cinq colonnes alignées, de (-15, -4) à (-11, -4), restaient vides, la bande vue en jeu.
+mc-rs oublie maintenant une colonne dès qu'elle sort de sa vue et la renvoie à son retour
+(`connection/chunks/view.rs`), comme PMMP ; il centre la publication sur le milieu du chunk, comme BDS, et calcule
+le chunk du joueur par arrondi vers le bas (la troncature vers zéro se trompait d'un chunk dans les coordonnées
+négatives). Il envoie toujours le cercle et non le carré de BDS : avec le carré, 44 % de colonnes en plus par
+joueur à distance 8, le vol à 30 bots de `bds-capture load` tenait 15,5 à 17,3 TPS, contre 18,1 à 18,7 avec l'ancien code (deux passes, 19 décembre,
+[`40-PERFORMANCE.md`](40-PERFORMANCE.md)). Écart restant, à reprendre quand ce vol tiendra 20 TPS avec le carré.
+Le serveur journalise en avertissement et compte chaque
+sous-chunk qu'il ne sert pas (`connection/chunks/failures.rs`) : colonne, résultats, distance au joueur, colonne
+envoyée ou non à ce joueur, état de la colonne dans le cache ; `/timings` affiche le total.
 
 ### Limites du banc
 
