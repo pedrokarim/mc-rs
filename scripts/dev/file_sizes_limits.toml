@@ -4,7 +4,6 @@
 
 [files]
 "mc-rs-command/src/selector.rs" = 1153
-"mc-rs-proto/src/packets/player.rs" = 3370
 "mc-rs-proto/src/packets/world.rs" = 2030
 "mc-rs-server/src/ai/dragon.rs" = 1312
 "mc-rs-server/src/ai/executor.rs" = 2364
