@@ -28,7 +28,7 @@
         {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
         {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
         {"label": "AddItemActor, objet", "packets": ["AddItemActor"], "fields": ["Item.Stack", "FromFishing"]},
-        {"label": "AddItemActor, position", "packets": ["AddItemActor"], "fields": ["Position"], "tolerance": 0.3},
+        {"label": "AddItemActor, position", "packets": ["AddItemActor"], "fields": ["Position"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {"inventory": true}
       ]

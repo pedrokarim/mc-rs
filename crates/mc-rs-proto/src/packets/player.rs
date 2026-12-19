@@ -1806,9 +1806,8 @@ pub fn angle_byte(angle: f32) -> u8 {
 pub struct SetActorMotion {
     pub runtime_entity_id: u64,
     pub motion: [f32; 3],
-    /// Server tick at which the packet was sent. Used by the client in relation
-    /// to CorrectPlayerMovePrediction. Must be present since protocol 419+ —
-    /// omitting it corrupts the batch and crashes the client.
+    /// `PlayerInputTick`, required since protocol 419. Built as 0: mc-rs-server puts the player's input tick
+    /// when the packet is about its recipient (`connection/input_tick.rs`), 0 stays for any other entity.
     pub tick: u64,
 }
 
@@ -2046,7 +2045,7 @@ pub struct AttributeModifier {
 pub struct UpdateAttributes {
     pub runtime_entity_id: u64,
     pub attributes: Vec<PlayerAttribute>,
-    pub tick: u64,
+    pub tick: u64, // PlayerInputTick: a 0 is set at send time (mc-rs-server connection/input_tick.rs)
 }
 
 impl UpdateAttributes {
@@ -2172,7 +2171,7 @@ impl UpdateAttributes {
 pub struct SetActorData {
     pub runtime_entity_id: u64,
     pub metadata: Vec<(u32, u32, MetadataValue)>, // (key, type, value)
-    pub tick: u64,
+    pub tick: u64, // PlayerInputTick: a 0 is set at send time (mc-rs-server connection/input_tick.rs)
 }
 
 #[derive(Clone, Debug, PartialEq)]

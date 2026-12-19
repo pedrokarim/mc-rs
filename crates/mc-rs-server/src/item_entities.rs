@@ -21,8 +21,12 @@ use crate::tick_clock::SERVER_TICKS_PER_GAME_TICK;
 pub const DEFAULT_PICKUP_DELAY: u32 = 10;
 /// Délai de ramassage d'un objet jeté par un joueur (PMMP `Player::dropItem`).
 const THROWN_PICKUP_DELAY: u32 = 40;
-/// Hauteur, au-dessus des pieds, d'où un joueur jette un objet (PMMP `Player::dropItem`).
-pub const THROW_HEIGHT: f32 = 1.3;
+/// Height above the feet from which a player throws an item. BDS 1.26.70.3 sends it at feet + 1.245 in all 241
+/// player throws of the bench records, network offset included (PMMP `Player::dropItem` uses 1.3).
+pub const THROW_HEIGHT: f32 = 1.12;
+/// Largest horizontal spread added to a thrown item's velocity, in a random direction (Java `Player.drop`). In the
+/// same 241 throws, the gap to 0.3 along the look is at most 0.0198, quartiles 0.004, 0.009 and 0.014; none vertical.
+const THROW_SPREAD: f32 = 0.02;
 /// Vitesse d'un objet jeté, dans la direction du regard. BDS 1.26.66.1 lance à 0,3 bloc par tick
 /// (relevé du 4 décembre 2026, regard horizontal) ; PMMP lance à 0,4.
 const THROW_SPEED: f32 = 0.3;
@@ -124,16 +128,19 @@ impl PendingItemEntitySpawn {
         Self::with_scatter(item, position)
     }
 
-    /// Objet jeté par un joueur depuis `position` (pieds + `THROW_HEIGHT`) dans la direction du regard
-    /// (PMMP `Player::dropItem`, vitesse de BDS).
+    /// Item thrown by a player from `position` (feet + `THROW_HEIGHT`) along the look, at the speed of BDS plus
+    /// the horizontal spread of `THROW_SPREAD`.
     pub fn with_throw(item: ItemStack, position: [f32; 3], direction: [f32; 3]) -> Self {
+        let mut rng = rand::thread_rng();
+        let angle = rng.gen::<f32>() * std::f32::consts::TAU;
+        let spread = rng.gen::<f32>() * THROW_SPREAD;
         Self {
             item,
             position,
             velocity: [
-                direction[0] * THROW_SPEED,
+                direction[0] * THROW_SPEED + angle.cos() * spread,
                 direction[1] * THROW_SPEED,
-                direction[2] * THROW_SPEED,
+                direction[2] * THROW_SPEED + angle.sin() * spread,
             ],
             dimension: 0,
             pickup_delay: THROWN_PICKUP_DELAY,
@@ -686,11 +693,13 @@ mod tests {
         let mut items = ItemEntityManager::new();
         let entity = items.spawn(PendingItemEntitySpawn::with_throw(
             test_item(),
-            [0.5, 101.3, 0.5],
+            [0.5, 101.12, 0.5],
             [0.0, 0.0, 1.0],
         ));
-        assert_eq!(entity.velocity, [0.0, 0.0, 0.3]);
-        assert_eq!(entity.network_position(), [0.5, 101.425, 0.5]);
+        let gap = (entity.velocity[0].powi(2) + (entity.velocity[2] - 0.3).powi(2)).sqrt();
+        assert!(gap <= super::THROW_SPREAD + 1e-6, "{:?}", entity.velocity);
+        assert_eq!(entity.velocity[1], 0.0);
+        assert_eq!(entity.network_position(), [0.5, 101.245, 0.5]);
         assert_eq!(entity.pickup_delay_ticks, 40);
 
         // Un tick de jeu tous les cinq appels : le premier avance, les quatre suivants non.
@@ -703,8 +712,9 @@ mod tests {
                 .movement_updates
                 .is_empty());
         }
+        let thrown_z = entity.velocity[2];
         let moved = items.all().next().expect("objet présent");
-        assert!((moved.position[2] - (0.5 + 0.3 * 0.98)).abs() < 1e-5);
+        assert!((moved.position[2] - (0.5 + thrown_z * 0.98)).abs() < 1e-5);
         assert!((moved.velocity[1] + 0.04).abs() < 1e-6);
 
         let _ = std::fs::remove_dir_all(&test_dir);

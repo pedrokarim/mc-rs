@@ -1321,7 +1321,7 @@ impl Connection {
         Some(item)
     }
 
-    /// `Player::dropItem` : lancé depuis 1,3 bloc au-dessus des pieds, vers le regard.
+    /// Throws `stack` like `Player::dropItem`, from `THROW_HEIGHT` above the feet, along the look.
     fn drop_item(&mut self, stack: ItemStack) {
         let feet = self.feet_position();
         self.player.out.requests.push(WorldRequest::ThrowItem {

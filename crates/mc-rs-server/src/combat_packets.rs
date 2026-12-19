@@ -90,6 +90,7 @@ pub fn encode_respawn(position: [f32; 3], state: u8) -> Vec<u8> {
 // Used to apply knockback after a hit. Protocol 944 ajoute un champ `tick` (VarU64).
 
 /// `SetActorMotionPacket` 944 : VarU64 runtime_id, Vec3 motion, VarU64 tick.
+/// A tick 0 about the recipient is replaced by its input tick at send time (`connection/input_tick.rs`).
 pub fn encode_set_actor_motion(runtime_entity_id: u64, motion: [f32; 3], tick: u64) -> Vec<u8> {
     let mut w = ProtoWriter::with_capacity(24);
     w.write_var_u64(runtime_entity_id);

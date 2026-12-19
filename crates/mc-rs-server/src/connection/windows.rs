@@ -216,8 +216,8 @@ impl Connection {
         }
     }
 
-    /// `Player::dropItem` : l'objet part dans la direction du regard, depuis `THROW_HEIGHT` au-dessus des
-    /// pieds, sans décalage vers l'avant (PMMP, et BDS 1.26.66.1 au relevé du 4 décembre 2026).
+    /// Throws `item` like `Player::dropItem`, along the look, from `THROW_HEIGHT` above the feet, without a forward
+    /// offset (PMMP, and BDS 1.26.66.1 in the record of 4 December 2026).
     pub(super) fn throw_item(&mut self, item: ItemStack) {
         if item.is_air() || item.count == 0 {
             return;
