@@ -27,8 +27,8 @@
       "description": "Les 16 blocs de terre de la barre (emplacement 1) passent dans l'inventaire (emplacement 9).",
       "steps": [{"stack": [{"type": "place", "count": 16, "src": [28, 1], "dst": [29, 9]}]}],
       "compare": [
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
-        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["InventorySlot"]},
         {"inventory": true}
       ]
     },
@@ -38,8 +38,8 @@
       "description": "6 des 16 blocs de terre passent de l'emplacement 9 à l'emplacement 10.",
       "steps": [{"stack": [{"type": "place", "count": 6, "src": [29, 9], "dst": [29, 10]}]}],
       "compare": [
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
-        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["InventorySlot"]},
         {"inventory": true}
       ]
     },
@@ -57,8 +57,8 @@
         ]}
       ],
       "compare": [
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
-        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["InventorySlot"]},
         {"inventory": true}
       ]
     },

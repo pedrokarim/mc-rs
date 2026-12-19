@@ -2511,8 +2511,10 @@ que BDS, corrigé). Les nombres sont ceux des comparaisons.
 | `EntityMetadata.2`, `.3`, `.43`, `.68`, `.102`, `.104` | AddActor | 3, 2, 4, 4, 2, 1 | à rapprocher | valeurs fixes, égales chez les deux serveurs dans trois passes : variante de la grenouille et du PNJ, peau du PNJ, couleur du lama marchand, motif et clé 68 des villageois, niveau maximal du zombie-villageois. Comparées |
 | `EntityMetadata.38`, `.53`, `.54` | AddActor | 2, 2, 2 | légitime | échelle et boîte du cheval squelette, petit 9 fois sur 45 chez les deux serveurs. Ces harnais échouaient quand les deux tirages différaient (drapeau `BABY`), une passe sur trois environ, comme `monstres/lama` et `entites/*-trader_llama` une sur cinq depuis que mc-rs fait un petit lama une fois sur dix comme BDS (`llama.json`, `trader_llama.json`), ce qu'il ne faisait jamais. Les invocations du lama et du lama marchand passent maintenant `minecraft:spawn_adult` ; le cheval squelette, qui n'a pas d'événement pour l'adulte, et les œufs masquent le drapeau `BABY` (et l'œuf de lama marchand ignore aussi 38, 53 et 54) |
 | `EntityMetadata` | AddItemActor | 5 | à rapprocher | `sacs` : égales chez les deux serveurs dans deux passes. Comparées |
+| `StackNetworkID` | ItemStackResponse, InventorySlot, InventoryContent | 36, 29, 26 | à rapprocher | la normalisation remplace déjà tout identifiant non nul par `$stack` ; ce qui reste, la présence d'un identifiant, est égal chez les deux serveurs dans trois jeux de relevés. Comparé dans les 41 harnais concernés (`sacs`, `demandes-de-pile`, `inventaire`, `objets-au-sol`, `survie-outils`, un harnais de `survie-blocs` et de `survie-combat`) |
+| `WindowID`, `Container` | InventoryContent, ContainerSetData | 28, 14 | à rapprocher | `alambic` : chaque alambic ouvert prend la fenêtre suivante (2, 3…) et le contenu arrive avec le conteneur 0, chez les deux serveurs depuis que mc-rs envoie les fenêtres sous la forme de BDS. Comparés |
 
-Les autres champs (`StackNetworkID`, `WindowID`, `Container`, images des cartes…)
+Les autres champs (images des cartes…)
 suivent dans les commits du chantier « Ticks du joueur et champs ignorés par le banc ».
 
 ## État

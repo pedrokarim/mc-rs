@@ -576,19 +576,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -1141,19 +1134,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -1706,19 +1692,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -2271,19 +2250,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -2836,19 +2808,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -3401,19 +3366,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -3966,19 +3924,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -4531,19 +4482,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -5096,19 +5040,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -5661,19 +5598,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -6226,19 +6156,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -6791,19 +6714,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -7356,19 +7272,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },
@@ -7729,19 +7638,12 @@
           "where": {
             "Content.1.Stack.Count": 1
           },
-          "ignore": [
-            "WindowID",
-            "Container"
-          ],
           "order": "set"
         },
         {
           "label": "fenêtre des alambics",
           "packets": [
             "ContainerSetData"
-          ],
-          "ignore": [
-            "WindowID"
           ],
           "order": "any"
         },

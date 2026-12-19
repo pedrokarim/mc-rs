@@ -36,7 +36,7 @@
         {"wait": "500ms"}
       ],
       "compare": [
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"label": "case d'armure renvoyée", "packets": ["InventorySlot"], "fields": ["WindowID", "Slot", "NewItem.Stack.ItemType", "NewItem.Stack.Count"]},
         {"packets": ["UpdateAttributes"], "where": {"EntityRuntimeID": "$self"}, "each": "Attributes", "fields": ["Name", "Value"], "order": "set"},
         {"inventory": true}

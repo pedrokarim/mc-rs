@@ -25,8 +25,8 @@
       "settle": "1s",
       "steps": [{"stack": [{"type": "drop", "count": 1, "src": [28, 0]}]}],
       "compare": [
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
-        {"packets": ["InventorySlot"], "ignore": ["NewItem.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
+        {"packets": ["InventorySlot"]},
         {"label": "AddItemActor, objet", "packets": ["AddItemActor"], "fields": ["Item.Stack", "FromFishing"]},
         {"label": "AddItemActor, position", "packets": ["AddItemActor"], "fields": ["Position"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},

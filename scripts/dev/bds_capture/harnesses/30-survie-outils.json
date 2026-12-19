@@ -66,7 +66,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -112,7 +112,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -160,7 +160,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -212,7 +212,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -287,7 +287,7 @@
       "settle": "2s",
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"blocks": {"from": [1, 200, 0], "to": [1, 200, 0]}},
         {"inventory": true},
         {"attributes": ["minecraft:player.experience", "minecraft:player.level"], "tolerance": 0.23}
@@ -320,7 +320,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -371,7 +371,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -408,7 +408,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     },
@@ -445,7 +445,7 @@
       ],
       "compare": [
         {"label": "UnlockedRecipes, recettes", "packets": ["UnlockedRecipes"], "each": "Recipes", "order": "set"},
-        {"packets": ["ItemStackResponse"], "ignore": ["Responses.ContainerInfo.SlotInfo.StackNetworkID"]},
+        {"packets": ["ItemStackResponse"]},
         {"inventory": true}
       ]
     }

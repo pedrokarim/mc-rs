@@ -78,9 +78,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -88,11 +85,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -145,9 +138,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -155,11 +145,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -212,9 +198,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -222,11 +205,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -271,9 +250,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -281,11 +257,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -338,9 +310,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -348,11 +317,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -397,9 +362,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -407,11 +369,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -479,9 +437,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -489,11 +444,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -531,11 +482,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -573,11 +520,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -609,11 +552,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -712,9 +651,6 @@
         {
           "packets": [
             "InventoryContent"
-          ],
-          "ignore": [
-            "Content.StackNetworkID"
           ]
         },
         {
@@ -758,9 +694,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
@@ -770,11 +703,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "inventory": true
@@ -804,11 +733,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "inventory": true
@@ -865,9 +790,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -875,11 +797,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -993,9 +911,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -1003,11 +918,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "packets": [
@@ -1420,9 +1331,6 @@
         {
           "packets": [
             "ItemStackResponse"
-          ],
-          "ignore": [
-            "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
         {
@@ -1430,11 +1338,7 @@
             "InventorySlot",
             "InventoryContent"
           ],
-          "order": "any",
-          "ignore": [
-            "NewItem.StackNetworkID",
-            "Content.StackNetworkID"
-          ]
+          "order": "any"
         },
         {
           "inventory": true
