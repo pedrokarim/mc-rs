@@ -154,6 +154,16 @@ Pour kill le serveur :
 powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | Stop-Process -Force"
 ```
 
+## Taille des fichiers et des fonctions
+
+Un fichier de plus de 1 000 lignes, ou une fonction de plus de 150 lignes, ne grossit plus : le code nouveau va dans
+un module de son domaine (un fichier par famille de mobs, de paquets, de règles de décor, par étape de la boucle du
+serveur). Avant d'ajouter du code à un gros fichier, le mesurer avec `python scripts/dev/file_sizes.py --min 1000`.
+Les tables générées (`@generated`) ne comptent pas.
+
+> Ajoutée le 19/12/2026 : `main` avait atteint 2 263 lignes et `mob_entities.rs` 6 036, et leur découpage
+> demande un chantier entier.
+
 ## État actuel
 
 ### Ce qui marche
