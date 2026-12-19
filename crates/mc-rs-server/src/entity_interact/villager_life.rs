@@ -263,39 +263,6 @@ pub fn set_profession(mob: &mut MobEntity, profession: Profession) -> Vec<u32> {
         .collect()
 }
 
-/// Sans événement, l'invocation d'un villageois joue `minecraft:entity_spawned`, qui fait un petit une
-/// fois sur vingt (poids 5 contre 95). À tirer avant l'apparition.
-///
-/// `minecraft:entity_born` (et `minecraft:as_baby` du zombie-villageois) donne toujours un petit. Le
-/// zombie-villageois invoqué sans événement est petit 500 fois sur 10 000 (425 petits et 75 petits
-/// chevaucheurs, `zombie_villager_v2.json`).
-// shortcut: le petit zombie-villageois chevaucheur (`jockey`) est invoqué sans monture, à faire avec les
-// chevaucheurs des zombies.
-pub fn summoned_baby(kind: MobKind, event: Option<&str>, rng: &mut impl Rng) -> bool {
-    match (kind, event) {
-        (MobKind::Villager | MobKind::ZombieVillager, Some("minecraft:entity_born")) => true,
-        (MobKind::ZombieVillager, Some("minecraft:as_baby")) => true,
-        (MobKind::Villager, None | Some("minecraft:entity_spawned")) => rng.gen_range(0..100) < 5,
-        (MobKind::ZombieVillager, None | Some("minecraft:entity_spawned")) => {
-            rng.gen_range(0..10_000) < 500
-        }
-        // skeleton_horse.json de bedrock-samples 1.26.70.3 : petit 9 fois sur 45 (36 adultes) ; un petit relevé sur BDS
-        // (`entites/invocation-skeleton_horse`).
-        (MobKind::SkeletonHorse, None | Some("minecraft:entity_spawned")) => {
-            rng.gen_range(0..45) < 9
-        }
-        // wolf.json de bedrock-samples 1.26.70.3 (`minecraft:spawn_wild_baby_or_adult`) : petit une fois sur dix ; un
-        // louveteau relevé sur BDS (`objets/equipement-de-monture-wolf_armor`).
-        (MobKind::Wolf, None | Some("minecraft:entity_spawned")) => rng.gen_range(0..10) < 1,
-        // Any other species whose `minecraft:entity_born` adds a young's group (chicken, cow…): BDS 1.26.70.3 gives a
-        // chick at scale 0.5 (`butin-petits/poussin`).
-        (_, Some("minecraft:entity_born")) => crate::mob_definitions::get(kind.actor_type())
-            .and_then(|d| d.baby.as_ref())
-            .is_some_and(|baby| baby.born),
-        _ => false,
-    }
-}
-
 /// Événement d'apparition d'un villageois invoqué (`/summon villager … <événement>`). Sans événement, BDS
 /// joue `minecraft:entity_spawned` : apparence tirée parmi six, et pour l'adulte un métier tiré parmi
 /// quatorze (dix villageois invoqués sur BDS 1.26.66.1 : dix adultes, neuf métiers différents, clé 102

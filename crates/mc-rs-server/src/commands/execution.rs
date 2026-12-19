@@ -1984,7 +1984,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let position = [feet[0] as f32, feet[1] as f32, feet[2] as f32];
         let mut rng = rand::thread_rng();
         let mut entity =
-            if crate::entity_interact::villager_life::summoned_baby(kind, event, &mut rng) {
+            if crate::entity_interact::spawn_rolls::summoned_baby(kind, event, &mut rng) {
                 self.mob_entities.spawn_baby(kind, position)
             } else {
                 self.mob_entities.spawn(kind, position)

@@ -542,7 +542,7 @@
             "LevelSoundEvent"
           ]
         },
-        {"packets": ["AddItemActor"], "ignore": ["Velocity", "EntityMetadata"]},
+        {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {
           "inventory": true
@@ -584,7 +584,7 @@
             "LevelSoundEvent"
           ]
         },
-        {"packets": ["AddItemActor"], "ignore": ["Velocity", "EntityMetadata"]},
+        {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {
           "inventory": true
@@ -620,7 +620,7 @@
             "LevelSoundEvent"
           ]
         },
-        {"packets": ["AddItemActor"], "ignore": ["Velocity", "EntityMetadata"]},
+        {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {
           "inventory": true
@@ -763,7 +763,7 @@
             "Responses.ContainerInfo.SlotInfo.StackNetworkID"
           ]
         },
-        {"packets": ["AddItemActor"], "ignore": ["Velocity", "EntityMetadata"]},
+        {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {
           "packets": [
@@ -1515,7 +1515,7 @@
         }
       ],
       "compare": [
-        {"packets": ["AddItemActor"], "ignore": ["Velocity", "EntityMetadata"]},
+        {"packets": ["AddItemActor"], "ignore": ["Velocity"]},
         {"label": "AddItemActor, vitesse", "packets": ["AddItemActor"], "fields": ["Velocity"], "tolerance": 0.05},
         {
           "packets": [

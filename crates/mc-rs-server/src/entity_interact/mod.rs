@@ -21,6 +21,7 @@ pub mod objects;
 pub mod paintings;
 pub mod plan;
 pub mod riding;
+pub mod spawn_rolls;
 pub mod state;
 pub mod trading;
 pub mod villager_life;

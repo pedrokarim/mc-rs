@@ -36,7 +36,9 @@ pub mod keys {
     pub const SEAT_HAS_ROTATION: u32 = 59;
     pub const SEAT_ROTATION_OFFSET_DEGREES: u32 = 60;
     pub const TRADE_TARGET: u32 = 68;
+    pub const STRENGTH: u32 = 75;
     pub const ALWAYS_SHOW_NAME: u32 = 81;
+    pub const COLOR_2: u32 = 82;
     pub const FLAGS_TWO: u32 = 92;
     /// Les deux mots de drapeaux (bits 0 à 63, puis 64 et plus).
     pub const FLAG_KEYS: &[u32] = &[FLAGS, FLAGS_TWO];
@@ -452,16 +454,9 @@ impl MobState {
                     );
                 }
             }
-            MobKind::Llama => {
-                set_meta(
-                    base,
-                    keys::VARIANT,
-                    types::INT,
-                    MetadataValue::Int(rng.gen_range(0..4)),
-                );
-            }
             _ => {}
         }
+        super::spawn_rolls::roll(kind, base, &mut rng);
         state
     }
 

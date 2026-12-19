@@ -378,9 +378,6 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2"
-     ],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -432,9 +429,6 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2"
-     ],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -774,10 +768,6 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.104"
-     ],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -1230,13 +1220,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.3",
-      "EntityMetadata.75",
-      "Attributes.*.Value",
-      "Attributes.*.Max"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.75", "Attributes.*.Value", "Attributes.*.Max"],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -1288,13 +1272,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.3",
-      "EntityMetadata.75",
-      "Attributes.*.Value",
-      "Attributes.*.Max"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.75", "Attributes.*.Value", "Attributes.*.Max"],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -1438,13 +1416,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.43",
-      "EntityMetadata.68",
-      "EntityMetadata.102",
-      "EntityMetadata.104"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.102", "EntityMetadata.104"],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -1496,13 +1468,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.43",
-      "EntityMetadata.68",
-      "EntityMetadata.102",
-      "EntityMetadata.104"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.102", "EntityMetadata.104"],
      "mask": {
       "EntityMetadata.0": 65536
      }
@@ -1549,13 +1515,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.43",
-      "EntityMetadata.68",
-      "EntityMetadata.102",
-      "EntityMetadata.104"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.104"],
      "mask": {
       "EntityMetadata.92": 32768,
       "EntityMetadata.0": 65536
@@ -1608,13 +1568,7 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": [
-      "EntityMetadata.2",
-      "EntityMetadata.43",
-      "EntityMetadata.68",
-      "EntityMetadata.102",
-      "EntityMetadata.104"
-     ],
+     "ignore": ["EntityMetadata.2", "EntityMetadata.104"],
      "mask": {
       "EntityMetadata.92": 32768,
       "EntityMetadata.0": 65536

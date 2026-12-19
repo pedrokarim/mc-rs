@@ -67,15 +67,23 @@ pub fn spawn(ctx: &mut Ctx, addr: SocketAddr, kind: MobKind, position: [f32; 3],
         conn.entity_runtime_id,
         conn.chunk_cache_handle(),
     );
-    let mut mob = MobEntity::spawn(kind, position);
+    // An egg plays `minecraft:entity_spawned`, like `/summon` without an event: BDS 1.26.70.3 gives the villager and
+    // the zombie villager from an egg a drawn trade, skin and trade tier (`entites/oeuf-villager`), as summoned ones.
+    let mut rng = rand::thread_rng();
+    let mut mob = if super::spawn_rolls::summoned_baby(kind, None, &mut rng) {
+        MobEntity::spawn_baby(kind, position)
+    } else {
+        MobEntity::spawn(kind, position)
+    };
     mob.base.dimension = dimension;
     if let Ok(cache) = cache.lock() {
         let [x, y, z] = position.map(|v| v.floor() as i32);
         let tags = crate::entity_properties::biome_tags_at(&cache, x, y, z);
+        super::villager_life::apply_spawn_event(&mut mob, None, tags, &mut rng);
         mob.spawned_in_world(tags, ctx.server_state.effective_difficulty());
     }
     mob.roll_health();
-    let yaw = rand::thread_rng().gen_range(0.0..360.0);
+    let yaw = rng.gen_range(0.0..360.0);
     mob.base.yaw = yaw;
     mob.base.head_yaw = yaw;
     mob.base.body_yaw = yaw;
