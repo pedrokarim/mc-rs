@@ -11,7 +11,6 @@
 "mc-rs-server/src/commands/execution.rs" = 2760
 "mc-rs-server/src/commands/tests.rs" = 1113
 "mc-rs-server/src/config.rs" = 1087
-"mc-rs-server/src/connection/health.rs" = 2330
 "mc-rs-server/src/connection/item_use.rs" = 1446
 "mc-rs-server/src/connection/mod.rs" = 1071
 "mc-rs-server/src/connection/player_motion.rs" = 1027
