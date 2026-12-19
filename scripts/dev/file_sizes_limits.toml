@@ -21,7 +21,6 @@
 "mc-rs-server/src/enchantments.rs" = 1060
 "mc-rs-server/src/entity_interact/trading.rs" = 1520
 "mc-rs-server/src/entity_interact/villager_life/poi.rs" = 1349
-"mc-rs-server/src/inventory_manager.rs" = 2811
 "mc-rs-server/src/loot_table.rs" = 1182
 "mc-rs-server/src/main.rs" = 4431
 "mc-rs-server/src/mob_entities.rs" = 4017
@@ -63,7 +62,7 @@
 "mc-rs-server/src/enchantments.rs::info" = 394
 "mc-rs-server/src/entity_interact/plan.rs::plan" = 158
 "mc-rs-server/src/entity_interact/state.rs::for_kind" = 228
-"mc-rs-server/src/inventory_manager.rs::process_action" = 221
+"mc-rs-server/src/inventory_manager/actions.rs::process_action" = 221
 "mc-rs-server/src/item_entities.rs::tick" = 180
 "mc-rs-server/src/main.rs::apply_explosion" = 178
 "mc-rs-server/src/main.rs::main" = 2189
