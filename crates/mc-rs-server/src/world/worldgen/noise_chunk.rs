@@ -1219,8 +1219,6 @@ mod tests {
         }
     }
 
-    #[test]
-
     /// Le varech repose sur du varech ou sur un bloc à face pleine (`Kelp::supported`), même là où un canyon
     /// a creusé le fond de l'océan après le calcul de la surface : relevé sur la graine du banc de charge, où
     /// des colonnes posées sur l'ancien fond flottaient et se cassaient à la première mise à jour voisine
