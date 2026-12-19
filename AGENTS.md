@@ -158,8 +158,14 @@ powershell -Command "Get-Process mc-rs-server -ErrorAction SilentlyContinue | St
 
 Un fichier de plus de 1 000 lignes, ou une fonction de plus de 150 lignes, ne grossit plus : le code nouveau va dans
 un module de son domaine (un fichier par famille de mobs, de paquets, de règles de décor, par étape de la boucle du
-serveur). Avant d'ajouter du code à un gros fichier, le mesurer avec `python scripts/dev/file_sizes.py --min 1000`.
-Les tables générées (`@generated`) ne comptent pas.
+serveur). Avant d'ajouter du code à un gros fichier, le mesurer avec `python scripts/dev/file_sizes.py --min 1000`
+(fichiers) ou `--functions` (fonctions, du `fn` à son accolade fermante). Les tables générées (`@generated`) ne
+comptent pas.
+
+`python scripts/dev/file_sizes.py --check`, lancé par la CI, échoue quand un fichier ou une fonction passe la limite
+ou dépasse la taille notée pour lui dans `scripts/dev/file_sizes_limits.toml` (ceux qui la dépassaient déjà le
+19/12/2026). Ce fichier ne fait que baisser : après un découpage, `--update` abaisse les tailles et retire ce qui
+est passé sous la limite ; il n'ajoute ni n'élève jamais une entrée.
 
 > Ajoutée le 19/12/2026 : `main` avait atteint 2 263 lignes et `mob_entities.rs` 6 036, et leur découpage
 > demande un chantier entier.

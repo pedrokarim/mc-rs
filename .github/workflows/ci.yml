@@ -32,6 +32,9 @@ jobs:
       - name: Clippy lints
         run: cargo clippy --workspace --all-targets
 
+      - name: File and function sizes
+        run: python3 scripts/dev/file_sizes.py --check
+
       - name: Build
         run: cargo build --workspace
 
