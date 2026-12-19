@@ -170,6 +170,18 @@ est passé sous la limite ; il n'ajoute ni n'élève jamais une entrée.
 > Ajoutée le 19/12/2026 : `main` avait atteint 2 263 lignes et `mob_entities.rs` 6 036, et leur découpage
 > demande un chantier entier.
 
+## Inventaire et banc : tout écart se note
+
+- L'inventaire (`dev-docs/inventaire/`, page `target/inventory/inventaire.html`) dit l'état réel du serveur. À la fin de
+  chaque groupe de travail, l'agent y reporte ce qu'il a fait : la mécanique, la commande ou le paquet touché change
+  d'état et de détail (défaut corrigé, harnais qui le prouve), et un écart trouvé mais non corrigé y devient une entrée
+  « partiel » avec sa cause, en plus de `dev-docs/38-PARITE-BDS.md`. Un écart écrit seulement dans un document ou dans
+  un rapport de chantier se perd.
+- Une comparaison du banc n'ignore un champ (`ignore`) qu'avec sa raison écrite dans le harnais.
+
+> Ajoutée le 19/12/2026 : 527 champs ignorés sans raison cachaient le tick et l'identifiant faux de `/gamemode`, que le
+> vrai client montrait, et les écarts relevés par les chantiers restaient dans leurs rapports.
+
 ## État actuel
 
 ### Ce qui marche
