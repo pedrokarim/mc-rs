@@ -13,6 +13,7 @@ mod parser;
 mod permission;
 pub mod range;
 pub mod selector;
+mod selector_order;
 
 pub use catalog::{ArgKind, CatalogCommand, CatalogOverload, CatalogParameter, CommandCatalog};
 pub use coords::{Coord, CoordKind, CoordTriplet};

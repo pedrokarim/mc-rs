@@ -483,6 +483,32 @@ Le banc lui-même : l’affichage de l’inventaire prenait l’état de bloc 0
 l’état 0 de la palette est la terre cuite cyan (BDS numérote par hachage) : il est maintenant nommé pour l’objet
 du même nom.
 
+#### `/tp` (suite `commandes-tp`, 14 harnais sur 15)
+
+Réponses : plusieurs victimes donnent une seule réponse, leurs noms joints par « , » (« Armor Stand, Armor Stand,
+$player »), avec la destination ou avec les coordonnées ; mc-rs envoyait une réponse par victime. Vers une entité,
+le nombre de réussites compte la destination en plus des victimes (deux supports d’armure vers le joueur : 3). À
+même distance, `@e` range les joueurs après les autres entités.
+
+Coordonnées : BDS ramène `x` et `z` dans ±30 000 000 (`/tp @s 30000001 200 0` arrive à
+30000000.00) et ne borne pas la hauteur (±20 000 000 accepté). Il calcule en flottants 32 bits : 29999999.9 répond
+30000000.00. mc-rs répondait `commands.tp.outOfWorld`.
+
+Regard : `facing` vise depuis les pieds de la victime et vers les pieds d’une entité, mc-rs partait des yeux. Une
+cible sur la victime même (`facing ~ ~ ~`) donne un regard droit (0, 0) ; mc-rs regardait à la verticale. Le lacet
+est ramené dans [-180, 180) (`190` donne -170, une cible au nord -180 et non 180), un tangage donné s’arrête à ±89,
+`facing` va jusqu’à ±90. Vers une entité, la victime prend le lacet de la destination et un tangage nul. Le
+`MovePlayer` garde l’ancien lacet de la tête (`HeadYaw`), le client le met à jour ensuite ; mc-rs envoyait le
+nouveau. BDS fait passer le lacet pris d’une entité par un calcul en flottants (30 revient en 29,998) : le banc
+compare les angles à 0,01 près.
+
+Cibles : un mot qui se lit comme un nombre (`1`, `-1`, `1.5`) n’est pas un nom de joueur, la ligne est refusée sur ce
+mot (`/kill 1`) ; `1e`, `1abc` et `abc1` restent des noms.
+
+Écart connu, harnais `teleport-11` : envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses
+entrées. Les `MovePlayer` suivants gardent le dernier `Tick` traité et `OnGround` vrai ; mc-rs continue de les
+traiter. Cela tient à la boucle du joueur et pas à la commande.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

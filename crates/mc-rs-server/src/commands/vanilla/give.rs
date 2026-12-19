@@ -1,4 +1,4 @@
-//! Objets du joueur : `/give` et `/clear`.
+//! Items of a player: `/give` and `/clear`.
 
 use mc_rs_command::ParsedCommand;
 use mc_rs_proto::packets::player::ItemStack;
@@ -66,12 +66,13 @@ pub(super) fn components_error(json: &str) -> Option<String> {
     None
 }
 
-/// Nom de l'objet donné, variante comprise (`white_wool 1 3` : « Light Blue Wool », `stone 1 1` : « Granite »),
-/// dans les réponses de `/give` et de `/replaceitem`.
-// shortcut: le nom d'une potion ne suit pas sa meta (BDS : « Potion of Night Vision » pour 5), à reprendre avec la table des types de potions.
+/// Name of the item given, variant included (`white_wool 1 3`: "Light Blue Wool", `stone 1 1`: "Granite"), in the
+/// answers of `/give` and `/replaceitem`.
+// shortcut: a potion's name does not follow its meta (BDS: "Potion of Night Vision" for 5); to redo with the table of
+// potion types.
 pub(super) fn stack_name(stack: &ItemStack, identifier: &str) -> String {
     let registered = crate::item_registry::item_name_by_id(stack.id);
-    // Carte d'exploration (`filled_map 1 5`) : son nom propre, « Treasure Map » chez BDS 1.26.70.3 (suite `cartes`).
+    // Explorer map (`filled_map 1 5`): its own name, "Treasure Map" on BDS 1.26.70.3 (suite `cartes`).
     let exploration = (registered == Some(crate::map::FILLED_MAP))
         .then(|| crate::map::exploration::name_of(stack.meta))
         .flatten();
@@ -95,7 +96,7 @@ pub(super) fn count_in_range(cx: &mut CommandCx, value: i32, min: i32, max: i32)
     false
 }
 
-/// Composants `minecraft:can_place_on` et `minecraft:can_destroy` (seuls lus par mc-rs).
+/// The `minecraft:can_place_on` and `minecraft:can_destroy` components (the only ones mc-rs reads).
 pub(super) fn apply_components(stack: &mut ItemStack, json: &str) {
     let Ok(serde_json::Value::Object(value)) = serde_json::from_str::<serde_json::Value>(json)
     else {
@@ -117,11 +118,11 @@ pub(super) fn apply_components(stack: &mut ItemStack, json: &str) {
         crate::item_extra_data::ItemExtraData::parse(&stack.extra_data).unwrap_or_default();
     extra.can_place_on = blocks("can_place_on");
     extra.can_destroy = blocks("can_destroy");
-    // shortcut: item_lock et keep_on_death ne sont pas écrits, à faire quand l'inventaire les lit.
+    // shortcut: item_lock and keep_on_death are not written; to do when the inventory reads them.
     stack.extra_data = extra.encode(crate::item_extra_data::is_shield(stack.id));
 }
 
-/// `/give <joueur> <item> [quantité] [données] [composants]`.
+/// `/give <player> <item> [amount] [data] [components]`.
 pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(targets) = players(env, cx, parsed, "player") else {
         return;
@@ -146,8 +147,8 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         apply_components(&mut stack, json);
     }
     let item_name = stack_name(&stack, &identifier);
-    // BDS ne donne pas plus que 36 piles pleines : 32767 diamants en donnent 2304, 100 épées 36.
-    // La réponse garde le nombre demandé, le message au joueur le nombre donné.
+    // BDS gives no more than 36 full stacks: 32767 diamonds give 2304, 100 swords 36. The answer keeps the count
+    // asked for, the message to the player the count given.
     let max_stack = crate::item_registry::item_name_by_id(stack.id)
         .map(crate::stack_sizes::max_stack_size)
         .unwrap_or(64)
@@ -178,7 +179,7 @@ pub fn give(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     cx.out.count(targets.len() as u32);
 }
 
-/// `/clear [joueur] [item] [données] [nombre max]`.
+/// `/clear [player] [item] [data] [maxCount]`.
 pub fn clear(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(targets) = players(env, cx, parsed, "player") else {
         return;

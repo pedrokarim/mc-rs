@@ -1735,9 +1735,9 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
             let Some(connection) = self.connections.get_mut(&addr) else {
                 return false;
             };
+            // The head keeps its yaw: BDS 1.26.70.3 sends the previous one in the MovePlayer (suite `commandes-tp`).
             if let Some([yaw, pitch]) = rotation {
                 connection.yaw = yaw;
-                connection.head_yaw = yaw;
                 connection.pitch = pitch;
             }
             let feet = [feet[0] as f32, feet[1] as f32, feet[2] as f32];

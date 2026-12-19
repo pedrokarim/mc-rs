@@ -943,24 +943,8 @@ impl Selector {
             })
             .filter(|e| self.matches(e, base, world))
             .collect();
-        let dist = |e: &SelectorEntity| {
-            (e.position[0] as f64 - base[0]).powi(2)
-                + (e.position[1] as f64 - base[1]).powi(2)
-                + (e.position[2] as f64 - base[2]).powi(2)
-        };
-        // Les entités d'une autre dimension (@e sans filtre de position) passent après les autres.
-        // shortcut: leur rang chez BDS n'est pas relevé, à mesurer avec une entité dans le Nether
         let by_distance = |list: &mut Vec<SelectorEntity>| {
-            list.sort_by(|a, b| {
-                (a.dimension != origin.dimension)
-                    .cmp(&(b.dimension != origin.dimension))
-                    .then(
-                        dist(a)
-                            .partial_cmp(&dist(b))
-                            .unwrap_or(std::cmp::Ordering::Equal),
-                    )
-                    .then(a.id.cmp(&b.id))
-            })
+            crate::selector_order::by_distance(list, base, origin.dimension)
         };
         let default_count = match self.kind {
             SelectorKind::NearestPlayer

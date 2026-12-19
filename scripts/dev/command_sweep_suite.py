@@ -79,6 +79,7 @@ GROUPS = {
     "time": ["time", "daylock"],
     "gamemode": ["gamemode"],
     "give": ["give", "clear", "replaceitem"],
+    "tp": ["teleport"],
 }
 
 # Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
@@ -105,6 +106,12 @@ GROUP_PREPARE = {
     "time": [{"command": "/time resume"}],
     "gamemode": [{"command": "/gamemode survival"}],
     "give": [{"command": "/clear @s"}],
+    "tp": [
+        {"command": "/tp @s 0.5 200 0.5 0 0"},
+        {"command": "/kill @e[type=!player]"},
+        {"wait": "2s"},
+        {"command": "/kill @e[type=item]"},
+    ],
 }
 
 # Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
@@ -180,6 +187,37 @@ EXTRA_LINES = {
             "/replaceitem entity @s slot.armor.legs 0 keep diamond_leggings", "/replaceitem entity @s slot.armor.chest 0 iron_helmet",
         ],
     ],
+    "teleport": [
+        [
+            "/summon armor_stand 3.5 200 0.5", "/tp ~ ~ ~", "/tp 2 200 2", "/tp @s 0.5 200 0.5 90 45", "/tp @s ~ ~ ~ facing @e[type=armor_stand]",
+            "/tp @s ~ ~ ~ facing 0.5 210 5.5", "/tp @e[type=armor_stand] @s", "/tp @s @e[type=armor_stand]", "/tp @e[type=armor_stand] ~ ~ ~5",
+            "/tp @s ~ ~ ~ 400 -100", "/tp @s ~ ~ ~ -720 90.5", "/tp @s 0.5 -100 0.5", "/tp @s 0.5 400 0.5",
+            "/tp @s 0.5 200 0.5", "/tp @s 0.5 200.5 0.5 true", "/tp @s 0.5 199 0.5 true",
+            "/tp @s 0.5 200 0.5 ~ ~", "/tp Nobody @s", "/tp @s Nobody", "/tp @a @a", "/tp @s @r", "/tp 1 2", "/tp @s 1 2",
+        ],
+        [
+            "/summon armor_stand 3.5 200 0.5", "/summon armor_stand 3.5 200 2.5", "/tp @e[type=armor_stand] @s", "/tp @e[type=armor_stand] ~ ~ ~",
+            "/tp @e[type=armor_stand] @e[type=armor_stand,c=1]", "/tp @e[type=armor_stand,c=1] @e[type=armor_stand,c=1]", "/tp @s @e[type=armor_stand,c=1]",
+            "/tp @e @s", "/tp @s 30000001 200 0", "/tp @s -30000001 200 0", "/tp @s 29999999.9 200 0", "/tp @s 0 200 30000001",
+            "/tp @s 0 20000000 0", "/tp @s 0 -20000000 0", "/tp @s 0.5 200 0.5",
+        ],
+        [
+            "/tp @s ~ ~ ~ facing ~ ~ ~", "/tp @s ^ ^ ^1", "/tp @s ~ ~ ~ facing ~ ~1 ~", "/tp @s ~ ~ ~ facing ~ ~-1 ~",
+            "/tp @s 0.5 200 0.5 0 0", "/tp @s ~ ~ ~ facing ~ ~1.62 ~-1", "/tp @s ~ ~ ~ facing ~ ~ ~-1", "/tp @s ~ ~ ~ facing ~1 ~ ~",
+            "/tp @s ~ ~ ~ facing ~-1 ~ ~", "/tp @s ~ ~ ~ facing ~ ~ ~1", "/tp @s ~ ~ ~ 180", "/tp @s ~ ~ ~ -180", "/tp @s ~ ~ ~ 190",
+            "/tp 1abc", "/tp abc1", "/tp 1 @s", "/kill 1", "/kill 1.5", "/kill -1", "/kill 1e", "/tp @s 0.5 200 0.5 0 0",
+        ],
+        [
+            "/tp @s ~ ~ ~ 90 30", "/tp @s ~ ~ ~ facing ~ ~ ~", "/tp @s ~ ~ ~ 90 30", "/tp @s ~ ~ ~ facing ~ ~1.62 ~",
+            "/tp @s ~ ~ ~ 90 30", "/tp @s 2.5 200 0.5 facing 2.5 200 0.5", "/tp @s ~ ~ ~ 90 30", "/tp @s ~ ~ ~ facing @s",
+            "/tp @s ~ ~ ~ 90 30", "/tp @s ~ ~ ~ facing ~ ~0.001 ~", "/tp @s 0.5 200 0.5 0 0",
+        ],
+        [
+            "/summon armor_stand 3.5 200 0.5", "/summon armor_stand 6.5 200 0.5", "/tp @e ~ ~ ~", "/tp @s ~ ~ ~ 30 45",
+            "/tp @s @s", "/tp @e[type=armor_stand,c=1] @s", "/tp @s ~ ~ ~ 0 0", "/tp @s @e[type=armor_stand,c=1]",
+            "/tp @s ~ ~ ~ 60 -30", "/tp @a @s", "/tp @s 0.5 200 0.5 0 0",
+        ],
+    ],
     "clear": [["/give @s stone 5", "/clear @s stone -1 2", "/clear @s stone -2", "/clear @s stone 0 -1", "/clear @s stone 0 -2"]],
     "replaceitem": [
         [
@@ -211,6 +249,11 @@ EFFECTS = {
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
     ],
     "give": [{"inventory": True}],
+    "tp": [
+        # BDS turns the yaw taken from an entity through floats: 30 comes back as 29.998.
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"], "tolerance": 0.01},
+        {"position": True},
+    ],
 }
 
 # Lines whose answer carries a value that depends on timing, and why. They go to a harness of their own whose

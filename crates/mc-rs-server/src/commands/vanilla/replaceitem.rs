@@ -10,7 +10,7 @@ use crate::commands::context::CommandCx;
 use crate::commands::names;
 use crate::inventory_manager::InvKey;
 
-/// Case d'inventaire d'un emplacement de `/replaceitem entity` : (inventaire, case, nombre de cases).
+/// Inventory slot of a `/replaceitem entity` slot type: (inventory, slot, number of slots).
 pub fn equipment_slot(slot_type: &str, slot: i32, held: usize) -> Option<(InvKey, usize, i32)> {
     let index = usize::try_from(slot).ok();
     Some(match slot_type {
@@ -26,12 +26,9 @@ pub fn equipment_slot(slot_type: &str, slot: i32, held: usize) -> Option<(InvKey
     })
 }
 
-/// `/replaceitem entity <cible> <emplacement> <case> [destroy|keep] <item> [quantité] [données]
-/// [composants]`, `/replaceitem block <position> slot.container …`.
-/// `/replaceitem block <position> slot.container <case> <item> [nombre]` : une case d'un coffre,
-/// d'un tonneau, d'un entonnoir… Réponses relevées sur BDS (suite `blocknames`, harnais
-/// `container`) : `success`, `noContainer`, `badSlotNumber`, et `failed` avec le type d'emplacement
-/// `none` quand `keep` trouve la case occupée.
+/// `/replaceitem block <position> slot.container <slot> <item> [amount]`: a slot of a chest, a barrel, a hopper…
+/// Answers measured on BDS (suite `blocknames`, harness `container`): `success`, `noContainer`, `badSlotNumber`, and
+/// `failed` with the slot type `none` when `keep` finds the slot taken.
 fn replace_container_item(
     env: &mut Env<'_>,
     cx: &mut CommandCx,
@@ -94,9 +91,9 @@ fn replace_container_item(
     cx.out.count(1);
 }
 
-/// L'objet posé par `/replaceitem`, composants compris. `air` vide la case, comme chez BDS 1.26.66.1
-/// (harnais `survie-combat/armure-pose`) : le registre de mc-rs connaît `minecraft:air` comme
-/// objet-bloc, qui partirait sinon en objet d'identifiant -158.
+/// The item `/replaceitem` puts, components included. `air` empties the slot, as on BDS 1.26.66.1 (harness
+/// `survie-combat/armure-pose`): the registry of mc-rs knows `minecraft:air` as a block item, which would otherwise
+/// leave as the item -158.
 fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> Option<ItemStack> {
     if identifier == "minecraft:air" {
         return Some(ItemStack::AIR);
@@ -108,15 +105,14 @@ fn replacement_stack(identifier: &str, amount: i32, parsed: &ParsedCommand) -> O
     Some(stack)
 }
 
-/// `/replaceitem entity` sur un mob, relevé sur BDS 1.26.66.1 (harnais `equipement-des-mobs`) : tout
-/// mob a les deux mains, les quatre pièces d'armure et le corps (une vache prend un casque, un zombie une
-/// armure de cheval) ; le numéro de case est ignoré (`slot.armor.head 3` réussit) ; `keep` sur une case
-/// occupée donne `failed`, comme pour un joueur ; `slot.hotbar` et `slot.inventory` donnent
-/// `commands.generic.exception`, sauf `slot.inventory` sur l'allay, sa réserve d'une case (BDS 1.26.70.3, relevé
-/// `volants_allay2`).
-// shortcut: les autres emplacements (selle, coffre, `slot.equippable`) et les entités qui ne sont pas des mobs
-// suivis (porte-armure, wagonnet) répondent `failed`, à relever sur BDS avant de les brancher.
-/// `failed` : paramètres de `commands.replaceitem.failed` (emplacement, case, nombre, nom de l'objet).
+/// `/replaceitem entity` on a mob, measured on BDS 1.26.66.1 (harness `equipement-des-mobs`): every mob has both
+/// hands, the four armor pieces and the body (a cow takes a helmet, a zombie horse armor); the slot number is ignored
+/// (`slot.armor.head 3` succeeds); `keep` on a taken slot gives `failed`, as for a player; `slot.hotbar` and
+/// `slot.inventory` give `commands.generic.exception`, except `slot.inventory` on the allay, its one-slot store
+/// (BDS 1.26.70.3, record `volants_allay2`). `failed`: the parameters of `commands.replaceitem.failed` (slot type,
+/// slot, amount, item name).
+// shortcut: the other slots (saddle, chest, `slot.equippable`) and the entities that are not tracked mobs (armor
+// stand, minecart) answer `failed`; to measure on BDS before wiring them.
 fn replace_mob_item(
     env: &mut Env<'_>,
     cx: &mut CommandCx,
@@ -270,8 +266,8 @@ pub fn replaceitem(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
     if !super::give::count_in_range(cx, amount, 1, 64) {
         return;
     }
-    // Un item du catalogue de BDS absent du registre de mc-rs : même réponse que `/give`, jamais
-    // de l'air posé en silence.
+    // An item of the BDS catalog missing from the registry of mc-rs: the same answer as `/give`, never air put
+    // silently.
     let Some(stack) = replacement_stack(&identifier, amount, parsed) else {
         cx.out
             .error("commands.give.item.notFound", vec![identifier]);

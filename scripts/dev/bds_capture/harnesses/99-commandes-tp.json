@@ -1,0 +1,1505 @@
+{
+  "suite": "commandes-tp",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "teleport-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport ~ ~ ~"
+        },
+        {
+          "command": "/teleport 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport ^ ^ ^1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ false"
+        },
+        {
+          "command": "/teleport ~ ~ ~ true true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport ~ ~ ~"
+        },
+        {
+          "command": "/teleport 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport ^ ^ ^1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ ~"
+        },
+        {
+          "command": "/teleport ~ ~ ~ ~1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 0.5"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 ~"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 ~1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 0.5"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 1 true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 1 false"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 1 true true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ 1 1 true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport 0.5 200 0.5 facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport ^ ^ ^1 facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing ^ ^ ^1"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing ~ ~ ~ true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing ~ ~ ~ false"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing ~ ~ ~ true true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing ~ ~ ~ true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport 0.5 200 0.5 facing @s"
+        },
+        {
+          "command": "/teleport ^ ^ ^1 facing @s"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @p"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @a"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @r"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @e[type=player]"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing {bot}"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @e[type=cow]"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing Nobody"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @s true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @s false"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @s true true"
+        },
+        {
+          "command": "/teleport ~ ~ ~ facing @s true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-4",
+      "domain": "commandes",
+      "description": "Overload 4 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s ~ ~ ~"
+        },
+        {
+          "command": "/teleport @p ~ ~ ~"
+        },
+        {
+          "command": "/teleport @a ~ ~ ~"
+        },
+        {
+          "command": "/teleport @r ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=player] ~ ~ ~"
+        },
+        {
+          "command": "/teleport {bot} ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=cow] ~ ~ ~"
+        },
+        {
+          "command": "/teleport Nobody ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport @s ^ ^ ^1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ ~1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 0.5"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 ~"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 ~1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 0.5"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 1 true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 1 false"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 1 true true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ 1 1 true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-5",
+      "domain": "commandes",
+      "description": "Overload 5 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s ~ ~ ~"
+        },
+        {
+          "command": "/teleport @p ~ ~ ~"
+        },
+        {
+          "command": "/teleport @a ~ ~ ~"
+        },
+        {
+          "command": "/teleport @r ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=player] ~ ~ ~"
+        },
+        {
+          "command": "/teleport {bot} ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=cow] ~ ~ ~"
+        },
+        {
+          "command": "/teleport Nobody ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport @s ^ ^ ^1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ false"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ true true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-6",
+      "domain": "commandes",
+      "description": "Overload 6 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @p ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @a ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @r ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=player] ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport {bot} ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @e[type=cow] ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport Nobody ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s 0.5 200 0.5 facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s ^ ^ ^1 facing ~ ~ ~"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing 0.5 200 0.5"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing ^ ^ ^1"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing ~ ~ ~ true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing ~ ~ ~ false"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing ~ ~ ~ true true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing ~ ~ ~ true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-7",
+      "domain": "commandes",
+      "description": "Overload 7 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @p ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @a ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @r ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @e[type=player] ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport {bot} ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @e[type=cow] ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport Nobody ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/teleport @s 0.5 200 0.5 facing @s"
+        },
+        {
+          "command": "/teleport @s ^ ^ ^1 facing @s"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @p"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @a"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @r"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @e[type=player]"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing {bot}"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @e[type=cow]"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing Nobody"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @s true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @s false"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @s true true"
+        },
+        {
+          "command": "/teleport @s ~ ~ ~ facing @s true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-8",
+      "domain": "commandes",
+      "description": "Overload 8 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s"
+        },
+        {
+          "command": "/teleport @p"
+        },
+        {
+          "command": "/teleport @a"
+        },
+        {
+          "command": "/teleport @r"
+        },
+        {
+          "command": "/teleport @e[type=player]"
+        },
+        {
+          "command": "/teleport {bot}"
+        },
+        {
+          "command": "/teleport @e[type=cow]"
+        },
+        {
+          "command": "/teleport Nobody"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-9",
+      "domain": "commandes",
+      "description": "Overload 9 of /teleport, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/teleport @s @s"
+        },
+        {
+          "command": "/teleport @p @s"
+        },
+        {
+          "command": "/teleport @a @s"
+        },
+        {
+          "command": "/teleport @r @s"
+        },
+        {
+          "command": "/teleport @e[type=player] @s"
+        },
+        {
+          "command": "/teleport {bot} @s"
+        },
+        {
+          "command": "/teleport @e[type=cow] @s"
+        },
+        {
+          "command": "/teleport Nobody @s"
+        },
+        {
+          "command": "/teleport @s @p"
+        },
+        {
+          "command": "/teleport @s @a"
+        },
+        {
+          "command": "/teleport @s @r"
+        },
+        {
+          "command": "/teleport @s @e[type=player]"
+        },
+        {
+          "command": "/teleport @s {bot}"
+        },
+        {
+          "command": "/teleport @s @e[type=cow]"
+        },
+        {
+          "command": "/teleport @s Nobody"
+        },
+        {
+          "command": "/teleport @s @s true"
+        },
+        {
+          "command": "/teleport @s @s false"
+        },
+        {
+          "command": "/teleport @s @s true true"
+        },
+        {
+          "command": "/teleport @s @s true false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-10",
+      "domain": "commandes",
+      "description": "Lines of /teleport out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand 3.5 200 0.5"
+        },
+        {
+          "command": "/tp ~ ~ ~"
+        },
+        {
+          "command": "/tp 2 200 2"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 90 45"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing @e[type=armor_stand]"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing 0.5 210 5.5"
+        },
+        {
+          "command": "/tp @e[type=armor_stand] @s"
+        },
+        {
+          "command": "/tp @s @e[type=armor_stand]"
+        },
+        {
+          "command": "/tp @e[type=armor_stand] ~ ~ ~5"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 400 -100"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ -720 90.5"
+        },
+        {
+          "command": "/tp @s 0.5 -100 0.5"
+        },
+        {
+          "command": "/tp @s 0.5 400 0.5"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/tp @s 0.5 200.5 0.5 true"
+        },
+        {
+          "command": "/tp @s 0.5 199 0.5 true"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 ~ ~"
+        },
+        {
+          "command": "/tp Nobody @s"
+        },
+        {
+          "command": "/tp @s Nobody"
+        },
+        {
+          "command": "/tp @a @a"
+        },
+        {
+          "command": "/tp @s @r"
+        },
+        {
+          "command": "/tp 1 2"
+        },
+        {
+          "command": "/tp @s 1 2"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-11",
+      "domain": "commandes",
+      "description": "Lines of /teleport out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand 3.5 200 0.5"
+        },
+        {
+          "command": "/summon armor_stand 3.5 200 2.5"
+        },
+        {
+          "command": "/tp @e[type=armor_stand] @s"
+        },
+        {
+          "command": "/tp @e[type=armor_stand] ~ ~ ~"
+        },
+        {
+          "command": "/tp @e[type=armor_stand] @e[type=armor_stand,c=1]"
+        },
+        {
+          "command": "/tp @e[type=armor_stand,c=1] @e[type=armor_stand,c=1]"
+        },
+        {
+          "command": "/tp @s @e[type=armor_stand,c=1]"
+        },
+        {
+          "command": "/tp @e @s"
+        },
+        {
+          "command": "/tp @s 30000001 200 0"
+        },
+        {
+          "command": "/tp @s -30000001 200 0"
+        },
+        {
+          "command": "/tp @s 29999999.9 200 0"
+        },
+        {
+          "command": "/tp @s 0 200 30000001"
+        },
+        {
+          "command": "/tp @s 0 20000000 0"
+        },
+        {
+          "command": "/tp @s 0 -20000000 0"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-12",
+      "domain": "commandes",
+      "description": "Lines of /teleport out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/tp @s ^ ^ ^1"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~1 ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~-1 ~"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~1.62 ~-1"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~ ~-1"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~1 ~ ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~-1 ~ ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~ ~1"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 180"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ -180"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 190"
+        },
+        {
+          "command": "/tp 1abc"
+        },
+        {
+          "command": "/tp abc1"
+        },
+        {
+          "command": "/tp 1 @s"
+        },
+        {
+          "command": "/kill 1"
+        },
+        {
+          "command": "/kill 1.5"
+        },
+        {
+          "command": "/kill -1"
+        },
+        {
+          "command": "/kill 1e"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-13",
+      "domain": "commandes",
+      "description": "Lines of /teleport out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/tp @s ~ ~ ~ 90 30"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 90 30"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~1.62 ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 90 30"
+        },
+        {
+          "command": "/tp @s 2.5 200 0.5 facing 2.5 200 0.5"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 90 30"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 90 30"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ facing ~ ~0.001 ~"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    },
+    {
+      "name": "teleport-14",
+      "domain": "commandes",
+      "description": "Lines of /teleport out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand 3.5 200 0.5"
+        },
+        {
+          "command": "/summon armor_stand 6.5 200 0.5"
+        },
+        {
+          "command": "/tp @e ~ ~ ~"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 30 45"
+        },
+        {
+          "command": "/tp @s @s"
+        },
+        {
+          "command": "/tp @e[type=armor_stand,c=1] @s"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 0 0"
+        },
+        {
+          "command": "/tp @s @e[type=armor_stand,c=1]"
+        },
+        {
+          "command": "/tp @s ~ ~ ~ 60 -30"
+        },
+        {
+          "command": "/tp @a @s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "MovePlayer"
+          ],
+          "where": {
+            "EntityRuntimeID": "$self_runtime"
+          },
+          "input_tick": [
+            "Tick"
+          ],
+          "tolerance": 0.01
+        },
+        {
+          "position": true
+        }
+      ]
+    }
+  ]
+}

@@ -455,7 +455,7 @@ impl<'a> Parser<'a> {
             };
         }
         let (name, end) = self.read_string(pos)?;
-        if name.is_empty() {
+        if name.is_empty() || (bytes[pos] != b'"' && crate::number::is_number(&name)) {
             return Err(at(pos));
         }
         Ok((TargetArg::Name(name), end))

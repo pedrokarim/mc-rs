@@ -1,13 +1,19 @@
 //! `/teleport` (`/tp`) et `/spreadplayers`.
 
-use mc_rs_command::{ArgValue, ParsedCommand, SelectorEntity};
+use mc_rs_command::{ArgValue, ParsedCommand};
 
 use super::{addr_of, fmt2, name_of, notify, targets, Env};
-use crate::commands::context::{CommandCx, PLAYER_EYE_HEIGHT};
+use crate::commands::context::CommandCx;
 use crate::world::block_registry::BLOCKS;
 
-/// Limite horizontale du monde (`commands.tp.outOfWorld`).
+/// Horizontal limit of the world: BDS 1.26.70.3 brings `x` and `z` back to it (`/tp @s 30000001 200 0` lands at
+/// 30000000, suite `commandes-tp`); the height has no limit.
 const WORLD_LIMIT: f64 = 30_000_000.0;
+
+/// A yaw brought back to `[-180, 180)`, as BDS 1.26.70.3 sends it (`/tp @s ~ ~ ~ 190`: -170, suite `commandes-tp`).
+fn wrap_yaw(yaw: f32) -> f32 {
+    (yaw + 180.0).rem_euclid(360.0) - 180.0
+}
 
 /// Rotation `[lacet, tangage]` qui regarde `target` depuis `eyes`.
 pub fn look_at(eyes: [f64; 3], target: [f64; 3]) -> [f32; 2] {
@@ -17,7 +23,8 @@ pub fn look_at(eyes: [f64; 3], target: [f64; 3]) -> [f32; 2] {
     let horizontal = (dx * dx + dz * dz).sqrt();
     let yaw = (-dx).atan2(dz).to_degrees();
     let pitch = -dy.atan2(horizontal).to_degrees();
-    [yaw as f32, pitch as f32]
+    // `+ 0.0` turns -0 into 0, as BDS sends it.
+    [wrap_yaw(yaw as f32) + 0.0, pitch as f32 + 0.0]
 }
 
 /// Angle d'un argument `value` (relatif à `base` avec `~`).
@@ -74,7 +81,7 @@ pub fn teleport(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         };
         let feet = destination.position.map(f64::from);
         let dest_name = name_of(&destination);
-        let mut done = 0;
+        let mut moved = Vec::new();
         for victim in &victims {
             if check_blocks && !is_clear(env, feet) {
                 cx.out.error(
@@ -83,10 +90,12 @@ pub fn teleport(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 );
                 continue;
             }
+            // The victim takes the yaw of the destination and looks straight ahead (`/tp @s @s` after
+            // `/tp @s ~ ~ ~ 30 45` gives 30, 0 on BDS 1.26.70.3, suite `commandes-tp`).
             if env.rt.teleport_entity(
                 victim.id,
                 feet,
-                Some(destination.rotation),
+                Some([wrap_yaw(destination.rotation[0]), 0.0]),
                 Some(destination.dimension),
             ) {
                 if let Some(addr) = addr_of(env, victim) {
@@ -97,26 +106,30 @@ pub fn teleport(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                         std::slice::from_ref(&dest_name),
                     );
                 }
-                cx.out.success(
-                    "commands.tp.success",
-                    vec![name_of(victim), dest_name.clone()],
-                );
-                done += 1;
+                moved.push(name_of(victim));
             }
         }
-        cx.out.count(done);
+        // BDS 1.26.70.3 names every victim in one answer and counts the destination too (`/tp @e[type=cow] @s` with
+        // two cows: "Cow, Cow", 3; suite `commandes-tp`).
+        if !moved.is_empty() {
+            let count = moved.len() as u32 + 1;
+            cx.out
+                .success("commands.tp.success", vec![moved.join(", "), dest_name]);
+            cx.out.count(count);
+        }
         return;
     }
 
     let Some(coords) = parsed.coords("destination") else {
         return;
     };
-    let feet = coords.resolve_centered(cx.origin.anchor_position(), cx.origin.rotation);
-    if feet[0].abs() > WORLD_LIMIT || feet[2].abs() > WORLD_LIMIT {
-        cx.out.error("commands.tp.outOfWorld", Vec::new());
-        return;
-    }
-    // Regard : `facing <position>` ou `facing <entité>`.
+    let mut feet = coords.resolve_centered(cx.origin.anchor_position(), cx.origin.rotation);
+    feet[0] = feet[0].clamp(-WORLD_LIMIT, WORLD_LIMIT);
+    feet[2] = feet[2].clamp(-WORLD_LIMIT, WORLD_LIMIT);
+    // BDS keeps positions in 32-bit floats: 29999999.9 is answered as 30000000.00.
+    let feet = feet.map(|v| f64::from(v as f32));
+    // Where to look: `facing <position>` or `facing <entity>`. BDS 1.26.70.3 looks from the feet of the victim at the
+    // feet of an entity (suite `commandes-tp`, harnesses `teleport-12` and `teleport-13`).
     let look_target = if let Some(position) = super::position(cx, parsed, "lookAtPosition") {
         Some(position)
     } else if let Some(target) = parsed.target("lookAtEntity") {
@@ -126,29 +139,23 @@ pub fn teleport(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         let Some(entity) = found.first() else {
             return;
         };
-        Some([
-            f64::from(entity.position[0]),
-            f64::from(entity.position[1]) + entity_eye_height(entity),
-            f64::from(entity.position[2]),
-        ])
+        Some(entity.position.map(f64::from))
     } else {
         None
     };
-    let mut done = 0;
+    let mut moved = Vec::new();
     for victim in &victims {
         let rotation = match look_target {
-            Some(target) => Some(look_at(
-                [feet[0], feet[1] + entity_eye_height(victim), feet[2]],
-                target,
-            )),
+            Some(target) => Some(look_at(feet, target)),
             None => {
                 let yaw = angle(parsed, "yRot", victim.rotation[0]);
                 let pitch = angle(parsed, "xRot", victim.rotation[1]);
                 match (yaw, pitch) {
                     (None, None) => None,
+                    // A given pitch stops at 89 (`-100` gives -89), `facing` reaches 90.
                     (yaw, pitch) => Some([
-                        yaw.unwrap_or(victim.rotation[0]),
-                        pitch.unwrap_or(victim.rotation[1]).clamp(-90.0, 90.0),
+                        wrap_yaw(yaw.unwrap_or(victim.rotation[0])),
+                        pitch.unwrap_or(victim.rotation[1]).clamp(-89.0, 89.0),
                     ]),
                 }
             }
@@ -169,22 +176,16 @@ pub fn teleport(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         if let Some(addr) = addr_of(env, victim) {
             notify(env, addr, "commands.tp.successVictim", &[coords_text(feet)]);
         }
+        moved.push(name_of(victim));
+    }
+    if !moved.is_empty() {
+        let [x, y, z] = feet.map(fmt2);
         cx.out.success(
             "commands.tp.success.coordinates",
-            vec![name_of(victim), fmt2(feet[0]), fmt2(feet[1]), fmt2(feet[2])],
+            vec![moved.join(", "), x, y, z],
         );
-        done += 1;
     }
-    cx.out.count(done);
-}
-
-/// Hauteur des yeux d'une entité (joueurs : 1,62 ; autres : 85 % de la hauteur, comme le jeu).
-fn entity_eye_height(entity: &SelectorEntity) -> f64 {
-    if entity.is_player {
-        PLAYER_EYE_HEIGHT
-    } else {
-        f64::from(entity.size[1]) * 0.85
-    }
+    cx.out.count(moved.len() as u32);
 }
 
 // --- /spreadplayers ---
@@ -404,5 +405,26 @@ mod tests {
         assert!(yaw.abs() < 1e-4);
         let [_, pitch] = look_at([0.0, 0.0, 0.0], [0.0, 5.0, 0.0]);
         assert!((pitch + 90.0).abs() < 1e-4);
+    }
+
+    // Expected values: the MovePlayer packets of BDS 1.26.70.3 (suite `commandes-tp`, harnesses `teleport-12` and
+    // `teleport-13`).
+    #[test]
+    fn rotations_follow_bds() {
+        assert_eq!(look_at([0.5, 200.0, 0.5], [0.5, 200.0, 0.5]), [0.0, 0.0]);
+        assert_eq!(
+            look_at([0.5, 200.0, 0.5], [0.5, 200.0, -0.5]),
+            [-180.0, 0.0]
+        );
+        assert_eq!(look_at([0.5, 200.0, 0.5], [0.5, 200.001, 0.5])[1], -90.0);
+        assert_eq!(
+            [
+                wrap_yaw(180.0),
+                wrap_yaw(190.0),
+                wrap_yaw(400.0),
+                wrap_yaw(-720.0)
+            ],
+            [-180.0, -170.0, 40.0, 0.0]
+        );
     }
 }
