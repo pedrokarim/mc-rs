@@ -8,6 +8,7 @@ mod corrections;
 mod dimension;
 mod forms;
 mod health;
+mod input_tick;
 mod item_use;
 mod knockback;
 mod maps;
@@ -548,6 +549,7 @@ impl Connection {
             }
         };
 
+        self.receive_inputs_before_command(&packets);
         self.deferred_packets = commands_before_inputs(packets).into();
         self.handle_deferred_packets()
     }
@@ -861,6 +863,8 @@ impl Connection {
 
     /// Encode a compressed (and optionally encrypted) packet.
     pub fn encode_compressed_packet(&self, pkt_id: u32, payload: &[u8]) -> Vec<u8> {
+        let stamped = input_tick::stamp(pkt_id, payload, self.entity_runtime_id, self.tick);
+        let payload = stamped.as_deref().unwrap_or(payload);
         dump_outgoing_packet(pkt_id, payload);
         let pkt_bytes = codec::encode_packet(pkt_id, payload);
         // Level 1 (fastest) : bench `batch_compression` montre ratio quasi
@@ -1064,28 +1068,4 @@ fn commands_before_inputs(packets: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod batch_order_tests {
-    use super::commands_before_inputs;
-    use mc_rs_proto::codec::encode_packet;
-    use mc_rs_proto::packets::packet_id;
-
-    #[test]
-    fn command_runs_before_the_inputs_just_before_it() {
-        let input = encode_packet(packet_id::PLAYER_AUTH_INPUT, &[1]);
-        let command = encode_packet(packet_id::COMMAND_REQUEST, &[2]);
-        let other = encode_packet(packet_id::INVENTORY_TRANSACTION, &[3]);
-        assert_eq!(
-            commands_before_inputs(vec![input.clone(), command.clone()]),
-            vec![command.clone(), input.clone()]
-        );
-        // Un autre paquet entre les deux garde l'entrée devant lui.
-        assert_eq!(
-            commands_before_inputs(vec![input.clone(), other.clone(), command.clone()]),
-            vec![input.clone(), other.clone(), command.clone()]
-        );
-        assert_eq!(
-            commands_before_inputs(vec![command.clone(), input.clone()]),
-            vec![command, input]
-        );
-    }
-}
+mod batch_order_tests;

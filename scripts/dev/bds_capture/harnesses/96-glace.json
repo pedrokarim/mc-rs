@@ -92,7 +92,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }
@@ -135,7 +135,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }
@@ -178,7 +178,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }
@@ -222,7 +222,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }
@@ -263,7 +263,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }
@@ -305,7 +305,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         }

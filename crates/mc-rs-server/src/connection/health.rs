@@ -1431,7 +1431,7 @@ impl Connection {
             } else {
                 effect.duration_ticks
             },
-            tick: 0,
+            tick: super::input_tick::effect_tick(effect.kind, self.tick),
             ambient: effect.ambient,
         };
         self.player
@@ -1480,7 +1480,7 @@ impl Connection {
                     } else {
                         effect.duration_ticks.max(0)
                     },
-                    tick: 0,
+                    tick: super::input_tick::effect_tick(effect.kind, self.tick),
                     ambient: effect.ambient,
                 };
                 self.player

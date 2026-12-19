@@ -65,7 +65,7 @@
       "steps": [{"respawn": true}],
       "compare": [
         {"packets": ["Respawn"]},
-        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self"}, "ignore": ["Tick"]},
+        {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self"}, "input_tick": ["Tick"]},
         {"packets": ["SetHealth"]},
         {"packets": ["UpdateAbilities"]},
         {"attributes": ["*"]},

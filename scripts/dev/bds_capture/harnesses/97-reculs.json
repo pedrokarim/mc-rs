@@ -123,7 +123,7 @@
           "where": {
             "EntityRuntimeID": "$self"
           },
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -131,7 +131,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -179,7 +179,7 @@
           "where": {
             "EntityRuntimeID": "$self"
           },
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -187,7 +187,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -249,7 +249,7 @@
           "where": {
             "EntityRuntimeID": "$self"
           },
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -257,7 +257,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -319,7 +319,7 @@
           "where": {
             "EntityRuntimeID": "$self"
           },
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },
@@ -327,7 +327,7 @@
           "packets": [
             "CorrectPlayerMovePrediction"
           ],
-          "ignore": [
+          "input_tick": [
             "Tick"
           ]
         },

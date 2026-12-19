@@ -137,6 +137,15 @@ quelques colonnes en bordure de chunk ; et une fois sur cinq, un écart de plus
 
 Les nombres à virgule sont égaux à 0,001 près, sauf `tolerance` dans le harnais.
 
+Les champs que le schéma Mojang type `PlayerInputTick` (`Tick` de MovePlayer, CorrectPlayerMovePrediction,
+UpdatePlayerGameType, SetActorData, UpdateAttributes, SetActorMotion, MobEffect) portent le tick d'une entrée du
+joueur. Le bot compte ses entrées à partir de 0 sur chaque serveur : leur valeur brute ne se compare pas. Une
+comparaison qui les liste dans `input_tick` compare leur écart au dernier `PlayerAuthInput` que le bot avait envoyé
+à l'arrivée du paquet : `$input_tick` à 2 ticks près, `$input_tick+234` au-delà, 0 gardé tel quel. BDS 1.26.70.3
+répond au tick envoyé moins un. Le bot note le tick et l'heure de chacune de ses entrées, gardés avec le relevé de
+BDS, et chaque ligne des fichiers `.jsonl` d'une passe porte `input_tick`. Avant cette mesure, 124 comparaisons
+ignoraient `Tick`, et `/gamemode` envoyait le compteur du serveur sans que le banc le voie (19 décembre 2026).
+
 L'avertissement de lenteur de BDS (`Text` au message `multiplayer.serverPerformanceWarning`) n'entre dans aucune
 comparaison : il dépend de la charge de la machine pendant la passe. Le 16 décembre 2026, il faisait échouer
 `survie-blocs/lit-et-nuit` dans la passe complète, où BDS et mc-rs jouent ensemble.
@@ -2477,6 +2486,25 @@ pistons et piston collant (poussée, limite de 12, obsidienne), observateur, dro
 de fer, rails propulsés, rail détecteur, distributeur (sons et `LevelEvent` compris) ; en cultures : rythme de
 pousse du blé, cultures mûres, canne, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre
 labourée qui sèche, feu, glace et neige, rythme des ticks aléatoires.
+
+## Champs ignorés par le banc
+
+Le 19 décembre 2026, 527 comparaisons retiraient un champ (`ignore`). Le vrai client 1.26.70 restait en survie après
+`/gamemode creative` et le banc ne le voyait pas, parce que les cinq harnais `gamemode-*` ignoraient `Tick`. Chaque
+exclusion est revue et classée : légitime (la valeur dépend de la partie et le banc ne peut pas la rapprocher),
+à rapprocher (la valeur suit une règle que le banc sait maintenant appliquer) ou défaut (mc-rs envoie autre chose
+que BDS, corrigé). Les nombres sont ceux des comparaisons.
+
+| Champ | Paquet | Comparaisons | Classement | Ce qui a été fait |
+|---|---|---|---|---|
+| `Tick` | UpdatePlayerGameType | 5 | défaut | `/gamemode` mettait le compteur du serveur, 234 ticks au-delà de l'entrée du bot ; il met le tick d'entrée de la cible. Comparé par `input_tick` |
+| `Tick` | SetActorData, UpdateAttributes, SetActorMotion | 1, 1, 4 | défaut | mc-rs mettait 0 ; BDS met le tick d'entrée dans ceux qui parlent du joueur et lui sont envoyés (4 909, 3 751 et 29 paquets relevés), 0 avant la première entrée et pour toute autre entité. Le tick est posé là où un paquet est encodé pour un joueur (`connection/input_tick.rs`). Comparé par `input_tick` |
+| `Tick` | MobEffect | 2 | défaut | mc-rs mettait 0 ; BDS met le tick d'entrée pour les cinq effets de mouvement (vitesse, lenteur, saut, lévitation, chute lente), quelle que soit leur source, et 0 pour les autres (66 paquets contre 1 100 relevés). Comparé par `input_tick` |
+| `Tick` | MovePlayer | 10 | à rapprocher | comparé par `input_tick`. `mouvement/tp-un-bloc` a montré un défaut : mc-rs ne comptait pas l'entrée reçue dans le même lot qu'une commande, que BDS a lue avant de l'exécuter (correction au tick 275, MovePlayer à 274, mc-rs un tick plus tôt). Corrigé |
+| `Tick` | CorrectPlayerMovePrediction | 101 | à rapprocher | comparé par `input_tick`, égal chez les deux serveurs dans les 101 comparaisons |
+
+Les autres champs (`StackNetworkID`, `WindowID`, images des cartes, `EntityMetadata.*`, `OnGround`, `Position`…)
+suivent dans les commits du chantier « Ticks du joueur et champs ignorés par le banc ».
 
 ## État
 
