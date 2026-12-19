@@ -27,7 +27,7 @@ import (
 // observations), la palette de blocs de mc-rs (texte des blocs relevés) et les ports du banc.
 
 // bdsCacheFormat : format des fichiers gardés ; à monter quand bdsCacheMeta change de sens.
-const bdsCacheFormat = 1
+const bdsCacheFormat = 2
 
 // bdsCacheKeep : entrées gardées par suite (passes complètes et jeux `-only` différents).
 const bdsCacheKeep = 6
@@ -44,6 +44,8 @@ type bdsCacheMeta struct {
 	Steps     map[string][]string  `json:"steps"`
 	Life      map[string]string    `json:"life"`
 	Self      bdsCacheIdentity     `json:"self"`
+	// Inputs: the bot's PlayerAuthInput ticks (format 2), the reference of the `input_tick` comparisons.
+	Inputs []inputMark `json:"inputs"`
 }
 
 // bdsCacheIdentity : le joueur du banc vu par BDS, pour normaliser ses identifiants comme à la passe jouée.
@@ -160,7 +162,7 @@ func (c bdsCache) load(cfg parityConfig, s *suite, out string) *targetRun {
 		return nil
 	}
 	stub := &botSession{target: "bds", selfRuntime: meta.Self.Runtime, selfUnique: meta.Self.Unique, hashes: meta.Self.Hashes,
-		itemNames: recordItemNames(records)}
+		itemNames: recordItemNames(records), inputs: meta.Inputs}
 	stub.surv.formerRuntime, stub.surv.formerUnique = meta.Self.FormerRuntime, meta.Self.FormerUnique
 	run := &targetRun{target: "bds", loginEnd: meta.LoginEnd, windows: meta.Windows, live: meta.Live,
 		steps: meta.Steps, life: meta.Life, packets: decodeRecords(records),
@@ -195,8 +197,10 @@ func (c bdsCache) save(s *suite, ref *targetRun, out string) {
 	}
 	self := bdsCacheIdentity{Name: ref.norm.name, XUID: ref.norm.xuid, Identity: ref.norm.identity,
 		Runtime: ref.norm.selfRuntime, Unique: ref.norm.selfUnique, Hashes: ref.norm.hashes}
+	var inputs []inputMark
 	if b := ref.norm.bot; b != nil {
 		b.mu.Lock()
+		inputs = append(inputs, b.inputs...)
 		self.FormerRuntime = append([]uint64(nil), b.surv.formerRuntime...)
 		self.FormerUnique = append([]int64(nil), b.surv.formerUnique...)
 		// After a reconnection the player has new numbers, kept by the bot: the normalizer still holds those of the
@@ -211,7 +215,8 @@ func (c bdsCache) save(s *suite, ref *targetRun, out string) {
 		names[i] = h.Name
 	}
 	meta := bdsCacheMeta{Format: bdsCacheFormat, Suite: s.Suite, Harnesses: names, Saved: time.Now(),
-		LoginEnd: ref.loginEnd, Windows: ref.windows, Live: ref.live, Steps: ref.steps, Life: ref.life, Self: self}
+		LoginEnd: ref.loginEnd, Windows: ref.windows, Live: ref.live, Steps: ref.steps, Life: ref.life, Self: self,
+		Inputs: inputs}
 	data, err := json.Marshal(meta)
 	if err != nil {
 		log.Printf("[bds] relevé non gardé : %v", err)

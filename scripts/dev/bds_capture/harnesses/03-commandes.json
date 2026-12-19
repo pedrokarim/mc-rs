@@ -62,7 +62,7 @@
       "steps": [{"command": "/gamemode creative"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
         {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
@@ -73,7 +73,7 @@
       "steps": [{"command": "/gamemode survival"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
         {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
@@ -85,7 +85,7 @@
       "steps": [{"command": "/gamemode adventure"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
         {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
@@ -97,7 +97,7 @@
       "steps": [{"command": "/gamemode spectator"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
         {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]
@@ -109,7 +109,7 @@
       "steps": [{"command": "/gamemode survival"}],
       "compare": [
         {"packets": ["CommandOutput", "Text"]},
-        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "ignore": ["Tick"]},
+        {"packets": ["SetPlayerGameType", "UpdatePlayerGameType"], "input_tick": ["Tick"]},
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
         {"packets": ["SetActorData"], "where": {"EntityRuntimeID": "$self"}, "fields": ["EntityMetadata.0", "EntityMetadata.92"]}
       ]

@@ -564,6 +564,10 @@ func dumpWindow(path string, pks []decodedPacket, from, to uint64, n *normalizer
 			continue
 		}
 		line := map[string]any{"ms": p.ms, "name": p.name}
+		// The bot's last input at that moment, to read the PlayerInputTick fields against it.
+		if tick, ok := n.bot.lastInputTick(p.ms); ok {
+			line["input_tick"] = tick
+		}
 		switch p.name {
 		case "LevelChunk", "SubChunk", "CraftingData", "CreativeContent", "ItemRegistry", "BiomeDefinitionList",
 			"AvailableCommands", "VoxelShapes", "JigsawStructureData", "AvailableActorIdentifiers", "TrimData":

@@ -234,6 +234,9 @@ type compareSpec struct {
 	Fields []string `json:"fields"`
 	// Champs retirés avant comparaison.
 	Ignore []string `json:"ignore"`
+	// PlayerInputTick fields (`Tick`), compared by their distance to the bot's last input when the packet arrived
+	// instead of their raw value (parity_input_tick.go).
+	InputTick []string `json:"input_tick"`
 	// Champ entier → numéros de bits gardés : la valeur devient la liste de ces bits levés (drapeaux d'entité
 	// `EntityMetadata.0` réduits à ceux que le harnais mesure).
 	Bits map[string][]int `json:"bits"`

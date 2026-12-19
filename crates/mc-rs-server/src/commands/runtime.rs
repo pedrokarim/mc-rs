@@ -88,6 +88,9 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn player_dimension(&self, addr: SocketAddr) -> Option<i32>;
     fn player_name(&self, addr: SocketAddr) -> Option<String>;
     fn player_gamemode(&self, addr: SocketAddr) -> Option<i32>;
+    /// Tick of the player's last processed `PlayerAuthInput`, the `PlayerInputTick` that BDS puts in the packets
+    /// about the player (UpdatePlayerGameType); never the server's own tick counter.
+    fn player_input_tick(&self, addr: SocketAddr) -> Option<u64>;
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String>;
     fn remove_entity(&mut self, entity_id: u64) -> Result<(), String>;
     fn set_time(&mut self, time: i32);

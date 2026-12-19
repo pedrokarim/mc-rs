@@ -56,12 +56,12 @@ pub fn gamemode(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         );
         if env.rt.player_gamemode(addr) != Some(mode) {
             env.rt.set_player_gamemode(addr, mode);
-            // UpdatePlayerGameType (gophertunnel `update_player_game_type.go`) : type, identifiant
-            // unique, tick.
+            // UpdatePlayerGameType: type, unique ID and the target's input tick, as BDS 1.26.70.3; a server
+            // tick ahead of the client's inputs keeps the real client in its former mode.
             let mut w = ProtoWriter::new();
             w.write_var_i32(network);
             w.write_var_i64(target.unique_id);
-            w.write_var_u64(env.rt.game_tick());
+            w.write_var_u64(env.rt.player_input_tick(addr).unwrap_or(0));
             env.rt
                 .broadcast_packet(packet_id::UPDATE_PLAYER_GAME_TYPE, &w.into_bytes());
         }

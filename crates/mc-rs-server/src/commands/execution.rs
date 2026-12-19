@@ -2,20 +2,6 @@
 
 use super::*;
 
-/// Position cible (position des yeux) lors d'un changement de dimension.
-/// OW↔Nether applique le ratio 1:8 (cf. `dimensions::nether_portal_coordinate`) ;
-/// vers l'End → plateforme. Y choisis pour atterrir sur le sol placeholder (DIM-D) ;
-/// affinés quand les vrais générateurs/portails arriveront (DIM-E→H).
-pub(super) fn dimension_target_position(from: i32, to: i32, pos: [f32; 3]) -> [f32; 3] {
-    match (from, to) {
-        (0, 1) => [pos[0] / 8.0, 3.0, pos[2] / 8.0],
-        (1, 0) => [pos[0] * 8.0, 100.0, pos[2] * 8.0],
-        (_, 2) => [8.5, 3.0, 8.5],
-        (2, _) => [pos[0], 100.0, pos[2]],
-        _ => [pos[0], 3.0, pos[2]],
-    }
-}
-
 pub struct ExecutionContext<'a> {
     pub source: CommandSource,
     pub command_system: &'a ServerCommandSystem,
@@ -1029,7 +1015,8 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
     fn change_player_dimension(&mut self, addr: SocketAddr, dimension: i32) {
         if let Some(connection) = self.connections.get_mut(&addr) {
             let from = connection.current_dimension;
-            let position = dimension_target_position(from, dimension, connection.position);
+            let position =
+                super::dimension::dimension_target_position(from, dimension, connection.position);
             let packets = connection.change_dimension(dimension, position, true);
             self.registry.update_position(
                 &addr,
@@ -1060,6 +1047,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         self.connections
             .get(&addr)
             .map(|connection| connection.gamemode)
+    }
+
+    fn player_input_tick(&self, addr: SocketAddr) -> Option<u64> {
+        self.connections
+            .get(&addr)
+            .map(|connection| connection.tick)
     }
 
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {

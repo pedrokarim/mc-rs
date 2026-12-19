@@ -584,6 +584,7 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			for path, bits := range c.Mask {
 				maskPath(e, pathParts(path), bits)
 			}
+			applyInputTicks(e, c.InputTick, p.ms, n)
 			if len(keep) > 0 {
 				e = keepPaths(e, keep)
 			}

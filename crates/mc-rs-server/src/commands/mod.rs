@@ -54,6 +54,8 @@ mod console;
 mod context;
 mod engine;
 mod execution;
+#[cfg(test)]
+mod gamemode_tests;
 mod helpers;
 mod inventory_query;
 mod lang;
@@ -66,6 +68,8 @@ mod state;
 mod targets;
 #[cfg(test)]
 pub(crate) mod test_runtime;
+#[cfg(test)]
+mod test_sender;
 #[cfg(test)]
 mod tests;
 mod vanilla;

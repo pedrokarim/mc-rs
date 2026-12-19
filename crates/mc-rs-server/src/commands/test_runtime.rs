@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::net::SocketAddr;
 
-use mc_rs_command::{CommandSender, SelectorEntity, SoftEnumSource};
+use mc_rs_command::SelectorEntity;
 use mc_rs_proto::packets::player::ItemStack;
 
 use super::context::{CommandCx, CommandOutputBuffer, ExecOrigin, OriginKind};
@@ -24,6 +24,8 @@ pub struct TestPlayer {
     pub position: [f32; 3],
     pub rotation: [f32; 2],
     pub gamemode: i32,
+    /// Tick of the player's last input (`PlayerAuthInput`).
+    pub input_tick: u64,
     pub dimension: i32,
     pub spawn_position: [f32; 3],
     /// 36 cases.
@@ -48,6 +50,7 @@ impl TestPlayer {
             position,
             rotation: [0.0, 0.0],
             gamemode: 0,
+            input_tick: 0,
             dimension: 0,
             spawn_position: position,
             inventory: vec![ItemStack::AIR; 36],
@@ -237,44 +240,6 @@ impl TestRuntime {
     }
 }
 
-impl CommandSender for TestRuntime {
-    fn sender_name(&self) -> &str {
-        "Console"
-    }
-
-    fn sender_is_player(&self) -> bool {
-        false
-    }
-
-    fn sender_position(&self) -> [f32; 3] {
-        [0.0, 0.0, 0.0]
-    }
-
-    fn sender_entity_id(&self) -> Option<u64> {
-        None
-    }
-
-    fn sender_is_op(&self) -> bool {
-        true
-    }
-
-    fn sender_has_permission(&self, _permission: &str) -> bool {
-        true
-    }
-}
-
-impl SoftEnumSource for TestRuntime {
-    fn soft_enum_values(&self, name: &str) -> Vec<String> {
-        if name.eq_ignore_ascii_case("online_players") {
-            let mut values: Vec<String> = self.players.iter().map(|p| p.name.clone()).collect();
-            values.sort();
-            values
-        } else {
-            Vec::new()
-        }
-    }
-}
-
 impl ServerCommandRuntime for TestRuntime {
     fn sender_addr(&self) -> Option<SocketAddr> {
         None
@@ -372,7 +337,7 @@ impl ServerCommandRuntime for TestRuntime {
     }
 
     fn change_player_dimension(&mut self, addr: SocketAddr, dimension: i32) {
-        let target = super::execution::dimension_target_position(
+        let target = super::dimension::dimension_target_position(
             self.by_addr_ref(addr).map(|p| p.dimension).unwrap_or(0),
             dimension,
             self.by_addr_ref(addr)
@@ -395,6 +360,10 @@ impl ServerCommandRuntime for TestRuntime {
 
     fn player_gamemode(&self, addr: SocketAddr) -> Option<i32> {
         self.by_addr_ref(addr).map(|p| p.gamemode)
+    }
+
+    fn player_input_tick(&self, addr: SocketAddr) -> Option<u64> {
+        self.by_addr_ref(addr).map(|p| p.input_tick)
     }
 
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String> {

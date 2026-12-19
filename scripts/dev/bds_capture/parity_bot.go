@@ -131,6 +131,9 @@ type botSession struct {
 	keysHeld *keysState
 	// stay: the bot does not fall until the end of the harness (step stay).
 	stay bool
+	// inputs: tick of each PlayerAuthInput sent and when it left (under mu), the reference of the `input_tick`
+	// comparisons (parity_input_tick.go).
+	inputs []inputMark
 }
 
 func (b *botSession) ms() uint64 { return uint64(time.Since(b.start).Milliseconds()) }
@@ -646,6 +649,7 @@ func (b *botSession) sendInput() bool {
 		b.sneakEdge = false
 	}
 	pk.InputData = flags
+	b.inputs = append(b.inputs, inputMark{Ms: b.ms(), Tick: b.tick})
 	b.tick++
 	// During a keys step the input leaves at once instead of at the next flush of the connection (every 50 ms, at
 	// a phase of its own): the correction then reaches the bot before its next input on both servers.

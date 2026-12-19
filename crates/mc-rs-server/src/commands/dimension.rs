@@ -9,6 +9,20 @@ use mc_rs_command::{
 
 use super::{register_command, resolve_player_targets, ServerCommandMap, ServerCommandRuntime};
 
+/// Position cible (position des yeux) lors d'un changement de dimension.
+/// OW↔Nether applique le ratio 1:8 (cf. `dimensions::nether_portal_coordinate`) ;
+/// vers l'End → plateforme. Y choisis pour atterrir sur le sol placeholder (DIM-D) ;
+/// affinés quand les vrais générateurs/portails arriveront (DIM-E→H).
+pub(super) fn dimension_target_position(from: i32, to: i32, pos: [f32; 3]) -> [f32; 3] {
+    match (from, to) {
+        (0, 1) => [pos[0] / 8.0, 3.0, pos[2] / 8.0],
+        (1, 0) => [pos[0] * 8.0, 100.0, pos[2] * 8.0],
+        (_, 2) => [8.5, 3.0, 8.5],
+        (2, _) => [pos[0], 100.0, pos[2]],
+        _ => [pos[0], 3.0, pos[2]],
+    }
+}
+
 /// Parse un identifiant de dimension : nom ou numéro.
 fn parse_dimension(token: &str) -> Option<i32> {
     match token.to_lowercase().as_str() {
