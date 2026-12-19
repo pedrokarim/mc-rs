@@ -1085,8 +1085,9 @@ Trois features sont codées par BDS, lues dans le code 1.26.52.3 :
 
 Même taïga : 55,7 % des cases de plantes au bloc de BDS (15,1 % avant). Les 15 buissons de baies sont à leur bloc
 avec leur croissance, 55 fougères sur 84 et 21 grandes fougères sur 35. Les champignons ne sont que 2 sur 8 au même
-bloc et mc-rs en pose 5 : l’ombre ne voit que les arbres du chunk d’origine, pas ceux des chunks voisins (`shortcut:`
-dans `Proxy::shaded`). Sur tout le rectangle, 19,9 % des cases de plantes (8,0 %) : la forêt qui le borde n’a pas
+bloc et mc-rs en pose 5 : l’ombre ne voit que les arbres du chunk d’origine (`shortcut:` dans `Proxy::shaded`). Les
+arbres des chunks voisins nord et ouest n’en mettent que 3 au bloc (voir « Décor des chunks voisins »).
+Sur tout le rectangle, 19,9 % des cases de plantes (8,0 %) : la forêt qui le borde n’a pas
 encore ses règles d’herbe. L’ancienne pose de buissons de baies de mc-rs s’arrête dans les biomes dont les règles
 posent l’herbe. Forêt, forêt de bouleaux, plaines enneigées, savane, jungle, marais, plaines et forêt de fleurs
 inchangées.
@@ -1125,6 +1126,27 @@ paires, faussées par un jeu lancé à côté, ne comptent pas) : vue complète
 2,7 à 3,1 s), téléportation complète en 3,4 à 3,6 s et une fois 6,3 s (`main` 3,5 à 4,1 s), dans la plage de BDS
 (1,9 à 4,7 s et 8,1 à 10,0 s). Sur un thread épinglé, `noise_generation_throughput` donne 22,7 et 25,9 s pour les 797
 chunks, contre 23,3 et 27,7 s pour `main`.
+
+### Décor des chunks voisins
+
+Le plan d’un chunk d’origine est calculé seul : ses tirages ne voient que ses propres blocs. Sur BDS, un chunk se
+décore après une partie de ses voisins, dans l’ordre où les chunks se chargent, et voit leurs arbres. Plusieurs
+écarts y ont été rattachés : l’ombre des champignons de la taïga, les lianes de la jungle, les troncs de jungle et
+de méga-taïga en trop. Deux variantes ont été mesurées le 19 décembre sur les relevés de BDS 1.26.70.3, le plan de
+chaque chunk voyant ceux de ses voisins nord et ouest, calculés sans leurs propres voisins pour que le résultat ne
+dépende pas du chunk qui le calcule.
+
+Quand les blocs voisins comptent pour tout, les arbres reculent partout : de 31,3 à 14,2 % des cases d’arbres au
+bloc de BDS dans la jungle, de 83,4 à 66,5 % dans le marais, de 75,4 à 43,4 % dans la méga-taïga. Avec les voisins
+sud et est, 18,5 et 67,1 %. Un arbre qu’une feuille voisine empêche de pousser ne tire pas son houppier, et tous
+les arbres suivants du chunk se décalent ; les relevés de BDS ne montrent pas ce décalage, donc BDS n’y voit pas les
+arbres voisins au moment de poser les siens.
+
+Quand les arbres voisins servent seulement aux lianes et à l’ombre des champignons, sans arrêter d’arbre, le gain
+est nul : 1 312 lianes de la jungle au bloc de BDS sur 6 035 (1 311 avant), 1 951 sur 2 327 dans le marais (sans
+changement), 3 champignons de la taïga sur 8 (2 avant). Dans la jungle, les lianes manquent parce que les arbres
+diffèrent : mc-rs pose 296 troncs là où BDS en a 167. Aucune des deux variantes n’est gardée ; le patch de la
+seconde doublait le calcul des plans pour ce gain.
 
 ### Grove : pins et épicéas de montagne
 

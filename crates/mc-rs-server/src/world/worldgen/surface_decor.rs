@@ -995,7 +995,9 @@ impl Proxy<'_> {
     /// trunks out of 192 at their column this way, 142 when the wildflowers count).
     // shortcut: on a BDS 1.26.70.3 jungle (50 tries a chunk) 167 trunks stand where mc-rs grows 296, half of the first
     // tries of a chunk failing on clear ground; a heightmap that sees the leaves of the chunk gives 253 trunks but
-    // fewer at their column (41 against 60), to revisit with the decoration order of the neighbouring chunks.
+    // fewer at their column (41 against 60). Trees of the north and west neighbouring plans that stop a trunk bring
+    // the jungle down from 31.3 to 14.2 percent of tree cells at their block; to revisit with the order in which BDS
+    // decorates a chunk and its neighbours.
     fn tree_height(&self, x: i32, z: i32) -> i32 {
         (self.top_of)(x, z) + 1
     }
@@ -1060,8 +1062,9 @@ impl Proxy<'_> {
     /// that is not see-through stands in the ten above it. The leaves count (the eight brown mushrooms of a BDS
     /// 1.26.70.3 taiga all pass with them, none without).
     // shortcut: the heightmap is the noise and the blocks are the trees of the origin chunk, without those of its
-    // neighbours, and a tree block higher than ten above counts as the heightmap does; to revisit with the decoration
-    // order of the neighbouring chunks.
+    // neighbours, and a tree block higher than ten above counts as the heightmap does; with the trees of the north
+    // and west neighbouring plans, 3 brown mushrooms of a BDS 1.26.70.3 taiga out of 8 are at their block (2
+    // without); to revisit with the order in which BDS decorates a chunk and its neighbours.
     fn shaded(&self, p: [i32; 3]) -> bool {
         (self.top_of)(p[0], p[2]) > p[1]
             || (p[1] + 1..p[1] + 40)
@@ -1070,8 +1073,9 @@ impl Proxy<'_> {
 
     /// Whether a vine hangs on the side of `p`: the noise, or a log or leaves a tree placed (on a BDS 1.26.70.3
     /// jungle, 2 897 vines hang on leaves, 1 143 on logs and 141 on grass blocks).
-    // shortcut: the trees of the neighbouring origin chunks are not in the proxy, so the vines that hang on them
-    // are missed; to revisit with the decoration order of the neighbouring chunks.
+    // shortcut: the trees of the neighbouring origin chunks are not in the proxy; with those of the north and west
+    // plans, 1312 jungle vines of BDS 1.26.70.3 out of 6035 are at their block (1311 without), the gap coming from
+    // the jungle trees that differ; to revisit with the order in which BDS decorates a chunk and its neighbours.
     fn holds_vine(&self, p: [i32; 3]) -> bool {
         match self.placed.get(&p) {
             Some(b) => {
