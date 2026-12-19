@@ -62,7 +62,6 @@
 "mc-rs-server/src/enchantments.rs::info" = 394
 "mc-rs-server/src/entity_interact/plan.rs::plan" = 158
 "mc-rs-server/src/entity_interact/state.rs::for_kind" = 228
-"mc-rs-server/src/inventory_manager/actions.rs::process_action" = 221
 "mc-rs-server/src/item_entities.rs::tick" = 180
 "mc-rs-server/src/main.rs::apply_explosion" = 178
 "mc-rs-server/src/main.rs::main" = 2189

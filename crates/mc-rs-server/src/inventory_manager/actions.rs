@@ -30,22 +30,7 @@ impl InventoryManager {
             StackRequestAction::Swap {
                 source,
                 destination,
-            } => {
-                let a = self.slot_for(source)?;
-                self.match_stack(source, a, ex, ItemStackResponse::RESULT_INVALID_SOURCE)?;
-                let b = self.slot_for(destination)?;
-                ex.record(source, a.0, a.1);
-                ex.record(destination, b.0, b.1);
-                let item_of = |(k, c): (InvKey, usize)| {
-                    inv.slot_ref(k, c)
-                        .map(|w| w.item.clone())
-                        .unwrap_or(ItemStack::AIR)
-                };
-                self.check_window_accepts(a.0, a.1, &item_of(b))?;
-                self.check_window_accepts(b.0, b.1, &item_of(a))?;
-                self.swap_items(inv, a, b);
-                Ok(())
-            }
+            } => self.swap(inv, source, destination, ex),
             StackRequestAction::Drop { count, source } => {
                 let dropped = self.remove_from_slot(inv, source, *count as u16, ex)?;
                 ex.drops.push(dropped);
@@ -70,32 +55,7 @@ impl InventoryManager {
                 hotbar_slot,
                 predicted_durability,
                 network_stack_id: _,
-            } => {
-                // PMMP `ItemStackRequestExecutor` (MineBlockStackRequestAction) : la durabilité prédite par le
-                // client, dans [0, maxDurability], est appliquée à l'item tenu ; la prédiction enregistrée évite un
-                // renvoi du slot (sinon « snap-back » de la durabilité).
-                let info = SlotInfo {
-                    container_id: ui_id::HOTBAR,
-                    slot_id: *hotbar_slot as u8,
-                    stack_id: 0,
-                    dynamic_id: None,
-                };
-                if let Some((key, core_slot)) = self.resolve_slot_info(&info) {
-                    if let Some(item) = inv.slot_ref(key, core_slot).map(|w| w.item.clone()) {
-                        if let Some(max) = crate::durability::max_durability(&item) {
-                            let pred = *predicted_durability;
-                            if pred >= 0 && pred <= max as i32 {
-                                let mut new_item = item.clone();
-                                crate::durability::set_damage(&mut new_item, pred as u32);
-                                self.add_predicted_slot_change(key, core_slot, new_item.clone());
-                                self.set_slot(inv, key, core_slot, new_item);
-                            }
-                        }
-                    }
-                    ex.record(&info, key, core_slot);
-                }
-                Ok(())
-            }
+            } => self.mine_block(inv, hotbar_slot, predicted_durability, ex),
             StackRequestAction::CraftCreative {
                 creative_item_network_id,
             } => {
@@ -110,49 +70,7 @@ impl InventoryManager {
             }
             StackRequestAction::CraftRecipe { recipe_id, times }
             | StackRequestAction::CraftRecipeAuto { recipe_id, times } => {
-                // Échange avec un villageois : le serveur retire le prix de l'offre affichée.
-                let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
-                if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
-                    let payment = result.map_err(|()| "trade refused".to_string())?;
-                    for (slot, count) in payment.counts.into_iter().enumerate() {
-                        if count == 0 {
-                            continue;
-                        }
-                        let source = SlotInfo {
-                            container_id: [ui_id::TRADE2_INGREDIENT1, ui_id::TRADE2_INGREDIENT2]
-                                [slot],
-                            slot_id: ui_slot::TRADE2_INGREDIENT_START as u8 + slot as u8,
-                            stack_id: inv.trade_input[slot].stack_id,
-                            dynamic_id: None,
-                        };
-                        self.remove_from_slot(inv, &source, count, ex)?;
-                    }
-                    ex.set_next_created(Some(payment.output), false)?;
-                    ex.trade_events.push(payment.event);
-                    return Ok(());
-                }
-                // Postes : table d'enchantement (option choisie), tailleur de pierre, table de forgeron.
-                if let Ok(station) = self.open_station() {
-                    if station != crate::station::Station::Workbench {
-                        let craft = CraftAction::Recipe {
-                            id: *recipe_id,
-                            times: *times,
-                        };
-                        return self.station_craft(inv, station, craft, ex, ctx);
-                    }
-                }
-                // PMMP `beginCrafting` : recette désignée par son identifiant réseau, vérifiée contre la grille.
-                if *times < 1 {
-                    return Err("Cannot craft a recipe less than 1 time".into());
-                }
-                let (output, restored) = self
-                    .match_recipe_by_net_id(inv, *recipe_id)
-                    .ok_or_else(|| format!("no matching crafting recipe {recipe_id}"))?;
-                ctx.effects.careful_restoration |= restored;
-                let mut item = output.clone();
-                item.count = output.count * (*times as u16);
-                ex.crafting = true;
-                ex.set_next_created(Some(item), false)
+                self.craft_recipe(inv, recipe_id, times, ex, ctx)
             }
             StackRequestAction::CraftRecipeOptional {
                 recipe_id,
@@ -189,27 +107,7 @@ impl InventoryManager {
                 };
                 self.station_craft(inv, station, craft, ex, ctx)
             }
-            StackRequestAction::Consume { count, source } => {
-                // PMMP `CraftingConsumeInputStackRequestAction` : retire l'ingrédient (l'équilibre est vérifié par
-                // la recette). Après une recette de poste, les entrées sont déjà prises : la case est seulement
-                // reprise dans la réponse.
-                if !ex.trade_events.is_empty() && self.slot_for(source)?.0 == InvKey::TradeInput {
-                    return Ok(());
-                }
-                if ex.station_craft {
-                    let (key, core) = self.slot_for(source)?;
-                    ex.record(source, key, core);
-                    return Ok(());
-                }
-                if !ex.crafting {
-                    return Err(
-                        "Expected CraftRecipe or CraftRecipeAuto action to precede this action"
-                            .into(),
-                    );
-                }
-                self.remove_from_slot(inv, source, *count as u16, ex)?;
-                Ok(())
-            }
+            StackRequestAction::Consume { count, source } => self.consume(inv, count, source, ex),
             StackRequestAction::Create { .. } => {
                 // PMMP `CraftingCreateSpecificResultStackRequestAction` : choisit le résultat d'une recette à
                 // sorties multiples. Nos recettes n'ont qu'un résultat, déjà posé par CraftRecipe.
@@ -223,6 +121,146 @@ impl InventoryManager {
                 Err(format!("Unhandled item stack request action {code}"))
             }
         }
+    }
+
+    /// Swap: both slots change places, each checked against the window that takes the other's item.
+    fn swap(
+        &mut self,
+        inv: &mut PlayerInventory,
+        source: &SlotInfo,
+        destination: &SlotInfo,
+        ex: &mut Executor,
+    ) -> Result<(), String> {
+        let a = self.slot_for(source)?;
+        self.match_stack(source, a, ex, ItemStackResponse::RESULT_INVALID_SOURCE)?;
+        let b = self.slot_for(destination)?;
+        ex.record(source, a.0, a.1);
+        ex.record(destination, b.0, b.1);
+        let item_of = |(k, c): (InvKey, usize)| {
+            inv.slot_ref(k, c)
+                .map(|w| w.item.clone())
+                .unwrap_or(ItemStack::AIR)
+        };
+        self.check_window_accepts(a.0, a.1, &item_of(b))?;
+        self.check_window_accepts(b.0, b.1, &item_of(a))?;
+        self.swap_items(inv, a, b);
+        Ok(())
+    }
+
+    /// MineBlock: the durability the client predicts for the held tool.
+    fn mine_block(
+        &mut self,
+        inv: &mut PlayerInventory,
+        hotbar_slot: &i32,
+        predicted_durability: &i32,
+        ex: &mut Executor,
+    ) -> Result<(), String> {
+        // PMMP `ItemStackRequestExecutor` (MineBlockStackRequestAction) : la durabilité prédite par le
+        // client, dans [0, maxDurability], est appliquée à l'item tenu ; la prédiction enregistrée évite un
+        // renvoi du slot (sinon « snap-back » de la durabilité).
+        let info = SlotInfo {
+            container_id: ui_id::HOTBAR,
+            slot_id: *hotbar_slot as u8,
+            stack_id: 0,
+            dynamic_id: None,
+        };
+        if let Some((key, core_slot)) = self.resolve_slot_info(&info) {
+            if let Some(item) = inv.slot_ref(key, core_slot).map(|w| w.item.clone()) {
+                if let Some(max) = crate::durability::max_durability(&item) {
+                    let pred = *predicted_durability;
+                    if pred >= 0 && pred <= max as i32 {
+                        let mut new_item = item.clone();
+                        crate::durability::set_damage(&mut new_item, pred as u32);
+                        self.add_predicted_slot_change(key, core_slot, new_item.clone());
+                        self.set_slot(inv, key, core_slot, new_item);
+                    }
+                }
+            }
+            ex.record(&info, key, core_slot);
+        }
+        Ok(())
+    }
+
+    /// CraftRecipe and CraftRecipeAuto: a trade, a station recipe or a crafting grid recipe.
+    fn craft_recipe(
+        &mut self,
+        inv: &mut PlayerInventory,
+        recipe_id: &u32,
+        times: &u8,
+        ex: &mut Executor,
+        ctx: &mut crate::station::CraftContext,
+    ) -> Result<(), String> {
+        use crate::station::CraftAction;
+        // Échange avec un villageois : le serveur retire le prix de l'offre affichée.
+        let inputs = [&inv.trade_input[0].item, &inv.trade_input[1].item];
+        if let Some(result) = self.trade.craft(inputs, *recipe_id, *times) {
+            let payment = result.map_err(|()| "trade refused".to_string())?;
+            for (slot, count) in payment.counts.into_iter().enumerate() {
+                if count == 0 {
+                    continue;
+                }
+                let source = SlotInfo {
+                    container_id: [ui_id::TRADE2_INGREDIENT1, ui_id::TRADE2_INGREDIENT2][slot],
+                    slot_id: ui_slot::TRADE2_INGREDIENT_START as u8 + slot as u8,
+                    stack_id: inv.trade_input[slot].stack_id,
+                    dynamic_id: None,
+                };
+                self.remove_from_slot(inv, &source, count, ex)?;
+            }
+            ex.set_next_created(Some(payment.output), false)?;
+            ex.trade_events.push(payment.event);
+            return Ok(());
+        }
+        // Postes : table d'enchantement (option choisie), tailleur de pierre, table de forgeron.
+        if let Ok(station) = self.open_station() {
+            if station != crate::station::Station::Workbench {
+                let craft = CraftAction::Recipe {
+                    id: *recipe_id,
+                    times: *times,
+                };
+                return self.station_craft(inv, station, craft, ex, ctx);
+            }
+        }
+        // PMMP `beginCrafting` : recette désignée par son identifiant réseau, vérifiée contre la grille.
+        if *times < 1 {
+            return Err("Cannot craft a recipe less than 1 time".into());
+        }
+        let (output, restored) = self
+            .match_recipe_by_net_id(inv, *recipe_id)
+            .ok_or_else(|| format!("no matching crafting recipe {recipe_id}"))?;
+        ctx.effects.careful_restoration |= restored;
+        let mut item = output.clone();
+        item.count = output.count * (*times as u16);
+        ex.crafting = true;
+        ex.set_next_created(Some(item), false)
+    }
+
+    /// Consume: an ingredient of the recipe the request crafts.
+    fn consume(
+        &mut self,
+        inv: &mut PlayerInventory,
+        count: &u8,
+        source: &SlotInfo,
+        ex: &mut Executor,
+    ) -> Result<(), String> {
+        // PMMP `CraftingConsumeInputStackRequestAction` : retire l'ingrédient (l'équilibre est vérifié par
+        // la recette). Après une recette de poste, les entrées sont déjà prises : la case est seulement
+        // reprise dans la réponse.
+        if !ex.trade_events.is_empty() && self.slot_for(source)?.0 == InvKey::TradeInput {
+            return Ok(());
+        }
+        if ex.station_craft {
+            let (key, core) = self.slot_for(source)?;
+            ex.record(source, key, core);
+            return Ok(());
+        }
+        if !ex.crafting {
+            return Err(
+                "Expected CraftRecipe or CraftRecipeAuto action to precede this action".into(),
+            );
+        }
+        self.remove_from_slot(inv, source, *count as u16, ex)?;
+        Ok(())
     }
 
     /// Recette d'un poste : résultat posé dans la sortie, entrées retirées de ses cases.
