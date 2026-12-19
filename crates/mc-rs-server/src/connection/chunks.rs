@@ -6,6 +6,9 @@ use mc_rs_proto::packets::packet_id;
 
 use super::{Connection, ConnectionState, CHUNKS_PER_TICK};
 
+mod failures;
+pub use failures::failed_sub_chunks;
+
 /// Chunks absents demandés d'avance aux workers par joueur et par envoi : assez pour occuper les 14 workers
 /// entre deux envois (un tick de jeu, 50 ms, pour un chunk qui en coûte 100 à 130 sur une machine chargée),
 /// assez peu pour ne pas générer pour rien les chunks d'une zone que le joueur quitte. À 16, les workers
@@ -271,9 +274,9 @@ impl Connection {
         let min_index = bounds.min_y >> 4;
         let count = bounds.sub_chunks() as i32;
         let mut heights: std::collections::HashMap<(i32, i32), ColumnHeights> = Default::default();
-        let entries = {
+        let entries: Vec<SubChunkEntry> = {
             let cache = self.chunk_cache.lock().unwrap();
-            request
+            let entries: Vec<SubChunkEntry> = request
                 .offsets
                 .iter()
                 .map(|&offset| {
@@ -305,7 +308,9 @@ impl Connection {
                         .or_insert_with(|| column_heights(col, bounds.min_y));
                     sub_chunk_entry(col, offset, index as usize, y, column_heights)
                 })
-                .collect()
+                .collect();
+            failures::report(self, &cache, &request, &entries);
+            entries
         };
         let packet = SubChunk {
             dimension: request.dimension,

@@ -3,7 +3,7 @@ mod block_use;
 mod book;
 mod buckets;
 mod chat;
-mod chunks;
+pub(crate) mod chunks;
 mod corrections;
 mod dimension;
 mod forms;

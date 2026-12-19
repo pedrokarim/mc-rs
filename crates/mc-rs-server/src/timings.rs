@@ -343,9 +343,10 @@ impl Timings {
             self.longest_receive.as_secs_f64() * 1000.0
         ));
         lines.push(format!(
-            "Chunks chargés hors des workers : {} ; chunks déchargés : {}",
+            "Chunks chargés hors des workers : {} ; chunks déchargés : {} ; sous-chunks refusés depuis le démarrage : {}",
             crate::world::chunk_cache::inline_loads().saturating_sub(self.inline_loads_since),
-            crate::world::chunk_cache::unloaded_chunks().saturating_sub(self.unloaded_since)
+            crate::world::chunk_cache::unloaded_chunks().saturating_sub(self.unloaded_since),
+            crate::connection::chunks::failed_sub_chunks()
         ));
         for (name, stats) in sorted {
             lines.push(format!(

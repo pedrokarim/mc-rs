@@ -1589,7 +1589,7 @@ impl ChunkCache {
         self.dirty.len()
     }
 }
-
+mod column_state;
 #[cfg(test)]
 mod tests {
     use std::fs;
