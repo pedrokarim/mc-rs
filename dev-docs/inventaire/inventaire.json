@@ -34967,14 +34967,14 @@
    "domain": "Effets",
    "id": "minecraft:jump_boost",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, station/beacon.rs",
+   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, station/beacon.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:levitation",
    "status": "fait",
-   "detail": "appliqué dans effects.rs, connection/health.rs, connection/knockback.rs",
+   "detail": "appliqué dans effects.rs, connection/health.rs, connection/input_tick.rs, connection/knockback.rs",
    "evidence": ""
   },
   {
@@ -35044,21 +35044,21 @@
    "domain": "Effets",
    "id": "minecraft:slow_falling",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, connection/knockback.rs, connection/player_motion.rs, mob_effects.rs, mob_entities.rs",
+   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, connection/knockback.rs, connection/player_motion.rs, mob_effects.rs, mob_entities.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:slowness",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_effects.rs, mob_projectiles.rs",
+   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, mob_effects.rs, mob_projectiles.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:speed",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_effects.rs",
+   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, mob_effects.rs",
    "evidence": ""
   },
   {
