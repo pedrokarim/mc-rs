@@ -6,7 +6,7 @@
 //! L'horloge n'est jamais « en pause », même avec `doDaylightCycle` à faux. Les identifiants sont le hash
 //! FNV-1 64 bits du nom (`minecraft:overworld` → 7194480507151251734).
 
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use mc_rs_proto::packets::world::{SyncWorldClocks, TimeMarker, WorldClock};
 
@@ -28,9 +28,30 @@ const OVERWORLD_MARKERS: [(&str, i32); 6] = [
 
 const DAY_LENGTH: i32 = 24_000;
 
+/// Full name of a clock or marker as a command names it: BDS 1.26.70.3 reads a name without a namespace in
+/// `minecraft:` (`day`, `overworld`) and compares names case-sensitively (`DAY` is unknown).
+pub fn qualified_name(name: &str) -> String {
+    if name.contains(':') {
+        name.to_string()
+    } else {
+        format!("minecraft:{name}")
+    }
+}
+
+/// Time of day of a marker of the Overworld clock (`minecraft:day` or `day`).
+pub fn marker_time(name: &str) -> Option<i32> {
+    let name = qualified_name(name);
+    OVERWORLD_MARKERS
+        .iter()
+        .find(|(marker, _)| *marker == name)
+        .map(|&(_, time)| time)
+}
+
 /// Heure courante du monde, publiée par `WorldState` pour les connexions qui entrent en jeu (elles
 /// n'ont pas accès à l'état du monde).
 static CURRENT_TIME: AtomicI32 = AtomicI32::new(0);
+/// Clock paused by `/time pause`, published the same way.
+static CURRENT_PAUSED: AtomicBool = AtomicBool::new(false);
 
 pub fn publish_time(time: i32) {
     CURRENT_TIME.store(time, Ordering::Relaxed);
@@ -40,6 +61,14 @@ pub fn current_time() -> i32 {
     CURRENT_TIME.load(Ordering::Relaxed)
 }
 
+pub fn publish_paused(paused: bool) {
+    CURRENT_PAUSED.store(paused, Ordering::Relaxed);
+}
+
+pub fn current_paused() -> bool {
+    CURRENT_PAUSED.load(Ordering::Relaxed)
+}
+
 /// FNV-1 64 bits (multiplication puis ou exclusif), hash des noms d'horloges et de marqueurs chez BDS.
 fn clock_id(name: &str) -> u64 {
     name.bytes().fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
@@ -47,13 +76,14 @@ fn clock_id(name: &str) -> u64 {
     })
 }
 
-/// État de l'horloge de l'Overworld (SyncWorldClocks, charge 0).
-pub fn sync_state(time: i32) -> Vec<u8> {
-    SyncWorldClocks::SyncState(vec![(clock_id(OVERWORLD_CLOCK), time, false)]).encode()
+/// État de l'horloge de l'Overworld (SyncWorldClocks, charge 0). `paused` is set by `/time pause` only:
+/// BDS 1.26.70.3 sends `Paused` true after it, and false with `doDaylightCycle` off.
+pub fn sync_state(time: i32, paused: bool) -> Vec<u8> {
+    SyncWorldClocks::SyncState(vec![(clock_id(OVERWORLD_CLOCK), time, paused)]).encode()
 }
 
 /// Registre des horloges envoyé à la connexion (SyncWorldClocks, charge 1).
-pub fn registry(time: i32) -> Vec<u8> {
+pub fn registry(time: i32, paused: bool) -> Vec<u8> {
     let markers = OVERWORLD_MARKERS
         .iter()
         .map(|&(name, marker_time)| TimeMarker {
@@ -67,7 +97,7 @@ pub fn registry(time: i32) -> Vec<u8> {
         id: clock_id(OVERWORLD_CLOCK),
         name: OVERWORLD_CLOCK.to_string(),
         time,
-        paused: false,
+        paused,
         markers,
     }])
     .encode()
@@ -88,7 +118,7 @@ mod tests {
     #[test]
     fn sizes_match_bds() {
         // Tailles des paquets de BDS pour l'heure 104 : 14 et 237 octets.
-        assert_eq!(sync_state(104).len(), 14);
-        assert_eq!(registry(104).len(), 237);
+        assert_eq!(sync_state(104, false).len(), 14);
+        assert_eq!(registry(104, false).len(), 237);
     }
 }

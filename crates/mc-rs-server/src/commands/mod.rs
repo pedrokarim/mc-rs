@@ -72,6 +72,8 @@ pub(crate) mod test_runtime;
 mod test_sender;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod time_tests;
 mod vanilla;
 /// Paquet Text des messages du jeu, aussi envoyé hors des commandes (blocs).
 pub(crate) use vanilla::{encode_text, text_type};

@@ -1,0 +1,1090 @@
+{
+  "suite": "commandes-time",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "time-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time add 1"
+        },
+        {
+          "command": "/time add 0"
+        },
+        {
+          "command": "/time add -1"
+        },
+        {
+          "command": "/time add 24000"
+        },
+        {
+          "command": "/time add 2147483647"
+        },
+        {
+          "command": "/time add -2147483648"
+        },
+        {
+          "command": "/time add 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time set 1"
+        },
+        {
+          "command": "/time set 0"
+        },
+        {
+          "command": "/time set -1"
+        },
+        {
+          "command": "/time set 24000"
+        },
+        {
+          "command": "/time set 2147483647"
+        },
+        {
+          "command": "/time set -2147483648"
+        },
+        {
+          "command": "/time set 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time set minecraft:sunrise"
+        },
+        {
+          "command": "/time set minecraft:night"
+        },
+        {
+          "command": "/time set minecraft:noon"
+        },
+        {
+          "command": "/time set minecraft:midnight"
+        },
+        {
+          "command": "/time set minecraft:day"
+        },
+        {
+          "command": "/time set minecraft:sunset"
+        },
+        {
+          "command": "/time set sunrise"
+        },
+        {
+          "command": "/time set MINECRAFT:SUNRISE"
+        },
+        {
+          "command": "/time set night"
+        },
+        {
+          "command": "/time set MINECRAFT:NIGHT"
+        },
+        {
+          "command": "/time set noon"
+        },
+        {
+          "command": "/time set MINECRAFT:NOON"
+        },
+        {
+          "command": "/time set midnight"
+        },
+        {
+          "command": "/time set MINECRAFT:MIDNIGHT"
+        },
+        {
+          "command": "/time set day"
+        },
+        {
+          "command": "/time set MINECRAFT:DAY"
+        },
+        {
+          "command": "/time set sunset"
+        },
+        {
+          "command": "/time set MINECRAFT:SUNSET"
+        },
+        {
+          "command": "/time set minecraft:unknown"
+        },
+        {
+          "command": "/time set minecraft:sunrise next"
+        },
+        {
+          "command": "/time set minecraft:sunrise previous"
+        },
+        {
+          "command": "/time set minecraft:sunrise stay"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time query time"
+        },
+        {
+          "command": "/time query daytime"
+        },
+        {
+          "command": "/time query day"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-4",
+      "domain": "commandes",
+      "description": "Overload 4 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time pause"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-5",
+      "domain": "commandes",
+      "description": "Overload 5 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time resume"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-6",
+      "domain": "commandes",
+      "description": "Overload 6 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld add 1"
+        },
+        {
+          "command": "/time of overworld add 1"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD add 1"
+        },
+        {
+          "command": "/time of minecraft:overworld add 0"
+        },
+        {
+          "command": "/time of minecraft:overworld add -1"
+        },
+        {
+          "command": "/time of minecraft:overworld add 24000"
+        },
+        {
+          "command": "/time of minecraft:overworld add 2147483647"
+        },
+        {
+          "command": "/time of minecraft:overworld add -2147483648"
+        },
+        {
+          "command": "/time of minecraft:overworld add 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-7",
+      "domain": "commandes",
+      "description": "Overload 7 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld set 1"
+        },
+        {
+          "command": "/time of overworld set 1"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD set 1"
+        },
+        {
+          "command": "/time of minecraft:overworld set 0"
+        },
+        {
+          "command": "/time of minecraft:overworld set -1"
+        },
+        {
+          "command": "/time of minecraft:overworld set 24000"
+        },
+        {
+          "command": "/time of minecraft:overworld set 2147483647"
+        },
+        {
+          "command": "/time of minecraft:overworld set -2147483648"
+        },
+        {
+          "command": "/time of minecraft:overworld set 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-8",
+      "domain": "commandes",
+      "description": "Overload 8 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld set minecraft:sunrise"
+        },
+        {
+          "command": "/time of overworld set minecraft:sunrise"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD set minecraft:sunrise"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:night"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:noon"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:midnight"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:day"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:sunset"
+        },
+        {
+          "command": "/time of minecraft:overworld set sunrise"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:SUNRISE"
+        },
+        {
+          "command": "/time of minecraft:overworld set night"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:NIGHT"
+        },
+        {
+          "command": "/time of minecraft:overworld set noon"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:NOON"
+        },
+        {
+          "command": "/time of minecraft:overworld set midnight"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:MIDNIGHT"
+        },
+        {
+          "command": "/time of minecraft:overworld set day"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:DAY"
+        },
+        {
+          "command": "/time of minecraft:overworld set sunset"
+        },
+        {
+          "command": "/time of minecraft:overworld set MINECRAFT:SUNSET"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:unknown"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:sunrise next"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:sunrise previous"
+        },
+        {
+          "command": "/time of minecraft:overworld set minecraft:sunrise stay"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-9",
+      "domain": "commandes",
+      "description": "Overload 9 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld query time"
+        },
+        {
+          "command": "/time of overworld query time"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD query time"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-10",
+      "domain": "commandes",
+      "description": "Overload 10 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld pause"
+        },
+        {
+          "command": "/time of overworld pause"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD pause"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-11",
+      "domain": "commandes",
+      "description": "Overload 11 of /time, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time of minecraft:overworld resume"
+        },
+        {
+          "command": "/time of overworld resume"
+        },
+        {
+          "command": "/time of MINECRAFT:OVERWORLD resume"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-12",
+      "domain": "commandes",
+      "description": "Lines of /time out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time set minecraft:day next"
+        },
+        {
+          "command": "/time set minecraft:night previous"
+        },
+        {
+          "command": "/time set noon stay"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-13",
+      "domain": "commandes",
+      "description": "Lines of /time out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time set unknown"
+        },
+        {
+          "command": "/time set Day"
+        },
+        {
+          "command": "/time of nether query time"
+        },
+        {
+          "command": "/time set 2147483647"
+        },
+        {
+          "command": "/time add 1"
+        },
+        {
+          "command": "/time set 2147480000"
+        },
+        {
+          "command": "/time add 10000"
+        },
+        {
+          "command": "/time set 2147471999"
+        },
+        {
+          "command": "/time add 1"
+        },
+        {
+          "command": "/time set 2147471998"
+        },
+        {
+          "command": "/time add 1"
+        },
+        {
+          "command": "/time set 2147400000"
+        },
+        {
+          "command": "/time add 2147483647"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "time-volatile",
+      "domain": "commandes",
+      "description": "Answers whose parameters depend on timing: /time query gametime, world age in ticks, counted from a start that differs by a few ticks",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time query gametime"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ],
+          "ignore": [
+            "OutputMessages.Parameters"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "daylock-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /daylock, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/daylock"
+        },
+        {
+          "command": "/daylock true"
+        },
+        {
+          "command": "/daylock false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "daylock-1",
+      "domain": "commandes",
+      "description": "Lines of /daylock out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/daylock false"
+        },
+        {
+          "command": "/daylock true"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    },
+    {
+      "name": "daylock-2",
+      "domain": "commandes",
+      "description": "Lines of /daylock out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/time resume"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/time set 1000"
+        },
+        {
+          "command": "/daylock true"
+        },
+        {
+          "command": "/time set 7000"
+        },
+        {
+          "command": "/daylock"
+        },
+        {
+          "command": "/time set 8000"
+        },
+        {
+          "command": "/time pause"
+        },
+        {
+          "command": "/daylock true"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "SyncWorldClocks"
+          ],
+          "near": [
+            "CommandOutput",
+            "Text"
+          ],
+          "collapse": true
+        }
+      ]
+    }
+  ]
+}

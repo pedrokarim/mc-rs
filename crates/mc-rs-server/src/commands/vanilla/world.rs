@@ -7,21 +7,27 @@ use super::{notify, Env};
 use crate::commands::context::CommandCx;
 use crate::game_rules::GameRuleValue;
 
-/// Horloge du monde principal (seule horloge de BDS 1.26.66.1 dans l'Overworld).
-const OVERWORLD_CLOCK: &str = "minecraft:overworld";
+use crate::world_clock::{qualified_name, OVERWORLD_CLOCK};
+
 const DAY_TICKS: i32 = 24_000;
 
-/// Repères de l'horloge (`/time set day`…), en ticks dans la journée.
-fn time_marker(name: &str) -> Option<i32> {
-    Some(match name {
-        "day" => 1_000,
-        "noon" => 6_000,
-        "sunset" => 12_000,
-        "night" => 13_000,
-        "midnight" => 18_000,
-        "sunrise" => 23_000,
-        _ => return None,
-    })
+/// What BDS 1.26.70.3 takes off a clock time that `/time add` pushes past `i32::MAX` (89 478 days minus one
+/// tick): 2 147 483 647 + 1 gives 11 649, 2 147 400 000 + 2 147 483 647 gives 2 147 411 648 (suite
+/// `commandes-time`).
+const ADD_WRAP: i64 = 2_147_471_999;
+
+/// Clock time after `/time add`, or `None` when it would fall below 0 (BDS refuses the command).
+pub fn added_time(now: i32, amount: i32) -> Option<i32> {
+    let sum = i64::from(now) + i64::from(amount);
+    if sum < 0 {
+        return None;
+    }
+    let sum = if sum > i64::from(i32::MAX) {
+        sum - ADD_WRAP
+    } else {
+        sum
+    };
+    Some(sum.min(i64::from(i32::MAX)) as i32)
 }
 
 /// Heure absolue d'un repère, relevée sur BDS (suite probe2) : `stay` le place dans le jour courant,
@@ -41,24 +47,36 @@ pub fn marker_time(now: i32, marker: i32, occurrence: &str) -> i32 {
 }
 
 fn set_time(env: &mut Env<'_>, time: i32) {
-    env.rt.set_time(time);
+    let paused = env.rt.world_state().time_paused;
+    env.rt.set_clock(time, paused);
+}
+
+fn set_paused(env: &mut Env<'_>, paused: bool) {
+    let now = env.rt.current_time();
+    env.rt.set_clock(now, paused);
 }
 
 /// `/time add|set|query|pause|resume`, `/time of <horloge> …`.
 pub fn time(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let clock = parsed
-        .text("clockName")
-        .unwrap_or(OVERWORLD_CLOCK)
-        .to_string();
-    if clock != OVERWORLD_CLOCK {
-        cx.out.error("commands.time.clock.failed", vec![clock]);
-        return;
-    }
+    let clock = match parsed.text("clockName") {
+        Some(typed) if qualified_name(typed) != OVERWORLD_CLOCK => {
+            cx.out
+                .error("commands.time.clock.failed", vec![typed.to_string()]);
+            return;
+        }
+        _ => OVERWORLD_CLOCK.to_string(),
+    };
     let now = env.rt.current_time();
     match parsed.text("mode").unwrap_or_default() {
         "add" => {
             let amount = parsed.int("amount").unwrap_or(0);
-            let new = now.wrapping_add(amount).max(0);
+            let Some(new) = added_time(now, amount) else {
+                cx.out.error(
+                    "commands.time.clock.num.tooSmall",
+                    vec![now.saturating_neg().to_string()],
+                );
+                return;
+            };
             set_time(env, new);
             cx.out.success(
                 "commands.time.clock.added",
@@ -78,7 +96,7 @@ pub fn time(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                     .text("timeMarkerName")
                     .unwrap_or_default()
                     .to_string();
-                let Some(marker) = time_marker(&name) else {
+                let Some(marker) = crate::world_clock::marker_time(&name) else {
                     cx.out
                         .error("commands.time.clock.timemarker.failed", vec![name, clock]);
                     return;
@@ -123,12 +141,12 @@ pub fn time(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             }
         }
         "pause" => {
-            env.rt.world_state().time_paused = true;
+            set_paused(env, true);
             cx.out
                 .success("commands.time.clock.paused", vec![clock, now.to_string()]);
         }
         "resume" => {
-            env.rt.world_state().time_paused = false;
+            set_paused(env, false);
             cx.out
                 .success("commands.time.clock.resumed", vec![clock, now.to_string()]);
         }
@@ -196,6 +214,12 @@ pub fn toggledownfall(env: &mut Env<'_>, cx: &mut CommandCx, _parsed: &ParsedCom
 pub fn daylock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let lock = parsed.bool_enum("lock").unwrap_or(true);
     let cycle = !lock;
+    if lock {
+        // BDS 1.26.70.3 moves the clock to the next noon before stopping it (suite commandes-time: 6 066,
+        // then `/daylock true`, gives 30 000).
+        let now = env.rt.current_time();
+        set_time(env, marker_time(now, 6_000, "next"));
+    }
     if env.rt.gamerule_get("doDayLightCycle") != Some(GameRuleValue::Bool(cycle)) {
         let _ = env
             .rt

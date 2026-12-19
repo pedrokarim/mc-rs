@@ -1116,11 +1116,11 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         Err("Entity could not be removed.".to_string())
     }
 
-    fn set_time(&mut self, time: i32) {
-        self.world_state.set_time(time);
-        // BDS n'envoie plus de SetTime : l'état de l'horloge part à chaque `/time` (`world_clock`).
-        let packet = crate::world_clock::sync_state(self.world_state.time);
-        self.broadcast_compressed(packet_id::SYNC_WORLD_CLOCKS, &packet);
+    fn set_clock(&mut self, time: i32, paused: bool) {
+        if self.world_state.set_clock(time, paused) {
+            let packet = crate::world_clock::sync_state(time, paused);
+            self.broadcast_compressed(packet_id::SYNC_WORLD_CLOCKS, &packet);
+        }
     }
 
     fn current_time(&self) -> i32 {

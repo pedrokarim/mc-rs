@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod coords;
 mod helpers;
 mod map;
+mod number;
 pub mod parse;
 mod parser;
 mod permission;

@@ -532,6 +532,16 @@ func entityOf(t any) (uint64, bool) {
 	return v, ok
 }
 
+// nearAny: a time within `gap` milliseconds of one of the anchors.
+func nearAny(ms uint64, anchors []uint64, gap uint64) bool {
+	for _, a := range anchors {
+		if ms+gap >= a && ms <= a+gap {
+			return true
+		}
+	}
+	return false
+}
+
 // packetObservation : paquets de la fenêtre, filtrés, normalisés et réduits selon la spécification.
 func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *normalizer) []any {
 	var actors map[uint64]bool
@@ -546,9 +556,24 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 	for _, f := range c.Fields {
 		keep = append(keep, pathParts(f))
 	}
+	var anchors []uint64
+	if len(c.Near) > 0 {
+		near := map[string]bool{}
+		for _, name := range c.Near {
+			near[name] = true
+		}
+		for _, p := range pks {
+			if p.ms >= from && p.ms <= to && near[p.name] {
+				anchors = append(anchors, p.ms)
+			}
+		}
+	}
 	var items []any
 	for _, p := range pks {
 		if p.ms < from || p.ms > to || !wanted[p.name] || p.raw == nil {
+			continue
+		}
+		if len(c.Near) > 0 && !nearAny(p.ms, anchors, 100) {
 			continue
 		}
 		raw := typedTree(reflect.ValueOf(p.raw))
@@ -603,6 +628,15 @@ func packetObservation(c compareSpec, pks []decodedPacket, from, to uint64, n *n
 			}
 			items = append(items, e)
 		}
+	}
+	if c.Collapse {
+		var runs []any
+		for i, it := range items {
+			if i == 0 || canonical(it) != canonical(items[i-1]) {
+				runs = append(runs, it)
+			}
+		}
+		items = runs
 	}
 	switch c.Order {
 	case "any":

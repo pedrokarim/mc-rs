@@ -93,7 +93,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn player_input_tick(&self, addr: SocketAddr) -> Option<u64>;
     fn give_item(&mut self, addr: SocketAddr, item: ItemStack) -> Result<(), String>;
     fn remove_entity(&mut self, entity_id: u64) -> Result<(), String>;
-    fn set_time(&mut self, time: i32);
+    /// Time and pause of the clock (`/time`, `/daylock`); the state goes to the players when it changes.
+    fn set_clock(&mut self, time: i32, paused: bool);
     fn current_time(&self) -> i32;
     fn set_weather(&mut self, rain: bool, thunder: bool);
     /// Ajoute `amount` XP (positif) ou retire (négatif) au joueur. Retourne

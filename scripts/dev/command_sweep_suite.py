@@ -1,0 +1,395 @@
+"""Command sweep: every form the client suggests, played on BDS and on mc-rs.
+
+    python scripts/dev/command_sweep_suite.py build [group ...]
+        writes scripts/dev/bds_capture/harnesses/99-commandes-<group>.json for each group (all groups by
+        default) and prints the number of lines per command
+    python scripts/dev/command_sweep_suite.py report <group> [results dir]
+        reads run/parity/results/commandes-<group>/{bds,mcrs}_<harness>.jsonl and lists, line by line, the
+        commands whose answer (CommandOutput, Text) differs between the two servers
+
+The client builds its suggestions from the AvailableCommands catalogue. mc-rs sends the catalogue recorded on BDS
+(crates/mc-rs-server/data/bds_available_commands.json), so a form the client offers must work on mc-rs the way it
+works on BDS. The generator reads that catalogue and, for each command and each overload, writes test lines: a
+base line (first value of each mandatory parameter), then one line per value of each parameter, the others kept at
+their base value, then the optional parameters added one by one. Values come from the parameter type: every value
+of a hard or soft enum (large enums are sampled, see ENUM_SAMPLE), integers at their bounds, selectors, the clock
+markers of SyncWorldClocks, and the namespace variants a player may type (`day` for `minecraft:day`).
+
+One harness per overload; each line is a `command` step whose answer the bench waits for. Each line carries its own
+request UUID (suite/harness/rank), so the report pairs the answers of the two servers line by line. Commands that
+would break the bench (server stop, bot kicked or deopped, settings that turn cheats off) are left out, with the
+reason in EXCLUDED. Method and results: dev-docs/38-PARITE-BDS.md, "Commandes proposées par le client".
+"""
+
+import json
+import sys
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOG = ROOT / "crates/mc-rs-server/data/bds_available_commands.json"
+HARNESSES = ROOT / "scripts/dev/bds_capture/harnesses"
+
+ARG_FLAG_ENUM = 0x20_0000
+ARG_FLAG_POSTFIX = 0x100_0000
+ARG_FLAG_SOFT_ENUM = 0x400_0000
+ARG_FLAG_CHAINED = 0x800_0000
+
+# Enums larger than this are sampled: items, blocks, entities and recipes run to thousands of values, and each of
+# them is already played one by one in its own suite (objets, blocs-masse, entites, butin).
+ENUM_LIMIT = 48
+ENUM_SAMPLE = 16
+
+# Clock markers of the Overworld clock, as BDS 1.26.70.3 lists them in SyncWorldClocks (the client suggests them
+# for a CLOCK_TIME_MARKER parameter).
+CLOCK_MARKERS = [
+    "minecraft:sunrise",
+    "minecraft:night",
+    "minecraft:noon",
+    "minecraft:midnight",
+    "minecraft:day",
+    "minecraft:sunset",
+]
+
+# Commands the sweep does not play, and why.
+EXCLUDED = {
+    "stop": "stops the server",
+    "reload": "reloads functions and scripts, the server pauses",
+    "reloadconfig": "reloads the server configuration files",
+    "reloadpacketlimitconfig": "reloads the packet limit configuration",
+    "kick": "disconnects the bench player",
+    "op": "changes the bench player's permissions",
+    "deop": "removes the bench player's operator rights, every later command fails",
+    "transfer": "sends the bench player to another server",
+    "changesetting": "can turn cheats off for the rest of the suite",
+    "setmaxplayers": "changes the server's player limit",
+    "allowlist": "writes allowlist.json, measured by the liste-autorisation suite",
+    "save": "holds and resumes world saving",
+    "wsserver": "connects to a WebSocket server",
+    "editor-allowlist": "Editor mode only",
+    "gametest": "needs the GameTest module",
+    "script": "script debugger",
+    "packstack": "dumps the pack stack to the server log",
+    "serveridentity": "server identity, no gameplay",
+    "sendshowstoreoffer": "opens a Marketplace offer",
+}
+
+# Groups of commands, played as one suite each (`commandes-<group>`), in the order of the brief.
+GROUPS = {
+    "time": ["time", "daylock"],
+}
+
+# Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
+SETUP = [
+    {"console": "gamerule doDaylightCycle false"},
+    {"console": "gamerule doWeatherCycle false"},
+    {"console": "gamerule doMobSpawning false"},
+    {"command": "/fill -6 199 -6 6 199 6 stone"},
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"wait_chunks": 2},
+    {"command": "/kill @e[type=!player]"},
+    {"wait": "1s"},
+]
+
+# Played before each harness, outside its window: same position, time and weather on both servers.
+PREPARE = [
+    {"command": "/tp @s 0.5 200 0.5"},
+    {"command": "/time set 6000"},
+    {"command": "/weather clear"},
+]
+
+# Extra preparation per group (a paused clock would freeze the next harnesses).
+GROUP_PREPARE = {
+    "time": [{"command": "/time resume"}],
+}
+
+# Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
+# measured on BDS (time past the int32 range, names out of the catalogue).
+EXTRA_LINES = {
+    "time": [
+        ["/time set minecraft:day next", "/time set minecraft:night previous", "/time set noon stay"],
+        [
+            "/time set unknown",
+            "/time set Day",
+            "/time of nether query time",
+            "/time set 2147483647",
+            "/time add 1",
+            "/time set 2147480000",
+            "/time add 10000",
+            "/time set 2147471999",
+            "/time add 1",
+            "/time set 2147471998",
+            "/time add 1",
+            "/time set 2147400000",
+            "/time add 2147483647",
+        ],
+    ],
+    # The clock runs only between `/daylock false` and `/daylock true`: a periodic SyncWorldClocks sent while it
+    # runs carries a time the comparison cannot match.
+    "daylock": [
+        ["/daylock false", "/daylock true"],
+        ["/time set 1000", "/daylock true", "/time set 7000", "/daylock", "/time set 8000", "/time pause", "/daylock true"],
+    ],
+}
+
+# Packets each group compares besides the answers, and how. SyncWorldClocks also leaves every 256 game ticks on
+# both servers, at moments that differ: only the packets sent with an answer count (`near`), and a state sent
+# again unchanged counts once (`collapse`).
+EFFECTS = {
+    "time": {"packets": ["SyncWorldClocks"], "near": ["CommandOutput", "Text"], "collapse": True},
+}
+
+# Lines whose answer carries a value that depends on timing, and why. They go to a harness of their own whose
+# comparison leaves the message parameters out.
+VOLATILE = {
+    "/time query gametime": "world age in ticks, counted from a start that differs by a few ticks",
+}
+
+
+def load_catalog():
+    return json.loads(CATALOG.read_text(encoding="utf-8"))
+
+
+def spread(values, count):
+    """`count` values evenly spread over the list, first and last included."""
+    if len(values) <= count:
+        return list(values)
+    step = (len(values) - 1) / (count - 1)
+    return [values[round(i * step)] for i in range(count)]
+
+
+def namespace_variants(value):
+    """Forms a player may type for a namespaced name: without the namespace, in capitals."""
+    if not value.startswith("minecraft:"):
+        return []
+    short = value[len("minecraft:") :]
+    return [short, value.upper()]
+
+
+class Values:
+    """Test values for each parameter type of the catalogue."""
+
+    def __init__(self, catalog):
+        self.catalog = catalog
+        self.enum_values = catalog["enum_values"]
+
+    def enum(self, index):
+        values = [self.enum_values[i] for i in self.catalog["enums"][index]["values"]]
+        if len(values) > ENUM_LIMIT:
+            values = spread(values, ENUM_SAMPLE)
+        out = list(values)
+        if len(values) <= ENUM_LIMIT:
+            for value in values:
+                out += [v for v in namespace_variants(value) if v not in out]
+        return out
+
+    def soft_enum(self, index):
+        values = list(self.catalog["soft_enums"][index]["values"])
+        if len(values) > ENUM_LIMIT:
+            values = spread(values, ENUM_SAMPLE)
+        out = list(values)
+        for value in values:
+            out += [v for v in namespace_variants(value) if v not in out]
+        return out or ["sweep"]
+
+    def basic(self, kind):
+        return {
+            1: ["1", "0", "-1", "24000", "2147483647", "-2147483648", "2147483648"],  # int
+            3: ["1.5", "0", "-1.5"],  # float
+            4: ["1", "~", "~1", "0.5"],  # value
+            5: ["1", "*"],  # wildcard int
+            6: ["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"],  # operator
+            7: ["=", "<", "<=", ">", ">="],  # compare operator
+            8: ["@s", "@p", "@a", "@r", "@e[type=player]", "{bot}"],  # target
+            10: ["@s", "*"],  # wildcard target
+            17: ["sweep"],  # file path
+            23: ["1..5", "1", "..5", "5.."],  # integer range
+            56: ["sweep"],  # string
+            64: ["~ ~ ~", "0 199 0", "^ ^ ^1"],  # block position
+            65: ["~ ~ ~", "0.5 200 0.5", "^ ^ ^1"],  # position
+            68: ["sweep"],  # message
+            70: ["sweep"],  # raw text
+            74: ['{"rawtext":[{"text":"sweep"}]}'],  # json
+            84: ["[]"],  # block states
+            86: CLOCK_MARKERS
+            + [v for m in CLOCK_MARKERS for v in namespace_variants(m)]
+            + ["minecraft:unknown"],  # clock time marker
+            87: ["sweep"],  # poi tags
+            88: ["sweep"],  # poi type
+            90: ["say sweep"],  # command
+        }.get(kind, ["sweep"])
+
+    def of(self, type_info):
+        low = type_info & 0xFFFF
+        if type_info & ARG_FLAG_CHAINED:
+            return ["run say sweep"]
+        if type_info & ARG_FLAG_POSTFIX:
+            suffix = self.catalog["suffixes"][low]
+            return [f"1{suffix}", f"0{suffix}", f"-1{suffix}"]
+        if type_info & ARG_FLAG_SOFT_ENUM:
+            return self.soft_enum(low)
+        if type_info & ARG_FLAG_ENUM:
+            return self.enum(low)
+        return self.basic(low)
+
+
+def overload_lines(name, overload, values):
+    """Test lines of one overload: base line, each value of each parameter, optional parameters added."""
+    params = overload["parameters"]
+    choices = [values.of(p["type"]) for p in params]
+    base = [c[0] for c in choices]
+    mandatory = [i for i, p in enumerate(params) if not p["optional"]]
+    first_optional = len(params)
+    for i, p in enumerate(params):
+        if p["optional"]:
+            first_optional = i
+            break
+
+    def line(parts):
+        return " ".join([f"/{name}"] + parts)
+
+    lines = [line(base[:first_optional])]
+    for i in mandatory:
+        for value in choices[i][1:]:
+            parts = base[:first_optional]
+            parts[i] = value
+            lines.append(line(parts))
+    for end in range(first_optional + 1, len(params) + 1):
+        lines.append(line(base[:end]))
+        i = end - 1
+        for value in choices[i][1:]:
+            parts = base[:end]
+            parts[i] = value
+            lines.append(line(parts))
+    seen, out = set(), []
+    for item in lines:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def command_lines(catalog, command_name):
+    values = Values(catalog)
+    command = next(c for c in catalog["commands"] if c["name"] == command_name)
+    return [overload_lines(command_name, o, values) for o in command["overloads"]]
+
+
+def build_group(catalog, group):
+    harnesses = []
+    for command in GROUPS[group]:
+        overloads = command_lines(catalog, command)
+        catalogued = len(overloads)
+        overloads += EXTRA_LINES.get(command, [])
+        volatile = [line for lines in overloads for line in lines if line in VOLATILE]
+        overloads = [[line for line in lines if line not in VOLATILE] for lines in overloads]
+        for index, lines in enumerate(overloads):
+            description = (
+                f"Overload {index} of /{command}, as the AvailableCommands catalogue lists it."
+                if index < catalogued
+                else f"Lines of /{command} out of the catalogue (EXTRA_LINES)."
+            )
+            harness = {
+                "name": f"{command}-{index}",
+                "domain": "commandes",
+                "description": description,
+                "prepare": PREPARE + GROUP_PREPARE.get(group, []),
+                "steps": [{"command": line} for line in lines],
+                "compare": [{"packets": ["CommandOutput", "Text"]}],
+            }
+            effects = EFFECTS.get(group)
+            if effects:
+                harness["compare"].append(dict(effects))
+            harnesses.append(harness)
+            print(f"  {command}-{index}: {len(lines)} lines")
+        if volatile:
+            harnesses.append(
+                {
+                    "name": f"{command}-volatile",
+                    "domain": "commandes",
+                    "description": "Answers whose parameters depend on timing: "
+                    + "; ".join(f"{line}, {VOLATILE[line]}" for line in volatile),
+                    "prepare": PREPARE + GROUP_PREPARE.get(group, []),
+                    "steps": [{"command": line} for line in volatile],
+                    "compare": [{"packets": ["CommandOutput", "Text"], "ignore": ["OutputMessages.Parameters"]}],
+                }
+            )
+    suite = {
+        "suite": f"commandes-{group}",
+        "description": (
+            "Every form the client suggests for these commands (AvailableCommands catalogue), "
+            "written by scripts/dev/command_sweep_suite.py: answer and effect on both servers."
+        ),
+        "setup": SETUP,
+        "harnesses": harnesses,
+    }
+    path = HARNESSES / f"99-commandes-{group}.json"
+    path.write_text(json.dumps(suite, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    total = sum(len(h["steps"]) for h in harnesses)
+    print(f"{path.name}: {len(harnesses)} harnesses, {total} lines")
+
+
+def request_ids(suite, harness, count):
+    """Request UUIDs the bench gives the steps of a harness (parity.go: SHA-1 of suite/harness/rank)."""
+    return [str(uuid.uuid5(uuid.NAMESPACE_OID, f"{suite}/{harness}/{i}")) for i in range(count)]
+
+
+def answers(path):
+    """Answers in a harness window, by request UUID: CommandOutput messages, then the Text packets after it."""
+    by_id, order, last = {}, [], None
+    if not path.exists():
+        return by_id, order
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        record = json.loads(raw)
+        packet = record.get("packet") or {}
+        if record.get("name") == "CommandOutput":
+            origin = packet.get("CommandOrigin") or {}
+            last = str(origin.get("UUID", "")).lower()
+            by_id[last] = {
+                "success": packet.get("SuccessCount"),
+                "messages": [
+                    [m.get("Message"), m.get("Parameters"), m.get("Success")] for m in packet.get("OutputMessages") or []
+                ],
+                "text": [],
+            }
+            order.append(last)
+        elif record.get("name") == "Text" and last in by_id:
+            by_id[last]["text"].append([packet.get("TextType"), packet.get("Message"), packet.get("Parameters")])
+    return by_id, order
+
+
+def report(group, results=None):
+    suite = f"commandes-{group}"
+    folder = Path(results) if results else ROOT / "run/parity/results" / suite
+    data = json.loads((HARNESSES / f"99-commandes-{group}.json").read_text(encoding="utf-8"))
+    differing = 0
+    for harness in data["harnesses"]:
+        lines = [s["command"] for s in harness["steps"]]
+        ids = request_ids(suite, harness["name"], len(lines))
+        bds, _ = answers(folder / f"bds_{harness['name']}.jsonl")
+        mcrs, _ = answers(folder / f"mcrs_{harness['name']}.jsonl")
+        for line, rid in zip(lines, ids):
+            a, b = bds.get(rid), mcrs.get(rid)
+            if a == b:
+                continue
+            differing += 1
+            print(f"{harness['name']}  {line}")
+            print(f"    bds : {json.dumps(a, ensure_ascii=False)}")
+            print(f"    mcrs: {json.dumps(b, ensure_ascii=False)}")
+    print(f"{differing} differing lines")
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("build", "report"):
+        print(__doc__)
+        sys.exit(1)
+    catalog = load_catalog()
+    if sys.argv[1] == "build":
+        for group in sys.argv[2:] or list(GROUPS):
+            build_group(catalog, group)
+    else:
+        report(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+
+
+if __name__ == "__main__":
+    main()

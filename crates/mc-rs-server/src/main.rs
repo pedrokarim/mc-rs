@@ -881,8 +881,8 @@ async fn main() {
                 let world_packets = world_state.tick();
                 for wp in world_packets {
                     match wp {
-                        WorldPacket::ClockSync(time) => {
-                            let time_bytes = crate::world_clock::sync_state(time);
+                        WorldPacket::ClockSync(time, paused) => {
+                            let time_bytes = crate::world_clock::sync_state(time, paused);
                             for (addr, conn) in connections.iter_mut() {
                                 if conn.is_in_game() {
                                     let pkt = conn.encode_compressed_packet(

@@ -343,10 +343,9 @@ impl<'a> Parser<'a> {
     fn read_int(&self, pos: usize) -> Result<(i32, usize), Fail> {
         let end = self.word_end(pos);
         let word = &self.text[pos..end];
-        if word.is_empty() {
-            return Err(at(pos));
-        }
-        word.parse::<i32>().map(|v| (v, end)).map_err(|_| at(pos))
+        // An empty word fails to parse and is no integer literal: syntax error at `pos`.
+        let fail = |_| crate::number::int_error(word).map_or(at(pos), Fail::Semantic);
+        word.parse::<i32>().map(|v| (v, end)).map_err(fail)
     }
 
     fn read_float(&self, pos: usize) -> Result<(f32, usize), Fail> {

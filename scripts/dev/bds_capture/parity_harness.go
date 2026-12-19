@@ -251,6 +251,11 @@ type compareSpec struct {
 	// Filtre : paquets dont le champ Position (bloc) est dans la région, pour écarter les mises à jour
 	// aléatoires du monde (herbe qui s'étend, lianes) loin de l'action du harnais.
 	Within *region `json:"within"`
+	// Filter: packets received within 100 ms (two game ticks) of a packet of one of these types, to keep what a
+	// command sends and leave out what the server sends on its own schedule (SyncWorldClocks every 256 ticks).
+	Near []string `json:"near"`
+	// Consecutive equal values count once: a state the server sends again unchanged on its own schedule.
+	Collapse bool `json:"collapse"`
 	// sequence (défaut) : même suite ; any : même multiensemble ; first, last : un seul paquet ; count :
 	// nombre de paquets (à Tolerance près si elle est donnée) ; set : valeurs distinctes ; superset : valeurs
 	// distinctes, chacune de BDS présente chez mc-rs, celles de mc-rs en plus notées comme ajouts ; sum : somme des nombres des champs gardés (objets lâchés au

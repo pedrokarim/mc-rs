@@ -79,7 +79,7 @@ impl Connection {
         let time = crate::world_clock::current_time();
         responses.push(self.encode_compressed_packet(
             packet_id::SYNC_WORLD_CLOCKS,
-            &crate::world_clock::sync_state(time),
+            &crate::world_clock::sync_state(time, crate::world_clock::current_paused()),
         ));
 
         // Données de jeu de BDS envoyées avant StartGame, dans son ordre :
@@ -170,7 +170,7 @@ impl Connection {
         }
         responses.push(self.encode_compressed_packet(
             packet_id::SYNC_WORLD_CLOCKS,
-            &crate::world_clock::registry(time),
+            &crate::world_clock::registry(time, crate::world_clock::current_paused()),
         ));
         // Puis, chez BDS : difficulté, commandes permises (faux sans triches, harnais `sans-triche`), réglages
         // d'aventure, capacités et règles de jeu (déjà dans StartGame, renvoyées en entier par GameRulesChanged).

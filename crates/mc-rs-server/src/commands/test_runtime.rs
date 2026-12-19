@@ -383,8 +383,8 @@ impl ServerCommandRuntime for TestRuntime {
         Ok(())
     }
 
-    fn set_time(&mut self, time: i32) {
-        self.world_state.time = time;
+    fn set_clock(&mut self, time: i32, paused: bool) {
+        self.world_state.set_clock(time, paused);
     }
 
     fn current_time(&self) -> i32 {

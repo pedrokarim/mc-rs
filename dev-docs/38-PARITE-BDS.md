@@ -282,7 +282,9 @@ Options des observations de paquets : `fields` (chemins gardés, `*` pour tout 
 (chemins retirés), `mask` (bits effacés d'un entier des deux côtés, chemin vers masque : `{"EntityMetadata.0": 65536}`
 retire NO_AI, que mc-rs pose sur ses mobs et BDS non), `where` (filtre sur une valeur normalisée, par exemple `{"EntityRuntimeID": "$self_runtime"}`),
 `within` (paquets dont le champ `Position` est dans une région `from`/`to`, pour écarter les mises à jour
-aléatoires du monde loin de l'action),
+aléatoires du monde loin de l'action), `near` (paquets reçus à moins de 100 ms d'un paquet des types donnés :
+`["CommandOutput", "Text"]` garde ce qu'une commande envoie et écarte ce que le serveur envoie à son rythme), `collapse`
+(valeurs identiques consécutives comptées une fois : un état renvoyé sans changement),
 `actor_type` (paquets des entités d'un type, d'après les `AddActor` reçus ; `minecraft:item` pour les objets au sol, d'après les `AddItemActor`), `window` (`login` pour la
 connexion), `each` (chaque élément d'une liste du paquet devient une valeur, par exemple `Commands`),
 `names` (ordre des types de paquets, contenu ignoré), `present` (paquets où tous les champs de `fields` existent :
@@ -387,6 +389,48 @@ identifiants sont le hash FNV-1 64 bits du nom. Code : `crates/mc-rs-server/src
 croisé entre gophertunnel (`protocol/clock.go`) et CloudburstProtocol (`SyncWorldClocksSerializer_v944`),
 tailles vérifiées sur les paquets de BDS (14 et 237 octets). mc-rs ignorait aussi `gamerule doDaylightCycle`
 et `doWeatherCycle` lancés en jeu : la boucle du monde les lit désormais.
+
+### Commandes proposées par le client
+
+Le client construit ses suggestions à partir du catalogue AvailableCommands, que mc-rs reprend de BDS. Le 19 décembre,
+Karim prend la suggestion `/time set minecraft:day` : mc-rs répond « Impossible de trouver le marqueur temporel », parce
+que `/time` ne connaissait que `day`. Pour trouver les défauts du même genre sans les chercher à la main,
+`python scripts/dev/command_sweep_suite.py build` écrit une suite `commandes-<groupe>` par groupe de commandes
+(`harnesses/99-commandes-<groupe>.json`) : un harnais par surcharge du catalogue, une ligne par valeur de chaque
+paramètre, les autres à leur première valeur, puis les paramètres facultatifs ajoutés un à un. Valeurs : toutes celles
+des énumérations et des énumérations dynamiques (seize, réparties, au-delà de 48), entiers aux bornes de l'int32,
+sélecteurs, marqueurs de l'horloge, et chaque nom en `minecraft:` aussi sans l'espace de noms et en capitales. Les
+objets, blocs, entités et recettes sont échantillonnés parce que chacune de leurs valeurs est déjà jouée dans sa suite
+(`objets`, `blocs-masse`, `entites`, `butin-*`). `report <groupe>` apparie les réponses des deux serveurs par l'UUID de
+chaque requête et liste les lignes qui diffèrent. Les commandes qui casseraient la suite (arrêt du serveur, bot expulsé
+ou privé de ses droits, triche coupée) sont dans `EXCLUDED`, avec la raison ; les lignes dont la réponse dépend du
+moment vont dans un harnais `<commande>-volatile` qui ignore les paramètres.
+
+#### `/time` et `/daylock` (suite `commandes-time`, 18 harnais sur 18)
+
+Mesuré sur BDS 1.26.70.3, mc-rs corrigé :
+
+| Forme | BDS | mc-rs avant |
+|---|---|---|
+| `/time set minecraft:day` (suggestion du client) | marqueur trouvé | marqueur introuvable |
+| `/time set day`, `/time of overworld set 1` | nom lu dans `minecraft:`, réponse sous le nom complet | `of overworld` refusé |
+| `/time set DAY`, `/time set MINECRAFT:DAY` | refusé, nom rendu tel qu'il est écrit | pareil |
+| `/time set 2147483648`, `/time add 2147483648` | `commands.generic.num.invalid` | essayé comme marqueur, erreur de syntaxe |
+| `/time add` qui passerait sous 0 | refusé (`commands.time.clock.num.tooSmall`, moins l'heure actuelle) | heure ramenée à 0 |
+| `/time add` qui dépasse `i32::MAX` | 2 147 471 999 retranché (2 147 483 647 + 1 donne 11 649) | 0 |
+| SyncWorldClocks après `/time` | seulement si l'heure change | à chaque commande |
+| `/time pause` et `/time resume` | SyncWorldClocks, `Paused` vrai après `pause` | rien |
+| `/daylock true` | heure au midi suivant (6 066 donne 30 000), cycle déjà arrêté compris | heure inchangée |
+
+`gamerule doDaylightCycle` n'envoie pas l'horloge, chez BDS comme chez mc-rs. Une somme qui dépasse encore `i32::MAX`
+après la retenue (au-delà de 4 294 955 646) donne 2 147 483 647 chez les deux serveurs, mais BDS envoie alors l'horloge
+sans que l'heure change : ligne laissée hors des harnais. `/time query gametime` (âge du monde en ticks) dépend du moment
+de la connexion : harnais `time-volatile`.
+
+Dans le message français « Temps de « minecraft:overworld » réglé à 1000 », les cases viennent de Mojang : la chaîne
+`commands.time.clock.set` du `fr_FR.lang` (`.reference/bedrock-samples/resource_pack/texts/fr_FR.lang`, ligne 1561)
+entoure `%1$s` d'une espace fine insécable (U+202F) puis d'une espace insécable, et la police du client n'a pas U+202F.
+mc-rs envoie la même clé et les mêmes paramètres que BDS (harnais `time-1`) : rien à corriger dans le serveur.
 
 ### Autres écarts corrigés
 
