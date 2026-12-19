@@ -40,7 +40,7 @@
 "mc-rs-server/src/world/worldgen/structures/ruined_portal.rs" = 1066
 "mc-rs-server/src/world/worldgen/structures/stronghold_pieces.rs" = 1432
 "mc-rs-server/src/world/worldgen/structures/woodland_mansion.rs" = 1440
-"mc-rs-server/src/world/worldgen/surface_decor.rs" = 4699
+"mc-rs-server/src/world/worldgen/surface_decor.rs" = 1964
 "mc-rs-server/src/world/worldgen/trees.rs" = 1718
 
 [functions]
@@ -89,9 +89,9 @@
 "mc-rs-server/src/world/worldgen/structures/ocean_monument.rs::create" = 215
 "mc-rs-server/src/world/worldgen/structures/ocean_monument.rs::simple" = 168
 "mc-rs-server/src/world/worldgen/structures/ruined_portal.rs::generate" = 188
-"mc-rs-server/src/world/worldgen/surface_decor.rs::load" = 523
-"mc-rs-server/src/world/worldgen/surface_decor.rs::place_canopy" = 154
-"mc-rs-server/src/world/worldgen/surface_decor.rs::place_mega" = 175
 "mc-rs-server/src/world/worldgen/surface_decor.rs::run_feature" = 478
 "mc-rs-server/src/world/worldgen/surface_decor.rs::write" = 164
+"mc-rs-server/src/world/worldgen/surface_decor/load.rs::load" = 523
+"mc-rs-server/src/world/worldgen/surface_decor/trees.rs::place_canopy" = 154
+"mc-rs-server/src/world/worldgen/surface_decor/trees.rs::place_mega" = 175
 "mc-rs-sim/src/main.rs::report" = 153
