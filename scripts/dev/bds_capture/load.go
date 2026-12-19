@@ -549,6 +549,15 @@ func (b *loadBot) readLoop() {
 			b.mu.Lock()
 			b.correct(p.Position)
 			b.mu.Unlock()
+		case *packet.Respawn:
+			// Like the client, the bot takes the point found (state 1): a player arriving on the column announced
+			// at y = 32769 would otherwise keep sending inputs from there, which mc-rs ignores until the client
+			// reaches the point (connection/spawn.rs). Without this, no bot of mc-rs ever moved nor received a chunk.
+			if p.State == packet.RespawnStateReadyToSpawn && (p.EntityRuntimeID == b.self || p.EntityRuntimeID == 0) {
+				b.mu.Lock()
+				b.pos = p.Position
+				b.mu.Unlock()
+			}
 		case *packet.CommandOutput:
 			select {
 			case b.outputs <- struct{}{}:

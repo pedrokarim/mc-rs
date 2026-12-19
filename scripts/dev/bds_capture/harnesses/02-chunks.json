@@ -5,6 +5,8 @@
     {"console": "gamerule randomTickSpeed 0"},
     {"console": "gamerule doDaylightCycle false"},
     {"console": "gamerule doMobSpawning false"},
+    {"command": "/gamemode creative"},
+    {"stay": true},
     {"command": "/tp @s 8.5 320 8.5"},
     {"wait_chunks": 2},
     {"wait": "3s"}
