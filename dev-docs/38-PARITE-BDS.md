@@ -2513,9 +2513,9 @@ que BDS, corrigé). Les nombres sont ceux des comparaisons.
 | `EntityMetadata` | AddItemActor | 5 | à rapprocher | `sacs` : égales chez les deux serveurs dans deux passes. Comparées |
 | `StackNetworkID` | ItemStackResponse, InventorySlot, InventoryContent | 36, 29, 26 | à rapprocher | la normalisation remplace déjà tout identifiant non nul par `$stack` ; ce qui reste, la présence d'un identifiant, est égal chez les deux serveurs dans trois jeux de relevés. Comparé dans les 41 harnais concernés (`sacs`, `demandes-de-pile`, `inventaire`, `objets-au-sol`, `survie-outils`, un harnais de `survie-blocs` et de `survie-combat`) |
 | `WindowID`, `Container` | InventoryContent, ContainerSetData | 28, 14 | à rapprocher | `alambic` : chaque alambic ouvert prend la fenêtre suivante (2, 3…) et le contenu arrive avec le conteneur 0, chez les deux serveurs depuis que mc-rs envoie les fenêtres sous la forme de BDS. Comparés |
+| `Pixels`, `Width`, `Height`, `XOffset`, `YOffset` | ClientBoundMapItemData | 31 chacun | légitime | `cartes` : le premier paquet porte l'image entière (128 × 128, décalage 0) chez les deux serveurs. Les pixels suivent le terrain, qui diffère entre les deux mondes. Ensuite BDS envoie des rectangles partiels, ceux dont les pixels ont changé (largeur 128, 112 ou 80 dans `give-*`), alors que mc-rs renvoie toujours l'image entière. Les rectangles dépendent donc des pixels : à rapprocher quand le terrain sous la plateforme sera le même. La présence d'une image (`set`) reste comparée |
 
-Les autres champs (images des cartes…)
-suivent dans les commits du chantier « Ticks du joueur et champs ignorés par le banc ».
+Restent les champs ignorés hors de ces familles (`Blocks`, `Items`, `Time`, `DayCycleLockTime`, identifiants du monde…), revus dans le commit suivant.
 
 ## État
 
