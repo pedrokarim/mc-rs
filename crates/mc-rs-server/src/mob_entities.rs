@@ -1390,6 +1390,7 @@ pub struct EffectOutcome {
     pub damage: Vec<(f32, DamageCause)>,
 }
 
+#[derive(Default)]
 pub struct TickResult {
     /// Attaques mob→joueur à appliquer par `main.rs` (= `syncedActions` Allay).
     pub attack_requests: Vec<AiEffect>,

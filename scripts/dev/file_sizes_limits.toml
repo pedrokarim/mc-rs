@@ -25,7 +25,7 @@
 "mc-rs-server/src/inventory_manager.rs" = 2811
 "mc-rs-server/src/loot_table.rs" = 1182
 "mc-rs-server/src/main.rs" = 4431
-"mc-rs-server/src/mob_entities.rs" = 5038
+"mc-rs-server/src/mob_entities.rs" = 4017
 "mc-rs-server/src/projectile/mod.rs" = 3189
 "mc-rs-server/src/world/biome.rs" = 1072
 "mc-rs-server/src/world/chunk_cache.rs" = 2224
@@ -71,7 +71,6 @@
 "mc-rs-server/src/main.rs::process_peer_events" = 734
 "mc-rs-server/src/main.rs::send_block_effects" = 187
 "mc-rs-server/src/mob_entities.rs::apply_attack_with_breach" = 339
-"mc-rs-server/src/mob_entities.rs::tick" = 1024
 "mc-rs-server/src/mob_spawner.rs::attempt_at" = 301
 "mc-rs-server/src/mob_storage.rs::save_living" = 161
 "mc-rs-server/src/player/world.rs::player_attack_entity" = 300
