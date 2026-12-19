@@ -90,7 +90,6 @@
 "mc-rs-server/src/world/worldgen/structures/ocean_monument.rs::simple" = 168
 "mc-rs-server/src/world/worldgen/structures/ruined_portal.rs::generate" = 188
 "mc-rs-server/src/world/worldgen/surface_decor.rs::write" = 164
-"mc-rs-server/src/world/worldgen/surface_decor/load.rs::load" = 523
 "mc-rs-server/src/world/worldgen/surface_decor/trees.rs::place_canopy" = 154
 "mc-rs-server/src/world/worldgen/surface_decor/trees.rs::place_mega" = 175
 "mc-rs-sim/src/main.rs::report" = 153

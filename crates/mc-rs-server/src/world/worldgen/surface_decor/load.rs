@@ -299,484 +299,9 @@ impl SurfaceDecor {
         for (i, name) in names.iter().enumerate() {
             index.insert(name.as_str(), i);
         }
-        let block = |name: &str| BLOCKS.get(name);
-        let blocks = |names: &[String]| names.iter().map(|n| block(n)).collect::<Vec<u32>>();
-        let block_names = |list: &[String]| {
-            list.iter()
-                .map(|n| state::name(block(n)))
-                .collect::<Vec<&'static str>>()
-        };
         let features: Vec<Feature> = names
             .iter()
-            .map(|name| match &raw.features[*name] {
-                RawFeature::Scatter {
-                    iterations,
-                    chance,
-                    order,
-                    x,
-                    y,
-                    z,
-                    feature,
-                } => {
-                    let axis = |c: u8| match c {
-                        b'x' => 0,
-                        b'y' => 1,
-                        b'z' => 2,
-                        _ => panic!("invalid evaluation order of {name}"),
-                    };
-                    let o = order.as_bytes();
-                    assert_eq!(o.len(), 3, "invalid evaluation order of {name}");
-                    Feature::Scatter {
-                        iterations: *iterations,
-                        chance: chance.as_ref().map(|c| match c {
-                            RawChance::Ratio((num, den)) => Chance::Ratio(*num, *den),
-                            RawChance::Percent { default, biomes } => Chance::Percent {
-                                by_biome: biome_names
-                                    .iter()
-                                    .map(|b| biomes.get(b).copied().unwrap_or(*default))
-                                    .collect(),
-                                without_source: *default,
-                            },
-                        }),
-                        order: [axis(o[0]), axis(o[1]), axis(o[2])],
-                        coords: [
-                            Coord::parse(x, name),
-                            Coord::parse(y, name),
-                            Coord::parse(z, name),
-                        ],
-                        feature: index[feature.as_str()],
-                    }
-                }
-                RawFeature::SingleBlock {
-                    block: b,
-                    states,
-                    may_replace,
-                    not_on,
-                    attach,
-                } => {
-                    let id = states.iter().fold(block(b), |id, (key, value)| {
-                        match value {
-                            serde_json::Value::Bool(v) => state::with_bool(id, key, *v),
-                            serde_json::Value::Number(v) => {
-                                state::with_int(id, key, v.as_i64().unwrap_or_default() as i32)
-                            }
-                            serde_json::Value::String(v) => state::with_str(id, key, v),
-                            _ => None,
-                        }
-                        .unwrap_or_else(|| panic!("state {key} of {b} in {name}"))
-                    });
-                    match attach {
-                        None => Feature::SingleBlock {
-                            block: id,
-                            may_replace: blocks(may_replace),
-                            not_on: blocks(not_on),
-                        },
-                        Some(a) => {
-                            assert!(
-                                may_replace.is_empty(),
-                                "may_replace of attached block {name}"
-                            );
-                            let side = |s: &str| a.sides.get(s).map(|list| block_names(list));
-                            let facing = state::with_int(id, "direction", 0).map(|_| {
-                                [2, 0, 1, 3]
-                                    .map(|d| state::with_int(id, "direction", d).unwrap_or(id))
-                            });
-                            Feature::Attached(Box::new(Attached {
-                                block: id,
-                                facing,
-                                top: side("top"),
-                                bottom: side("bottom"),
-                                sides: [side("north"), side("south"), side("west"), side("east")],
-                                min_sides: a.min_sides,
-                            }))
-                        }
-                    }
-                }
-                RawFeature::Search {
-                    from,
-                    to,
-                    required,
-                    feature,
-                } => {
-                    // A search that needs more than one success keeps the blocks of the first ones only when the
-                    // count is reached; mc-rs writes them at once.
-                    assert_eq!(*required, 1, "required_successes of {name}");
-                    assert_eq!((from[0], from[2]), (to[0], to[2]), "search axis of {name}");
-                    Feature::Search {
-                        from: *from,
-                        to: to[1],
-                        feature: index[feature.as_str()],
-                    }
-                }
-                RawFeature::Weighted { features } => Feature::Weighted {
-                    features: features
-                        .iter()
-                        .map(|(f, w)| (index[f.as_str()], *w))
-                        .collect(),
-                },
-                RawFeature::DoublePlant {
-                    block: b,
-                    may_replace,
-                } => {
-                    let lower = block(b);
-                    Feature::DoublePlant {
-                        lower: state::with_bool(lower, "upper_block_bit", false)
-                            .expect("double plant has upper_block_bit"),
-                        upper: state::with_bool(lower, "upper_block_bit", true)
-                            .expect("double plant has upper_block_bit"),
-                        may_replace: blocks(may_replace),
-                    }
-                }
-                RawFeature::LegacyFlower { kind, tries } => Feature::LegacyFlower {
-                    kind: match kind.as_str() {
-                        "plains" => FlowerKind::Plains,
-                        "flower_forest" => FlowerKind::FlowerForest,
-                        "overworld" => FlowerKind::Overworld,
-                        "swamp" => FlowerKind::Swamp,
-                        other => panic!("unsupported legacy flower kind {other} in {name}"),
-                    },
-                    tries: *tries,
-                },
-                RawFeature::FlowerBed { block: b } => {
-                    let base = block(b);
-                    let mut states = [[base; 4]; 4];
-                    // Values of `minecraft:cardinal_direction` in the order of the second draw.
-                    for (g, row) in states.iter_mut().enumerate() {
-                        for (d, dir) in ["south", "west", "north", "east"].iter().enumerate() {
-                            row[d] = state::with_int(base, "growth", g as i32)
-                                .and_then(|s| {
-                                    state::with_str(s, "minecraft:cardinal_direction", dir)
-                                })
-                                .unwrap_or_else(|| panic!("flower bed states of {name}"));
-                        }
-                    }
-                    Feature::FlowerBed { states }
-                }
-                RawFeature::Sequence { features } => Feature::Sequence {
-                    features: features.iter().map(|f| index[f.as_str()]).collect(),
-                },
-                RawFeature::Aggregate {
-                    early_out,
-                    features,
-                } => Feature::Aggregate {
-                    early_out: match early_out.as_str() {
-                        "none" => EarlyOut::None,
-                        "first_success" => EarlyOut::FirstSuccess,
-                        "first_failure" => EarlyOut::FirstFailure,
-                        other => panic!("unknown early_out {other} of {name}"),
-                    },
-                    features: features.iter().map(|f| index[f.as_str()]).collect(),
-                },
-                RawFeature::Tree(t) => {
-                    let logs = |b: &str| {
-                        let log = block(b);
-                        let axis = |a: &str| {
-                            state::with_str(log, "pillar_axis", a)
-                                .unwrap_or_else(|| panic!("pillar_axis of {b}"))
-                        };
-                        [axis("y"), axis("x"), axis("z")]
-                    };
-                    let decoration = |d: &Option<RawDecoration>| {
-                        d.as_ref().map(|d| {
-                            let base = block(&d.block);
-                            // Vine bits facing the log (BDS forest: a log east of the vine gives 8, south 1, north
-                            // 4, west 2), for vines at x − 1, x + 1, z − 1, z + 1.
-                            let bits = |v: i32| {
-                                state::with_int(base, "vine_direction_bits", v).unwrap_or_else(
-                                    || panic!("trunk decoration {} of {name}", d.block),
-                                )
-                            };
-                            Decoration {
-                                chance: match d.chance {
-                                    RawDecorationChance::Percent(p) => DecorationChance::Percent(p),
-                                    RawDecorationChance::Ratio((n, d)) => {
-                                        DecorationChance::Ratio(n, d)
-                                    }
-                                },
-                                states: [bits(8), bits(2), bits(1), bits(4)],
-                                steps: d.steps,
-                            }
-                        })
-                    };
-                    let leaf = |b: &str| {
-                        let id = block(b);
-                        let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
-                        state::with_bool(id, "update_bit", false).unwrap_or(id)
-                    };
-                    let mega = |c: &RawMegaCanopy| MegaCanopy {
-                        height: c.height,
-                        base_radius: c.base_radius,
-                        core_width: c.core_width,
-                        simplify: c.simplify,
-                        leaf: leaf(&c.leaf),
-                    };
-                    let acacia = |c: &RawAcaciaCanopy| AcaciaCanopy {
-                        size: c.size,
-                        leaf: leaf(&c.leaf),
-                        simplify: c.simplify,
-                    };
-                    let trunk = match &t.trunk {
-                        RawTrunk::Simple {
-                            height,
-                            modifier,
-                            block: b,
-                            decoration: d,
-                        } => Trunk::Simple {
-                            min: height.0,
-                            max: height.1,
-                            modifier: *modifier,
-                            log: block(b),
-                            decoration: decoration(d),
-                        },
-                        RawTrunk::Fallen {
-                            length,
-                            block: b,
-                            log_decoration,
-                            decoration: d,
-                        } => Trunk::Fallen {
-                            min: length.0,
-                            max: length.1,
-                            logs: logs(b),
-                            log_decoration: log_decoration.as_ref().map(|d| index[d.as_str()]),
-                            decoration: decoration(d),
-                        },
-                        RawTrunk::Fancy {
-                            base,
-                            variance,
-                            scale,
-                            width,
-                            block: b,
-                            slope,
-                            density,
-                            min_altitude,
-                            width_scale,
-                            foliage_altitude,
-                        } => Trunk::Fancy(Box::new(FancyTrunk {
-                            base: *base,
-                            variance: *variance,
-                            width: *width,
-                            scale: *scale,
-                            slope: *slope,
-                            density: *density,
-                            min_altitude: *min_altitude,
-                            foliage_altitude: *foliage_altitude,
-                            width_scale: *width_scale,
-                            logs: logs(b),
-                        })),
-                        RawTrunk::Mega {
-                            width,
-                            base,
-                            intervals,
-                            block: b,
-                            decoration: d,
-                            branches,
-                        } => Trunk::Mega(Box::new(MegaTrunk {
-                            width: *width,
-                            base: *base,
-                            intervals: intervals.clone(),
-                            log: block(b),
-                            decoration: decoration(d),
-                            branches: branches.as_ref().map(|br| MegaBranches {
-                                length: br.length,
-                                slope: br.slope,
-                                interval: br.interval,
-                                altitude: br.altitude,
-                                canopy: mega(&br.canopy),
-                            }),
-                        })),
-                        RawTrunk::Acacia {
-                            base,
-                            intervals,
-                            block: b,
-                            lean_height,
-                            lean_steps,
-                            branch_chance,
-                            branch_length,
-                            branch_position,
-                            branch_canopy,
-                        } => Trunk::Acacia(Box::new(AcaciaTrunk {
-                            base: *base,
-                            intervals: intervals.clone(),
-                            log: block(b),
-                            lean_height: *lean_height,
-                            lean_steps: *lean_steps,
-                            branch_chance: *branch_chance,
-                            branch_length: *branch_length,
-                            branch_position: *branch_position,
-                            branch_canopy: acacia(branch_canopy),
-                        })),
-                    };
-                    Feature::Tree(Box::new(Tree {
-                        may_grow_on: block_names(&t.may_grow_on),
-                        may_replace: block_names(&t.may_replace),
-                        may_grow_through: block_names(&t.may_grow_through),
-                        base: block(&t.base_block[0]),
-                        base_cluster: t.base_cluster.as_ref().map(|c| BaseCluster {
-                            may_replace: block_names(&c.may_replace),
-                            count: c.count,
-                            radius: c.radius,
-                        }),
-                        trunk,
-                        canopy: t.canopy.as_ref().map(|c| match c {
-                            RawCanopy::Simple {
-                                offset,
-                                variation,
-                                leaf: l,
-                                min_width,
-                                slope,
-                                decoration: d,
-                            } => Canopy::Simple {
-                                min: offset.0,
-                                max: offset.1,
-                                variation: variation.clone(),
-                                leaf: leaf(l),
-                                min_width: *min_width,
-                                slope: *slope,
-                                decoration: decoration(d),
-                            },
-                            RawCanopy::Pine {
-                                height,
-                                base_radius,
-                                leaf: l,
-                            } => Canopy::Pine {
-                                min: height.0,
-                                max: height.1,
-                                base_radius: *base_radius,
-                                leaf: leaf(l),
-                            },
-                            RawCanopy::Spruce {
-                                lower,
-                                upper,
-                                radius,
-                                leaf: l,
-                            } => Canopy::Spruce {
-                                lower: *lower,
-                                upper: *upper,
-                                radius: *radius,
-                                leaf: leaf(l),
-                            },
-                            RawCanopy::Acacia(c) => Canopy::Acacia(acacia(c)),
-                            RawCanopy::Mega(c) => Canopy::Mega(mega(c)),
-                            RawCanopy::MegaPine {
-                                height,
-                                base_radius,
-                                step,
-                                core_width,
-                                leaf: l,
-                            } => Canopy::MegaPine {
-                                height: *height,
-                                base_radius: *base_radius,
-                                step: *step,
-                                core_width: *core_width,
-                                leaf: leaf(l),
-                            },
-                            RawCanopy::Fancy {
-                                height,
-                                radius,
-                                leaf: l,
-                            } => Canopy::Fancy {
-                                height: *height,
-                                radius: *radius,
-                                leaf: leaf(l),
-                            },
-                        }),
-                    }))
-                }
-                RawFeature::LegacyTrees {
-                    count,
-                    selector,
-                    trees,
-                } => Feature::LegacyTrees {
-                    count: *count,
-                    selector: match selector.as_str() {
-                        "first" => Selector::First,
-                        "forest" => Selector::Forest,
-                        "one_in_three" => Selector::OneInThree,
-                        "mega_taiga" => Selector::MegaTaiga,
-                        "redwood_taiga" => Selector::RedwoodTaiga,
-                        "four_in_five" => Selector::FourInFive,
-                        "jungle" => Selector::Jungle,
-                        "bamboo_jungle" => Selector::BambooJungle,
-                        "jungle_edge" => Selector::JungleEdge,
-                        other => panic!("unknown tree selector {other} of {name}"),
-                    },
-                    trees: trees.iter().map(|f| index[f.as_str()]).collect(),
-                },
-                RawFeature::Mushroom { block: b } => Feature::Mushroom { block: block(b) },
-                RawFeature::SwampFoliage { seagrass, trees } => Feature::SwampFoliage {
-                    seagrass: index[seagrass.as_str()],
-                    trees: match trees.as_slice() {
-                        [a, b] => [index[a.as_str()], index[b.as_str()]],
-                        _ => panic!("two trees of {name}"),
-                    },
-                },
-                RawFeature::Seagrass { block: b, chance } => Feature::Seagrass {
-                    states: ["default", "double_bot", "double_top"].map(|kind| {
-                        state::with_str(block(b), "sea_grass_type", kind)
-                            .unwrap_or_else(|| panic!("{kind} seagrass of {name}"))
-                    }),
-                    chance: *chance,
-                },
-                RawFeature::HugeMushroom {} => Feature::HugeMushroom,
-                RawFeature::Melon { block: b, tries } => Feature::Melon {
-                    block: block(b),
-                    tries: *tries,
-                },
-                RawFeature::Vines { block: b } => Feature::Vines { block: block(b) },
-                RawFeature::Bamboo { block: b, ground } => {
-                    let stalk = state::with_str(block(b), "bamboo_stalk_thickness", "thick")
-                        .unwrap_or_else(|| panic!("thick {b} of {name}"));
-                    let leaves = |size| {
-                        state::with_str(stalk, "bamboo_leaf_size", size)
-                            .unwrap_or_else(|| panic!("{size} {b} of {name}"))
-                    };
-                    Feature::Bamboo {
-                        stalk,
-                        large: leaves("large_leaves"),
-                        small: leaves("small_leaves"),
-                        ground: blocks(ground),
-                    }
-                }
-                RawFeature::PodzolArea { block: b, replaces } => Feature::PodzolArea {
-                    block: block(b),
-                    replaces: blocks(replaces),
-                },
-                RawFeature::ForestRock { block: b, radius } => Feature::ForestRock {
-                    block: block(b),
-                    radius: *radius,
-                },
-                RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
-                    block: block(b),
-                    tries: *tries,
-                },
-                RawFeature::BerryBush { block: b, tries } => Feature::BerryBush {
-                    states: std::array::from_fn(|growth| {
-                        state::with_int(block(b), "growth", growth as i32)
-                            .unwrap_or_else(|| panic!("growth {growth} of {b} in {name}"))
-                    }),
-                    tries: *tries,
-                },
-                RawFeature::ForestFoliage {
-                    offset,
-                    points,
-                    tries,
-                    plants,
-                } => Feature::ForestFoliage {
-                    offset: *offset,
-                    points: *points,
-                    tries: *tries,
-                    plants: plants
-                        .iter()
-                        .map(|b| {
-                            let half = |upper| {
-                                state::with_bool(block(b), "upper_block_bit", upper)
-                                    .unwrap_or_else(|| panic!("halves of {b} in {name}"))
-                            };
-                            (half(false), half(true))
-                        })
-                        .collect(),
-                },
-            })
+            .map(|name| feature(name, &raw.features[*name], &index, biome_names))
             .collect();
         let rules: Vec<Rule> = raw
             .rules
@@ -813,4 +338,562 @@ impl SurfaceDecor {
             covered,
         }
     }
+}
+
+/// Feature `name` of the JSON, with the indices of the features it runs; `biome_names` is the biome table of mc-rs.
+fn feature(
+    name: &str,
+    raw: &RawFeature,
+    index: &HashMap<&str, usize>,
+    biome_names: &[String],
+) -> Feature {
+    match raw {
+        RawFeature::Scatter { .. }
+        | RawFeature::Search { .. }
+        | RawFeature::Weighted { .. }
+        | RawFeature::Sequence { .. }
+        | RawFeature::Aggregate { .. } => composite_feature(name, raw, index, biome_names),
+        RawFeature::SingleBlock { .. }
+        | RawFeature::DoublePlant { .. }
+        | RawFeature::LegacyFlower { .. }
+        | RawFeature::FlowerBed { .. }
+        | RawFeature::ForestFoliage { .. } => plant_feature(name, raw),
+        RawFeature::LegacyTrees { .. }
+        | RawFeature::Mushroom { .. }
+        | RawFeature::SwampFoliage { .. }
+        | RawFeature::Seagrass { .. }
+        | RawFeature::HugeMushroom {}
+        | RawFeature::Melon { .. }
+        | RawFeature::Vines { .. }
+        | RawFeature::Bamboo { .. }
+        | RawFeature::PodzolArea { .. }
+        | RawFeature::ForestRock { .. }
+        | RawFeature::DeadBush { .. }
+        | RawFeature::BerryBush { .. } => ground_feature(name, raw, index),
+        RawFeature::Tree(t) => tree(name, t, index),
+    }
+}
+
+/// Features that run other features.
+fn composite_feature(
+    name: &str,
+    raw: &RawFeature,
+    index: &HashMap<&str, usize>,
+    biome_names: &[String],
+) -> Feature {
+    match raw {
+        RawFeature::Scatter {
+            iterations,
+            chance,
+            order,
+            x,
+            y,
+            z,
+            feature,
+        } => {
+            let axis = |c: u8| match c {
+                b'x' => 0,
+                b'y' => 1,
+                b'z' => 2,
+                _ => panic!("invalid evaluation order of {name}"),
+            };
+            let o = order.as_bytes();
+            assert_eq!(o.len(), 3, "invalid evaluation order of {name}");
+            Feature::Scatter {
+                iterations: *iterations,
+                chance: chance.as_ref().map(|c| match c {
+                    RawChance::Ratio((num, den)) => Chance::Ratio(*num, *den),
+                    RawChance::Percent { default, biomes } => Chance::Percent {
+                        by_biome: biome_names
+                            .iter()
+                            .map(|b| biomes.get(b).copied().unwrap_or(*default))
+                            .collect(),
+                        without_source: *default,
+                    },
+                }),
+                order: [axis(o[0]), axis(o[1]), axis(o[2])],
+                coords: [
+                    Coord::parse(x, name),
+                    Coord::parse(y, name),
+                    Coord::parse(z, name),
+                ],
+                feature: index[feature.as_str()],
+            }
+        }
+        RawFeature::Search {
+            from,
+            to,
+            required,
+            feature,
+        } => {
+            // A search that needs more than one success keeps the blocks of the first ones only when the
+            // count is reached; mc-rs writes them at once.
+            assert_eq!(*required, 1, "required_successes of {name}");
+            assert_eq!((from[0], from[2]), (to[0], to[2]), "search axis of {name}");
+            Feature::Search {
+                from: *from,
+                to: to[1],
+                feature: index[feature.as_str()],
+            }
+        }
+        RawFeature::Weighted { features } => Feature::Weighted {
+            features: features
+                .iter()
+                .map(|(f, w)| (index[f.as_str()], *w))
+                .collect(),
+        },
+        RawFeature::Sequence { features } => Feature::Sequence {
+            features: features.iter().map(|f| index[f.as_str()]).collect(),
+        },
+        RawFeature::Aggregate {
+            early_out,
+            features,
+        } => Feature::Aggregate {
+            early_out: match early_out.as_str() {
+                "none" => EarlyOut::None,
+                "first_success" => EarlyOut::FirstSuccess,
+                "first_failure" => EarlyOut::FirstFailure,
+                other => panic!("unknown early_out {other} of {name}"),
+            },
+            features: features.iter().map(|f| index[f.as_str()]).collect(),
+        },
+        _ => unreachable!("composite_feature reads only its own features"),
+    }
+}
+
+/// Single plants, flowers and foliage patches.
+fn plant_feature(name: &str, raw: &RawFeature) -> Feature {
+    match raw {
+        RawFeature::SingleBlock {
+            block: b,
+            states,
+            may_replace,
+            not_on,
+            attach,
+        } => {
+            let id = states.iter().fold(block(b), |id, (key, value)| {
+                match value {
+                    serde_json::Value::Bool(v) => state::with_bool(id, key, *v),
+                    serde_json::Value::Number(v) => {
+                        state::with_int(id, key, v.as_i64().unwrap_or_default() as i32)
+                    }
+                    serde_json::Value::String(v) => state::with_str(id, key, v),
+                    _ => None,
+                }
+                .unwrap_or_else(|| panic!("state {key} of {b} in {name}"))
+            });
+            match attach {
+                None => Feature::SingleBlock {
+                    block: id,
+                    may_replace: blocks(may_replace),
+                    not_on: blocks(not_on),
+                },
+                Some(a) => {
+                    assert!(
+                        may_replace.is_empty(),
+                        "may_replace of attached block {name}"
+                    );
+                    let side = |s: &str| a.sides.get(s).map(|list| block_names(list));
+                    let facing = state::with_int(id, "direction", 0).map(|_| {
+                        [2, 0, 1, 3].map(|d| state::with_int(id, "direction", d).unwrap_or(id))
+                    });
+                    Feature::Attached(Box::new(Attached {
+                        block: id,
+                        facing,
+                        top: side("top"),
+                        bottom: side("bottom"),
+                        sides: [side("north"), side("south"), side("west"), side("east")],
+                        min_sides: a.min_sides,
+                    }))
+                }
+            }
+        }
+        RawFeature::DoublePlant {
+            block: b,
+            may_replace,
+        } => {
+            let lower = block(b);
+            Feature::DoublePlant {
+                lower: state::with_bool(lower, "upper_block_bit", false)
+                    .expect("double plant has upper_block_bit"),
+                upper: state::with_bool(lower, "upper_block_bit", true)
+                    .expect("double plant has upper_block_bit"),
+                may_replace: blocks(may_replace),
+            }
+        }
+        RawFeature::LegacyFlower { kind, tries } => Feature::LegacyFlower {
+            kind: match kind.as_str() {
+                "plains" => FlowerKind::Plains,
+                "flower_forest" => FlowerKind::FlowerForest,
+                "overworld" => FlowerKind::Overworld,
+                "swamp" => FlowerKind::Swamp,
+                other => panic!("unsupported legacy flower kind {other} in {name}"),
+            },
+            tries: *tries,
+        },
+        RawFeature::FlowerBed { block: b } => {
+            let base = block(b);
+            let mut states = [[base; 4]; 4];
+            // Values of `minecraft:cardinal_direction` in the order of the second draw.
+            for (g, row) in states.iter_mut().enumerate() {
+                for (d, dir) in ["south", "west", "north", "east"].iter().enumerate() {
+                    row[d] = state::with_int(base, "growth", g as i32)
+                        .and_then(|s| state::with_str(s, "minecraft:cardinal_direction", dir))
+                        .unwrap_or_else(|| panic!("flower bed states of {name}"));
+                }
+            }
+            Feature::FlowerBed { states }
+        }
+        RawFeature::ForestFoliage {
+            offset,
+            points,
+            tries,
+            plants,
+        } => Feature::ForestFoliage {
+            offset: *offset,
+            points: *points,
+            tries: *tries,
+            plants: plants
+                .iter()
+                .map(|b| {
+                    let half = |upper| {
+                        state::with_bool(block(b), "upper_block_bit", upper)
+                            .unwrap_or_else(|| panic!("halves of {b} in {name}"))
+                    };
+                    (half(false), half(true))
+                })
+                .collect(),
+        },
+        _ => unreachable!("plant_feature reads only its own features"),
+    }
+}
+
+/// Tree loops, swamp foliage, seagrass, mushrooms, shrubs, bamboo, vines, podzol and rocks.
+fn ground_feature(name: &str, raw: &RawFeature, index: &HashMap<&str, usize>) -> Feature {
+    match raw {
+        RawFeature::LegacyTrees {
+            count,
+            selector,
+            trees,
+        } => Feature::LegacyTrees {
+            count: *count,
+            selector: match selector.as_str() {
+                "first" => Selector::First,
+                "forest" => Selector::Forest,
+                "one_in_three" => Selector::OneInThree,
+                "mega_taiga" => Selector::MegaTaiga,
+                "redwood_taiga" => Selector::RedwoodTaiga,
+                "four_in_five" => Selector::FourInFive,
+                "jungle" => Selector::Jungle,
+                "bamboo_jungle" => Selector::BambooJungle,
+                "jungle_edge" => Selector::JungleEdge,
+                other => panic!("unknown tree selector {other} of {name}"),
+            },
+            trees: trees.iter().map(|f| index[f.as_str()]).collect(),
+        },
+        RawFeature::Mushroom { block: b } => Feature::Mushroom { block: block(b) },
+        RawFeature::SwampFoliage { seagrass, trees } => Feature::SwampFoliage {
+            seagrass: index[seagrass.as_str()],
+            trees: match trees.as_slice() {
+                [a, b] => [index[a.as_str()], index[b.as_str()]],
+                _ => panic!("two trees of {name}"),
+            },
+        },
+        RawFeature::Seagrass { block: b, chance } => Feature::Seagrass {
+            states: ["default", "double_bot", "double_top"].map(|kind| {
+                state::with_str(block(b), "sea_grass_type", kind)
+                    .unwrap_or_else(|| panic!("{kind} seagrass of {name}"))
+            }),
+            chance: *chance,
+        },
+        RawFeature::HugeMushroom {} => Feature::HugeMushroom,
+        RawFeature::Melon { block: b, tries } => Feature::Melon {
+            block: block(b),
+            tries: *tries,
+        },
+        RawFeature::Vines { block: b } => Feature::Vines { block: block(b) },
+        RawFeature::Bamboo { block: b, ground } => {
+            let stalk = state::with_str(block(b), "bamboo_stalk_thickness", "thick")
+                .unwrap_or_else(|| panic!("thick {b} of {name}"));
+            let leaves = |size| {
+                state::with_str(stalk, "bamboo_leaf_size", size)
+                    .unwrap_or_else(|| panic!("{size} {b} of {name}"))
+            };
+            Feature::Bamboo {
+                stalk,
+                large: leaves("large_leaves"),
+                small: leaves("small_leaves"),
+                ground: blocks(ground),
+            }
+        }
+        RawFeature::PodzolArea { block: b, replaces } => Feature::PodzolArea {
+            block: block(b),
+            replaces: blocks(replaces),
+        },
+        RawFeature::ForestRock { block: b, radius } => Feature::ForestRock {
+            block: block(b),
+            radius: *radius,
+        },
+        RawFeature::DeadBush { block: b, tries } => Feature::DeadBush {
+            block: block(b),
+            tries: *tries,
+        },
+        RawFeature::BerryBush { block: b, tries } => Feature::BerryBush {
+            states: std::array::from_fn(|growth| {
+                state::with_int(block(b), "growth", growth as i32)
+                    .unwrap_or_else(|| panic!("growth {growth} of {b} in {name}"))
+            }),
+            tries: *tries,
+        },
+        _ => unreachable!("ground_feature reads only its own features"),
+    }
+}
+
+/// A tree feature: its blocks, its trunk and its canopy.
+fn tree(name: &str, t: &RawTree, index: &HashMap<&str, usize>) -> Feature {
+    Feature::Tree(Box::new(Tree {
+        may_grow_on: block_names(&t.may_grow_on),
+        may_replace: block_names(&t.may_replace),
+        may_grow_through: block_names(&t.may_grow_through),
+        base: block(&t.base_block[0]),
+        base_cluster: t.base_cluster.as_ref().map(|c| BaseCluster {
+            may_replace: block_names(&c.may_replace),
+            count: c.count,
+            radius: c.radius,
+        }),
+        trunk: trunk(name, &t.trunk, index),
+        canopy: t.canopy.as_ref().map(|c| canopy(name, c)),
+    }))
+}
+
+/// Trunk of tree `name`.
+fn trunk(name: &str, trunk: &RawTrunk, index: &HashMap<&str, usize>) -> Trunk {
+    match trunk {
+        RawTrunk::Simple {
+            height,
+            modifier,
+            block: b,
+            decoration: d,
+        } => Trunk::Simple {
+            min: height.0,
+            max: height.1,
+            modifier: *modifier,
+            log: block(b),
+            decoration: decoration(d, name),
+        },
+        RawTrunk::Fallen {
+            length,
+            block: b,
+            log_decoration,
+            decoration: d,
+        } => Trunk::Fallen {
+            min: length.0,
+            max: length.1,
+            logs: logs(b),
+            log_decoration: log_decoration.as_ref().map(|d| index[d.as_str()]),
+            decoration: decoration(d, name),
+        },
+        RawTrunk::Fancy {
+            base,
+            variance,
+            scale,
+            width,
+            block: b,
+            slope,
+            density,
+            min_altitude,
+            width_scale,
+            foliage_altitude,
+        } => Trunk::Fancy(Box::new(FancyTrunk {
+            base: *base,
+            variance: *variance,
+            width: *width,
+            scale: *scale,
+            slope: *slope,
+            density: *density,
+            min_altitude: *min_altitude,
+            foliage_altitude: *foliage_altitude,
+            width_scale: *width_scale,
+            logs: logs(b),
+        })),
+        RawTrunk::Mega {
+            width,
+            base,
+            intervals,
+            block: b,
+            decoration: d,
+            branches,
+        } => Trunk::Mega(Box::new(MegaTrunk {
+            width: *width,
+            base: *base,
+            intervals: intervals.clone(),
+            log: block(b),
+            decoration: decoration(d, name),
+            branches: branches.as_ref().map(|br| MegaBranches {
+                length: br.length,
+                slope: br.slope,
+                interval: br.interval,
+                altitude: br.altitude,
+                canopy: mega_canopy(&br.canopy),
+            }),
+        })),
+        RawTrunk::Acacia {
+            base,
+            intervals,
+            block: b,
+            lean_height,
+            lean_steps,
+            branch_chance,
+            branch_length,
+            branch_position,
+            branch_canopy,
+        } => Trunk::Acacia(Box::new(AcaciaTrunk {
+            base: *base,
+            intervals: intervals.clone(),
+            log: block(b),
+            lean_height: *lean_height,
+            lean_steps: *lean_steps,
+            branch_chance: *branch_chance,
+            branch_length: *branch_length,
+            branch_position: *branch_position,
+            branch_canopy: acacia_canopy(branch_canopy),
+        })),
+    }
+}
+
+/// Canopy of tree `name`.
+fn canopy(name: &str, canopy: &RawCanopy) -> Canopy {
+    match canopy {
+        RawCanopy::Simple {
+            offset,
+            variation,
+            leaf: l,
+            min_width,
+            slope,
+            decoration: d,
+        } => Canopy::Simple {
+            min: offset.0,
+            max: offset.1,
+            variation: variation.clone(),
+            leaf: leaf(l),
+            min_width: *min_width,
+            slope: *slope,
+            decoration: decoration(d, name),
+        },
+        RawCanopy::Pine {
+            height,
+            base_radius,
+            leaf: l,
+        } => Canopy::Pine {
+            min: height.0,
+            max: height.1,
+            base_radius: *base_radius,
+            leaf: leaf(l),
+        },
+        RawCanopy::Spruce {
+            lower,
+            upper,
+            radius,
+            leaf: l,
+        } => Canopy::Spruce {
+            lower: *lower,
+            upper: *upper,
+            radius: *radius,
+            leaf: leaf(l),
+        },
+        RawCanopy::Acacia(c) => Canopy::Acacia(acacia_canopy(c)),
+        RawCanopy::Mega(c) => Canopy::Mega(mega_canopy(c)),
+        RawCanopy::MegaPine {
+            height,
+            base_radius,
+            step,
+            core_width,
+            leaf: l,
+        } => Canopy::MegaPine {
+            height: *height,
+            base_radius: *base_radius,
+            step: *step,
+            core_width: *core_width,
+            leaf: leaf(l),
+        },
+        RawCanopy::Fancy {
+            height,
+            radius,
+            leaf: l,
+        } => Canopy::Fancy {
+            height: *height,
+            radius: *radius,
+            leaf: leaf(l),
+        },
+    }
+}
+
+/// The log of `b` along y, x and z.
+fn logs(b: &str) -> [u32; 3] {
+    let log = block(b);
+    let axis = |a: &str| {
+        state::with_str(log, "pillar_axis", a).unwrap_or_else(|| panic!("pillar_axis of {b}"))
+    };
+    [axis("y"), axis("x"), axis("z")]
+}
+
+/// Vines hung on a trunk or a canopy of tree `name`.
+fn decoration(d: &Option<RawDecoration>, name: &str) -> Option<Decoration> {
+    d.as_ref().map(|d| {
+        let base = block(&d.block);
+        // Vine bits facing the log (BDS forest: a log east of the vine gives 8, south 1, north
+        // 4, west 2), for vines at x − 1, x + 1, z − 1, z + 1.
+        let bits = |v: i32| {
+            state::with_int(base, "vine_direction_bits", v)
+                .unwrap_or_else(|| panic!("trunk decoration {} of {name}", d.block))
+        };
+        Decoration {
+            chance: match d.chance {
+                RawDecorationChance::Percent(p) => DecorationChance::Percent(p),
+                RawDecorationChance::Ratio((n, d)) => DecorationChance::Ratio(n, d),
+            },
+            states: [bits(8), bits(2), bits(1), bits(4)],
+            steps: d.steps,
+        }
+    })
+}
+
+/// Leaf block `b` as the generator places it: not persistent, without the update bit.
+fn leaf(b: &str) -> u32 {
+    let id = block(b);
+    let id = state::with_bool(id, "persistent_bit", false).unwrap_or(id);
+    state::with_bool(id, "update_bit", false).unwrap_or(id)
+}
+
+fn mega_canopy(c: &RawMegaCanopy) -> MegaCanopy {
+    MegaCanopy {
+        height: c.height,
+        base_radius: c.base_radius,
+        core_width: c.core_width,
+        simplify: c.simplify,
+        leaf: leaf(&c.leaf),
+    }
+}
+
+fn acacia_canopy(c: &RawAcaciaCanopy) -> AcaciaCanopy {
+    AcaciaCanopy {
+        size: c.size,
+        leaf: leaf(&c.leaf),
+        simplify: c.simplify,
+    }
+}
+
+/// Runtime id of block `name`.
+fn block(name: &str) -> u32 {
+    BLOCKS.get(name)
+}
+
+fn blocks(names: &[String]) -> Vec<u32> {
+    names.iter().map(|n| block(n)).collect::<Vec<u32>>()
+}
+
+fn block_names(list: &[String]) -> Vec<&'static str> {
+    list.iter()
+        .map(|n| state::name(block(n)))
+        .collect::<Vec<&'static str>>()
 }
