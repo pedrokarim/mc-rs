@@ -245,7 +245,10 @@ impl SetActorData {
 
     /// SetActorData qui porte aussi les propriétés d'entité : BDS 1.26.70.3 envoie la liste entière quand une
     /// propriété change (abeille qui prend le nectar, `minecraft:has_nectar`).
-    pub fn encode_with_properties(&self, properties: &super::super::entity::ActorProperties) -> Vec<u8> {
+    pub fn encode_with_properties(
+        &self,
+        properties: &super::super::entity::ActorProperties,
+    ) -> Vec<u8> {
         let mut w = ProtoWriter::with_capacity(128);
         w.write_var_u64(self.runtime_entity_id);
         write_actor_metadata(&mut w, &self.metadata);

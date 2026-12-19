@@ -96,7 +96,8 @@ impl ItemStackWrapper {
 
 /// Identifiant réseau du bouclier, posé au démarrage par le serveur depuis son registre d'objets
 /// (gophertunnel le lit de la même façon dans la liste d'objets de StartGame) ; 0 tant qu'inconnu.
-pub(super) static SHIELD_NETWORK_ID: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+pub(super) static SHIELD_NETWORK_ID: std::sync::atomic::AtomicI32 =
+    std::sync::atomic::AtomicI32::new(0);
 
 /// Déclare l'identifiant réseau du bouclier, dont les données d'objet finissent par un horodatage
 /// de blocage (PMMP `ItemStackExtraDataShield`, gophertunnel `ItemStack` : `blockingTick` i64).

@@ -573,7 +573,9 @@ pub(super) fn read_slot_info(reader: &mut ProtoReader) -> Result<SlotInfo, Proto
 /// Ingrédient d'une action CraftRecipeAuto : variante (0 vide, 1 nom,
 /// 2 Molang, 3 tag), type legacy (même valeur), corps, puis `u16` quantité.
 /// Réf : gophertunnel `item_descriptor.go` `StackRequestItemDescriptorCount`.
-pub(super) fn skip_stack_request_ingredient(reader: &mut ProtoReader) -> Result<(), ProtoReadError> {
+pub(super) fn skip_stack_request_ingredient(
+    reader: &mut ProtoReader,
+) -> Result<(), ProtoReadError> {
     let variant = reader.read_var_u32()?;
     let _descriptor_type = reader.read_u8()?;
     match variant {
@@ -744,7 +746,9 @@ pub(super) fn decode_stack_request_action(
 
 /// Decode an ItemStackRequest. Réf : gophertunnel `item_stack.go`
 /// `ItemStackRequest.Marshal`, schéma `ItemStackRequest.json`.
-pub(super) fn decode_item_stack_request(reader: &mut ProtoReader) -> Result<ItemStackRequest, ProtoReadError> {
+pub(super) fn decode_item_stack_request(
+    reader: &mut ProtoReader,
+) -> Result<ItemStackRequest, ProtoReadError> {
     let request_id = reader.read_var_i32()?;
     let action_count = read_count(reader, "stack request actions", MAX_ACTIONS)?;
     let mut actions = Vec::with_capacity(action_count as usize);
@@ -768,7 +772,9 @@ pub(super) fn decode_item_stack_request(reader: &mut ProtoReader) -> Result<Item
 
 /// Actions de bloc : position et face toujours présentes depuis 2168
 /// (gophertunnel `player.go` `PlayerBlockAction.Marshal`).
-pub(super) fn decode_block_actions(reader: &mut ProtoReader) -> Result<Vec<BlockAction>, ProtoReadError> {
+pub(super) fn decode_block_actions(
+    reader: &mut ProtoReader,
+) -> Result<Vec<BlockAction>, ProtoReadError> {
     let count = read_count(reader, "player block actions", MAX_ACTIONS)?;
     let mut block_actions = Vec::with_capacity(count as usize);
     for _ in 0..count {
