@@ -464,7 +464,7 @@
     {
       "name": "lama",
       "domain": "mobs",
-      "description": "Lama invoqué à 3 blocs, frappé une fois par le joueur : il crache sur lui (`llama_spit`) pendant sa colère de 4 s ; 8 s.",
+      "description": "Lama invoqué à 3 blocs, frappé une fois par le joueur : il crache sur lui (`llama_spit`) pendant sa colère de 4 s ; 8 s. Invoqué par minecraft:spawn_adult : sans événement, chaque serveur fait un petit une fois sur dix (llama.json), dont le cri diffère (mob.warning.baby).",
       "steps": [
         {
           "command": "/kill @e[type=!player]"
@@ -479,7 +479,7 @@
           "wait": "500ms"
         },
         {
-          "command": "/summon llama 3.5 200 0.5"
+          "command": "/summon llama 3.5 200 0.5 0 0 minecraft:spawn_adult"
         },
         {
           "wait": "1s"

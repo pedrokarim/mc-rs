@@ -874,7 +874,7 @@
   {
    "name": "invocation-skeleton_horse",
    "domain": "entites",
-   "description": "/summon skeleton_horse à quatre blocs du joueur : réponse et AddActor.",
+   "description": "/summon skeleton_horse à quatre blocs du joueur : réponse et AddActor. Le drapeau BABY (2048) est masqué : chaque serveur fait un petit 9 fois sur 45, et skeleton_horse.json n'a pas d'événement qui choisisse l'adulte.",
    "steps": [
     {
      "command": "/kill @e[type=!player]"
@@ -918,7 +918,7 @@
       "Attributes.*.Value"
      ],
      "mask": {
-      "EntityMetadata.0": 65536
+      "EntityMetadata.0": 67584
      }
     }
    ]
@@ -926,7 +926,7 @@
   {
    "name": "oeuf-skeleton_horse",
    "domain": "entites",
-   "description": "Œuf skeleton_horse_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "description": "Œuf skeleton_horse_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob. Le drapeau BABY (2048) est masqué : chaque serveur fait un petit 9 fois sur 45 (skeleton_horse.json), et l'œuf ne peut pas choisir l'adulte.",
    "steps": [
     {
      "command": "/kill @e[type=!player]"
@@ -975,7 +975,7 @@
       "Attributes.*.Value"
      ],
      "mask": {
-      "EntityMetadata.0": 65536
+      "EntityMetadata.0": 67584
      }
     }
    ]
@@ -1183,13 +1183,13 @@
   {
    "name": "invocation-trader_llama",
    "domain": "entites",
-   "description": "/summon trader_llama à quatre blocs du joueur : réponse et AddActor.",
+   "description": "/summon trader_llama à quatre blocs du joueur, par minecraft:spawn_adult : réponse et AddActor. Sans événement, chaque serveur fait un petit une fois sur dix (trader_llama.json) et le harnais échouait quand les deux tirages différaient.",
    "steps": [
     {
      "command": "/kill @e[type=!player]"
     },
     {
-     "command": "/summon trader_llama 4.5 -60 0.5"
+     "command": "/summon trader_llama 4.5 -60 0.5 0 0 minecraft:spawn_adult"
     },
     {
      "wait": "3s"
@@ -1230,7 +1230,7 @@
   {
    "name": "oeuf-trader_llama",
    "domain": "entites",
-   "description": "Œuf trader_llama_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob.",
+   "description": "Œuf trader_llama_spawn_egg utilisé sur le sol devant le joueur : AddActor du mob. Le drapeau BABY (2048), l'échelle et la boîte (38, 53, 54) ne sont pas comparés : chaque serveur fait un petit une fois sur dix (trader_llama.json), et l'œuf ne peut pas choisir l'adulte.",
    "steps": [
     {
      "command": "/kill @e[type=!player]"
@@ -1272,9 +1272,13 @@
       "EntityMetadata"
      ],
      "tolerance": 0.01,
-     "ignore": ["EntityMetadata.2", "EntityMetadata.75", "Attributes.*.Value", "Attributes.*.Max"],
+     "ignore": [
+      "EntityMetadata.38",
+      "EntityMetadata.53",
+      "EntityMetadata.54",
+      "EntityMetadata.2", "EntityMetadata.75", "Attributes.*.Value", "Attributes.*.Max"],
      "mask": {
-      "EntityMetadata.0": 65536
+      "EntityMetadata.0": 67584
      }
     }
    ]
