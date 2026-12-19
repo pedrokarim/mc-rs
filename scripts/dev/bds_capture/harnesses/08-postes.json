@@ -55,7 +55,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["InventoryContent"], "where": {"WindowID": 2}, "order": "set"},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"]}
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any"}
       ]
     },
     {
@@ -78,7 +78,7 @@
       ],
       "compare": [
         {"packets": ["ContainerClose"]},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"]}
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any"}
       ]
     },
     {
@@ -270,7 +270,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["InventoryContent"], "where": {"WindowID": 12}, "order": "set"},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}}
       ]
     },
@@ -283,7 +283,7 @@
       ],
       "compare": [
         {"packets": ["ContainerClose"]},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, 2], "to": [-3, 200, 2]}}
       ]
     },
@@ -297,7 +297,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["InventoryContent"], "where": {"WindowID": 13}, "order": "set"},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}}
       ]
     },
@@ -310,7 +310,7 @@
       ],
       "compare": [
         {"packets": ["ContainerClose"]},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [3, 200, -1], "to": [3, 200, -1]}}
       ]
     },
@@ -324,7 +324,7 @@
       "compare": [
         {"packets": ["ContainerOpen"]},
         {"packets": ["InventoryContent"], "where": {"WindowID": 14}, "order": "set"},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}}
       ]
     },
@@ -337,7 +337,7 @@
       ],
       "compare": [
         {"packets": ["ContainerClose"]},
-        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "ignore": ["ExtraData"], "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
+        {"packets": ["BlockEvent", "LevelSoundEvent"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}},
         {"packets": ["UpdateBlock"], "order": "any", "within": {"from": [-3, 200, -2], "to": [-3, 200, -2]}}
       ]
     }

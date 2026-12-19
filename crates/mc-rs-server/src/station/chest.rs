@@ -166,7 +166,9 @@ pub fn animate(w: &mut BlockWorld, pos: [i32; 3], viewers_before: u32, opening: 
         .encode();
         w.packet(packet_id::BLOCK_EVENT, payload);
     }
-    w.world_sound_with_data(sound, center(pos), id as i32);
+    // The sound carries the state after the change: an opened barrel is already open (`postes/tonneau-ouvre`).
+    let state = w.get(pos);
+    w.world_sound_with_data(sound, center(pos), state as i32);
 }
 
 /// `pairx`, `pairz` (PMMP `tile\Chest::writeSaveData`).

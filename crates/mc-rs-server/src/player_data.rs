@@ -321,7 +321,11 @@ impl SavedPlayerInventory {
             let item: ItemStack = saved.item.into();
             *slot = if item.id == 0 { ItemStack::AIR } else { item };
         }
-        inventory.enchantment_seed = self.enchantment_seed;
+        // A save without a seed gets one drawn, as PMMP `Human::initEntity` does without `XpSeed`.
+        inventory.enchantment_seed = match self.enchantment_seed {
+            0 => rand::random(),
+            seed => seed,
+        };
         inventory
     }
 }

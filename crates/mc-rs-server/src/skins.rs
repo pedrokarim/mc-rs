@@ -184,7 +184,8 @@ impl Skin {
             premium: self.premium,
             persona: self.persona,
             persona_cape_on_classic: self.cape_on_classic,
-            primary_user: !self.emptied,
+            // BDS 1.26.70.3 never marks a player's skin as the primary user, emptied or not (17 PlayerList records).
+            primary_user: false,
             profile_hash: self.profile_hash.clone(),
         }
     }

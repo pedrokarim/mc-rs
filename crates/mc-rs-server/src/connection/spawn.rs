@@ -128,6 +128,13 @@ impl Connection {
         start_game.disable_player_interactions = self.config.disable_player_interaction;
         start_game.disable_custom_skins = self.config.disable_custom_skins;
         start_game.world_name = self.config.world_name.clone();
+        // BDS 1.26.70.3 (`connexion/startgame`): the level id is the world's name, the time is that of the world
+        // clock, and the enchanting seed is the player's.
+        start_game.level_id = self.config.world_name.clone();
+        // shortcut: the clock equals the age of the world BDS sends on a new world only; to measure after `/time set`,
+        // where the two may differ
+        start_game.current_tick = time.max(0) as u64;
+        start_game.enchantment_seed = self.inventory.enchantment_seed;
         start_game.seed = self.config.world_seed;
         start_game.generator = self.config.generator_id;
         // Spawn dans la dimension restaurée (ex. reconnexion dans le Nether/End).

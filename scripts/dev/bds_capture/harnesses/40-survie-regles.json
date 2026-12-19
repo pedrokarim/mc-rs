@@ -771,7 +771,7 @@
         {"wait": "1s"}
       ],
       "compare": [
-        {"packets": ["MobArmourEquipment"], "ignore": ["EntityRuntimeID"]},
+        {"packets": ["MobArmourEquipment"]},
         {"packets": ["GameRulesChanged"]}
       ]
     },
@@ -795,7 +795,7 @@
         {"console": "gamerule invisibleArmor false"}
       ],
       "compare": [
-        {"packets": ["MobArmourEquipment"], "ignore": ["EntityRuntimeID"]},
+        {"packets": ["MobArmourEquipment"]},
         {"packets": ["GameRulesChanged"]}
       ]
     },

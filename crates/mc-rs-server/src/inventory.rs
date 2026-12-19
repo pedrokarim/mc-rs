@@ -208,7 +208,7 @@ impl PlayerInventory {
             window: Vec::new(),
             station: Vec::new(),
             ender_chest: vec![ItemStack::AIR; crate::station::chest::ENDER_CHEST_SIZE],
-            enchantment_seed: 0,
+            enchantment_seed: rand::random(),
             trade_input: std::array::from_fn(|_| ItemStackWrapper::air()),
             held_slot: 0,
             next_stack_id: 1,

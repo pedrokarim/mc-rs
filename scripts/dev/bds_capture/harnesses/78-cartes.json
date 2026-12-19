@@ -185,7 +185,7 @@
         {"wait": "3s"}
       ],
       "compare": [
-        {"label": "cadre garni", "packets": ["BlockActorData"], "where": {"NBTData.compound.Item.compound.Name.string": "minecraft:filled_map"}, "ignore": ["NBTData.compound.Item.compound.tag.compound.map_uuid"], "order": "set"},
+        {"label": "cadre garni", "packets": ["BlockActorData"], "where": {"NBTData.compound.Item.compound.Name.string": "minecraft:filled_map"}, "order": "set"},
         {"label": "cartes", "packets": ["ClientBoundMapItemData"], "ignore": ["Pixels.val", "Height.val", "Width.val", "XOffset.val", "YOffset.val"], "order": "set"},
         {"inventory": true}
       ],

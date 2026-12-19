@@ -26,15 +26,13 @@
     {
       "name": "startgame",
       "domain": "réseau",
-      "description": "Champs de StartGame, hors identifiants, graine d’enchantement, heure, position de départ (BDS attend que le client trouve le sol, y = 32 769) et indices de blocs séquentiels de mc-rs.",
+      "description": "Champs de StartGame, hors âge du monde et heure du verrou du cycle (état de chaque monde), identifiant NetherNet de BDS, somme de contrôle des états de blocs (0 chez mc-rs), graine d’enchantement (tirée pour chaque joueur) et indices de blocs séquentiels de mc-rs.",
       "compare": [
         {
           "window": "login",
           "packets": ["StartGame"],
-          "ignore": ["Blocks", "Items", "Time", "DayCycleLockTime", "WorldName", "TemplateContentIdentity", "LevelID", "ServerID",
-            "WorldID", "ScenarioID", "OwnerID", "MultiPlayerCorrelationID", "ServerBlockStateChecksum",
-            "WorldTemplateID", "PropertyData", "PlayerPropertyData", "GameVersion", "ServerJoinInformation",
-            "EnchantmentSeed", "PlayerPosition", "WorldSpawn", "UseBlockNetworkIDHashes"]
+          "ignore": ["Time", "DayCycleLockTime", "MultiPlayerCorrelationID", "ServerBlockStateChecksum", "EnchantmentSeed",
+            "UseBlockNetworkIDHashes"]
         }
       ]
     },
@@ -90,8 +88,9 @@
     {
       "name": "liste-des-joueurs",
       "domain": "réseau",
-      "description": "Entrée du joueur dans PlayerList (skin exclue).",
-      "compare": [{"window": "login", "packets": ["PlayerList"], "ignore": ["Entries.*.Skin"], "order": "first"}]
+      "description": "Entrée du joueur dans PlayerList, sans l’identifiant du skin (tiré par le bot à chaque connexion), sa géométrie (même JSON, que BDS réécrit sans espaces) et son drapeau de confiance (règle de BDS non trouvée).",
+      "compare": [{"window": "login", "packets": ["PlayerList"], "ignore": ["Entries.*.Skin.SkinID", "Entries.*.Skin.FullID", "Entries.*.Skin.SkinGeometry",
+            "Entries.*.Skin.Trusted"], "order": "first"}]
     },
     {
       "name": "inventaire-initial",

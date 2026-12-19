@@ -273,8 +273,8 @@ impl StartGame {
 
         // (isLoggingChat, ajouté en 995, a été retiré en 2168.)
 
-        // ServerJoinInformation : optionnel, absent.
-        w.write_bool(false);
+        // ServerJoinInformation as BDS 1.26.70.3 sends it: present, its four optional parts absent.
+        w.write_raw(&[1, 0, 0, 0, 0]);
 
         // ServerTelemetryData
         w.write_string(&self.server_id);
@@ -357,7 +357,7 @@ impl StartGame {
             allow_anonymous_block_drops_in_editor_worlds: false,
             level_id: "mcrs".to_string(),
             world_name: "MC-RS World".to_string(),
-            premium_world_template_id: String::new(),
+            premium_world_template_id: "00000000-0000-0000-0000-000000000000".to_string(), // BDS 1.26.70.3
             is_trial: false,
             // Historique de mouvements gardé par le client pour les
             // corrections serveur : 40 ticks chez BDS 1.26.52.3.
@@ -1967,10 +1967,10 @@ mod tests {
 
     #[test]
     fn start_game_ends_with_join_info_and_telemetry() {
-        // Sans isLoggingChat (retiré en 2168) : NetworkPermissions (1), join
-        // info absente (1), 4 chaînes vides.
+        // No isLoggingChat (removed in 2168): NetworkPermissions (1), join info present with its four parts
+        // absent (5), four empty strings.
         let bytes = StartGame::default_with_id(1, [0.0, 64.0, 0.0]).encode();
-        assert_eq!(&bytes[bytes.len() - 6..], &[1, 0, 0, 0, 0, 0]);
+        assert_eq!(&bytes[bytes.len() - 10..], &[1, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
     }
 
     /// Edge case : Y=0 (fond du monde). Avec VarU32 c'était `0x00`, avec VarI32 c'est aussi `0x00`.

@@ -207,10 +207,12 @@ func blockLevelEvent(t any) bool {
 // blockSound : son de LevelSoundEvent dont ExtraData est un état de bloc (-1 : sans bloc). Étagère (BDS 1.26.70.3) :
 // objet posé ou repris, échange simple ou avec la barre, alimentation, avec l'état d'avant le changement.
 // Générateur d'épreuve : objet éjecté, avec l'état du générateur.
+// Opening and closing a chest, ender chest, shulker box or barrel: the state of the block (suite postes).
 func blockSound(t any) bool {
 	switch t {
 	case "place", "break", "hit", "item.use.on", "place_item", "single_swap", "multi_swap", "activate", "deactivate",
-		"trial_spawner.eject_item":
+		"trial_spawner.eject_item", "chest.open", "chest.closed", "enderchest.open", "enderchest.closed",
+		"shulkerbox.open", "shulkerbox.closed", "block.barrel.open", "block.barrel.close":
 		return true
 	}
 	return false
