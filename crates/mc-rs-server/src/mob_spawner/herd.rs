@@ -291,7 +291,16 @@ impl Pass<'_> {
         }
         // Riders of the zombie horse and of the camel husk, mount of the drowned.
         for event in events {
-            mob_riding::spawn_event_pair(self.mobs, rid, event, self.difficulty);
+            for (companion, _) in
+                mob_riding::spawn_event_pair(self.mobs, rid, event, self.difficulty)
+            {
+                // It leaves with its herd and counts at the same place. The rider of the zombie horse has its own mark.
+                // shortcut: saved with `NaturalSpawn`, which BDS does not write for that rider; to check when a save of BDS
+                // holds a ridden camel husk or zombie nautilus.
+                if let Some(mob) = self.mobs.get_mut(companion).filter(|m| !m.zombie_rider) {
+                    mob.natural = Some(site.place);
+                }
+            }
         }
         true
     }
@@ -461,6 +470,55 @@ mod tests {
             }
             assert!(!holds_water(pass.cache, [0, 100, 0], BLOCKS.air));
         });
+    }
+
+    /// Every member of a mounted herd leaves when the players are far, also after a restart.
+    #[test]
+    fn mounted_herds_despawn_whole() {
+        let far = crate::ai::PlayerSnapshot {
+            runtime_id: 77,
+            position: [130.5, -60.0, 2.5],
+            gamemode: 0,
+            alive: true,
+            held_item: 0,
+            look_dir: [0.0, 0.0, 1.0],
+            mob: false,
+        };
+        for (kind, event, size) in [
+            (MobKind::CamelHusk, mob_riding::CAMEL_HUSK_RIDERS, 3),
+            (MobKind::Drowned, mob_riding::AS_RIDER, 2),
+            (MobKind::ZombieHorse, mob_riding::SPAWN_WITH_RIDER, 2),
+        ] {
+            with_pond(BLOCKS.air, |pass| {
+                for x in [16, 32, 48] {
+                    for z in [-16, 0, 16] {
+                        pass.cache.get_block(x, -60, z);
+                    }
+                }
+                let site = Site {
+                    pos: [30, -60, 2],
+                    place: SpawnPlace::Cave,
+                    biome_tags: &[],
+                };
+                assert!(pass.spawn_member(&mut rand::thread_rng(), kind, &[event], &site));
+                assert_eq!(pass.mobs.all().count(), size, "{kind:?}");
+                let mut reloaded = MobEntityManager::new();
+                for mob in pass.mobs.all() {
+                    assert!(mob.zombie_rider || mob.natural == Some(SpawnPlace::Cave));
+                    let saved = mob.save_nbt(1);
+                    assert!(!saved.contains_key("Persistent"), "{:?}", mob.kind);
+                    reloaded.insert(MobEntity::load_nbt(&saved, 0).expect("mob"));
+                }
+                for mobs in [&mut *pass.mobs, &mut reloaded] {
+                    // The first tick of a natural mob is skipped.
+                    for _ in 0..2 {
+                        mobs.tick(pass.cache, &[far], false);
+                    }
+                    let left: Vec<_> = mobs.all().map(|m| m.kind).collect();
+                    assert!(left.is_empty(), "{kind:?}: {left:?}");
+                }
+            });
+        }
     }
 
     #[test]

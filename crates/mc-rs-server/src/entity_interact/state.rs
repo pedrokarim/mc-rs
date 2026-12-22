@@ -481,9 +481,11 @@ impl MobState {
         self.owner.is_some()
             || self.custom_name.is_some()
             || self.leash_holder.is_some()
-            // cx-rythme-nuit-base-bds-05 : le cheval naturel garde son LinksTag sans Persistent.
+            // cx-rythme-nuit-base-bds-05 : le cheval naturel garde son LinksTag sans Persistent. Same for the two other
+            // mounts that the natural spawner creates with their riders.
             || self.riders.iter().any(|id| {
-                kind != MobKind::ZombieHorse || crate::player_registry::is_player_unique(*id)
+                !super::mob_riding::announces_pair(kind)
+                    || crate::player_registry::is_player_unique(*id)
             })
     }
 }

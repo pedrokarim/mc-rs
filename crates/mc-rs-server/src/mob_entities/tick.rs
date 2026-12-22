@@ -119,10 +119,14 @@ impl MobEntityManager {
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
         // que `server/mob_step.rs` broadcast leur RemoveEntity.
-        for id in to_despawn {
-            if let Some(e) = self.remove(id) {
-                out.despawned.push(e);
+        if !to_despawn.is_empty() {
+            for id in to_despawn {
+                if let Some(e) = self.remove(id) {
+                    out.despawned.push(e);
+                }
             }
+            // One of a pair can leave before the other.
+            mob_riding::release_gone(self);
         }
 
         // Les mobs qui se chevauchent se poussent (`mob_push`).

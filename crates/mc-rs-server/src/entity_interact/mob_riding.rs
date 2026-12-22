@@ -498,16 +498,13 @@ pub fn mob_riders(mobs: &MobEntityManager, vehicle: u64) -> Vec<u64> {
 
 /// Un tick : chaque mob passager suit son siège ; un passager dont la monture a disparu redescend.
 pub fn follow(mobs: &mut MobEntityManager) {
+    release_gone(mobs);
     let riding: Vec<(u64, u64)> = mobs
         .all()
         .filter_map(|m| Some((m.base.entity_runtime_id, m.state.vehicle?)))
         .collect();
     for (rider, vehicle) in riding {
         let Some(v) = mobs.get(vehicle) else {
-            if let Some(r) = mobs.get_mut(rider) {
-                r.state.vehicle = None;
-                r.base.links.clear();
-            }
             continue;
         };
         let Some(r) = mobs.get(rider) else {
@@ -530,6 +527,21 @@ pub fn follow(mobs: &mut MobEntityManager) {
             if mounted_zombie {
                 r.base.on_ground = on_ground;
             }
+        }
+    }
+}
+
+/// Ends the links whose mount or rider is gone (dead, despawned): the rider gets off, the seat is free.
+pub(crate) fn release_gone(mobs: &mut MobEntityManager) {
+    let stranded: Vec<u64> = mobs
+        .all()
+        .filter(|m| m.state.vehicle.is_some_and(|v| mobs.get(v).is_none()))
+        .map(|m| m.base.entity_runtime_id)
+        .collect();
+    for rider in stranded {
+        if let Some(r) = mobs.get_mut(rider) {
+            r.state.vehicle = None;
+            clear_seat(r);
         }
     }
     // Passager mob disparu (mort, retiré) : sa place se libère. Les joueurs passagers restent.
