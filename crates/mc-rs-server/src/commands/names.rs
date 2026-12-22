@@ -179,6 +179,7 @@ pub fn enchant_category(identifier: &str) -> Option<&'static str> {
         ("mace", "mace"),
         ("brush", "brush"),
         ("book", "book"),
+        ("enchanted_book", "book"),
         ("compass", "compass"),
         ("recovery_compass", "compass"),
         ("lodestone_compass", "compass"),

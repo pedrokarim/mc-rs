@@ -1,4 +1,4 @@
-//! Joueurs : mode de jeu, expérience, enchantements, inventaire, mort et dégâts, point de
+//! Joueurs : mode de jeu, expérience, inventaire, mort et dégâts, point de
 //! réapparition, recettes, permissions d'entrée, expulsion, opérateurs.
 
 use mc_rs_command::{ArgValue, ParsedCommand};
@@ -8,7 +8,6 @@ use mc_rs_proto::packets::player::ItemStack;
 
 use super::{addr_of, name_of, names_of, notify, players, targets, targets_or_self, Env};
 use crate::commands::context::CommandCx;
-use crate::commands::names;
 use crate::commands::state::input_lock_bit;
 
 // --- /gamemode ---
@@ -118,96 +117,6 @@ pub fn xp(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         }
     }
     cx.out.count(targets.len() as u32);
-}
-
-// --- /enchant ---
-
-/// `/enchant <joueur> <enchantement|identifiant> [niveau]`.
-pub fn enchant(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
-    let Some(targets) = targets_or_self(env, cx, parsed, "player") else {
-        return;
-    };
-    let found = match parsed.int("enchantmentId") {
-        Some(id) => match names::enchant_by_id(id) {
-            Some(found) => found,
-            None => {
-                cx.out
-                    .error("commands.enchant.notFound", vec![id.to_string()]);
-                return;
-            }
-        },
-        None => match parsed.text("enchantmentName").and_then(names::enchant) {
-            Some(found) => found,
-            None => return,
-        },
-    };
-    let (enchant_name, info) = found;
-    let level = parsed.int("level").unwrap_or(1);
-    let key = format!("%{}", info.key);
-    if level > info.max {
-        cx.out.error(
-            "commands.generic.num.tooBig",
-            vec![level.to_string(), info.max.to_string()],
-        );
-        cx.out.error(
-            "commands.enchant.invalidLevel",
-            vec![key, level.to_string()],
-        );
-        return;
-    }
-    if level < 1 {
-        cx.out.error(
-            "commands.generic.num.tooSmall",
-            vec![level.to_string(), "1".to_string()],
-        );
-        cx.out.error(
-            "commands.enchant.invalidLevel",
-            vec![key, level.to_string()],
-        );
-        return;
-    }
-    let mut done = 0;
-    for target in &targets {
-        let name = name_of(target);
-        let Some(addr) = addr_of(env, target) else {
-            cx.out.error("commands.enchant.noItem", vec![name]);
-            continue;
-        };
-        let Some(mut held) = env.rt.held_item(addr).filter(|i| !i.is_air()) else {
-            cx.out.error("commands.enchant.noItem", vec![name]);
-            continue;
-        };
-        let identifier = crate::item_registry::item_name_by_id(held.id).unwrap_or_default();
-        let category = names::enchant_category(identifier);
-        if !category.is_some_and(|c| info.items.iter().any(|i| i == c)) {
-            cx.out.error("commands.enchant.cantEnchant", vec![name]);
-            continue;
-        }
-        let mut extra =
-            crate::item_extra_data::ItemExtraData::parse(&held.extra_data).unwrap_or_default();
-        let existing = extra.enchantments();
-        // BDS répond `cantEnchant` à un enchantement incompatible avec un autre déjà posé, et au même
-        // enchantement déjà posé à un niveau égal ou supérieur (relevés du 4 décembre) ; un niveau
-        // plus haut remplace l'ancien.
-        let refused = existing.iter().any(|(id, current)| {
-            if i32::from(*id) == info.id {
-                return i32::from(*current) >= level;
-            }
-            names::enchant_by_id(i32::from(*id)).is_some_and(|(other, _)| {
-                other != enchant_name && info.conflicts.iter().any(|c| c == other)
-            })
-        });
-        if refused {
-            cx.out.error("commands.enchant.cantEnchant", vec![name]);
-            continue;
-        }
-        extra.set_enchantment(info.id as i16, level as i16);
-        held.extra_data = extra.encode(crate::item_extra_data::is_shield(held.id));
-        env.rt.set_held_item(addr, held);
-        cx.out.success("commands.enchant.success", vec![name]);
-        done += 1;
-    }
-    cx.out.count(done);
 }
 
 // --- /give, /clear ---

@@ -214,7 +214,7 @@ pub fn enchant_item(item: &ItemStack, enchants: &[EnchantmentInstance]) -> ItemS
 /// Paquet `PlayerEnchantOptions`. PMMP met tous les enchantements dans la première liste avec la case 0 ; BDS
 /// 1.26.66.1 (banc `postes/enchantement`, pioche en fer) envoie le masque de l'objet (1024) et range chaque
 /// enchantement dans la liste de son type d'activation (Efficacité dans la troisième, Solidité dans la
-/// deuxième), d'où [`item_slot_flags`] et [`activation_list`].
+/// deuxième), d'où [`item_slot_flags`] et [`enchantments::activation_list`].
 pub fn options_packet(
     options: &[EnchantingOption],
     ids: &[u32],
@@ -228,7 +228,7 @@ pub fn options_packet(
             .map(|(option, id)| {
                 let mut enchants: [Vec<EnchantEntry>; 3] = Default::default();
                 for e in &option.enchants {
-                    enchants[activation_list(e.kind)].push(EnchantEntry {
+                    enchants[enchantments::activation_list(e.kind)].push(EnchantEntry {
                         id: e.kind.id(),
                         level: e.level,
                     });
@@ -274,45 +274,6 @@ fn item_slot_flags(name: &str) -> i32 {
         .iter()
         .map(flags)
         .fold(0, |a, b| a | b)
-}
-
-/// Liste d'un enchantement dans `ItemEnchants` selon son type d'activation : armure (0), objet tenu (1), le
-/// reste (2). Répartition du serveur vanilla documentée par gophertunnel (`protocol/enchant.go`), confirmée sur
-/// BDS pour Efficacité et Solidité.
-// shortcut: Agilité furtive, Densité, Brèche, Charge du vent et Fente absents de la liste de gophertunnel,
-// rangés d'après leur famille (armure, arme tenue), à relever sur BDS avec une masse, une lance, des jambières
-fn activation_list(kind: EnchantmentKind) -> usize {
-    use EnchantmentKind as E;
-    match kind {
-        E::Protection
-        | E::FireProtection
-        | E::FeatherFalling
-        | E::BlastProtection
-        | E::ProjectileProtection
-        | E::Thorns
-        | E::Respiration
-        | E::DepthStrider
-        | E::AquaAffinity
-        | E::FrostWalker
-        | E::SoulSpeed
-        | E::SwiftSneak => 0,
-        E::Sharpness
-        | E::Smite
-        | E::BaneOfArthropods
-        | E::FireAspect
-        | E::Looting
-        | E::SilkTouch
-        | E::Unbreaking
-        | E::Fortune
-        | E::Flame
-        | E::LuckOfTheSea
-        | E::Impaling
-        | E::Density
-        | E::Breach
-        | E::WindBurst
-        | E::Lunge => 1,
-        _ => 2,
-    }
 }
 
 /// Le joueur choisit une option (`CraftRecipe` dont l'identifiant est celui de l'option) : PMMP
@@ -483,10 +444,10 @@ mod tests {
         assert_eq!(craft.consume, vec![(0, 1), (1, 3)]);
         assert_eq!(ctx.effects.xp_levels_spent, 3);
         assert!(ctx.effects.regenerate_seed);
-        assert_eq!(
-            enchantments::enchantments_of(&craft.output),
-            offer.options[2].enchants
-        );
+        // The item lists its enchantments by activation list, as BDS does.
+        let mut expected = offer.options[2].enchants.clone();
+        expected.sort_by_key(|e| enchantments::activation_list(e.kind));
+        assert_eq!(enchantments::enchantments_of(&craft.output), expected);
 
         // Pas assez de niveaux pour l'option du bas (30 niveaux requis avec 15 bibliothèques).
         let mut poor = CraftContext {

@@ -536,6 +536,19 @@ joueur, comme les effets de mouvement.
 Le banc compare la durée des `MobEffect` à 2 ticks près : celle d’un effet caché court depuis la commande qui l’a
 caché et bouge avec l’écart entre deux commandes.
 
+#### `/enchant` (suite `commandes-enchant`, 13 harnais sur 13)
+
+BDS contrôle l’enchantement, puis le niveau, puis cherche les cibles : `/enchant Nobody sharpness 9` répond `tooBig` ;
+mc-rs cherchait les cibles d’abord. Un numéro d’enchantement est réduit à son octet de poids faible : -1 est refusé
+sous le numéro 255, et -2147483648 désigne Protection. L’objet tenu par un mob ou un porte-armure s’enchante comme
+celui d’un joueur ; mc-rs répondait `noItem`. Les cibles refusées ont chacune leur ligne, les cibles enchantées sont
+nommées ensemble dans la dernière.
+
+Une pile de livres devient un seul livre enchanté, et un livre enchanté accepte d’autres enchantements. La liste
+`ench` de la NBT réunit les trois listes de `ItemEnchants` : enchantements d’armure, puis d’objet tenu, puis les
+autres (17, 29, 26, 28, 30 sur un trident). mc-rs gardait l’ordre de pose. Le classement était déjà dans la table
+d’enchantement ; il sert maintenant à toute écriture de la liste (`enchantments/nbt.rs`).
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

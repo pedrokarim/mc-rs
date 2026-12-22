@@ -81,6 +81,13 @@ GROUPS = {
     "give": ["give", "clear", "replaceitem"],
     "tp": ["teleport"],
     "effect": ["effect"],
+    "enchant": ["enchant"],
+    "weather": ["weather", "toggledownfall"],
+    "gamerule": ["gamerule"],
+    "kill": ["kill"],
+    "summon": ["summon"],
+    "blocks": ["setblock", "fill", "clone"],
+    "execute": ["execute"],
 }
 
 # Setup shared by every suite: stone platform at y = 199 around (0, 0), fixed day and weather, no mobs.
@@ -119,11 +126,235 @@ GROUP_PREPARE = {
         {"command": "/effect @s clear"},
         {"command": "/kill @e[type=!player]"},
     ],
+    "enchant": [
+        {"command": "/clear @s"},
+        {"command": "/kill @e[type=!player]"},
+        {"command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"},
+    ],
+    # The rules of SETUP again (a harness turns every rule on and off), and the feedback the answers need.
+    "gamerule": [
+        {"console": "gamerule sendCommandFeedback true"},
+        {"console": "gamerule doDaylightCycle false"},
+        {"console": "gamerule doWeatherCycle false"},
+        {"console": "gamerule doMobSpawning false"},
+    ],
+    # Creative: `/kill @s` answers without killing the bench player.
+    # No loot: BDS and mc-rs draw it at random, and `/kill @e` names every item on the ground.
+    "kill": [{"console": "gamerule doMobLoot false"}, {"command": "/gamemode creative @s"}, {"command": "/kill @e[type=!player]"}, {"wait": "2s"}],
+    "summon": [
+        {"console": "gamerule doMobLoot false"},
+        {"console": "gamerule mobGriefing false"},
+        {"command": "/gamemode creative @s"},
+        {"command": "/kill @e[type=!player]"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5 0 0"},
+    ],
+    "blocks": [
+        {"command": "/gamemode creative @s"},
+        {"command": "/fill -6 200 -6 6 206 6 air"},
+        {"command": "/fill -6 199 -6 6 199 6 stone"},
+        {"command": "/tp @s 0.5 200 0.5 0 0"},
+        {"command": "/kill @e[type=item]"},
+    ],
+    "execute": [
+        {"command": "/gamemode creative @s"},
+        {"command": "/kill @e[type=!player]"},
+        {"wait": "2s"},
+        {"command": "/tp @s 0.5 200 0.5 0 0"},
+        {"command": "/scoreboard objectives add sweep dummy"},
+        {"command": "/scoreboard players set @s sweep 3"},
+        {"command": "/summon armor_stand 3.5 200 0.5"},
+    ],
 }
+
+
+def enchant_lines(catalog, items):
+    """Every enchantment of the catalogue on each item, one after the other on the same item: the category the
+    item accepts, then the conflicts with what it already carries."""
+    enum = next(e for e in catalog["enums"] if e["name"] == "Enchant")
+    names = [catalog["enum_values"][i] for i in enum["values"]]
+    lines = []
+    for item in items:
+        lines.append(f"/replaceitem entity @s slot.weapon.mainhand 0 {item}")
+        lines += [f"/enchant @s {name}" for name in names]
+    return lines
+
+
+# One item per enchantment category of BDS, and items that accept nothing, four per harness.
+ENCHANT_ITEMS = [
+    ["diamond_sword", "diamond_axe", "diamond_pickaxe", "diamond_shovel"],
+    ["diamond_hoe", "diamond_spear", "mace", "trident"],
+    ["bow", "crossbow", "fishing_rod", "shears"],
+    ["diamond_helmet", "diamond_chestplate", "diamond_leggings", "diamond_boots"],
+    ["elytra", "shield", "brush", "flint_and_steel"],
+    ["carrot_on_a_stick", "warped_fungus_on_a_stick", "carved_pumpkin", "skeleton_skull"],
+    ["book", "enchanted_book", "compass", "stick"],
+    ["turtle_helmet", "diamond_horse_armor", "wolf_armor", "lodestone_compass"],
+]
+
+# Three books in the first hotbar slots, each enchanted in hand.
+ENCHANT_BOOKS = [
+    {"hotbar": 0}, "/replaceitem entity @s slot.hotbar 0 book",
+    *(f"/enchant @s {i}" for i in range(42)),
+    {"hotbar": 1}, "/replaceitem entity @s slot.hotbar 1 book",
+    *(f"/enchant @s {i}" for i in range(41, -1, -1)),
+    {"hotbar": 2}, "/replaceitem entity @s slot.hotbar 2 book",
+    *(f"/enchant @s {i}" for i in (40, 39, 34, 32, 31, 25, 26, 18, 11, 1, 17)),
+    {"hotbar": 0},
+]
 
 # Harnesses of lines the generator would not write, per command: lines a player typed, and probes of a rule
 # measured on BDS (time past the int32 range, names out of the catalogue).
 EXTRA_LINES = {
+    "summon": [
+        [
+            "/summon armor_stand 2 200 2 90", "/summon armor_stand 2 200 2 90 45", "/summon armor_stand 2 200 2 ~ ~",
+            "/summon armor_stand 2 200 2 ~10 ~10", "/summon armor_stand 2 200 2 400 100", "/summon armor_stand 2 200 2 facing @s",
+            "/summon armor_stand 2 200 2 facing 0 200 0", "/summon armor_stand 2 200 2 facing 2 200 2", "/summon armor_stand ~ ~ ~",
+            "/summon armor_stand 2 200 2 facing Nobody", "/summon armor_stand", "/summon armor_stand Named", "/summon armor_stand Named ~ ~ ~2",
+            '/summon armor_stand "Two words" 2 200 2', '/summon armor_stand "" 2 200 2', "/summon armor_stand 2 400 2",
+            "/summon armor_stand 2 -65 2", "/summon armor_stand 2 -64 2", "/summon armor_stand 100000 200 2",
+            "/summon armor_stand 30000001 200 2", "/summon", "/summon unknown", "/summon player", "/summon item", "/summon xp_orb",
+            "/summon armor_stand 2 200 2 0 0 minecraft:unknown", "/summon armor_stand 2 200 2 0 0 minecraft:become_sticky Named",
+            "/summon armor_stand 2 200", "/summon Armor_Stand 2 200 2", "/summon minecraft:armor_stand 2 200 2",
+        ],
+    ],
+    "setblock": [
+        [
+            "/setblock 3 200 3 stone", "/setblock 3 200 3 stone", "/setblock 3 200 3 stone replace", "/setblock 3 200 3 stone keep",
+            "/setblock 3 200 3 dirt keep", "/setblock 3 200 3 dirt destroy", "/setblock 3 200 3 dirt destroy", "/setblock 3 200 3 air destroy",
+            "/setblock 3 200 3 air", "/setblock 3 200 3 air keep", "/setblock 3 200 3 unknown", "/setblock 3 200 3 stone 1",
+            "/setblock 3 200 3 Stone", '/setblock 3 200 3 oak_log ["pillar_axis"="x"]', '/setblock 3 200 3 oak_log ["pillar_axis"="x"]',
+            '/setblock 3 200 3 oak_log ["pillar_axis"="w"]', '/setblock 3 200 3 oak_log ["unknown"="x"]', "/setblock 3 200 3 oak_log [",
+            "/setblock 3 200 3 oak_log []", '/setblock 3 200 3 oak_log ["pillar_axis"=1]', '/setblock 3 200 3 lever ["open_bit"=true]',
+            "/setblock 3 319 3 stone", "/setblock 3 320 3 stone", "/setblock 3 -64 3 stone", "/setblock 3 -65 3 stone",
+            "/setblock 1000 200 1000 stone", "/setblock 3.7 200.9 3.2 gold_block", "/setblock ~2 ~ ~2 gold_block", "/setblock ^ ^ ^3 gold_block",
+            "/setblock 3 200 gold_block", "/setblock 3 319 3 air", "/setblock 3 -64 3 air",
+        ],
+    ],
+    "fill": [
+        [
+            "/fill 2 200 2 4 201 4 stone", "/fill 2 200 2 4 201 4 stone", "/fill 4 201 4 2 200 2 dirt", "/fill 2 200 2 4 201 4 gold_block keep",
+            "/fill 2 200 2 4 202 4 gold_block keep", "/fill 2 200 2 4 202 4 glass hollow", "/fill 2 200 2 4 202 4 glass hollow",
+            "/fill 2 200 2 4 202 4 stone outline", "/fill 2 200 2 4 202 4 stone outline", "/fill 2 200 2 4 202 4 dirt replace glass",
+            "/fill 2 200 2 4 202 4 dirt replace stone", "/fill 2 200 2 4 202 4 dirt replace stone", "/fill 2 200 2 4 202 4 air destroy",
+            "/fill 2 200 2 4 202 4 air", "/fill 2 200 2 4 202 4 air replace", "/fill -16 200 -16 15 232 15 stone", "/fill 0 200 0 100 300 100 stone",
+            "/fill 3 -70 3 3 -60 3 stone", "/fill 3 318 3 3 325 3 stone", "/fill 1000 200 1000 1001 200 1001 stone", "/fill 2 200 2 4 200 4 unknown",
+            '/fill 2 200 2 4 200 4 oak_log ["pillar_axis"="x"]', '/fill 2 200 2 4 200 4 stone replace oak_log ["pillar_axis"="y"]',
+            '/fill 2 200 2 4 200 4 stone replace oak_log ["pillar_axis"="x"]', "/fill 2 200 2 4 200 4 stone 1", "/fill 2 200 2 4 200 4 stone other",
+            "/fill 2 200 2 4 200 4 air",
+        ],
+    ],
+    "clone": [
+        [
+            "/fill 2 200 2 3 201 3 stone", "/setblock 2 201 2 air", "/clone 2 200 2 3 201 3 -4 200 -4", "/clone 2 200 2 3 201 3 -4 200 -4",
+            "/clone 2 200 2 3 201 3 3 200 3", "/clone 2 200 2 3 201 3 2 200 2", "/clone 2 200 2 3 201 3 -4 200 2 masked",
+            "/clone 2 200 2 3 201 3 -4 200 2 replace move", "/clone 2 200 2 3 201 3 -4 200 2 replace", "/fill 2 200 2 3 201 3 gold_block",
+            "/clone 2 200 2 3 201 3 3 201 3 replace force", "/clone 2 200 2 3 201 3 3 201 3 replace normal", "/clone 3 201 3 2 200 2 -4 203 -4",
+            "/clone 2 200 2 3 201 3 -4 200 -4 filtered normal gold_block", "/clone 2 200 2 3 201 3 -4 200 -4 filtered normal dirt",
+            "/clone 2 200 2 3 201 3 -4 200 -4 filtered move gold_block", "/clone 2 200 2 3 201 3 -4 200 -4 filtered",
+            "/clone 0 200 0 100 300 100 0 200 0", "/clone 2 -70 2 3 -60 3 2 200 2", "/clone 2 200 2 3 201 3 2 319 2",
+            "/clone 1000 200 1000 1001 200 1001 2 200 2", "/clone 2 200 2 3 201 3 1000 200 1000", "/clone 2 200 2 3 201 3",
+        ],
+    ],
+    "execute": [
+        [
+            "/execute as @s at @s run say one", "/execute as @e[type=armor_stand] at @s run setblock ~ ~3 ~ gold_block",
+            "/execute as @e[type=armor_stand] run say stand", "/execute as @e run testfor @s", "/execute at @e[type=armor_stand] run testfor @s",
+            "/execute positioned 3 200 0 if entity @e[type=armor_stand,r=2] run say near", "/execute if entity @e[type=cow] run say no",
+            "/execute unless entity @e[type=cow] run say yes", "/execute if entity @e", "/execute unless entity @e", "/execute if entity @e[type=cow]",
+            "/execute if block 0 199 0 stone", "/execute if block 0 199 0 dirt", "/execute unless block 0 199 0 dirt run say other",
+            "/execute if block 0 400 0 stone", "/execute if block 1000 200 1000 stone", "/execute if score @s sweep matches 3",
+            "/execute if score @s sweep matches !3", "/execute if score @s sweep matches 4..", "/execute if score @s unknown matches 3",
+            "/execute if score @s sweep = @s unknown", "/execute if score Nobody sweep matches 3", "/execute rotated 90 0 positioned ^ ^ ^2 run testfor @p[r=1]",
+            "/execute facing 10 200 0 run tp @s ^ ^ ^1", "/execute align xz run tp @s ~ ~ ~", "/execute align xyz positioned ~0.5 ~ ~0.5 run tp @s ~ ~ ~",
+            "/execute anchored eyes run tp @s ^ ^ ^", "/tp @s 0.5 200 0.5 0 0", "/execute in nether run testfor @s", "/execute run", "/execute as @s",
+            "/execute as @s run", "/execute as @s run unknown", "/execute as @s run kill Nobody", "/execute as Nobody at @s run say x",
+            "/execute @s ~ ~ ~ say old", "/execute if blocks -2 199 -2 2 199 2 -2 199 -2 all", "/execute if blocks -2 199 -2 2 199 2 -2 200 -2 all",
+            "/execute if blocks -2 200 -2 2 200 2 -2 199 -2 masked", "/execute if blocks 0 100 0 100 300 100 0 0 0 all", "/execute align ww run say x",
+            "/setblock 3 203 0 air",
+        ],
+    ],
+    "enchant": [
+        [f"/enchant @s {i}" for i in range(-1, 44)],
+        [
+            "/enchant @s sharpness 5", "/enchant @s sharpness 5", "/enchant @s sharpness 4", "/enchant @s smite 1",
+            "/enchant @s Sharpness", "/enchant @s minecraft:sharpness", "/enchant @s knockback 3", "/enchant @s knockback 2",
+            "/enchant @s 9 6", "/enchant @s 9 0", "/enchant @s 99 9", "/enchant @s unknown", "/enchant @s knockback 1.5",
+            "/enchant Nobody sharpness 9", "/enchant Nobody 99", "/enchant @s", "/clear @s", "/enchant @s sharpness",
+            "/enchant @s sharpness 9", "/summon armor_stand 2 200 0", "/enchant @e[type=armor_stand] sharpness",
+            "/replaceitem entity @e[type=armor_stand] slot.weapon.mainhand 0 diamond_sword",
+            "/enchant @e[type=armor_stand] sharpness", "/enchant @e[type=armor_stand] sharpness", "/enchant @e sharpness",
+            "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword", "/enchant @e unbreaking",
+            "/replaceitem entity @s slot.weapon.mainhand 0 book 5", "/enchant @s mending",
+        ],
+        # Order of the `ench` list: books that take every enchantment, in the order of the identifiers, then
+        # backwards, then with the ones the first two refuse.
+        ENCHANT_BOOKS,
+    ],
+    "weather": [
+        [
+            "/weather rain", "/weather query", "/weather rain", "/weather thunder", "/weather query", "/weather thunder",
+            "/weather clear 0", "/weather rain 0", "/weather thunder 0", "/weather query",
+            "/weather clear", "/weather query", "/weather clear", "/weather Rain", "/weather RAIN 100", "/weather snow",
+            "/weather query 1", "/weather rain 1000000", "/weather rain 1000001", "/weather rain 1.5", "/weather",
+            "/weather clear 1",
+        ],
+    ],
+    "toggledownfall": [["/toggledownfall", "/weather query", "/toggledownfall", "/weather thunder", "/toggledownfall", "/weather query"]],
+    "gamerule": [
+        # doDaylightCycle, doWeatherCycle, doMobSpawning and sendCommandFeedback have a harness of their own.
+        [
+            line
+            for rule in [
+                "commandBlockOutput", "doEntityDrops", "doFireTick", "recipesUnlock", "doLimitedCrafting", "doMobLoot",
+                "doTileDrops", "drowningDamage", "fallDamage", "fireDamage", "keepInventory", "mobGriefing", "pvp",
+                "showCoordinates", "showDaysPlayed", "naturalRegeneration", "tntExplodes",
+            ]
+            for line in (f"/gamerule {rule} true", f"/gamerule {rule} false", f"/gamerule {rule}", f"/gamerule {rule} true")
+        ],
+        [
+            line
+            for rule in [
+                "doInsomnia", "commandBlocksEnabled", "doImmediateRespawn", "showDeathMessages", "showTags", "freezeDamage",
+                "respawnBlocksExplode", "showBorderEffect", "showRecipeMessages", "projectilesCanBreakBlocks",
+                "tntExplosionDropDecay", "invisibleArmor",
+            ]
+            for line in (f"/gamerule {rule} false", f"/gamerule {rule}", f"/gamerule {rule} true")
+        ],
+        [
+            line
+            for rule, default in [
+                ("maxCommandChainLength", 65535), ("randomTickSpeed", 1), ("functionCommandLimit", 10000),
+                ("spawnRadius", 5), ("playersSleepingPercentage", 100),
+            ]
+            for line in (
+                f"/gamerule {rule} 0", f"/gamerule {rule} -1", f"/gamerule {rule} 101", f"/gamerule {rule} 1.5",
+                f"/gamerule {rule} true", f"/gamerule {rule} {default}", f"/gamerule {rule}",
+            )
+        ],
+        [
+            "/gamerule playerWaypoints", "/gamerule playerWaypoints off", "/gamerule playerWaypoints everyone",
+            "/gamerule playerWaypoints 0", "/gamerule playerWaypoints true", "/gamerule KEEPINVENTORY TRUE",
+            "/gamerule keepinventory 1", "/gamerule keepinventory 0", "/gamerule keepInventory false",
+            "/gamerule keepInventory false", "/gamerule unknown", "/gamerule unknown true", "/gamerule pvp maybe",
+            "/gamerule minecraft:pvp",
+        ],
+        [
+            "/gamerule doMobSpawning true", "/gamerule doMobSpawning false", "/gamerule doWeatherCycle true",
+            "/gamerule doWeatherCycle false", "/gamerule doDaylightCycle true", "/gamerule doDaylightCycle false",
+            "/gamerule sendCommandFeedback false", "/time query day", "/weather clear", "/weather clear -1", "/gamerule sendCommandFeedback",
+            "/gamerule sendCommandFeedback true", "/weather clear",
+        ],
+    ],
+    "kill": [
+        [
+            "/summon cow 2 200 2", "/kill @e[type=cow]", "/kill @e[type=cow]", {"wait": "2s"}, "/summon armor_stand 3 200 0",
+            "/kill @e[type=armor_stand]", "/summon pig 2 200 2", "/summon pig 3 200 2", "/kill @e[type=pig]", {"wait": "2s"},
+            "/summon pig Named 2 200 2", "/kill @e[name=Named]", "/kill @e", "/kill", "/kill @s", "/kill Nobody",
+            "/kill @e[type=unknown]", "/kill @s extra", "/kill @x",
+        ],
+    ],
     "effect": [
         [
             "/effect @s instant_health 40", "/effect @s instant_health 1", "/effect @s instant_health 0",
@@ -307,6 +538,20 @@ EFFECTS = {
         {"packets": ["UpdateAbilities", "UpdateAdventureSettings"]},
     ],
     "give": [{"inventory": True}],
+    "enchant": [{"inventory": True}],
+    # BDS draws the strength of the rain at random: the event alone counts.
+    "weather": [{"packets": ["LevelEvent"], "near": ["CommandOutput"], "fields": ["EventType"]}],
+    "gamerule": [{"packets": ["GameRulesChanged"]}],
+    "summon": [
+        {
+            "packets": ["AddActor"],
+            "actor_type": "minecraft:armor_stand",
+            "fields": ["EntityType", "Position", "Pitch", "Yaw", "HeadYaw", "BodyYaw"],
+            "tolerance": 0.01,
+        }
+    ],
+    "blocks": [{"blocks": {"from": [-6, 199, -6], "to": [6, 206, 6]}}],
+    "execute": [{"position": True}, {"blocks": {"from": [-6, 199, -6], "to": [6, 206, 6]}}],
     "tp": [
         # BDS turns the yaw taken from an entity through floats: 30 comes back as 29.998.
         {"packets": ["MovePlayer"], "where": {"EntityRuntimeID": "$self_runtime"}, "input_tick": ["Tick"], "tolerance": 0.01},
@@ -367,6 +612,38 @@ PARAM_VALUES = {
         '{"minecraft:unknown":{}}',
     ],
 }
+
+
+# Values of a parameter for one command, by name: block positions clear of the bench player, axes, an objective
+# that exists. `first`: base value put before those of the type.
+COMMAND_VALUES = {
+    "setblock": {
+        "position": ["3 200 3", "~2 ~ ~2", "^2 ^ ^2"],
+        "blockStates": ["[]", '["pillar_axis"="x"]', '["unknown"=1]'],
+    },
+    "fill": {
+        "from": ["2 200 2", "~2 ~ ~2", "^2 ^ ^2"],
+        "to": ["3 201 3", "2 200 2", "~3 ~1 ~3"],
+        "blockStates": ["[]", '["unknown"=1]'],
+        "replaceBlockStates": ["[]", '["unknown"=1]'],
+    },
+    "clone": {
+        "begin": ["2 199 2", "~2 ~-1 ~2"],
+        "end": ["3 200 3", "~3 ~ ~3"],
+        "destination": ["-4 202 -4", "~-4 ~2 ~-4"],
+        "blockStates": ["[]", '["unknown"=1]'],
+    },
+    "execute": {
+        "axes": ["xyz", "x", "zy", "xx", "sweep"],
+        "position": ["0 199 0", "~ ~-1 ~", "^ ^ ^1"],
+        "begin": ["-2 199 -2", "~-2 ~-1 ~-2"],
+        "end": ["2 199 2", "~2 ~-1 ~2"],
+        "destination": ["-2 200 -2", "~-2 ~-1 ~-2"],
+        "objective": ["sweep", "unknown"],
+        "blockStates": ["[]", '["unknown"=1]'],
+    },
+}
+FIRST_VALUES = {("summon", "entityType"): "armor_stand", ("execute", "block"): "stone"}
 
 
 class Values:
@@ -441,14 +718,17 @@ class Values:
 def overload_lines(name, overload, values):
     """Test lines of one overload: base line, each value of each parameter, optional parameters added."""
     params = overload["parameters"]
-    choices = [values.of(p["type"], p["name"]) for p in params]
+    own = COMMAND_VALUES.get(name, {})
+    choices = [own.get(p["name"]) or values.of(p["type"], p["name"]) for p in params]
+    for p, choice in zip(params, choices):
+        first = FIRST_VALUES.get((name, p["name"]))
+        if first:
+            choice.insert(0, first)
     base = [c[0] for c in choices]
-    mandatory = [i for i, p in enumerate(params) if not p["optional"]]
-    first_optional = len(params)
-    for i, p in enumerate(params):
-        if p["optional"]:
-            first_optional = i
-            break
+    # `/summon <entity> [position] facing <target>`: a mandatory parameter may follow an optional one, the base
+    # line then runs to the last mandatory one.
+    first_optional = max((i + 1 for i, p in enumerate(params) if not p["optional"]), default=0)
+    mandatory = range(first_optional)
 
     def line(parts):
         return " ".join([f"/{name}"] + parts)
@@ -486,6 +766,8 @@ def build_group(catalog, group):
         overloads = command_lines(catalog, command)
         catalogued = len(overloads)
         overloads += EXTRA_LINES.get(command, [])
+        if command == "enchant":
+            overloads += [enchant_lines(catalog, items) for items in ENCHANT_ITEMS]
         # A line is a command, or a step of its own (`{"wait": "3s"}` to let an effect run out).
         volatile = [line for lines in overloads for line in lines if isinstance(line, str) and line in VOLATILE]
         overloads = [[line for line in lines if not isinstance(line, str) or line not in VOLATILE] for lines in overloads]

@@ -65,6 +65,8 @@ pub(crate) mod names;
 mod runtime;
 mod scores;
 mod state;
+#[cfg(test)]
+mod sweep_tests;
 mod targets;
 #[cfg(test)]
 pub(crate) mod test_runtime;

@@ -1,0 +1,5413 @@
+{
+  "suite": "commandes-enchant",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "enchant-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /enchant, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @p protection"
+        },
+        {
+          "command": "/enchant @a protection"
+        },
+        {
+          "command": "/enchant @r protection"
+        },
+        {
+          "command": "/enchant @e[type=player] protection"
+        },
+        {
+          "command": "/enchant {bot} protection"
+        },
+        {
+          "command": "/enchant @e[type=cow] protection"
+        },
+        {
+          "command": "/enchant Nobody protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/enchant @s protection 1"
+        },
+        {
+          "command": "/enchant @s protection 0"
+        },
+        {
+          "command": "/enchant @s protection -1"
+        },
+        {
+          "command": "/enchant @s protection 24000"
+        },
+        {
+          "command": "/enchant @s protection 2147483647"
+        },
+        {
+          "command": "/enchant @s protection -2147483648"
+        },
+        {
+          "command": "/enchant @s protection 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /enchant, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/enchant @s 1"
+        },
+        {
+          "command": "/enchant @p 1"
+        },
+        {
+          "command": "/enchant @a 1"
+        },
+        {
+          "command": "/enchant @r 1"
+        },
+        {
+          "command": "/enchant @e[type=player] 1"
+        },
+        {
+          "command": "/enchant {bot} 1"
+        },
+        {
+          "command": "/enchant @e[type=cow] 1"
+        },
+        {
+          "command": "/enchant Nobody 1"
+        },
+        {
+          "command": "/enchant @s 0"
+        },
+        {
+          "command": "/enchant @s -1"
+        },
+        {
+          "command": "/enchant @s 24000"
+        },
+        {
+          "command": "/enchant @s 2147483647"
+        },
+        {
+          "command": "/enchant @s -2147483648"
+        },
+        {
+          "command": "/enchant @s 2147483648"
+        },
+        {
+          "command": "/enchant @s 1 1"
+        },
+        {
+          "command": "/enchant @s 1 0"
+        },
+        {
+          "command": "/enchant @s 1 -1"
+        },
+        {
+          "command": "/enchant @s 1 24000"
+        },
+        {
+          "command": "/enchant @s 1 2147483647"
+        },
+        {
+          "command": "/enchant @s 1 -2147483648"
+        },
+        {
+          "command": "/enchant @s 1 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-2",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/enchant @s -1"
+        },
+        {
+          "command": "/enchant @s 0"
+        },
+        {
+          "command": "/enchant @s 1"
+        },
+        {
+          "command": "/enchant @s 2"
+        },
+        {
+          "command": "/enchant @s 3"
+        },
+        {
+          "command": "/enchant @s 4"
+        },
+        {
+          "command": "/enchant @s 5"
+        },
+        {
+          "command": "/enchant @s 6"
+        },
+        {
+          "command": "/enchant @s 7"
+        },
+        {
+          "command": "/enchant @s 8"
+        },
+        {
+          "command": "/enchant @s 9"
+        },
+        {
+          "command": "/enchant @s 10"
+        },
+        {
+          "command": "/enchant @s 11"
+        },
+        {
+          "command": "/enchant @s 12"
+        },
+        {
+          "command": "/enchant @s 13"
+        },
+        {
+          "command": "/enchant @s 14"
+        },
+        {
+          "command": "/enchant @s 15"
+        },
+        {
+          "command": "/enchant @s 16"
+        },
+        {
+          "command": "/enchant @s 17"
+        },
+        {
+          "command": "/enchant @s 18"
+        },
+        {
+          "command": "/enchant @s 19"
+        },
+        {
+          "command": "/enchant @s 20"
+        },
+        {
+          "command": "/enchant @s 21"
+        },
+        {
+          "command": "/enchant @s 22"
+        },
+        {
+          "command": "/enchant @s 23"
+        },
+        {
+          "command": "/enchant @s 24"
+        },
+        {
+          "command": "/enchant @s 25"
+        },
+        {
+          "command": "/enchant @s 26"
+        },
+        {
+          "command": "/enchant @s 27"
+        },
+        {
+          "command": "/enchant @s 28"
+        },
+        {
+          "command": "/enchant @s 29"
+        },
+        {
+          "command": "/enchant @s 30"
+        },
+        {
+          "command": "/enchant @s 31"
+        },
+        {
+          "command": "/enchant @s 32"
+        },
+        {
+          "command": "/enchant @s 33"
+        },
+        {
+          "command": "/enchant @s 34"
+        },
+        {
+          "command": "/enchant @s 35"
+        },
+        {
+          "command": "/enchant @s 36"
+        },
+        {
+          "command": "/enchant @s 37"
+        },
+        {
+          "command": "/enchant @s 38"
+        },
+        {
+          "command": "/enchant @s 39"
+        },
+        {
+          "command": "/enchant @s 40"
+        },
+        {
+          "command": "/enchant @s 41"
+        },
+        {
+          "command": "/enchant @s 42"
+        },
+        {
+          "command": "/enchant @s 43"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-3",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/enchant @s sharpness 5"
+        },
+        {
+          "command": "/enchant @s sharpness 5"
+        },
+        {
+          "command": "/enchant @s sharpness 4"
+        },
+        {
+          "command": "/enchant @s smite 1"
+        },
+        {
+          "command": "/enchant @s Sharpness"
+        },
+        {
+          "command": "/enchant @s minecraft:sharpness"
+        },
+        {
+          "command": "/enchant @s knockback 3"
+        },
+        {
+          "command": "/enchant @s knockback 2"
+        },
+        {
+          "command": "/enchant @s 9 6"
+        },
+        {
+          "command": "/enchant @s 9 0"
+        },
+        {
+          "command": "/enchant @s 99 9"
+        },
+        {
+          "command": "/enchant @s unknown"
+        },
+        {
+          "command": "/enchant @s knockback 1.5"
+        },
+        {
+          "command": "/enchant Nobody sharpness 9"
+        },
+        {
+          "command": "/enchant Nobody 99"
+        },
+        {
+          "command": "/enchant @s"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s sharpness 9"
+        },
+        {
+          "command": "/summon armor_stand 2 200 0"
+        },
+        {
+          "command": "/enchant @e[type=armor_stand] sharpness"
+        },
+        {
+          "command": "/replaceitem entity @e[type=armor_stand] slot.weapon.mainhand 0 diamond_sword"
+        },
+        {
+          "command": "/enchant @e[type=armor_stand] sharpness"
+        },
+        {
+          "command": "/enchant @e[type=armor_stand] sharpness"
+        },
+        {
+          "command": "/enchant @e sharpness"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        },
+        {
+          "command": "/enchant @e unbreaking"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 book 5"
+        },
+        {
+          "command": "/enchant @s mending"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-4",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "hotbar": 0
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 0 book"
+        },
+        {
+          "command": "/enchant @s 0"
+        },
+        {
+          "command": "/enchant @s 1"
+        },
+        {
+          "command": "/enchant @s 2"
+        },
+        {
+          "command": "/enchant @s 3"
+        },
+        {
+          "command": "/enchant @s 4"
+        },
+        {
+          "command": "/enchant @s 5"
+        },
+        {
+          "command": "/enchant @s 6"
+        },
+        {
+          "command": "/enchant @s 7"
+        },
+        {
+          "command": "/enchant @s 8"
+        },
+        {
+          "command": "/enchant @s 9"
+        },
+        {
+          "command": "/enchant @s 10"
+        },
+        {
+          "command": "/enchant @s 11"
+        },
+        {
+          "command": "/enchant @s 12"
+        },
+        {
+          "command": "/enchant @s 13"
+        },
+        {
+          "command": "/enchant @s 14"
+        },
+        {
+          "command": "/enchant @s 15"
+        },
+        {
+          "command": "/enchant @s 16"
+        },
+        {
+          "command": "/enchant @s 17"
+        },
+        {
+          "command": "/enchant @s 18"
+        },
+        {
+          "command": "/enchant @s 19"
+        },
+        {
+          "command": "/enchant @s 20"
+        },
+        {
+          "command": "/enchant @s 21"
+        },
+        {
+          "command": "/enchant @s 22"
+        },
+        {
+          "command": "/enchant @s 23"
+        },
+        {
+          "command": "/enchant @s 24"
+        },
+        {
+          "command": "/enchant @s 25"
+        },
+        {
+          "command": "/enchant @s 26"
+        },
+        {
+          "command": "/enchant @s 27"
+        },
+        {
+          "command": "/enchant @s 28"
+        },
+        {
+          "command": "/enchant @s 29"
+        },
+        {
+          "command": "/enchant @s 30"
+        },
+        {
+          "command": "/enchant @s 31"
+        },
+        {
+          "command": "/enchant @s 32"
+        },
+        {
+          "command": "/enchant @s 33"
+        },
+        {
+          "command": "/enchant @s 34"
+        },
+        {
+          "command": "/enchant @s 35"
+        },
+        {
+          "command": "/enchant @s 36"
+        },
+        {
+          "command": "/enchant @s 37"
+        },
+        {
+          "command": "/enchant @s 38"
+        },
+        {
+          "command": "/enchant @s 39"
+        },
+        {
+          "command": "/enchant @s 40"
+        },
+        {
+          "command": "/enchant @s 41"
+        },
+        {
+          "hotbar": 1
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 1 book"
+        },
+        {
+          "command": "/enchant @s 41"
+        },
+        {
+          "command": "/enchant @s 40"
+        },
+        {
+          "command": "/enchant @s 39"
+        },
+        {
+          "command": "/enchant @s 38"
+        },
+        {
+          "command": "/enchant @s 37"
+        },
+        {
+          "command": "/enchant @s 36"
+        },
+        {
+          "command": "/enchant @s 35"
+        },
+        {
+          "command": "/enchant @s 34"
+        },
+        {
+          "command": "/enchant @s 33"
+        },
+        {
+          "command": "/enchant @s 32"
+        },
+        {
+          "command": "/enchant @s 31"
+        },
+        {
+          "command": "/enchant @s 30"
+        },
+        {
+          "command": "/enchant @s 29"
+        },
+        {
+          "command": "/enchant @s 28"
+        },
+        {
+          "command": "/enchant @s 27"
+        },
+        {
+          "command": "/enchant @s 26"
+        },
+        {
+          "command": "/enchant @s 25"
+        },
+        {
+          "command": "/enchant @s 24"
+        },
+        {
+          "command": "/enchant @s 23"
+        },
+        {
+          "command": "/enchant @s 22"
+        },
+        {
+          "command": "/enchant @s 21"
+        },
+        {
+          "command": "/enchant @s 20"
+        },
+        {
+          "command": "/enchant @s 19"
+        },
+        {
+          "command": "/enchant @s 18"
+        },
+        {
+          "command": "/enchant @s 17"
+        },
+        {
+          "command": "/enchant @s 16"
+        },
+        {
+          "command": "/enchant @s 15"
+        },
+        {
+          "command": "/enchant @s 14"
+        },
+        {
+          "command": "/enchant @s 13"
+        },
+        {
+          "command": "/enchant @s 12"
+        },
+        {
+          "command": "/enchant @s 11"
+        },
+        {
+          "command": "/enchant @s 10"
+        },
+        {
+          "command": "/enchant @s 9"
+        },
+        {
+          "command": "/enchant @s 8"
+        },
+        {
+          "command": "/enchant @s 7"
+        },
+        {
+          "command": "/enchant @s 6"
+        },
+        {
+          "command": "/enchant @s 5"
+        },
+        {
+          "command": "/enchant @s 4"
+        },
+        {
+          "command": "/enchant @s 3"
+        },
+        {
+          "command": "/enchant @s 2"
+        },
+        {
+          "command": "/enchant @s 1"
+        },
+        {
+          "command": "/enchant @s 0"
+        },
+        {
+          "hotbar": 2
+        },
+        {
+          "command": "/replaceitem entity @s slot.hotbar 2 book"
+        },
+        {
+          "command": "/enchant @s 40"
+        },
+        {
+          "command": "/enchant @s 39"
+        },
+        {
+          "command": "/enchant @s 34"
+        },
+        {
+          "command": "/enchant @s 32"
+        },
+        {
+          "command": "/enchant @s 31"
+        },
+        {
+          "command": "/enchant @s 25"
+        },
+        {
+          "command": "/enchant @s 26"
+        },
+        {
+          "command": "/enchant @s 18"
+        },
+        {
+          "command": "/enchant @s 11"
+        },
+        {
+          "command": "/enchant @s 1"
+        },
+        {
+          "command": "/enchant @s 17"
+        },
+        {
+          "hotbar": 0
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-5",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_axe"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_pickaxe"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_shovel"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-6",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_hoe"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_spear"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 mace"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 trident"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-7",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 bow"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 crossbow"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 fishing_rod"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 shears"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-8",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_helmet"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_chestplate"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_leggings"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_boots"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-9",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 elytra"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 shield"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 brush"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 flint_and_steel"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-10",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 carrot_on_a_stick"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 warped_fungus_on_a_stick"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 carved_pumpkin"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 skeleton_skull"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-11",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 book"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 enchanted_book"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 compass"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 stick"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    },
+    {
+      "name": "enchant-12",
+      "domain": "commandes",
+      "description": "Lines of /enchant out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/clear @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_sword"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 turtle_helmet"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 diamond_horse_armor"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 wolf_armor"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        },
+        {
+          "command": "/replaceitem entity @s slot.weapon.mainhand 0 lodestone_compass"
+        },
+        {
+          "command": "/enchant @s protection"
+        },
+        {
+          "command": "/enchant @s fire_protection"
+        },
+        {
+          "command": "/enchant @s feather_falling"
+        },
+        {
+          "command": "/enchant @s blast_protection"
+        },
+        {
+          "command": "/enchant @s projectile_protection"
+        },
+        {
+          "command": "/enchant @s thorns"
+        },
+        {
+          "command": "/enchant @s respiration"
+        },
+        {
+          "command": "/enchant @s depth_strider"
+        },
+        {
+          "command": "/enchant @s aqua_affinity"
+        },
+        {
+          "command": "/enchant @s sharpness"
+        },
+        {
+          "command": "/enchant @s smite"
+        },
+        {
+          "command": "/enchant @s bane_of_arthropods"
+        },
+        {
+          "command": "/enchant @s knockback"
+        },
+        {
+          "command": "/enchant @s fire_aspect"
+        },
+        {
+          "command": "/enchant @s looting"
+        },
+        {
+          "command": "/enchant @s efficiency"
+        },
+        {
+          "command": "/enchant @s silk_touch"
+        },
+        {
+          "command": "/enchant @s unbreaking"
+        },
+        {
+          "command": "/enchant @s fortune"
+        },
+        {
+          "command": "/enchant @s power"
+        },
+        {
+          "command": "/enchant @s punch"
+        },
+        {
+          "command": "/enchant @s flame"
+        },
+        {
+          "command": "/enchant @s infinity"
+        },
+        {
+          "command": "/enchant @s luck_of_the_sea"
+        },
+        {
+          "command": "/enchant @s lure"
+        },
+        {
+          "command": "/enchant @s frost_walker"
+        },
+        {
+          "command": "/enchant @s mending"
+        },
+        {
+          "command": "/enchant @s binding"
+        },
+        {
+          "command": "/enchant @s vanishing"
+        },
+        {
+          "command": "/enchant @s impaling"
+        },
+        {
+          "command": "/enchant @s riptide"
+        },
+        {
+          "command": "/enchant @s loyalty"
+        },
+        {
+          "command": "/enchant @s channeling"
+        },
+        {
+          "command": "/enchant @s multishot"
+        },
+        {
+          "command": "/enchant @s piercing"
+        },
+        {
+          "command": "/enchant @s quick_charge"
+        },
+        {
+          "command": "/enchant @s soul_speed"
+        },
+        {
+          "command": "/enchant @s swift_sneak"
+        },
+        {
+          "command": "/enchant @s wind_burst"
+        },
+        {
+          "command": "/enchant @s density"
+        },
+        {
+          "command": "/enchant @s breach"
+        },
+        {
+          "command": "/enchant @s lunge"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "inventory": true
+        }
+      ]
+    }
+  ]
+}

@@ -98,6 +98,10 @@ gap = "envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne tra
 harness = "commandes-effect/effect-3"
 detail = "toutes les formes mesurées (suite commandes-effect) : fusion des effets et effets cachés, durée en ticks des effets instantanés, bornes, réponses jointes de clear ; les effets cachés ne sont pas gardés dans la sauvegarde du joueur (shortcut: dans effects.rs)"
 
+[measured_commands.enchant]
+harness = "commandes-enchant/enchant-0"
+detail = "toutes les formes mesurées (suite commandes-enchant), chaque enchantement sur un objet de chaque catégorie : ordre des contrôles, numéro réduit à un octet, objet tenu par un mob, livre qui devient un livre enchanté, ordre de la liste ench"
+
 [measured_commands.summon]
 gap = "trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)"
 

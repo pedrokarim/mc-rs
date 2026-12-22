@@ -17,6 +17,7 @@ use super::{targets, ServerCommandRuntime, ServerCommandSystem};
 mod blocks;
 mod chat;
 mod effect;
+mod enchant;
 mod entities;
 mod execute;
 mod functions;
@@ -61,7 +62,7 @@ pub fn handler(name: &str) -> Option<VanillaHandler> {
         "gamemode" => player::gamemode,
         "xp" => player::xp,
         "effect" => effect::effect,
-        "enchant" => player::enchant,
+        "enchant" => enchant::enchant,
         "give" => give::give,
         "clear" => give::clear,
         "kill" => player::kill,

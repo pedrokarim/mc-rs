@@ -7,14 +7,13 @@
 "mc-rs-server/src/ai/dragon.rs" = 1312
 "mc-rs-server/src/block/families/plants.rs" = 1138
 "mc-rs-server/src/block_break.rs" = 1055
-"mc-rs-server/src/commands/tests.rs" = 1113
+"mc-rs-server/src/commands/tests.rs" = 1069
 "mc-rs-server/src/config.rs" = 1087
 "mc-rs-server/src/connection/item_use.rs" = 1446
 "mc-rs-server/src/connection/mod.rs" = 1071
 "mc-rs-server/src/connection/player_motion.rs" = 1027
 "mc-rs-server/src/crafting.rs" = 1354
 "mc-rs-server/src/dragon_fight_manager.rs" = 1212
-"mc-rs-server/src/enchantments.rs" = 1060
 "mc-rs-server/src/entity_interact/trading.rs" = 1520
 "mc-rs-server/src/entity_interact/villager_life/poi.rs" = 1349
 "mc-rs-server/src/loot_table.rs" = 1182
