@@ -65,18 +65,6 @@ const IGNORED: &[(&str, &str)] = &[
     ),
 ];
 
-/// Events that a group gives and that mc-rs does not play yet.
-const IGNORED_EVENTS: &[(&str, &str)] = &[
-    (
-        "minecraft:as_rider",
-        "drowned on a zombie nautilus: adult only, the mount is missing",
-    ),
-    (
-        "minecraft:spawn_with_rider",
-        "camel husk ridden by a husk and a parched: riders missing",
-    ),
-];
-
 fn paths(value: &Value, path: &str, out: &mut BTreeSet<String>) {
     match value {
         Value::Object(map) if !map.is_empty() => {
@@ -173,6 +161,8 @@ fn every_group_event_is_known() {
                 event,
                 "minecraft:entity_born"
                     | "minecraft:spawn_adult_with_rider"
+                    | "minecraft:spawn_with_rider"
+                    | "minecraft:as_rider"
                     | "minecraft:promote_to_patrol_captain"
                     | "minecraft:spawn_as_patrol_follower"
             )
@@ -181,10 +171,7 @@ fn every_group_event_is_known() {
     for herd in herds {
         let initial = herd.initial_event.as_ref().map(|(event, _)| event);
         for event in herd.event.iter().chain(initial) {
-            assert!(
-                played(event) || IGNORED_EVENTS.iter().any(|(known, _)| known == event),
-                "{event}"
-            );
+            assert!(played(event), "{event}");
         }
     }
 }

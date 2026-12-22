@@ -25,6 +25,7 @@ use mc_rs_raknet::RakNetServer;
 use crate::connection::Connection;
 use crate::entity::EntityBase;
 use crate::entity_culling::{classify_transition, VisibilityTransition};
+use crate::entity_interact::mob_riding::announces_pair;
 use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
 
 /// Mob qui vient d'apparaître (`/summon`, œuf d'apparition) : joueurs de sa dimension qui l'ont à portée,
@@ -166,7 +167,7 @@ struct Outbox {
 
 /// Acteurs de la paire qui entrent dans la vue d'un joueur à ce tick.
 struct MountReveal {
-    link: EntityLink,
+    links: Vec<EntityLink>,
     horse: Vec<(u32, Vec<u8>)>,
     rider: Vec<(u32, Vec<u8>)>,
 }
@@ -182,11 +183,18 @@ impl Outbox {
             .mounts
             .entry(link.ridden_unique_id)
             .or_insert_with(|| MountReveal {
-                link: link.clone(),
+                links: Vec::new(),
                 horse: Vec::new(),
                 rider: Vec::new(),
             });
-        let packets = if mob.kind == MobKind::ZombieHorse {
+        if !mount
+            .links
+            .iter()
+            .any(|known| known.rider_unique_id == link.rider_unique_id)
+        {
+            mount.links.push(link.clone());
+        }
+        let packets = if mob.base.entity_unique_id == link.ridden_unique_id {
             &mut mount.horse
         } else {
             &mut mount.rider
@@ -201,13 +209,12 @@ impl Outbox {
             for (id, payload) in mount.horse.into_iter().chain(mount.rider) {
                 self.push(id, &payload);
             }
-            if visible.contains(&mount.link.ridden_unique_id)
-                && visible.contains(&mount.link.rider_unique_id)
-            {
-                self.push(
-                    packet_id::SET_ACTOR_LINK,
-                    &SetActorLink { link: mount.link }.encode(),
-                );
+            for link in mount.links {
+                if visible.contains(&link.ridden_unique_id)
+                    && visible.contains(&link.rider_unique_id)
+                {
+                    self.push(packet_id::SET_ACTOR_LINK, &SetActorLink { link }.encode());
+                }
             }
         }
     }
@@ -225,7 +232,7 @@ pub fn broadcast(
     let mut mount_links = HashMap::new();
     for horse in mobs
         .all()
-        .filter(|mob| mob.kind == MobKind::ZombieHorse && mob.base.dimension == dimension)
+        .filter(|mob| announces_pair(mob.kind) && mob.base.dimension == dimension)
     {
         for link in &horse.base.links {
             let Ok(rider) = u64::try_from(link.rider_unique_id) else {

@@ -65,6 +65,16 @@ fn rideable(vehicle: &MobEntity, rider: MobKind) -> Option<Rideable> {
         MobKind::ZombieHorse if wild && !vehicle.baby => {
             r(&[[0.0, 0.6, -0.2]], Some(&["zombie_rider", "baby_undead"]))
         }
+        // Seat of `zombie_nautilus.json` (0.925), half a block lower on the network like the one of the zombie horse
+        // (AddActor of BDS 1.26.70.3, suites `apparition-*`).
+        MobKind::ZombieNautilus if wild => r(&[[0.0, 0.425, -0.2]], Some(&["drowned"])),
+        // `camel_husk.json`, seats at 1.905 there and at 1.405 on the network (BDS 1.26.70.3, suite `apparition-nuit`, one
+        // herd). shortcut: a husk reloaded from a save no longer has the family `husk_rider` and gets off, to redo when the
+        // save keeps the component groups of the husk.
+        MobKind::CamelHusk => r(
+            &[[0.0, 1.405, 0.5], [0.0, 1.405, -0.5]],
+            Some(&["player", "parched", "husk_rider"]),
+        ),
         MobKind::Donkey if wild => r(&[[0.0, 0.925, -0.2]], Some(&["player", "baby_undead"])),
         MobKind::Donkey => r(&[[0.0, 0.925, -0.2]], Some(PLAYER)),
         MobKind::Mule if wild => r(&[[0.0, 0.975, -0.2]], Some(&["player", "baby_undead"])),
@@ -97,7 +107,9 @@ fn families(kind: MobKind, baby: bool) -> &'static [&'static str] {
         MobKind::Zombie | MobKind::Husk | MobKind::Drowned | MobKind::ZombieVillager if baby => {
             &["zombie", "baby_undead"]
         }
-        MobKind::Zombie | MobKind::Husk | MobKind::Drowned | MobKind::ZombieVillager => &["zombie"],
+        MobKind::Drowned => &["zombie", "drowned"],
+        MobKind::Zombie | MobKind::Husk | MobKind::ZombieVillager => &["zombie"],
+        MobKind::Parched => &["parched", "skeleton"],
         MobKind::ZombifiedPiglin if baby => &["zombie_pigman", "baby_undead"],
         MobKind::ZombifiedPiglin => &["zombie_pigman"],
         MobKind::Skeleton | MobKind::Stray | MobKind::WitherSkeleton | MobKind::Bogged => {
@@ -153,6 +165,14 @@ fn can_mount(mobs: &MobEntityManager, rider: u64, vehicle: u64) -> bool {
     fits && v.state.riders.len() < rideable.seats.len()
 }
 
+/// Mounts shown with their riders in one block, the link sent after the actors (`mob_network`).
+pub(crate) fn announces_pair(vehicle: MobKind) -> bool {
+    matches!(
+        vehicle,
+        MobKind::ZombieHorse | MobKind::ZombieNautilus | MobKind::CamelHusk
+    )
+}
+
 /// Lien de monture entre deux acteurs.
 fn link(vehicle: i64, rider: i64, kind: u8) -> EntityLink {
     EntityLink {
@@ -166,6 +186,81 @@ fn link(vehicle: i64, rider: i64, kind: u8) -> EntityLink {
 }
 
 pub(crate) const SPAWN_WITH_RIDER: &str = "minecraft:spawn_adult_with_rider";
+pub(crate) const CAMEL_HUSK_RIDERS: &str = "minecraft:spawn_with_rider";
+pub(crate) const AS_RIDER: &str = "minecraft:as_rider";
+
+/// Riders or mount that the spawn event `event` gives to the mob `id`, shared by the natural spawner and `/summon`.
+/// Returns the mobs created with their link.
+pub(crate) fn spawn_event_pair(
+    mobs: &mut MobEntityManager,
+    id: u64,
+    event: &str,
+    difficulty: i32,
+) -> Vec<(u64, EntityLink)> {
+    let Some(mob) = mobs.get(id) else {
+        return Vec::new();
+    };
+    match (mob.kind, event) {
+        (MobKind::ZombieHorse, SPAWN_WITH_RIDER) => spawn_zombie_rider(mobs, id, difficulty)
+            .into_iter()
+            .collect(),
+        // `minecraft:addrider` of camel_husk.json: the husk drives, the parched sits behind.
+        (MobKind::CamelHusk, CAMEL_HUSK_RIDERS) => [MobKind::Husk, MobKind::Parched]
+            .into_iter()
+            .filter_map(|kind| spawn_husk_rider(mobs, id, kind, difficulty))
+            .collect(),
+        (MobKind::Drowned, AS_RIDER) => spawn_nautilus_mount(mobs, id, difficulty)
+            .into_iter()
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn spawn_husk_rider(
+    mobs: &mut MobEntityManager,
+    camel: u64,
+    kind: MobKind,
+    difficulty: i32,
+) -> Option<(u64, EntityLink)> {
+    let vehicle = &mobs.get(camel)?.base;
+    let mut rider = MobEntity::spawn(kind, vehicle.position);
+    rider.base.dimension = vehicle.dimension;
+    rider.equipment = if kind == MobKind::Husk {
+        // Group `minecraft:zombie_husk_rider`.
+        crate::mob_equipment::roll_equipment_table(
+            "minecraft:zombie_rider_equipment",
+            difficulty,
+            &mut rand::thread_rng(),
+        )
+    } else {
+        crate::mob_equipment::roll(kind.actor_type(), difficulty, &mut rand::thread_rng())
+    };
+    let rider_id = rider.base.entity_runtime_id;
+    mobs.insert(rider);
+    Some((rider_id, attach(mobs, rider_id, camel)?))
+}
+
+/// Zombie nautilus under the drowned `rider` (`minecraft:spawn_entity` of the group `minecraft:drowned_rider`), in the
+/// middle of its block.
+// shortcut: the nautilus swims at random with its rider, who does not drive it; to redo with the AI of the nautilus.
+fn spawn_nautilus_mount(
+    mobs: &mut MobEntityManager,
+    rider: u64,
+    difficulty: i32,
+) -> Option<(u64, EntityLink)> {
+    let drowned = mobs.get_mut(rider)?;
+    drowned.equipment = crate::mob_equipment::roll_equipment_table(
+        "minecraft:drowned_rider_equipment",
+        difficulty,
+        &mut rand::thread_rng(),
+    );
+    let center = drowned.base.position.map(|v| v.floor() + 0.5);
+    let mut nautilus = MobEntity::spawn(MobKind::ZombieNautilus, center);
+    nautilus.base.dimension = drowned.base.dimension;
+    let id = nautilus.base.entity_runtime_id;
+    mobs.insert(nautilus);
+    Some((id, attach(mobs, rider, id)?))
+}
 
 /// Groupe addrider partagé entre le spawner naturel et l'événement de `/summon`.
 pub(crate) fn spawn_zombie_rider(
@@ -237,6 +332,11 @@ pub fn mount(mobs: &mut MobEntityManager, rider: u64, vehicle: u64) -> Option<En
     if !can_mount(mobs, rider, vehicle) {
         return None;
     }
+    attach(mobs, rider, vehicle)
+}
+
+/// Puts `rider` on the next seat of `vehicle`, without asking whether it accepts it.
+fn attach(mobs: &mut MobEntityManager, rider: u64, vehicle: u64) -> Option<EntityLink> {
     let rider_kind = mobs.get(rider)?.kind;
     let rider_unique = mobs.get(rider)?.base.entity_unique_id;
     let v = mobs.get_mut(vehicle)?;
@@ -255,8 +355,8 @@ pub fn mount(mobs: &mut MobEntityManager, rider: u64, vehicle: u64) -> Option<En
     let feet = seat_position(v, offset);
     let r = mobs.get_mut(rider)?;
     r.state.vehicle = Some(vehicle);
-    // Dans le relevé des chevaux zombies, seul l'AddActor de la monture porte le lien.
-    if vehicle_kind != MobKind::ZombieHorse {
+    // Dans les relevés du cheval zombie et du nautile zombie, seul l'AddActor de la monture porte le lien.
+    if !announces_pair(vehicle_kind) {
         r.base.links.push(added.clone());
     }
     r.base.position = feet;

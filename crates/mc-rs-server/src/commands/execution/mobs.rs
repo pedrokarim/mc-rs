@@ -536,13 +536,11 @@ impl ExecutionContext<'_> {
             }
         }
         use crate::entity_interact::mob_riding;
-        let mounted = if kind == MobKind::ZombieHorse && event == Some(mob_riding::SPAWN_WITH_RIDER)
-        {
-            mob_riding::spawn_zombie_rider(self.mob_entities, runtime_id, self.current_difficulty())
-        } else {
-            None
-        };
-        if mounted.is_some() {
+        let difficulty = self.current_difficulty();
+        let mounted = event.map_or_else(Vec::new, |event| {
+            mob_riding::spawn_event_pair(self.mob_entities, runtime_id, event, difficulty)
+        });
+        if !mounted.is_empty() {
             entity = self
                 .mob_entities
                 .get(runtime_id)
@@ -569,7 +567,7 @@ impl ExecutionContext<'_> {
                 self.send_compressed(addr, *id, bytes);
             }
         }
-        if let Some((rider_id, link)) = mounted {
+        for (rider_id, link) in mounted {
             if let Some(rider) = self.mob_entities.get(rider_id) {
                 let (targets, packets) =
                     crate::mob_network::announce_spawn(self.connections, rider);

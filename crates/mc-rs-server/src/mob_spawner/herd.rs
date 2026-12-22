@@ -65,7 +65,12 @@ fn is_baby(rng: &mut impl Rng, kind: MobKind, events: &[&str]) -> bool {
     if events.contains(&"minecraft:entity_born") {
         return true;
     }
-    if events.contains(&mob_riding::SPAWN_WITH_RIDER) || events.contains(&"minecraft:as_rider") {
+    let mounted = [
+        mob_riding::SPAWN_WITH_RIDER,
+        mob_riding::CAMEL_HUSK_RIDERS,
+        mob_riding::AS_RIDER,
+    ];
+    if events.iter().any(|event| mounted.contains(event)) {
         return false;
     }
     match SPAWN_EVENTS.get(kind.actor_type()) {
@@ -279,9 +284,9 @@ impl Pass<'_> {
         if let Some(entry) = Counted::new(member, site.place, feet) {
             self.counted.push(entry);
         }
-        // vanilla_1.26.0/__brarchive/spawn_rules.brarchive, zombie_horse.json.
-        if member == MobKind::ZombieHorse && events.contains(&mob_riding::SPAWN_WITH_RIDER) {
-            mob_riding::spawn_zombie_rider(self.mobs, rid, self.difficulty);
+        // Riders of the zombie horse and of the camel husk, mount of the drowned.
+        for event in events {
+            mob_riding::spawn_event_pair(self.mobs, rid, event, self.difficulty);
         }
         true
     }
@@ -444,6 +449,45 @@ mod tests {
                 assert!(holds_water(pass.cache, [0, 100, 0], id), "{name}");
             }
             assert!(!holds_water(pass.cache, [0, 100, 0], BLOCKS.air));
+        });
+    }
+
+    #[test]
+    fn mounted_herds_come_with_their_pair() {
+        with_pond(BLOCKS.air, |pass| {
+            for (kind, event, others) in [
+                (
+                    MobKind::CamelHusk,
+                    mob_riding::CAMEL_HUSK_RIDERS,
+                    vec![MobKind::Husk, MobKind::Parched],
+                ),
+                (
+                    MobKind::Drowned,
+                    mob_riding::AS_RIDER,
+                    vec![MobKind::ZombieNautilus],
+                ),
+            ] {
+                let mob = MobEntity::spawn(kind, [30.49, -60.0, 2.49]);
+                let rid = mob.base.entity_runtime_id;
+                pass.mobs.insert(mob);
+                let made = mob_riding::spawn_event_pair(pass.mobs, rid, event, 2);
+                let kinds: Vec<_> = made
+                    .iter()
+                    .map(|(id, _)| pass.mobs.get(*id).expect("mob").kind)
+                    .collect();
+                assert_eq!(kinds, others);
+            }
+            let rider = pass
+                .mobs
+                .all()
+                .find(|m| m.kind == MobKind::Drowned)
+                .expect("drowned");
+            assert!(rider.state.vehicle.is_some());
+            assert!(rider.equipment.mainhand.is_some());
+            let feet = rider.base.position;
+            // AddActor of BDS 1.26.70.3: 0.425 above the nautilus and 0.2 behind its middle.
+            assert!((feet[1] + 59.075).abs() < 0.001, "{feet:?}");
+            assert!((feet[2] - 2.3).abs() < 0.001, "{feet:?}");
         });
     }
 }
