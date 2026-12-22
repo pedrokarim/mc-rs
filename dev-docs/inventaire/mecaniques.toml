@@ -701,7 +701,7 @@ group = "Réseau et serveur"
 name = "Organisation du code du serveur (taille des fichiers et des fonctions)"
 status = "partiel"
 detail = "aucun changement de comportement voulu ; état du serveur dans Server (server.rs), une méthode par étape ; main.rs, chunk_cache.rs, commands/execution.rs, inventory_manager.rs, ai/executor.rs, connection/health.rs et les paquets world et player découpés ; restent 31 fichiers de plus de 1 000 lignes (mob_entities.rs, 4 017) et 43 fonctions de plus de 150, bloqués à leur taille par la CI"
-evidence = "scripts/dev/file_sizes.py --check ; scripts/dev/file_sizes_limits.toml ; dev-docs/01-SERVER-CORE.md"
+evidence = "scripts/dev/file_sizes.py --check ; scripts/dev/file_sizes_limits.toml ; dev-docs/01-SERVER-CORE.md ; banc du 22 décembre 2026, ancien et nouveau binaire en alternance, deux passages chacun, 16 suites (135 harnais) : aucun écart dû au découpage"
 
 [[mechanic]]
 group = "Réseau et serveur"
