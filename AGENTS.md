@@ -274,9 +274,10 @@ est passé sous la limite ; il n'ajoute ni n'élève jamais une entrée.
   explosions, mi-vie, mort, crânes noirs et bleus), crachat du lama, charges du cavalier zombie, délai de visée de
   l'araignée, effets et enchantements de mouvement (Vitesse des âmes) mesurés contre BDS 1.26.70.3 (suites `wither`,
   `monstres` et `effets`, 25 harnais sur 25). Patrouilles de pillards (capitaine à bannière, suiveurs, règle
-  `minecraft:pillager_patrol`) mesurées par les suites `patrouilles` et `patrouilles-apparition` (7 harnais sur 7),
-  sans leur marche. Raids des villages (présage, vagues des trois difficultés, barre, victoire, défaite) mesurés par
-  les suites `raids`, `raids-facile` et `raids-difficile` (6 harnais sur 7, les pillards fêtent la défaite plus tôt).
+  `minecraft:pillager_patrol`, marche) mesurées par les suites `patrouilles`, `patrouilles-apparition` et
+  `patrouilles-marche` (9 harnais sur 9). Raids des villages (présage, vagues des trois difficultés, barre et sa portée,
+  victoire et Héros du village, défaite, redémarrage pendant une vague) mesurés par les suites `raids`, `raids-facile`,
+  `raids-difficile`, `raids-joueur` et `raids-redemarrage` (12 harnais sur 12), sans la condition exacte de l'effet Héros.
   Les quatorze mobs de 1.26.70
   qui manquaient (axolotl, grenouille, têtard, frostbite, parched, happy ghast, nautiles, cube de soufre…) apparaissent
   par `/summon` et par œuf comme chez BDS (suite `entites`, 58 harnais sur 58), sans leurs comportements propres.

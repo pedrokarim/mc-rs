@@ -136,7 +136,7 @@
     }
    ],
    "description": "La nuit, le même noyé frappe le villageois au sec.",
-   "known": "Un seul essai, tiré au hasard des deux côtés : le villageois de BDS fuit puis s'arrête et le noyé le touche vers 6 s ; celui de mc-rs fuit sans s'arrêter. La poursuite est mesurée sur huit essais par `poursuite-noye`."
+   "known": "Un seul essai, tiré au hasard des deux côtés : le noyé peut ne pas toucher le villageois dans le temps du harnais. La poursuite est mesurée sur huit essais par `poursuite-noye`."
   },
   {
    "name": "guerison-prix",
@@ -511,8 +511,7 @@
      },
      "tolerance": 0.15
     }
-   ],
-   "known": "Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites et n'est pas touché en 12 s. Le but `avoid_mob_type` de BDS 1.26.52.3 (canUse, canContinueToUse, stop, recherche de la menace) n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du villageois, pas encore trouvé. Vitesses du villageois et du mort-vivant égales à celles de BDS."
+   ]
   },
   {
    "name": "poursuite-zombie",
@@ -680,8 +679,7 @@
      },
      "tolerance": 0.15
     }
-   ],
-   "known": "Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites et n'est pas touché en 12 s. Le but `avoid_mob_type` de BDS 1.26.52.3 (canUse, canContinueToUse, stop, recherche de la menace) n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du villageois, pas encore trouvé. Vitesses du villageois et du mort-vivant égales à celles de BDS."
+   ]
   }
  ]
 }

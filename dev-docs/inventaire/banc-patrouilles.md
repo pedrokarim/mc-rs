@@ -1,14 +1,14 @@
 # Suites `patrouilles` du banc de parité : résultats
 
-Rapport des suites `patrouilles` (capitaines et suiveurs invoqués avec les événements de leur définition) et
-`patrouilles-apparition` (patrouilles lancées par la règle `minecraft:pillager_patrol`), lancées seules par
-`bds-capture parity -only patrouilles,patrouilles-apparition`. Méthode et écarts commentés :
-[`38-PARITE-BDS.md`](../38-PARITE-BDS.md), « Patrouilles de pillards ». `scripts/dev/inventory/build_inventory.py`
-lit ce tableau pour l'état de la règle d'apparition et de la mécanique.
+Rapport des suites `patrouilles` (capitaines et suiveurs invoqués avec les événements de leur définition),
+`patrouilles-apparition` (patrouilles lancées par la règle `minecraft:pillager_patrol`) et `patrouilles-marche` (marche du
+capitaine et de ses suiveurs pendant 40 s), lancées par `bds-capture parity -only` le 22 décembre 2026. Méthode et écarts
+commentés : [`38-PARITE-BDS.md`](../38-PARITE-BDS.md), « Patrouilles de pillards ».
+`scripts/dev/inventory/build_inventory.py` lit ce tableau pour l'état de la règle d'apparition et de la mécanique.
 
 <!-- parity:début (écrit par bds-capture parity, ne pas modifier à la main) -->
 
-**7 harnais, 7 réussis, 0 échoués.**
+**9 harnais, 9 réussis, 0 échoués.**
 
 ### Suite `patrouilles-apparition`
 
@@ -19,6 +19,15 @@ Patrouilles de pillards sur BDS 1.26.70.3, lancées par une copie de la conditio
 | `patrouille-nuit` | patrouilles | réussi |  |
 | `patrouille-jour` | patrouilles | réussi |  |
 | `patrouille-evenement-coupe` | patrouilles | réussi |  |
+
+### Suite `patrouilles-marche`
+
+Marche d'une patrouille de pillards sur BDS 1.26.70.3 : capitaine vers un bloc lointain (move_to_random_block, 512 blocs) et ses trois suiveurs (follow_target_leader). Monde plat, joueur en créatif. Fichier : `harnesses/88-patrouilles-marche.json`.
+
+| Harnais | Domaine | Résultat | Écart |
+|---|---|---|---|
+| `marche-1` | raids | réussi |  |
+| `marche-2` | raids | réussi |  |
 
 ### Suite `patrouilles`
 
