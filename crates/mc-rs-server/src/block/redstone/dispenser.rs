@@ -330,8 +330,15 @@ fn dispense_item(w: &mut BlockWorld, pos: [i32; 3], face: Facing, item: &ItemSta
             if !behavior::can_be_replaced(w.get(front)) {
                 return default_dispense(w, pos, face, item);
             }
-            let source = Liquid::new(kind, 0, false).id();
-            w.set(front, source);
+            let source = match kind {
+                Kind::Water => w.poured_water(),
+                Kind::Lava => Liquid::new(kind, 0, false).id(),
+            };
+            if source == BLOCKS.air {
+                w.world_sound("fizz", center(front));
+            } else {
+                w.set(front, source);
+            }
             effects(w, pos, face, Shot::Item);
             Some(item_stack("minecraft:bucket", 1))
         }

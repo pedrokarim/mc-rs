@@ -34,6 +34,14 @@ pub struct BlockUpdates {
     queue: BinaryHeap<Reverse<(u64, u64, [i32; 3])>>,
     scheduled: u64,
     due: HashMap<[i32; 3], u64>,
+    /// Liquid updates, apart from `queue`: BDS 1.26.70.3 keeps every date a liquid was woken for, not only the nearest
+    /// one, which is what makes a pool dry faster than it spreads (`liquides/source-retiree`).
+    liquid_queue: BinaryHeap<Reverse<(u64, u64, [i32; 3])>>,
+    liquid_due: HashSet<([i32; 3], u64)>,
+    /// Chunk of the liquid update that changed a block in this tick. A liquid woken from another chunk flows one tick
+    /// early, as BDS does (`liquides/commande-eau-coulante`: 4 ticks instead of 5 across a chunk border).
+    flow_origin: HashMap<[i32; 3], (i32, i32)>,
+    woken_across: HashSet<[i32; 3]>,
     neighbours: VecDeque<[i32; 3]>,
     /// État des sous-chunks. Les sous-chunks vides au sommet bornent le tirage.
     tickable: HashMap<(i32, i32), Vec<SectionTicks>>,
@@ -104,6 +112,19 @@ impl BlockUpdates {
         self.queue.push(Reverse((at, self.scheduled, pos)));
     }
 
+    pub fn is_due(&self, pos: [i32; 3]) -> bool {
+        self.due.get(&pos).is_some_and(|&at| at <= self.tick)
+    }
+
+    /// Wakes the liquid at `pos` in `delay` ticks, besides the updates it already waits for.
+    pub fn schedule_liquid(&mut self, pos: [i32; 3], delay: u64) {
+        let at = self.now() + delay;
+        if self.liquid_due.insert((pos, at)) {
+            self.scheduled += 1;
+            self.liquid_queue.push(Reverse((at, self.scheduled, pos)));
+        }
+    }
+
     /// Tick auquel appartient ce qui se passe maintenant : le tick en cours, ou le suivant entre deux ticks.
     pub fn now(&self) -> u64 {
         if self.in_tick {
@@ -125,7 +146,7 @@ impl BlockUpdates {
 
     /// Nombre de mises à jour programmées en attente.
     pub fn pending(&self) -> usize {
-        self.due.len()
+        self.due.len() + self.liquid_due.len()
     }
 
     /// Le sous-chunk de `pos` peut avoir changé de hauteur utile ou de blocs à ticks aléatoires.
@@ -163,7 +184,9 @@ pub fn tick(cache: &mut ChunkCache, players: &[(i32, i32)]) {
         crate::block::redstone::end_eval(cache);
     }
     scheduled_updates(cache);
+    liquid_updates(cache);
     neighbour_updates(cache);
+    cache.block_updates.flow_origin.clear();
     crate::block::redstone::tick(cache, players);
     neighbour_updates(cache);
     {
@@ -230,13 +253,43 @@ fn scheduled_updates(cache: &mut ChunkCache) {
             crate::liquid_flow::scheduled_update(&mut world, pos);
         } else {
             behavior::on_scheduled_update(&mut world, pos, id);
-            // L'eau d'un bloc noyé coule aussi, à la même mise à jour programmée.
-            if crate::liquid_flow::is_waterlogged(&world, pos) {
-                crate::liquid_flow::scheduled_update(&mut world, pos);
-            }
         }
         // Les observateurs voient le changement tout de suite, avant la mise à jour programmée suivante (Allay :
         // pendant `setBlockState`).
+        state_changes(cache);
+    }
+}
+
+fn chunk_of(pos: [i32; 3]) -> (i32, i32) {
+    (pos[0] >> 4, pos[2] >> 4)
+}
+
+/// Liquid updates of the tick, in the order they were asked for.
+fn liquid_updates(cache: &mut ChunkCache) {
+    let now = cache.block_updates.tick;
+    loop {
+        let updates = &mut cache.block_updates;
+        match updates.liquid_queue.peek() {
+            Some(&Reverse((at, ..))) if at <= now => {}
+            _ => break,
+        }
+        let Some(Reverse((at, _, pos))) = updates.liquid_queue.pop() else {
+            break;
+        };
+        updates.liquid_due.remove(&(pos, at));
+        let effects = &updates.effects;
+        let (blocks, liquids) = (effects.changed.len(), effects.liquid_changed.len());
+        let mut world = BlockWorld::new(cache);
+        if !world.is_loaded(pos) {
+            continue;
+        }
+        crate::liquid_flow::scheduled_update(&mut world, pos);
+        let updates = &mut cache.block_updates;
+        let written = updates.effects.changed[blocks..].iter().map(|&(p, _)| p);
+        let written = written.chain(updates.effects.liquid_changed[liquids..].iter().copied());
+        for changed in written {
+            updates.flow_origin.insert(changed, chunk_of(pos));
+        }
         state_changes(cache);
     }
 }
@@ -270,6 +323,7 @@ fn neighbour_updates(cache: &mut ChunkCache) {
             let updates = &mut cache.block_updates;
             let skip_self = updates.no_self_update.remove(&changed);
             let by_command = updates.command_placed.contains(&changed);
+            let origin = updates.flow_origin.get(&changed).copied();
             let pair = by_command
                 .then(|| super::support::command_pair_partner(changed, changed_id))
                 .flatten();
@@ -289,6 +343,9 @@ fn neighbour_updates(cache: &mut ChunkCache) {
                 if pair == Some(pos) && updates.command_placed.contains(&pos) {
                     continue;
                 }
+                if origin.is_some_and(|chunk| chunk != chunk_of(pos)) {
+                    updates.woken_across.insert(pos);
+                }
                 *updates.sources.entry(pos).or_insert(0) |= source;
                 if queued.insert(pos) {
                     updates.neighbours.push_back(pos);
@@ -304,13 +361,14 @@ fn neighbour_updates(cache: &mut ChunkCache) {
         queued.remove(&pos);
         processed += 1;
         let sources = cache.block_updates.sources.remove(&pos).unwrap_or(0);
+        let early = u64::from(cache.block_updates.woken_across.remove(&pos));
         let mut world = BlockWorld::new(cache);
         if !world.is_loaded(pos) {
             continue;
         }
         let id = world.get(pos);
         if crate::liquid_flow::Liquid::from_id(id).is_some() {
-            crate::liquid_flow::nearby_block_change(&mut world, pos);
+            crate::liquid_flow::nearby_block_change(&mut world, pos, early);
         } else {
             if sources == COMMAND_UPDATE {
                 behavior::on_command_placed(&mut world, pos, id);
@@ -318,7 +376,7 @@ fn neighbour_updates(cache: &mut ChunkCache) {
                 behavior::on_nearby_block_change(&mut world, pos, id);
             }
             if crate::liquid_flow::is_waterlogged(&world, pos) {
-                crate::liquid_flow::nearby_block_change(&mut world, pos);
+                crate::liquid_flow::nearby_block_change(&mut world, pos, early);
             }
         }
     }

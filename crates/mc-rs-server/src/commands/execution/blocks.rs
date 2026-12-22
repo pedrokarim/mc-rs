@@ -11,6 +11,9 @@ impl ExecutionContext<'_> {
         batch: bool,
         destroy: bool,
     ) -> u32 {
+        // `flowing_water` and `flowing_lava`: BDS writes the still form, then lets it flow (`blocs-masse/techniques`).
+        let (changes, flowing) = still_liquids(changes);
+        let changes = changes.as_slice();
         // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
         let drops = self.server_state.game_rules.bool("doTileDrops");
         let (writes, broken_drops, bed_entities, command_tiles) = {
@@ -21,6 +24,9 @@ impl ExecutionContext<'_> {
                 let mut grid = CacheGrid(&mut cache);
                 block_writes::apply(&mut grid, changes, batch, destroy)
             };
+            for pos in &flowing {
+                cache.block_updates.no_self_update.remove(pos);
+            }
             // Drops des blocs cassés, lus dans leur tuile avant qu'elle parte (lit : un seul, de sa couleur ; BDS :
             // méta 14 pour un lit posé par commande).
             let mut rng = rand::thread_rng();
@@ -79,13 +85,14 @@ impl ExecutionContext<'_> {
                     .entries
                     .iter()
                     .flat_map(|&entry| {
-                        let short = crate::block::state::short_name(entry.1);
-                        let count = if crate::block::support::command_sent_twice(short) {
-                            2
-                        } else {
-                            1
-                        };
-                        std::iter::repeat_n(entry, count)
+                        let (pos, id, flags) = entry;
+                        if flowing.contains(&pos) {
+                            // BDS: flags 2, then 3 (`blocs-masse/techniques`).
+                            return vec![(pos, id, 2), (pos, id, 3)];
+                        }
+                        let short = crate::block::state::short_name(id);
+                        let twice = crate::block::support::command_sent_twice(short);
+                        vec![(pos, id, flags); if twice { 2 } else { 1 }]
                     })
                     .collect();
             }
@@ -175,6 +182,29 @@ impl BlockGrid for CacheGrid<'_> {
             self.0.block_updates.command_placed.insert(pos);
         }
     }
+}
+
+/// Block a command writes at a position.
+type BlockChange = ([i32; 3], u32);
+
+/// The changes with `flowing_water` and `flowing_lava` in their still form, and the positions that must flow.
+fn still_liquids(changes: &[BlockChange]) -> (Vec<BlockChange>, Vec<[i32; 3]>) {
+    let mut flowing = Vec::new();
+    let still = changes
+        .iter()
+        .map(|&(pos, id)| match crate::liquid_flow::Liquid::from_id(id) {
+            Some(liquid) if !liquid.still => {
+                flowing.push(pos);
+                let still = crate::liquid_flow::Liquid {
+                    still: true,
+                    ..liquid
+                };
+                (pos, still.id())
+            }
+            _ => (pos, id),
+        })
+        .collect();
+    (still, flowing)
 }
 
 /// Block entities of the beds a command placed, with the packet of each one.

@@ -18,8 +18,10 @@
 //! (Java `FlowingFluid`, mesuré sur BDS 1.26.66.1 : banc de parité, `survie-liquides/dalle-noyee` et
 //! `dalle-videe`) ; le bloc lui-même ne se change jamais en liquide.
 //!
-//! Écarts connus avec BDS, à observer : le courant ne pousse pas les entités, pas de son de grésillement quand la
-//! lave durcit.
+//! Pace, holes, drying and mixes follow the BDS 1.26.70.3 records of the suites `liquides` and `liquides-nether`.
+// shortcut: two updates of the same tick may run in another order than in BDS, which shows a passing depth in a few
+// blocks where two flows meet (`liquides/eau-tombe-sur-lave`, `liquides-nether/eau-evaporee`); to revisit if a contraption
+// depends on it. The current pushes items (`item_entities/motion.rs`), not the other entities.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -122,8 +124,9 @@ impl Liquid {
     }
 }
 
-/// Faces horizontales dans l'ordre de PMMP `Facing::HORIZONTAL` (nord, sud, ouest, est).
-const HORIZONTAL: [[i32; 3]; 4] = [[0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+/// Horizontal faces in the order BDS 1.26.70.3 writes them: west, east, north, south. The order decides which of two
+/// flows of the same tick fills a block first (`liquides/eau-tombe-sur-lave`).
+const HORIZONTAL: [[i32; 3]; 4] = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]];
 
 /// Face opposée (indice dans `HORIZONTAL`).
 fn opposite(face: usize) -> usize {
@@ -134,7 +137,7 @@ fn add(p: [i32; 3], d: [i32; 3]) -> [i32; 3] {
     [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
 }
 
-/// Dimension du Nether : l'eau s'y évapore, la lave y coule plus vite et plus loin.
+/// Dimension du Nether : la lave y coule plus vite et plus loin.
 fn is_nether(w: &BlockWorld) -> bool {
     w.dimension() == 1
 }
@@ -173,21 +176,35 @@ pub fn is_waterlogged(w: &BlockWorld, p: [i32; 3]) -> bool {
         && Liquid::from_id(w.get_liquid(p)).is_some()
 }
 
-/// PMMP `Liquid::onNearbyBlockChange`.
-pub fn nearby_block_change(w: &mut BlockWorld, pos: [i32; 3]) {
+/// PMMP `Liquid::onNearbyBlockChange`. `early`: ticks taken off the delay (`BlockUpdates::flow_origin`).
+///
+/// Water placed by a command flows in the Nether as anywhere else (BDS 1.26.70.3, `liquides-nether/eau-evaporee`); only
+/// a bucket evaporates (`connection/buckets.rs`).
+pub fn nearby_block_change(w: &mut BlockWorld, pos: [i32; 3], early: u64) {
     let Some(liquid) = liquid_at(w, pos) else {
         return;
     };
-    // Nether : l'eau s'évapore (dragonfly `Water::NeighbourUpdateTick`, `WaterEvaporates` ; les particules
-    // sont produites par le client).
-    // shortcut: l'eau d'un bloc noyé ne s'évapore pas dans le Nether, à mesurer sur BDS avec un bloc noyé posé là.
-    if is_nether(w) && liquid.kind == Kind::Water && !is_waterlogged(w, pos) {
-        w.set(pos, BLOCKS.air);
-        return;
-    }
     if !check_for_harden(w, pos, liquid) {
-        let delay = tick_rate(w, liquid.kind);
-        w.schedule(pos, delay);
+        let delay = tick_rate(w, liquid.kind) - early;
+        w.schedule_liquid(pos, delay);
+    }
+}
+
+/// Water crosses the blocks of `NoReaction` that can hold it (lever, tripwire, repeater): it runs in their second layer
+/// and the block stays (BDS 1.26.70.3, `liquides/casse-eau`). Lava replaces them.
+fn water_crosses(id: u32) -> bool {
+    id != BLOCKS.air
+        && Liquid::from_id(id).is_none()
+        && block_liquid::liquid_reaction(id) == LiquidReaction::NoReaction
+        && block_liquid::can_contain_liquid(id)
+}
+
+/// Writes the liquid of `pos` where it is: the block itself, or the second layer of the block that holds it.
+fn write(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if is_waterlogged(w, pos) {
+        w.set_liquid(pos, id);
+    } else {
+        w.set(pos, id);
     }
 }
 
@@ -215,9 +232,9 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
     if !this.is_source() {
         let mut adjacent_sources = 0;
         let mut smallest = -100i32;
-        for side in [[x, y, z - 1], [x, y, z + 1], [x - 1, y, z], [x + 1, y, z]] {
+        for offset in HORIZONTAL {
             // PMMP `getSmallestFlowDecay`.
-            let Some(l) = liquid_at(w, side) else {
+            let Some(l) = liquid_at(w, add(pos, offset)) else {
                 continue;
             };
             if l.kind != kind {
@@ -246,10 +263,12 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
             new_decay = above.decay as i32;
             falling = true;
         }
-        // Eau : une source se forme entre deux sources, au-dessus d'un bloc solide ou d'une source.
+        // Water: a source forms between two sources, over a source or a block that stops liquids (a slab too, BDS
+        // 1.26.70.3, `liquides/source-infinie`).
         if kind == Kind::Water && adjacent_sources >= 2 {
             let below = get(w, [x, y - 1, z]);
-            let solid = below.is_some_and(block_liquid::is_solid);
+            let solid =
+                below.is_some_and(|id| block_liquid::is_solid(id) || !can_be_flowed_into(id));
             let source =
                 liquid_at(w, [x, y - 1, z]).is_some_and(|l| l.kind == kind && l.is_source());
             if solid || source {
@@ -260,11 +279,11 @@ pub fn scheduled_update(w: &mut BlockWorld, pos: [i32; 3]) {
 
         if falling != this.falling || new_decay != this.decay as i32 {
             if !falling && new_decay < 0 {
-                w.set(pos, BLOCKS.air);
+                write(w, pos, BLOCKS.air);
                 return;
             }
             this = Liquid::new(kind, new_decay.max(0) as u8, falling);
-            w.set(pos, this.id());
+            write(w, pos, this.id());
         }
     }
 
@@ -318,8 +337,33 @@ fn flow_into_block(
     if !can_flow_into(w, target) || target_liquid.is_some() {
         return false;
     }
+    let flow = Liquid::new(this.kind, decay, falling);
+    if this.kind == Kind::Water && water_crosses(id) {
+        if is_waterlogged(w, target) {
+            return false;
+        }
+        w.set_liquid(target, flow.id());
+        return true;
+    }
+    if this.kind == Kind::Lava {
+        // Lava that reaches water, or the blue ice over soul soil, only shows as the block it turns into, sent twice
+        // (`liquides/lave-sur-eau`, `liquides/basalte`).
+        if let Some(solid) = hardened(w, target, flow) {
+            w.set(target, solid);
+            w.resend(target, None);
+            fizz(w, target);
+            return true;
+        }
+        // Lava leaves no item of the block it covers, only the sizzle (BDS 1.26.70.3, `liquides/casse-lave`).
+        if id != BLOCKS.air {
+            fizz(w, target);
+        }
+    }
     // Bloc `POPPED` : cassé avec ses drops (PMMP `World::useBreakOn` sans joueur), `BROKEN` : détruit.
-    if id != BLOCKS.air && block_liquid::liquid_reaction(id) == LiquidReaction::Popped {
+    if this.kind == Kind::Water
+        && id != BLOCKS.air
+        && block_liquid::liquid_reaction(id) == LiquidReaction::Popped
+    {
         for drop in crate::block::tiles::drop_stacks(
             w.block_entity(target),
             id,
@@ -329,7 +373,7 @@ fn flow_into_block(
             w.drop_item(crate::block::world::center(target), drop);
         }
     }
-    w.set(target, Liquid::new(this.kind, decay, falling).id());
+    w.set(target, flow.id());
     true
 }
 
@@ -341,37 +385,39 @@ fn adjacent_source_count(w: &BlockWorld, pos: [i32; 3], kind: Kind) -> usize {
         .count()
 }
 
-/// PMMP `Lava::checkForHarden` (l'eau ne durcit pas) : la lave au contact de l'eau devient obsidienne
-/// (source) ou galet (déclin ≤ 4) ; sur de la terre des âmes au contact de glace bleue, basalte.
-fn check_for_harden(w: &mut BlockWorld, pos: [i32; 3], this: Liquid) -> bool {
+/// PMMP `Lava::checkForHarden`: what lava turns into where it is. Touched by water on a side or above, a source becomes
+/// obsidian and any flowing lava cobblestone, whatever its depth (BDS 1.26.70.3, `liquides/eau-sur-lave`); over soul soil
+/// beside blue ice, it becomes basalt.
+fn hardened(w: &BlockWorld, pos: [i32; 3], this: Liquid) -> Option<u32> {
     if this.kind != Kind::Lava || this.falling {
-        return false;
+        return None;
     }
     let ids = &*IDS;
-    let sides: Vec<Option<u32>> = [[0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]]
-        .iter()
-        .map(|&d| get(w, add(pos, d)))
-        .collect();
+    let sides = [[0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]]
+        .map(|offset| get(w, add(pos, offset)));
     let touches_water = sides.iter().any(|&b| {
         b.and_then(Liquid::from_id)
             .is_some_and(|l| l.kind == Kind::Water)
     });
     if touches_water {
-        if this.decay == 0 {
-            w.set(pos, ids.obsidian);
-            fizz(w, pos);
-            return true;
-        } else if this.decay <= 4 {
-            w.set(pos, ids.cobblestone);
-            fizz(w, pos);
-            return true;
-        }
+        return Some(if this.decay == 0 {
+            ids.obsidian
+        } else {
+            ids.cobblestone
+        });
     }
-    if get(w, add(pos, [0, -1, 0])) == Some(ids.soul_soil) && sides.contains(&Some(ids.blue_ice)) {
-        w.set(pos, ids.basalt);
-        return true;
-    }
-    false
+    let on_soul_soil = get(w, add(pos, [0, -1, 0])) == Some(ids.soul_soil);
+    (on_soul_soil && sides.contains(&Some(ids.blue_ice))).then_some(ids.basalt)
+}
+
+/// Hardens the lava of `pos` if something makes it; BDS sizzles for the basalt too (`liquides/basalte`).
+fn check_for_harden(w: &mut BlockWorld, pos: [i32; 3], this: Liquid) -> bool {
+    let Some(solid) = hardened(w, pos, this) else {
+        return false;
+    };
+    w.set(pos, solid);
+    fizz(w, pos);
+    true
 }
 
 /// PMMP `Liquid::liquidCollide` : `FizzSound` au centre du bloc de lave, hauteur 2,6 ± 0,8 (BDS envoie le même
@@ -635,3 +681,6 @@ mod tests {
         assert_eq!(cache.get_block(-1, y, 0), BLOCKS.stone);
     }
 }
+
+#[cfg(test)]
+mod record_tests;

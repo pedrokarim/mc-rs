@@ -1,0 +1,399 @@
+{
+ "suite": "liquides-nether",
+ "description": "Liquides dans le Nether : l'eau s'évapore, la lave coule plus vite et plus loin (BDS 1.26.70.3).",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/effect @s fire_resistance 600 0 true"
+  },
+  {
+   "command": "/gamemode creative"
+  },
+  {
+   "command": "/execute in nether run tp @s 0.5 71 -11.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -14 60 -14 14 63 14 netherrack"
+  },
+  {
+   "command": "/fill -14 64 -14 14 69 14 air"
+  },
+  {
+   "command": "/fill -1 70 -12 1 70 -10 obsidian"
+  },
+  {
+   "command": "/fill -1 71 -12 1 73 -10 air"
+  },
+  {
+   "command": "/tp @s 0.5 71 -10.5"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "eau-evaporee",
+   "domain": "liquides",
+   "description": "water et flowing_water posés par /setblock, et par /fill, dans le Nether.",
+   "prepare": [
+    {
+     "command": "/fill -14 60 -14 14 63 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 14 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 64 0 water"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/setblock 4 64 0 flowing_water"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "command": "/fill -6 64 0 -4 64 0 water"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -8,
+       64,
+       -4
+      ],
+      "to": [
+       8,
+       64,
+       4
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "packets": [
+      "LevelEvent",
+      "LevelSoundEvent"
+     ],
+     "within": {
+      "from": [
+       -8,
+       63,
+       -4
+      ],
+      "to": [
+       8,
+       65,
+       4
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eau-seau",
+   "domain": "liquides",
+   "description": "Seau d'eau vidé au sol dans le Nether.",
+   "prepare": [
+    {
+     "command": "/fill -14 60 -14 14 63 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 14 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/gamemode survival"
+    },
+    {
+     "command": "/give @s water_bucket"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "command": "/tp @s 0.5 64 -2.5"
+    }
+   ],
+   "steps": [
+    {
+     "use": [
+      0,
+      63,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/tp @s 0.5 71 -10.5"
+    },
+    {
+     "command": "/gamemode creative"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -4,
+       64,
+       -1
+      ],
+      "to": [
+       4,
+       64,
+       4
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "packets": [
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -4,
+       62,
+       -4
+      ],
+      "to": [
+       4,
+       66,
+       4
+      ]
+     },
+     "fields": [
+      "EventType",
+      "EventData"
+     ]
+    },
+    {
+     "inventory": true
+    }
+   ]
+  },
+  {
+   "name": "dalle-noyee",
+   "domain": "liquides",
+   "description": "Dalle posée dans le Nether, noyée au seau.",
+   "prepare": [
+    {
+     "command": "/fill -14 60 -14 14 63 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 14 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/gamemode survival"
+    },
+    {
+     "command": "/give @s water_bucket"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "command": "/setblock 0 64 0 oak_slab"
+    },
+    {
+     "command": "/tp @s 0.5 64 -2.5"
+    }
+   ],
+   "steps": [
+    {
+     "use": [
+      0,
+      64,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/tp @s 0.5 71 -10.5"
+    },
+    {
+     "command": "/gamemode creative"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -4,
+       64,
+       -1
+      ],
+      "to": [
+       4,
+       64,
+       4
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "inventory": true
+    }
+   ]
+  },
+  {
+   "name": "lave-coulante",
+   "domain": "liquides",
+   "description": "flowing_lava posé sur un sol plat entouré d'un mur (la lave du terrain n'y entre pas) : sept blocs, un déclin par bloc, 10 ticks par pas.",
+   "prepare": [
+    {
+     "command": "/fill -14 60 -14 14 63 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 14 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 -14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 14 14 69 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 -14 69 14 netherrack"
+    },
+    {
+     "command": "/fill 14 64 -14 14 69 14 netherrack"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 64 0 flowing_lava"
+    },
+    {
+     "wait": "6s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       64,
+       -9
+      ],
+      "to": [
+       9,
+       64,
+       9
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "glace-fondue",
+   "domain": "liquides",
+   "description": "Glace cassée et fondue par /setblock destroy dans le Nether : ni eau, ni glace.",
+   "prepare": [
+    {
+     "command": "/fill -14 60 -14 14 63 14 netherrack"
+    },
+    {
+     "command": "/fill -14 64 -14 14 69 14 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 0 64 0 ice"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 64 0 air destroy"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -2,
+       64,
+       -2
+      ],
+      "to": [
+       2,
+       64,
+       2
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  }
+ ]
+}

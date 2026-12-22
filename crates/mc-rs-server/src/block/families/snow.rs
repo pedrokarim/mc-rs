@@ -32,7 +32,7 @@ pub fn on_player_break(
     silk_touch: bool,
 ) {
     if state::short_name(id) == "ice" && survival && !silk_touch {
-        w.set(pos, BLOCKS.water);
+        w.set(pos, w.poured_water());
     }
 }
 
@@ -46,7 +46,7 @@ impl Behavior for Ice {
 
     fn on_random_tick(&self, w: &mut BlockWorld, pos: [i32; 3], _id: u32) {
         if adjacent_block_light_at_least(w, pos, 12) {
-            w.melt(pos, BLOCKS.water);
+            w.melt(pos, w.poured_water());
         }
     }
 }
@@ -86,7 +86,7 @@ impl FrostedIce {
         let id = w.get(pos);
         let age = frosted_age(id);
         if age >= FROSTED_MAX_AGE {
-            return w.melt(pos, BLOCKS.water);
+            return w.melt(pos, w.poured_water());
         }
         if let Some(older) = state::with_int(id, "age", age + 1) {
             w.set(pos, older);
@@ -212,6 +212,15 @@ mod tests {
         assert_eq!(w.get([0, y, 0]), BLOCKS.air);
         on_player_break(&mut w, [0, y, 0], ice, true, false);
         assert_eq!(w.get([0, y, 0]), BLOCKS.water);
+    }
+
+    #[test]
+    fn ice_leaves_no_water_in_the_nether() {
+        let (mut cache, y) = crate::block::testing::nether_floor();
+        let ice = BLOCKS.get("minecraft:ice");
+        let mut w = BlockWorld::new(&mut cache);
+        on_player_break(&mut w, [0, y, 0], ice, true, false);
+        assert_eq!(w.get([0, y, 0]), BLOCKS.air);
     }
 
     #[test]

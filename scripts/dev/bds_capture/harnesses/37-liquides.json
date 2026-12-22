@@ -1,0 +1,2288 @@
+{
+ "suite": "liquides",
+ "description": "Liquides posés par commande et réveillés par un voisin (BDS 1.26.70.3) : écoulement, trou le plus proche, chute, séchage, source infinie, mélanges d'eau et de lave, blocs cassés, feu de la lave, objets emportés. Le joueur regarde d'un perchoir en y = 207.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -20 195 -20 20 199 20 stone"
+  },
+  {
+   "command": "/fill -20 200 -20 20 205 20 air"
+  },
+  {
+   "command": "/fill -1 206 -20 1 206 -18 stone"
+  },
+  {
+   "command": "/tp @s 0.5 207 -18.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/time set 6000"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "commande-eau-coulante",
+   "domain": "liquides",
+   "description": "flowing_water posé par /setblock sur un sol plat : source immobile, puis écoulement.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 0 flowing_water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       200,
+       9
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "commande-lave-coulante",
+   "domain": "liquides",
+   "description": "flowing_lava posé par /setblock sur un sol plat.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 0 flowing_lava"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       200,
+       9
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "commande-remplir",
+   "domain": "liquides",
+   "description": "flowing_water posé par /fill sur trois blocs, puis water par /fill sur trois autres (qui ne coulent pas).",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/fill -6 200 0 -4 200 0 flowing_water"
+    },
+    {
+     "command": "/fill 10 200 0 12 200 0 water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -12,
+       200,
+       -8
+      ],
+      "to": [
+       16,
+       200,
+       8
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "commande-profondeur",
+   "domain": "liquides",
+   "description": "flowing_water et water posés avec liquid_depth 3, puis water 9 en l'air : le liquide sans source sèche-t-il ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock -8 200 0 flowing_water [\"liquid_depth\"=3]"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/setblock 0 200 0 water [\"liquid_depth\"=3]"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/setblock 8 202 0 water [\"liquid_depth\"=9]"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -14,
+       200,
+       -6
+      ],
+      "to": [
+       14,
+       202,
+       6
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "voisin-change",
+   "domain": "liquides",
+   "description": "Source immobile posée par /setblock, réveillée par une pierre posée à côté.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 0 200 0 water"
+    },
+    {
+     "command": "/setblock 0 200 14 lava"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 1 200 0 stone"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/setblock 1 200 14 stone"
+    },
+    {
+     "wait": "6s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       200,
+       19
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "trou-eau",
+   "domain": "liquides",
+   "description": "Quatre sources à 2, 4, 5 et 6 blocs d'un trou : direction de l'écoulement (recherche du trou de BDS).",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -12 200 -18 12 200 -18 stone"
+    },
+    {
+     "command": "/fill -6 195 -16 -6 199 -16 air"
+    },
+    {
+     "command": "/setblock -6 195 -16 stone"
+    },
+    {
+     "command": "/fill -12 200 -10 12 200 -10 stone"
+    },
+    {
+     "command": "/fill -4 195 -8 -4 199 -8 air"
+    },
+    {
+     "command": "/setblock -4 195 -8 stone"
+    },
+    {
+     "command": "/fill -12 200 -2 12 200 -2 stone"
+    },
+    {
+     "command": "/fill -3 195 0 -3 199 0 air"
+    },
+    {
+     "command": "/setblock -3 195 0 stone"
+    },
+    {
+     "command": "/fill -12 200 6 12 200 6 stone"
+    },
+    {
+     "command": "/fill -2 195 8 -2 199 8 air"
+    },
+    {
+     "command": "/setblock -2 195 8 stone"
+    },
+    {
+     "command": "/fill -20 200 14 20 200 14 stone"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock -8 200 -16 flowing_water"
+    },
+    {
+     "command": "/setblock -8 200 -8 flowing_water"
+    },
+    {
+     "command": "/setblock -8 200 0 flowing_water"
+    },
+    {
+     "command": "/setblock -8 200 8 flowing_water"
+    },
+    {
+     "wait": "5s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -16,
+       196,
+       -18
+      ],
+      "to": [
+       2,
+       200,
+       13
+      ]
+     },
+     "tolerance": 3
+    }
+   ]
+  },
+  {
+   "name": "trou-lave",
+   "domain": "liquides",
+   "description": "Trois sources de lave à 1, 2 et 3 blocs d'un trou.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 1 199 -12 air"
+    },
+    {
+     "command": "/setblock 2 199 0 air"
+    },
+    {
+     "command": "/setblock 3 199 12 air"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 -12 flowing_lava"
+    },
+    {
+     "command": "/setblock 0 200 0 flowing_lava"
+    },
+    {
+     "command": "/setblock 0 200 12 flowing_lava"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -8,
+       199,
+       -18
+      ],
+      "to": [
+       8,
+       200,
+       18
+      ]
+     },
+     "tolerance": 3
+    }
+   ]
+  },
+  {
+   "name": "chute-eau",
+   "domain": "liquides",
+   "description": "Source posée cinq blocs au-dessus du sol : colonne, puis étalement au pied.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 204 0 flowing_water"
+    },
+    {
+     "wait": "6s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       204,
+       9
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "chute-lave",
+   "domain": "liquides",
+   "description": "Source de lave posée trois blocs au-dessus du sol.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 202 0 flowing_lava"
+    },
+    {
+     "wait": "14s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       202,
+       9
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "source-retiree",
+   "domain": "liquides",
+   "description": "Source d'eau étalée puis retirée par /setblock : ordre et rythme du séchage.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 0 200 0 flowing_water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 0 air"
+    },
+    {
+     "wait": "5s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       200,
+       9
+      ]
+     },
+     "tolerance": 4
+    }
+   ]
+  },
+  {
+   "name": "source-lave-retiree",
+   "domain": "liquides",
+   "description": "Source de lave étalée puis retirée.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 0 200 0 flowing_lava"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 0 air"
+    },
+    {
+     "wait": "14s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -9,
+       200,
+       -9
+      ],
+      "to": [
+       9,
+       200,
+       9
+      ]
+     },
+     "tolerance": 8
+    }
+   ]
+  },
+  {
+   "name": "source-infinie",
+   "domain": "liquides",
+   "description": "Fosses : 2 sur 2 à sources en diagonale, trois blocs en ligne sur de la pierre, sur le vide d'un second étage, sur une dalle basse, sur des sources.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -14 199 0 -13 199 1 air"
+    },
+    {
+     "command": "/fill -6 199 0 -4 199 0 air"
+    },
+    {
+     "command": "/fill 2 198 0 4 199 0 air"
+    },
+    {
+     "command": "/fill 10 199 0 12 199 0 air"
+    },
+    {
+     "command": "/fill 11 198 0 11 198 0 oak_slab"
+    },
+    {
+     "command": "/fill 2 198 8 4 199 8 air"
+    },
+    {
+     "command": "/fill 2 198 8 4 198 8 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock -14 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock -13 199 1 flowing_water"
+    },
+    {
+     "command": "/setblock -6 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock -4 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock 2 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock 4 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock 10 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock 12 199 0 flowing_water"
+    },
+    {
+     "command": "/setblock 2 199 8 flowing_water"
+    },
+    {
+     "command": "/setblock 4 199 8 flowing_water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -15,
+       198,
+       -1
+      ],
+      "to": [
+       13,
+       199,
+       9
+      ]
+     },
+     "tolerance": 4
+    }
+   ]
+  },
+  {
+   "name": "eau-sur-lave",
+   "domain": "liquides",
+   "description": "Rigoles : l'eau qui coule atteint une source de lave (obsidienne), puis de la lave de déclin 2, 4 et 6 (galet ?).",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -6 199 -12 0 199 -12 air"
+    },
+    {
+     "command": "/fill -6 199 -6 2 199 -6 air"
+    },
+    {
+     "command": "/setblock 0 199 -12 lava"
+    },
+    {
+     "command": "/setblock 2 199 -6 flowing_lava"
+    },
+    {
+     "wait": "7s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock -6 199 -12 flowing_water"
+    },
+    {
+     "command": "/setblock -6 199 -6 flowing_water"
+    },
+    {
+     "wait": "6s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -7,
+       199,
+       -13
+      ],
+      "to": [
+       3,
+       200,
+       -5
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "grésillement",
+     "packets": [
+      "LevelEvent"
+     ],
+     "where": {
+      "EventType": 1004
+     },
+     "fields": [
+      "EventType",
+      "Position"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "lave-sur-eau",
+   "domain": "liquides",
+   "description": "Lave qui tombe sur une source d'eau (pierre), lave qui coule vers une source d'eau dans une rigole.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock 0 199 0 water"
+    },
+    {
+     "command": "/fill -4 199 10 0 199 10 air"
+    },
+    {
+     "command": "/setblock 0 199 10 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 202 0 flowing_lava"
+    },
+    {
+     "command": "/setblock -4 199 10 flowing_lava"
+    },
+    {
+     "wait": "8s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -5,
+       199,
+       -5
+      ],
+      "to": [
+       5,
+       202,
+       11
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "grésillement",
+     "packets": [
+      "LevelEvent"
+     ],
+     "where": {
+      "EventType": 1004
+     },
+     "fields": [
+      "EventType",
+      "Position"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "eau-tombe-sur-lave",
+   "domain": "liquides",
+   "description": "Eau qui tombe sur une source de lave, puis sur de la lave étalée.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -10 199 0 lava"
+    },
+    {
+     "command": "/setblock 6 200 0 flowing_lava"
+    },
+    {
+     "wait": "7s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock -10 202 0 flowing_water"
+    },
+    {
+     "command": "/setblock 9 203 0 flowing_water"
+    },
+    {
+     "wait": "5s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -14,
+       199,
+       -6
+      ],
+      "to": [
+       14,
+       203,
+       6
+      ]
+     },
+     "tolerance": 5
+    },
+    {
+     "label": "grésillement",
+     "packets": [
+      "LevelEvent"
+     ],
+     "where": {
+      "EventType": 1004
+     },
+     "fields": [
+      "EventType",
+      "Position"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "basalte",
+   "domain": "liquides",
+   "description": "Lave qui coule sur de la terre des âmes contre de la glace bleue.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 0 199 -1 3 199 1 soul_soil"
+    },
+    {
+     "command": "/setblock 3 200 1 blue_ice"
+    },
+    {
+     "command": "/fill -1 200 -1 4 200 -1 stone"
+    },
+    {
+     "command": "/setblock 0 200 1 stone"
+    },
+    {
+     "command": "/setblock 1 200 1 stone"
+    },
+    {
+     "command": "/setblock 2 200 1 stone"
+    },
+    {
+     "command": "/setblock 4 200 0 stone"
+    },
+    {
+     "command": "/setblock -1 200 0 stone"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 0 200 0 flowing_lava"
+    },
+    {
+     "wait": "7s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       -1,
+       200,
+       -1
+      ],
+      "to": [
+       4,
+       200,
+       1
+      ]
+     },
+     "tolerance": 3
+    },
+    {
+     "label": "grésillement",
+     "packets": [
+      "LevelEvent"
+     ],
+     "where": {
+      "EventType": 1004
+     },
+     "fields": [
+      "EventType",
+      "Position"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "casse-eau",
+   "domain": "liquides",
+   "description": "Couloirs d'un bloc fermés, un objet posé en z = 0 dans chacun (torch, redstone_wire, poppy, short_grass, rail, snow_layer, web, white_carpet, lever, wooden_button, trip_wire, standing_sign, oak_slab, oak_fence, oak_leaves, skeleton_skull, fern, unpowered_repeater, wooden_pressure_plate), flowing_water au bout nord : blocs cassés, traversés ou qui arrêtent le liquide, objets lâchés.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -19 200 -2 -19 200 3 stone"
+    },
+    {
+     "command": "/setblock -18 200 0 torch"
+    },
+    {
+     "command": "/fill -17 200 -2 -17 200 3 stone"
+    },
+    {
+     "command": "/setblock -16 200 0 redstone_wire"
+    },
+    {
+     "command": "/fill -15 200 -2 -15 200 3 stone"
+    },
+    {
+     "command": "/setblock -14 199 0 grass_block"
+    },
+    {
+     "command": "/setblock -14 200 0 poppy"
+    },
+    {
+     "command": "/fill -13 200 -2 -13 200 3 stone"
+    },
+    {
+     "command": "/setblock -12 199 0 grass_block"
+    },
+    {
+     "command": "/setblock -12 200 0 short_grass"
+    },
+    {
+     "command": "/fill -11 200 -2 -11 200 3 stone"
+    },
+    {
+     "command": "/setblock -10 200 0 rail"
+    },
+    {
+     "command": "/fill -9 200 -2 -9 200 3 stone"
+    },
+    {
+     "command": "/setblock -8 200 0 snow_layer"
+    },
+    {
+     "command": "/fill -7 200 -2 -7 200 3 stone"
+    },
+    {
+     "command": "/setblock -6 200 0 web"
+    },
+    {
+     "command": "/fill -5 200 -2 -5 200 3 stone"
+    },
+    {
+     "command": "/setblock -4 200 0 white_carpet"
+    },
+    {
+     "command": "/fill -3 200 -2 -3 200 3 stone"
+    },
+    {
+     "command": "/setblock -2 200 0 lever [\"lever_direction\"=\"up_north_south\"]"
+    },
+    {
+     "command": "/fill -1 200 -2 -1 200 3 stone"
+    },
+    {
+     "command": "/setblock 0 200 0 wooden_button [\"facing_direction\"=1]"
+    },
+    {
+     "command": "/fill 1 200 -2 1 200 3 stone"
+    },
+    {
+     "command": "/setblock 2 200 0 trip_wire"
+    },
+    {
+     "command": "/fill 3 200 -2 3 200 3 stone"
+    },
+    {
+     "command": "/setblock 4 200 0 standing_sign"
+    },
+    {
+     "command": "/fill 5 200 -2 5 200 3 stone"
+    },
+    {
+     "command": "/setblock 6 200 0 oak_slab"
+    },
+    {
+     "command": "/fill 7 200 -2 7 200 3 stone"
+    },
+    {
+     "command": "/setblock 8 200 0 oak_fence"
+    },
+    {
+     "command": "/fill 9 200 -2 9 200 3 stone"
+    },
+    {
+     "command": "/setblock 10 200 0 oak_leaves"
+    },
+    {
+     "command": "/fill 11 200 -2 11 200 3 stone"
+    },
+    {
+     "command": "/setblock 12 200 0 skeleton_skull [\"facing_direction\"=1]"
+    },
+    {
+     "command": "/fill 13 200 -2 13 200 3 stone"
+    },
+    {
+     "command": "/setblock 14 199 0 grass_block"
+    },
+    {
+     "command": "/setblock 14 200 0 fern"
+    },
+    {
+     "command": "/fill 15 200 -2 15 200 3 stone"
+    },
+    {
+     "command": "/setblock 16 200 0 unpowered_repeater"
+    },
+    {
+     "command": "/fill 17 200 -2 17 200 3 stone"
+    },
+    {
+     "command": "/setblock 18 200 0 wooden_pressure_plate"
+    },
+    {
+     "command": "/fill 19 200 -2 19 200 3 stone"
+    },
+    {
+     "command": "/fill -19 200 -3 19 200 -3 stone"
+    },
+    {
+     "command": "/fill -19 200 3 19 200 3 stone"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/fill -18 200 -2 -18 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -16 200 -2 -16 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -14 200 -2 -14 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -12 200 -2 -12 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -10 200 -2 -10 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -8 200 -2 -8 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -6 200 -2 -6 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -4 200 -2 -4 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill -2 200 -2 -2 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 0 200 -2 0 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 2 200 -2 2 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 4 200 -2 4 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 6 200 -2 6 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 8 200 -2 8 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 10 200 -2 10 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 12 200 -2 12 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 14 200 -2 14 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 16 200 -2 16 200 -2 flowing_water"
+    },
+    {
+     "command": "/fill 18 200 -2 18 200 -2 flowing_water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "torch",
+     "changes": {
+      "from": [
+       -18,
+       199,
+       -1
+      ],
+      "to": [
+       -18,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "redstone_wire",
+     "changes": {
+      "from": [
+       -16,
+       199,
+       -1
+      ],
+      "to": [
+       -16,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "poppy",
+     "changes": {
+      "from": [
+       -14,
+       199,
+       -1
+      ],
+      "to": [
+       -14,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "short_grass",
+     "changes": {
+      "from": [
+       -12,
+       199,
+       -1
+      ],
+      "to": [
+       -12,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "rail",
+     "changes": {
+      "from": [
+       -10,
+       199,
+       -1
+      ],
+      "to": [
+       -10,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "snow_layer",
+     "changes": {
+      "from": [
+       -8,
+       199,
+       -1
+      ],
+      "to": [
+       -8,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "web",
+     "changes": {
+      "from": [
+       -6,
+       199,
+       -1
+      ],
+      "to": [
+       -6,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "white_carpet",
+     "changes": {
+      "from": [
+       -4,
+       199,
+       -1
+      ],
+      "to": [
+       -4,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "lever",
+     "changes": {
+      "from": [
+       -2,
+       199,
+       -1
+      ],
+      "to": [
+       -2,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "wooden_button",
+     "changes": {
+      "from": [
+       0,
+       199,
+       -1
+      ],
+      "to": [
+       0,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "trip_wire",
+     "changes": {
+      "from": [
+       2,
+       199,
+       -1
+      ],
+      "to": [
+       2,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "standing_sign",
+     "changes": {
+      "from": [
+       4,
+       199,
+       -1
+      ],
+      "to": [
+       4,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_slab",
+     "changes": {
+      "from": [
+       6,
+       199,
+       -1
+      ],
+      "to": [
+       6,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_fence",
+     "changes": {
+      "from": [
+       8,
+       199,
+       -1
+      ],
+      "to": [
+       8,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_leaves",
+     "changes": {
+      "from": [
+       10,
+       199,
+       -1
+      ],
+      "to": [
+       10,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "skeleton_skull",
+     "changes": {
+      "from": [
+       12,
+       199,
+       -1
+      ],
+      "to": [
+       12,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "fern",
+     "changes": {
+      "from": [
+       14,
+       199,
+       -1
+      ],
+      "to": [
+       14,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "unpowered_repeater",
+     "changes": {
+      "from": [
+       16,
+       199,
+       -1
+      ],
+      "to": [
+       16,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "wooden_pressure_plate",
+     "changes": {
+      "from": [
+       18,
+       199,
+       -1
+      ],
+      "to": [
+       18,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "objets lâchés",
+     "drops": {
+      "from": [
+       -19,
+       199,
+       -3
+      ],
+      "to": [
+       19,
+       201,
+       3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "casse-lave",
+   "domain": "liquides",
+   "description": "Couloirs d'un bloc fermés, un objet posé en z = 0 dans chacun (torch, redstone_wire, poppy, short_grass, rail, snow_layer, web, white_carpet, lever, wooden_button, trip_wire, standing_sign, oak_slab, oak_fence, oak_leaves, skeleton_skull, fern, unpowered_repeater, wooden_pressure_plate), flowing_lava au bout nord : blocs cassés, traversés ou qui arrêtent le liquide, objets lâchés.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -19 200 -2 -19 200 3 stone"
+    },
+    {
+     "command": "/setblock -18 200 0 torch"
+    },
+    {
+     "command": "/fill -17 200 -2 -17 200 3 stone"
+    },
+    {
+     "command": "/setblock -16 200 0 redstone_wire"
+    },
+    {
+     "command": "/fill -15 200 -2 -15 200 3 stone"
+    },
+    {
+     "command": "/setblock -14 199 0 grass_block"
+    },
+    {
+     "command": "/setblock -14 200 0 poppy"
+    },
+    {
+     "command": "/fill -13 200 -2 -13 200 3 stone"
+    },
+    {
+     "command": "/setblock -12 199 0 grass_block"
+    },
+    {
+     "command": "/setblock -12 200 0 short_grass"
+    },
+    {
+     "command": "/fill -11 200 -2 -11 200 3 stone"
+    },
+    {
+     "command": "/setblock -10 200 0 rail"
+    },
+    {
+     "command": "/fill -9 200 -2 -9 200 3 stone"
+    },
+    {
+     "command": "/setblock -8 200 0 snow_layer"
+    },
+    {
+     "command": "/fill -7 200 -2 -7 200 3 stone"
+    },
+    {
+     "command": "/setblock -6 200 0 web"
+    },
+    {
+     "command": "/fill -5 200 -2 -5 200 3 stone"
+    },
+    {
+     "command": "/setblock -4 200 0 white_carpet"
+    },
+    {
+     "command": "/fill -3 200 -2 -3 200 3 stone"
+    },
+    {
+     "command": "/setblock -2 200 0 lever [\"lever_direction\"=\"up_north_south\"]"
+    },
+    {
+     "command": "/fill -1 200 -2 -1 200 3 stone"
+    },
+    {
+     "command": "/setblock 0 200 0 wooden_button [\"facing_direction\"=1]"
+    },
+    {
+     "command": "/fill 1 200 -2 1 200 3 stone"
+    },
+    {
+     "command": "/setblock 2 200 0 trip_wire"
+    },
+    {
+     "command": "/fill 3 200 -2 3 200 3 stone"
+    },
+    {
+     "command": "/setblock 4 200 0 standing_sign"
+    },
+    {
+     "command": "/fill 5 200 -2 5 200 3 stone"
+    },
+    {
+     "command": "/setblock 6 200 0 oak_slab"
+    },
+    {
+     "command": "/fill 7 200 -2 7 200 3 stone"
+    },
+    {
+     "command": "/setblock 8 200 0 oak_fence"
+    },
+    {
+     "command": "/fill 9 200 -2 9 200 3 stone"
+    },
+    {
+     "command": "/setblock 10 200 0 oak_leaves"
+    },
+    {
+     "command": "/fill 11 200 -2 11 200 3 stone"
+    },
+    {
+     "command": "/setblock 12 200 0 skeleton_skull [\"facing_direction\"=1]"
+    },
+    {
+     "command": "/fill 13 200 -2 13 200 3 stone"
+    },
+    {
+     "command": "/setblock 14 199 0 grass_block"
+    },
+    {
+     "command": "/setblock 14 200 0 fern"
+    },
+    {
+     "command": "/fill 15 200 -2 15 200 3 stone"
+    },
+    {
+     "command": "/setblock 16 200 0 unpowered_repeater"
+    },
+    {
+     "command": "/fill 17 200 -2 17 200 3 stone"
+    },
+    {
+     "command": "/setblock 18 200 0 wooden_pressure_plate"
+    },
+    {
+     "command": "/fill 19 200 -2 19 200 3 stone"
+    },
+    {
+     "command": "/fill -19 200 -3 19 200 -3 stone"
+    },
+    {
+     "command": "/fill -19 200 3 19 200 3 stone"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/fill -18 200 -2 -18 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -16 200 -2 -16 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -14 200 -2 -14 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -12 200 -2 -12 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -10 200 -2 -10 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -8 200 -2 -8 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -6 200 -2 -6 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -4 200 -2 -4 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill -2 200 -2 -2 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 0 200 -2 0 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 2 200 -2 2 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 4 200 -2 4 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 6 200 -2 6 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 8 200 -2 8 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 10 200 -2 10 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 12 200 -2 12 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 14 200 -2 14 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 16 200 -2 16 200 -2 flowing_lava"
+    },
+    {
+     "command": "/fill 18 200 -2 18 200 -2 flowing_lava"
+    },
+    {
+     "wait": "9s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "torch",
+     "changes": {
+      "from": [
+       -18,
+       199,
+       -1
+      ],
+      "to": [
+       -18,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "redstone_wire",
+     "changes": {
+      "from": [
+       -16,
+       199,
+       -1
+      ],
+      "to": [
+       -16,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "poppy",
+     "changes": {
+      "from": [
+       -14,
+       199,
+       -1
+      ],
+      "to": [
+       -14,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "short_grass",
+     "changes": {
+      "from": [
+       -12,
+       199,
+       -1
+      ],
+      "to": [
+       -12,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "rail",
+     "changes": {
+      "from": [
+       -10,
+       199,
+       -1
+      ],
+      "to": [
+       -10,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "snow_layer",
+     "changes": {
+      "from": [
+       -8,
+       199,
+       -1
+      ],
+      "to": [
+       -8,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "web",
+     "changes": {
+      "from": [
+       -6,
+       199,
+       -1
+      ],
+      "to": [
+       -6,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "white_carpet",
+     "changes": {
+      "from": [
+       -4,
+       199,
+       -1
+      ],
+      "to": [
+       -4,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "lever",
+     "changes": {
+      "from": [
+       -2,
+       199,
+       -1
+      ],
+      "to": [
+       -2,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "wooden_button",
+     "changes": {
+      "from": [
+       0,
+       199,
+       -1
+      ],
+      "to": [
+       0,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "trip_wire",
+     "changes": {
+      "from": [
+       2,
+       199,
+       -1
+      ],
+      "to": [
+       2,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "standing_sign",
+     "changes": {
+      "from": [
+       4,
+       199,
+       -1
+      ],
+      "to": [
+       4,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_slab",
+     "changes": {
+      "from": [
+       6,
+       199,
+       -1
+      ],
+      "to": [
+       6,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_fence",
+     "changes": {
+      "from": [
+       8,
+       199,
+       -1
+      ],
+      "to": [
+       8,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "oak_leaves",
+     "changes": {
+      "from": [
+       10,
+       199,
+       -1
+      ],
+      "to": [
+       10,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "skeleton_skull",
+     "changes": {
+      "from": [
+       12,
+       199,
+       -1
+      ],
+      "to": [
+       12,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "fern",
+     "changes": {
+      "from": [
+       14,
+       199,
+       -1
+      ],
+      "to": [
+       14,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "unpowered_repeater",
+     "changes": {
+      "from": [
+       16,
+       199,
+       -1
+      ],
+      "to": [
+       16,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "wooden_pressure_plate",
+     "changes": {
+      "from": [
+       18,
+       199,
+       -1
+      ],
+      "to": [
+       18,
+       200,
+       2
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "objets lâchés",
+     "drops": {
+      "from": [
+       -19,
+       199,
+       -3
+      ],
+      "to": [
+       19,
+       201,
+       3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "lave-allume",
+   "domain": "liquides",
+   "description": "Six sources de lave au milieu de planches, doFireTick vrai et randomTickSpeed 100 pendant 15 s : la lave met-elle le feu ? Feux et planches restantes comptés par nom, tirage des deux côtés.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -14 199 -6 -12 199 -4 oak_planks"
+    },
+    {
+     "command": "/fill -14 199 6 -12 199 8 oak_planks"
+    },
+    {
+     "command": "/fill -4 199 -6 -2 199 -4 oak_planks"
+    },
+    {
+     "command": "/fill -4 199 6 -2 199 8 oak_planks"
+    },
+    {
+     "command": "/fill 6 199 -6 8 199 -4 oak_planks"
+    },
+    {
+     "command": "/fill 6 199 6 8 199 8 oak_planks"
+    },
+    {
+     "command": "/setblock -13 199 -5 lava"
+    },
+    {
+     "command": "/setblock -13 199 7 lava"
+    },
+    {
+     "command": "/setblock -3 199 -5 lava"
+    },
+    {
+     "command": "/setblock -3 199 7 lava"
+    },
+    {
+     "command": "/setblock 7 199 -5 lava"
+    },
+    {
+     "command": "/setblock 7 199 7 lava"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doFireTick true"
+    },
+    {
+     "console": "gamerule randomTickSpeed 100"
+    },
+    {
+     "wait": "15s"
+    },
+    {
+     "console": "gamerule randomTickSpeed 0"
+    },
+    {
+     "console": "gamerule doFireTick false"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "feux",
+     "census": {
+      "from": [
+       -16,
+       200,
+       -8
+      ],
+      "to": [
+       12,
+       203,
+       10
+      ],
+      "names_only": true
+     },
+     "tolerance": 20
+    },
+    {
+     "census": {
+      "from": [
+       -16,
+       199,
+       -8
+      ],
+      "to": [
+       12,
+       199,
+       10
+      ],
+      "names_only": true
+     },
+     "tolerance": 20
+    }
+   ]
+  },
+  {
+   "name": "courant-objet",
+   "domain": "liquides",
+   "description": "Objet lâché dans un couloir d'eau qui coule vers l'est : où est-il 4 s plus tard (trois tranches testées) ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -9 200 -1 1 200 -1 stone"
+    },
+    {
+     "command": "/fill -9 200 1 1 200 1 stone"
+    },
+    {
+     "command": "/setblock -9 200 0 stone"
+    },
+    {
+     "command": "/setblock 1 200 0 stone"
+    },
+    {
+     "command": "/setblock -8 200 0 flowing_water"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn -6.5 200.5 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-8,y=200,z=0,dx=2,dy=1,dz=0]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-5,y=200,z=0,dx=2,dy=1,dz=0]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-2,y=200,z=0,dx=2,dy=1,dz=0]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "objet-flotte",
+   "domain": "liquides",
+   "description": "Objet lâché au fond d'un bassin d'eau immobile de quatre blocs : remonte-t-il ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 196 -1 1 199 1 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 196.2 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "5s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-1,y=196,z=-1,dx=2,dy=1,dz=2]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-1,y=198,z=-1,dx=2,dy=3,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  }
+ ]
+}

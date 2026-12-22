@@ -268,6 +268,18 @@ impl<'a> BlockWorld<'a> {
         self.cache.dimension()
     }
 
+    /// What ice leaves when it breaks or melts, and what a water bucket pours: water, nothing in the Nether (vanilla
+    /// `IceBlock`, `BucketItem`). Water placed there by a command stays (BDS 1.26.70.3, `liquides-nether/eau-evaporee`).
+    // shortcut: ice and the dispenser in the Nether follow vanilla, only the bucket of a player is recorded on BDS; to
+    // check with a harness that breaks ice there in survival.
+    pub fn poured_water(&self) -> u32 {
+        if self.dimension() == 1 {
+            BLOCKS.air
+        } else {
+            BLOCKS.water
+        }
+    }
+
     /// Le chunk de la position est en mémoire et la hauteur est dans le monde.
     pub fn is_loaded(&self, pos: [i32; 3]) -> bool {
         self.cache.in_height(pos[1]) && self.cache.is_loaded(pos[0], pos[2])
@@ -512,6 +524,16 @@ impl<'a> BlockWorld<'a> {
     /// Annule la mise à jour programmée d'une position.
     pub fn unschedule(&mut self, pos: [i32; 3]) {
         self.updates().unschedule(pos);
+    }
+
+    /// Is an update of `pos` due in this tick, or late?
+    pub fn is_due(&self, pos: [i32; 3]) -> bool {
+        self.cache.block_updates.is_due(pos)
+    }
+
+    /// See `BlockUpdates::schedule_liquid`.
+    pub fn schedule_liquid(&mut self, pos: [i32; 3], delay: u64) {
+        self.updates().schedule_liquid(pos, delay);
     }
 
     /// PMMP `World::scheduleDelayedBlockUpdate`.

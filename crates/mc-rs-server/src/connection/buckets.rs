@@ -100,6 +100,8 @@ fn bucket_name(content: Content) -> &'static str {
     }
 }
 
+const NETHER: i32 = 1;
+
 /// Décalage du bloc voisin par la face cliquée.
 fn face_offset(face: i32) -> Option<[i32; 3]> {
     Some(match face {
@@ -186,10 +188,14 @@ impl Connection {
             return false;
         };
         let sound = match kind {
-            Kind::Water => LevelSoundEvent::BUCKET_EMPTY_WATER,
-            Kind::Lava => LevelSoundEvent::BUCKET_EMPTY_LAVA,
+            // The water of a bucket evaporates in the Nether: only the sizzle of `place_liquid` is heard.
+            Kind::Water if self.current_dimension == NETHER => None,
+            Kind::Water => Some(LevelSoundEvent::BUCKET_EMPTY_WATER),
+            Kind::Lava => Some(LevelSoundEvent::BUCKET_EMPTY_LAVA),
         };
-        self.broadcast_bucket_sound(sound, responses);
+        if let Some(sound) = sound {
+            self.broadcast_bucket_sound(sound, responses);
+        }
         self.swap_held_bucket(Content::Empty);
         info!(
             "[{}] Seau vidé ({:?}) en {:?}, couche {}",
@@ -314,6 +320,16 @@ impl Connection {
         } else {
             return None;
         };
+        if kind == Kind::Water && cache.dimension() == NETHER {
+            // Nothing is placed, in a slab either (BDS 1.26.70.3, `liquides-nether/eau-seau` and `dalle-noyee`).
+            drop(cache);
+            let center = pos.map(|v| v as f32 + 0.5);
+            let payload = LevelSoundEvent::world_sound("fizz", center).encode();
+            responses.push(self.encode_compressed_packet(packet_id::LEVEL_SOUND_EVENT, &payload));
+            self.broadcasts
+                .push((packet_id::LEVEL_SOUND_EVENT, payload));
+            return Some((pos, layer));
+        }
         if layer == 1 {
             // Seconde couche : envoyée en fin de tick, après les blocs renvoyés au joueur, puis l'eau coule hors du
             // bloc noyé, comme chez BDS 1.26.66.1 (banc de parité, `survie-liquides/dalle-noyee`).

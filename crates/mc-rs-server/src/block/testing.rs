@@ -26,6 +26,28 @@ pub fn ground(cache: &mut ChunkCache) -> i32 {
         .unwrap()
 }
 
+/// Nether with a walled stone floor of 19 × 19 blocks, clear of the terrain, and the height above it.
+pub fn nether_floor() -> (ChunkCache, i32) {
+    let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 1);
+    let y = 100;
+    for cx in -2..=2 {
+        for cz in -2..=2 {
+            cache.get_block(cx * 16, y, cz * 16);
+        }
+    }
+    for x in -10i32..=10 {
+        for z in -10i32..=10 {
+            let wall = x.abs() == 10 || z.abs() == 10;
+            let inside = if wall { BLOCKS.stone } else { BLOCKS.air };
+            cache.set_block(x, y - 1, z, BLOCKS.stone);
+            cache.set_block(x, y, z, inside);
+            cache.set_block(x, y + 1, z, inside);
+        }
+    }
+    run(&mut cache, 20);
+    (cache, y)
+}
+
 /// `ticks` ticks de jeu sans joueur (pas de ticks aléatoires).
 pub fn run(cache: &mut ChunkCache, ticks: u32) {
     for _ in 0..ticks {
