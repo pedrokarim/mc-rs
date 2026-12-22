@@ -31,6 +31,8 @@ const (
 	// Members of one group: same place, same tick (the packets of a tick can straddle two milliseconds readings).
 	// The height counts: BDS and mc-rs often fill the surface and a cave of a same column in the same tick.
 	spawnGroupRadius = 1.5
+	// swimSpread: greatest height between two swimmers of a herd.
+	swimSpread = 4.0
 	// Values of a measure (size, distance...) under which its means are not compared.
 	spawnMinValues = 10
 	spawnGroupMs   = 150
@@ -233,6 +235,21 @@ func speciesName(typ string) string {
 	return strings.TrimPrefix(typ, "minecraft:")
 }
 
+// swims: species whose members each draw their own height in the water of one column.
+func swims(typ string) bool {
+	return slices.Contains([]string{"minecraft:cod", "minecraft:salmon", "minecraft:tropicalfish", "minecraft:pufferfish",
+		"minecraft:dolphin", "minecraft:squid", "minecraft:glow_squid", "minecraft:nautilus"}, typ)
+}
+
+// sameHerd: two mobs of one moment that appeared at the same point. Swimmers are up to three blocks apart in height: two
+// herds of a species in one column and one moment, closer than swimSpread, count as one.
+func sameHerd(a, b spawnedMob) bool {
+	if swims(a.typ) && a.typ == b.typ {
+		return horizontal(a.pos, b.pos) <= spawnGroupRadius && math.Abs(float64(a.pos.Y()-b.pos.Y())) <= swimSpread
+	}
+	return a.pos.Sub(b.pos).Len() <= spawnGroupRadius
+}
+
 // observation: the seconds watched, then one entry per group. Plain JSON values, kept as they are with the BDS records.
 func (w *spawnWatch) observation() []any {
 	w.mu.Lock()
@@ -247,7 +264,7 @@ func (w *spawnWatch) observation() []any {
 		size, babies := 0, 0
 		for j := i; j < len(w.born) && w.born[j].ms-first.ms <= spawnGroupMs; j++ {
 			m := w.born[j]
-			if taken[j] || m.pos.Sub(first.pos).Len() > spawnGroupRadius {
+			if taken[j] || !sameHerd(first, m) {
 				continue
 			}
 			taken[j] = true

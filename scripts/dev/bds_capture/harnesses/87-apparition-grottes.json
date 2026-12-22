@@ -55,6 +55,15 @@
      "wait_chunks": 3
     },
     {
+     "console": "execute in overworld run fill -1056 -11 -32 -1056 -10 -32 air"
+    },
+    {
+     "console": "execute in overworld run setblock -1056 -12 -32 barrier"
+    },
+    {
+     "command": "/execute in overworld run tp @s -1056.5 -11 -32.5"
+    },
+    {
      "wait": "3s"
     },
     {
@@ -107,6 +116,15 @@
     },
     {
      "wait_chunks": 3
+    },
+    {
+     "console": "execute in overworld run fill -240 -11 -112 -240 -10 -112 air"
+    },
+    {
+     "console": "execute in overworld run setblock -240 -12 -112 barrier"
+    },
+    {
+     "command": "/execute in overworld run tp @s -240.5 -11 -112.5"
     },
     {
      "wait": "3s"
@@ -163,6 +181,15 @@
      "wait_chunks": 3
     },
     {
+     "console": "execute in overworld run fill -80 9 -94 -80 10 -94 air"
+    },
+    {
+     "console": "execute in overworld run setblock -80 8 -94 barrier"
+    },
+    {
+     "command": "/execute in overworld run tp @s -80.5 9 -94.5"
+    },
+    {
      "wait": "3s"
     },
     {
@@ -215,6 +242,15 @@
     },
     {
      "wait_chunks": 3
+    },
+    {
+     "console": "execute in overworld run fill -2912 5 -2720 -2912 6 -2720 air"
+    },
+    {
+     "console": "execute in overworld run setblock -2912 4 -2720 barrier"
+    },
+    {
+     "command": "/execute in overworld run tp @s -2912.5 5 -2720.5"
     },
     {
      "wait": "3s"

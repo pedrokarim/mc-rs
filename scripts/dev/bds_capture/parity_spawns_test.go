@@ -38,6 +38,19 @@ func TestSurfaceAndCaveAreTwoGroups(t *testing.T) {
 	}
 }
 
+func TestSwimmersOfOneColumnAreOneHerd(t *testing.T) {
+	var w spawnWatch
+	for i, y := range []float32{58, 61, 60, 29} {
+		cod := born(1000, uint64(i+1), "minecraft:cod", 0)
+		cod.pos[1] = y
+		w.add(cod, int64(i+1))
+	}
+	got := w.observation()
+	if len(got) != 3 || got[1].(map[string]any)["size"] != 3.0 {
+		t.Errorf("1 header, a herd of 3 and a deep cod expected: %v", got)
+	}
+}
+
 func TestBlockOffset(t *testing.T) {
 	if got := blockOffset(mgl32.Vec3{17.489999771118164, 66, -247.50999450683594}); got != "0.49 0.49" {
 		t.Errorf("offset %q", got)

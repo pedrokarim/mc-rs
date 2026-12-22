@@ -35,6 +35,9 @@ SITES = {
     "grottes": (DAY, ["lush_caves", "dripstone_caves", "sulfur_caves", "ice_caves"]),
     "dimensions": (DAY, ["hell", "soulsand_valley", "crimson_forest", "warped_forest", "the_end"]),
 }
+# Le point relevé pour minecraft:hell est dans le toit de bedrock (y = 127) : un sol dégagé du même biome.
+PLACES = {"hell": [-118, 92, -98]}
+CLOSED = {"lush_caves", "dripstone_caves", "sulfur_caves", "ice_caves", "hell"}
 NETHER = {"hell", "soulsand_valley", "crimson_forest", "warped_forest"}
 
 QUIET = ["gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false",
@@ -51,9 +54,20 @@ def compare(min_groups):
 
 
 def goto(biome):
-    x, y, z = BIOMES[f"minecraft:{biome}"]["at"]
+    x, y, z = PLACES.get(biome) or BIOMES[f"minecraft:{biome}"]["at"]
     dimension = "nether" if biome in NETHER else "the_end" if biome == "the_end" else "overworld"
     return {"command": f"/execute in {dimension} run tp @s {x}.5 {y} {z}.5"}
+
+
+def floor(biome):
+    """Sous terre, le bot relevé tombait dans le premier trou : une barrière le tient, l'air dégage sa place."""
+    if biome not in CLOSED:
+        return []
+    x, y, z = PLACES.get(biome) or BIOMES[f"minecraft:{biome}"]["at"]
+    dimension = "nether" if biome in NETHER else "overworld"
+    run = f"execute in {dimension} run "
+    return [console(f"{run}fill {x} {y} {z} {x} {y + 1} {z} air"), console(f"{run}setblock {x} {y - 1} {z} barrier"),
+            goto(biome)]
 
 
 def site(biome, seconds=SITE_SECONDS, cull=True, min_groups=MIN_GROUPS):
@@ -65,7 +79,8 @@ def site(biome, seconds=SITE_SECONDS, cull=True, min_groups=MIN_GROUPS):
                        f"de chaque espèce, taille, petits, distance, hauteur et sol. Seuil {ALPHA:g} par test, "
                        f"{min_groups} groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux "
                        "serveurs ne l'envoie au client.",
-        "prepare": [goto(biome), {"stay": True}, {"wait_chunks": 3}, {"wait": "3s"}, console("kill @e[type=!player]"),
+        "prepare": [goto(biome), {"stay": True}, {"wait_chunks": 3}, *floor(biome), {"wait": "3s"},
+                    console("kill @e[type=!player]"),
                     {"wait": "2s"}],
         "steps": [console("gamerule doMobSpawning true"), {"spawns": {"seconds": seconds, "cull": cull}},
                   console("gamerule doMobSpawning false"), console("kill @e[type=!player]"), {"wait": "1s"}],

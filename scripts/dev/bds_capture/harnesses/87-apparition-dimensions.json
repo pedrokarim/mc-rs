@@ -46,13 +46,22 @@
    "description": "Groupes apparus en 60 s autour du point de minecraft:hell, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
    "prepare": [
     {
-     "command": "/execute in nether run tp @s -96.5 127 -96.5"
+     "command": "/execute in nether run tp @s -118.5 92 -98.5"
     },
     {
      "stay": true
     },
     {
      "wait_chunks": 3
+    },
+    {
+     "console": "execute in nether run fill -118 92 -98 -118 93 -98 air"
+    },
+    {
+     "console": "execute in nether run setblock -118 91 -98 barrier"
+    },
+    {
+     "command": "/execute in nether run tp @s -118.5 92 -98.5"
     },
     {
      "wait": "3s"
