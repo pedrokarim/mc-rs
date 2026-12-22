@@ -29,6 +29,11 @@ pub fn is_mud(id: u32) -> bool {
     matches!(state::short_name(id), "mud" | "muddy_mangrove_roots")
 }
 
+/// Soils a pumpkin or a melon grows on: BDS 1.26.70.3 adds mud and moss to those of PMMP (`fruits/fruit-sols`).
+fn bears_fruit(id: u32) -> bool {
+    is_dirt(id) || is_mud(id) || state::short_name(id) == "moss_block"
+}
+
 /// PMMP `BlockTypeTags::SAND`.
 pub fn is_sand(id: u32) -> bool {
     matches!(state::short_name(id), "sand" | "red_sand")
@@ -253,15 +258,11 @@ impl Behavior for Stem {
         let Some(plant) = Self::plant(id) else {
             return;
         };
-        if Facing::HORIZONTAL
-            .iter()
-            .any(|f| state::same_type(w.get(f.side(pos)), plant))
-        {
-            return;
-        }
+        // A fruit already beside the stem does not stop it (BDS 1.26.70.3, `fruits/fruit-voisin`; PMMP stops it).
         let facing = Facing::HORIZONTAL[w.rand_range(0, 3) as usize];
         let side = facing.side(pos);
-        if w.get(side) == BLOCKS.air && is_dirt(below(w, side)) && w.grow(side, plant) {
+        let soil = below(w, side);
+        if w.get(side) == BLOCKS.air && bears_fruit(soil) && w.grow(side, plant) {
             if let Some(attached) = Self::with_attached(id, Some(facing)) {
                 w.set(pos, attached);
             }
@@ -635,6 +636,23 @@ mod tests {
         }
         assert_eq!(state::name(block(&cache, [0, y, 0])), "minecraft:wheat");
         assert_eq!(age(block(&cache, [0, y, 0])), CROP_MAX_AGE);
+    }
+
+    /// BDS 1.26.70.3, `fruits/fruit-sols`.
+    #[test]
+    fn fruits_grow_on_mud_and_moss_but_not_on_sand() {
+        for (name, grows) in [
+            ("dirt", true),
+            ("farmland", true),
+            ("moss_block", true),
+            ("mud", true),
+            ("muddy_mangrove_roots", true),
+            ("sand", false),
+            ("stone", false),
+        ] {
+            let id = BLOCKS.get(&format!("minecraft:{name}"));
+            assert_eq!(bears_fruit(id), grows, "{name}");
+        }
     }
 
     #[test]
