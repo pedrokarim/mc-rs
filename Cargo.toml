@@ -17,7 +17,7 @@ exclude = ["crates/vendor/webrtc-ice"]
 
 # Version de MC-RS, la même pour toutes les crates : règles dans dev-docs/43-VERSIONS.md.
 [workspace.package]
-version = "0.142.1"
+version = "0.142.2"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
