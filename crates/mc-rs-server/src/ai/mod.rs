@@ -13,7 +13,7 @@
 //!   snapshot des joueurs ([`PlayerSnapshot`]) et le `ChunkCache` en paramètre.
 //! - Les actions touchant d'autres entités (dégâts à un joueur) ne sont pas
 //!   appliquées dans le tick : elles sont émises comme [`AiEffect`] et drainées
-//!   par `main.rs` (équivalent des `syncedActions` d'Allay).
+//!   par `server/mob_step.rs` (équivalent des `syncedActions` d'Allay).
 
 mod allay;
 mod bat;
@@ -48,7 +48,7 @@ use memory::Memory;
 /// Cycle de recalcul périodique de route, en ticks (port `ROUTE_UPDATE_CYCLE`).
 const ROUTE_UPDATE_CYCLE: u32 = 20;
 
-/// Snapshot léger d'un joueur connecté, construit chaque tick par `main.rs`
+/// Snapshot léger d'un joueur connecté, construit chaque tick par `server/mob_step.rs`
 /// depuis `connections`. Évite que l'IA touche directement les `Connection`.
 #[derive(Debug, Clone, Copy)]
 pub struct PlayerSnapshot {
@@ -75,7 +75,7 @@ impl PlayerSnapshot {
 }
 
 /// Effet produit par l'IA qui doit être appliqué **hors** du tick mob (par
-/// `main.rs`), car il touche d'autres entités — équivalent des `syncedActions`
+/// `server/mob_step.rs`), car il touche d'autres entités — équivalent des `syncedActions`
 /// d'Allay.
 #[derive(Debug, Clone)]
 pub enum AiEffect {
@@ -88,7 +88,7 @@ pub enum AiEffect {
         damage: f32,
         kinetic: Option<kinetic::Hit>,
     },
-    /// Le mob `attacker_runtime_id` explose en `center` (creeper). `main.rs`
+    /// Le mob `attacker_runtime_id` explose en `center` (creeper). `server/mob_step.rs`
     /// calcule la destruction de blocs + les dégâts radiaux et retire le mob.
     Explode {
         attacker_runtime_id: u64,

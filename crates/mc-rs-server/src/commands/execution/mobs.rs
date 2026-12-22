@@ -3,7 +3,7 @@
 use super::*;
 
 impl ExecutionContext<'_> {
-    /// Dégâts à un mob : santé, mort, butin (chemin des attaques du joueur, `main.rs`).
+    /// Dégâts à un mob : santé, mort, butin (chemin des attaques du joueur, `mob_damage.rs`).
     pub(super) fn apply_mob_damage(
         &mut self,
         runtime_id: u64,

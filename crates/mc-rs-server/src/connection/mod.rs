@@ -274,7 +274,7 @@ pub struct Connection {
     /// Paquets du lot reçu qui suivent une commande : traités après son exécution (`handle_deferred_packets`).
     deferred_packets: VecDeque<Vec<u8>>,
     pub pending_item_spawns: Vec<PendingItemEntitySpawn>,
-    /// XP rendue par les blocs cassés (position, points), répartie en orbes par `main.rs`.
+    /// XP rendue par les blocs cassés (position, points), répartie en orbes par `server/peer_events.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
     pub pending_entity_attacks: Vec<PendingEntityAttack>,
     /// Montures, survol et clics sur les entités, commerce (`entity_interact`).
@@ -291,7 +291,7 @@ pub struct Connection {
     /// Menus Menu Forge ouverts par ce joueur (pile, état), voir `connection/menu_forge.rs`.
     pub(super) menu_forge_session: Option<crate::menu_forge::Session>,
     /// Commandes à exécuter en console, poussées par une action `command` de
-    /// Menu Forge (`as: console`) ; `main.rs` les exécute comme `pending_commands`.
+    /// Menu Forge (`as: console`) ; `server/peer_events.rs` les exécute comme `pending_commands`.
     pub pending_console_commands: Vec<String>,
     /// Demandes de permissions reçues, appliquées par la boucle principale (`requests.rs`).
     pending_permission_requests: Vec<mc_rs_proto::packets::requests::RequestPermissions>,
@@ -561,7 +561,7 @@ impl Connection {
 
     /// Traite les paquets du lot en attente, jusqu'à la prochaine commande comprise : BDS exécute une commande à la
     /// lecture de son paquet, avant les paquets qui la suivent (ordre du lot : `commands_before_inputs`).
-    /// `main.rs` exécute la commande (`take_pending_commands`) puis rappelle cette fonction.
+    /// `server/peer_events.rs` exécute la commande (`take_pending_commands`) puis rappelle cette fonction.
     pub fn handle_deferred_packets(&mut self) -> Vec<Vec<u8>> {
         let mut responses = Vec::new();
         while let Some(pkt_data) = self.deferred_packets.pop_front() {

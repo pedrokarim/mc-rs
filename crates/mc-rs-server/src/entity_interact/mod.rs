@@ -3,7 +3,7 @@
 //! chameau), commerce avec les villageois, golems construits, porte-armure.
 //!
 //! Les paquets arrivent dans `connection/` (Interact, transaction sur entité, PlayerAuthInput,
-//! pose d'objet sur un bloc) et sont mis en attente dans [`PlayerLink`] ; `main.rs` appelle
+//! pose d'objet sur un bloc) et sont mis en attente dans [`PlayerLink`] ; `server/` appelle
 //! ensuite [`process_player`] avec le [`Ctx`], qui a accès aux autres joueurs et aux mobs.
 //! [`tick`] fait vivre ce qui dure (cœurs, laisses, montures, réapprovisionnement).
 //!

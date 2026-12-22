@@ -6,7 +6,7 @@
 //! dont l'origine est dans l'eau, la boucle est restée bloquée 15 s à l'arrivée du vrai client. PMMP
 //! (`World::requestSafeSpawn`) attend de même que le chunk du point d'apparition soit généré avant de chercher
 //! un sol, sans retenir la boucle ; la boucle principale de mc-rs garde les nouveaux pairs en attente tant que
-//! le point n'est pas trouvé (`main.rs`, `accept_peers`).
+//! le point n'est pas trouvé (`server.rs`, `accept_peers`).
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};

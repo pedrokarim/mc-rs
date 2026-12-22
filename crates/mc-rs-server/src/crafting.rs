@@ -6,7 +6,7 @@
 //!
 //! Les recettes viennent de BDS (`recipes_bds.rs`, `data/recipes/bds.json`) :
 //! chacune garde son identité BDS (`RecipeInfo`), envoyée telle quelle au
-//! client. `RECIPE_DB` static partagé : initialisé une fois au boot (main.rs).
+//! client. `RECIPE_DB` static partagé : initialisé une fois au boot (server/startup.rs).
 //! Permet à `InventoryManager` d'accéder aux recettes sans avoir à passer la
 //! référence par paramètre.
 

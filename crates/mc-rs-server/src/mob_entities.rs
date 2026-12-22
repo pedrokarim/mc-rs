@@ -1392,9 +1392,9 @@ pub struct EffectOutcome {
 
 #[derive(Default)]
 pub struct TickResult {
-    /// Attaques mob→joueur à appliquer par `main.rs` (= `syncedActions` Allay).
+    /// Attaques mob→joueur à appliquer par `server/mob_step.rs` (= `syncedActions` Allay).
     pub attack_requests: Vec<AiEffect>,
-    /// Mobs hostiles despawnés (trop loin des joueurs) → `main.rs` broadcast Remove.
+    /// Mobs hostiles despawnés (trop loin des joueurs) → `server/mob_step.rs` broadcast Remove.
     pub despawned: Vec<MobEntity>,
     /// Corps arrivés au bout de l'animation de mort : RemoveActor et XP.
     pub corpses_removed: Vec<Corpse>,

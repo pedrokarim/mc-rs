@@ -118,7 +118,7 @@ impl MobEntityManager {
         crate::mob_beehive::release(self, chunk_cache, players, is_day, &mut out.block_changes);
 
         // Retire les mobs despawnés (entité + composant IA) et les renvoie pour
-        // que `main.rs` broadcast leur RemoveEntity.
+        // que `server/mob_step.rs` broadcast leur RemoveEntity.
         for id in to_despawn {
             if let Some(e) = self.remove(id) {
                 out.despawned.push(e);

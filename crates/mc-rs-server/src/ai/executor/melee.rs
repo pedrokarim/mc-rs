@@ -163,7 +163,7 @@ impl Executor for MeleeAttackExecutor {
 
 /// Le creeper traque le joueur ; à portée d'amorçage il s'arrête et amorce
 /// (fuse). Si le joueur s'éloigne, le fuse se réinitialise. À la fin du fuse, il
-/// émet [`AiEffect::Explode`] (le mob est ensuite retiré par `main.rs`).
+/// émet [`AiEffect::Explode`] (le mob est ensuite retiré par `server/mob_step.rs`).
 pub struct CreeperSwellExecutor {
     speed: f32,
     max_sense_range_sq: f64,

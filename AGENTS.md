@@ -50,7 +50,8 @@ crates/
 ├── mc-rs-nbt/        — NBT (Named Binary Tag) — LE (disk) + Network (VarInt)
 ├── mc-rs-console/    — Console du terminal : saisie avec complétion, barre d'état (dev-docs/41)
 └── mc-rs-server/     — Exécutable principal
-    ├── main.rs       — Boucle événementielle tokio, player registry, broadcasts
+    ├── main.rs       — Déclaration des modules, journal et console, puis lancement de `Server`
+    ├── server.rs     — `Server` : état du serveur et boucle tokio (démarrage, tick, événements des sessions, sauvegardes dans server/)
     ├── connection.rs — State machine (SessionStart→Login→Handshake→ResourcePacks→PreSpawn→SpawnResponse→InGame)
     ├── config.rs     — server.toml (motd, port, gamemode, difficulty, view_distance)
     ├── player_data.rs— Sauvegarde/chargement joueur, par monde (JSON dans run/worlds/<monde>/players/)

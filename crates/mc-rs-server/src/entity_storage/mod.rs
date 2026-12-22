@@ -333,7 +333,7 @@ pub fn item_saved_with_world(item: &crate::item_entities::ItemEntity) -> bool {
 /// session : la sauvegarde suivante, qui ne les voit plus en mémoire, les laisse sur le disque, et elles sont
 /// relues avec leur chunk. Ces chunks ne sont pas rechargés avant la fin de l'écriture
 /// ([`ChunkCache::hold_until_written`]). Les entités que mc-rs n'écrit pas, et la TNT amorcée et les blocs qui
-/// tombent (quelques secondes de vie), gardent leur chunk chargé (`chunks_in_use` de `main.rs`). Renvoie les
+/// tombent (quelques secondes de vie), gardent leur chunk chargé (`chunks_in_use` de `entity_visibility.rs`). Renvoie les
 /// identifiants uniques des entités retirées.
 pub fn unload_chunks(
     cache: &mut ChunkCache,

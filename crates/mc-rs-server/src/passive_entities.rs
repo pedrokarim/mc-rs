@@ -6,7 +6,7 @@
 //! - `ExperienceOrbEntity` (attirée vers joueur proche, donne de l'XP au ramassage)
 //!
 //! Chaque entité porte un `entity_runtime_id` unique. La boucle principale
-//! (`main.rs`) itère ces entités chaque tick pour les broadcast aux joueurs
+//! (`server/`) itère ces entités chaque tick pour les broadcast aux joueurs
 //! via `AddActor` / `MoveActorAbsolute` / `RemoveActor`.
 
 use std::collections::HashMap;

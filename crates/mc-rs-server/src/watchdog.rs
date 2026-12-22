@@ -30,7 +30,7 @@ const STALL_SECS: u64 = 6;
 const HEARTBEAT_LOG_SECS: u64 = 20;
 
 /// Libellés des phases. L'index est l'argument passé à [`checkpoint`].
-/// Garder synchronisé avec les appels dans `main.rs`.
+/// Garder synchronisé avec les appels dans `server/`.
 pub const CHECKPOINTS: &[&str] = &[
     "loop-top",                  // 0
     "recv_and_process",          // 1
@@ -120,7 +120,7 @@ pub fn start(log_dir: impl Into<PathBuf>) {
                      => le main-loop est bloqué DANS cette phase. Chercher un\n\
                         lock std::sync tenu pendant un appel bloquant, un\n\
                         re-lock réentrant, ou un .await qui ne résout jamais\n\
-                        dans la section '{name}' (main.rs / handler associé).\n\
+                        dans la section '{name}' (server/ / handler associé).\n\
                      =========================\n",
                     name = checkpoint_name(cp),
                 );

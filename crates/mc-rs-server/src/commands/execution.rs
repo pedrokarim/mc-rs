@@ -338,7 +338,7 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let _ = self.server_state.save();
         // level.dat snapshot — sauve uniquement les champs accessibles ici.
         // Le path complet n'est pas dispo dans ExecutionContext, donc autosave
-        // de level.dat se fait dans main.rs (qui a world_dir + config).
+        // de level.dat se fait dans server/persistence.rs (qui a world_dir + config).
         Ok(())
     }
 
