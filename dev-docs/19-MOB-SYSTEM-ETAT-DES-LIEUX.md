@@ -676,13 +676,17 @@ zombie_villager, illager, vex et zoglin, à moins de 8 blocs, vitesse × 0,6). M
 villageois fuit à 3,1 blocs/s chez BDS et 3,3 chez mc-rs, le noyé et le zombie le suivent à 2,2 sur les deux
 serveurs. Le point de fuite est tiré comme dans `AvoidMobTypeGoal::canUse` de BDS 1.26.52.3 : dans un angle de 90°
 autour de la direction opposée à la menace, à 16 blocs au plus sur chaque axe, dix essais, plus loin de la menace
-que le villageois ; la fuite suivante s'enchaîne à l'arrivée (`canContinueToUse`).
+que le villageois.
 
-Restent : la pause du villageois de BDS entre deux fuites, alors que le mort-vivant est à moins de 5 blocs. Il
-reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché), celui de mc-rs n'est pas
-touché en 12 s. Le but de BDS n'a ni délai ni temps de recharge : la pause vient d'un autre comportement du
-villageois, à chercher parmi ceux de la nuit (sommeil, abri). Restent aussi les golems et bébés tortues comme
-cibles des zombies.
+Sur 32 essais, 24 fuites commencent quand le mort-vivant arrive à 3,56 à 3,67 blocs, malgré le `max_dist` de 8. Après une
+fuite, le villageois reste immobile jusqu'au premier coup, jusqu'à 2,6 s avec le mort-vivant à portée ; la fuite suivante la
+plus proche vient 4,95 s après la précédente (un essai est mis de côté : 1,8 s après une marche commencée à 5 blocs). mc-rs fuit
+à 3,65 blocs le zombie et le noyé, seules espèces mesurées, et se repose 4,5 s. Ce repos est déduit des relevés, pas lu dans
+BDS : toute valeur entre 2,6 et 4,95 s leur convient. Les autres espèces gardent 8 blocs.
+Au banc, le premier coup vient en moyenne à 6,9 s (noyé) et 6,2 s (zombie) chez BDS, 8,1 et 7,8 s chez mc-rs, où trois essais
+sur seize finissent sans coup au bout de 11,7 s ; `poursuite-noye` et `poursuite-zombie` passent.
+
+Restent aussi les golems et bébés tortues comme cibles des zombies.
 
 ## Mobs ajoutés en 1.26.70
 

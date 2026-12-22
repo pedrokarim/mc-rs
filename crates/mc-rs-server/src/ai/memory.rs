@@ -106,11 +106,21 @@ pub struct Memory {
     pub flight: Vec<super::bee::FlightRequest>,
     /// Villager: positions of the living mobs of its dimension that it flees (`avoid_mob_type` of
     /// `villager_v2.json`, [`super::species::villager_avoids`]), set before each tick by `MobEntityManager::tick`.
-    pub threats: Vec<[f32; 3]>,
+    pub threats: Vec<Threat>,
+    /// Villager: ticks before it can flee again ([`super::executor::AvoidMobExecutor`]).
+    pub flee_rest: u32,
     /// Ender dragon: spike crystals still standing; `None` outside the End (no fight).
     pub end_crystals: Option<u32>,
     /// `mobGriefing` rule (the dragon breaks the blocks it flies through).
     pub mob_griefing: bool,
+}
+
+/// Mob a villager flees.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Threat {
+    pub position: [f32; 3],
+    /// Distance under which the flight starts, for the species measured on BDS; `max_dist` of the behavior otherwise.
+    pub start_distance: Option<f32>,
 }
 
 /// Marche de l'emploi du temps : case visée (`None` une fois arrivé, le mob reste sur place) et vitesse.

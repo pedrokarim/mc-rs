@@ -176,6 +176,16 @@ fn avoid_params(kind: MobKind) -> (f64, f64) {
     (num("max_dist", 8.0), num("walk_speed_multiplier", 1.0))
 }
 
+/// Distance at which a villager starts to flee `kind`, `None` for a species not measured (`max_dist`, 8 blocks).
+/// BDS 1.26.70.3, `villages-restes/poursuite-zombie` and `poursuite-noye` (32 trials): the villager turned away with
+/// the undead 3.56 to 3.67 blocks from it in 24 of them. The other trials started at 3.7 to 5 blocks, some of them
+/// before the undead moved, as another behavior would.
+// shortcut: why BDS waits so long under a `max_dist` of 8 is not known, and only the zombie and the drowned are
+// measured; to extend when a chase by an illager, a vex or a zoglin is recorded.
+pub fn flight_start_distance(kind: MobKind) -> Option<f32> {
+    matches!(kind, MobKind::Zombie | MobKind::Drowned).then_some(3.65)
+}
+
 /// Whether the villager flees `kind`: one of the families of the `any_of` filter of its `avoid_mob_type`
 /// (`villager_v2.json`: zombie, zombie_villager, illager, vex, zoglin).
 pub fn villager_avoids(kind: MobKind) -> bool {

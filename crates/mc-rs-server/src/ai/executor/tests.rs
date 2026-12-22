@@ -15,6 +15,29 @@ fn villager_flee_point_is_away_from_the_threat() {
 }
 
 #[test]
+fn villager_flees_close_undead_once_rested() {
+    use crate::ai::memory::{Memory, Threat};
+    use crate::ai::species::flight_start_distance;
+    let base = zombie_base([0.5, 64.0, 0.5]);
+    let flees = AvoidMobExecutor::should_flee(8.0);
+    let mut memory = Memory::new(0.1);
+    let mut at = |kind, x: f32, rest| {
+        memory.threats = vec![Threat {
+            position: [0.5 + x, 64.0, 0.5],
+            start_distance: flight_start_distance(kind),
+        }];
+        memory.flee_rest = rest;
+        flees(&memory, &base, &[])
+    };
+    assert!(!at(MobKind::Zombie, 4.0, 0));
+    assert!(at(MobKind::Zombie, 3.6, 0));
+    assert!(!at(MobKind::Zombie, 2.0, 1));
+    // A species that was not measured keeps the 8 blocks of the definition.
+    assert!(at(MobKind::Pillager, 7.0, 0));
+    assert!(!at(MobKind::Pillager, 9.0, 0));
+}
+
+#[test]
 fn zombie_box_reaches_like_bds() {
     // Zombie : demi-largeur 0,3 + portée 0,8, hauteur 1,9 ; BDS frappe à 1,44 bloc.
     let feet = [0.5, 200.0, 0.5];

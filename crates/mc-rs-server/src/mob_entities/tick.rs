@@ -30,8 +30,8 @@ struct TickContext<'a> {
     drowned_hunted: Vec<PlayerSnapshot>,
     /// Players plus the mobs a wither targets, empty without a wither.
     wither_prey: Vec<PlayerSnapshot>,
-    /// Positions of the mobs villagers flee, empty without a villager.
-    villager_threats: Vec<[f32; 3]>,
+    /// Mobs villagers flee, empty without a villager.
+    villager_threats: Vec<crate::ai::memory::Threat>,
     /// Adults in love: runtime id, species, position.
     lovers: Vec<(u64, MobKind, [f32; 3])>,
     /// Riders steering a zombie horse, by horse.
@@ -200,7 +200,7 @@ impl MobEntityManager {
             Vec::new()
         };
         // Living mobs the villagers flee (`ai::species::villager_avoids`), if there is a villager.
-        let villager_threats: Vec<[f32; 3]> = if self
+        let villager_threats: Vec<_> = if self
             .entities
             .values()
             .any(|e| e.kind == MobKind::Villager && e.base.dimension == dimension)
@@ -212,7 +212,10 @@ impl MobEntityManager {
                         && e.health() > 0.0
                         && crate::ai::species::villager_avoids(e.kind)
                 })
-                .map(|e| e.base.position)
+                .map(|e| crate::ai::memory::Threat {
+                    position: e.base.position,
+                    start_distance: crate::ai::species::flight_start_distance(e.kind),
+                })
                 .collect()
         } else {
             Vec::new()

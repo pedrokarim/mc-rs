@@ -174,19 +174,25 @@ pub(super) fn steer_away(ctx: &mut ExecCtx, threat: [f32; 3], repick: &mut u32) 
 /// families, 8 blocks, walk and sprint speed × 0.6). Each flight aims at one point drawn as Java's
 /// `DefaultRandomPos.getPosAway` with the defaults of `avoid_target_xz` (16) and `avoid_target_y` (7): within 90° of
 /// the direction away from the threat, up to 16 blocks on each axis, and farther from the threat than the mob. The
-/// flight ends at that point or when its route fails; the behavior then starts again with a new draw while the
-/// threat is in range, as `AvoidMobTypeGoal::canContinueToUse` of BDS 1.26.52.3 chains them. Measured on BDS
+/// flight ends at that point or when its route fails. Measured on BDS
 /// 1.26.70.3 by `villages-restes/poursuite-noye` and `poursuite-zombie`: villager at 3.1 blocks/s, undead at 2.2.
+///
+/// A flight is followed by a rest ([`FLEE_REST_TICKS`]): the villager stands still while the undead comes back to it,
+/// until its first hit makes it panic.
 // shortcut: no line of sight required and no vertical draw (the point stays at the mob's height), where BDS needs
 // to see the threat and falls back on a point twice as far from it when no draw fits; to revisit with a chase
 // behind a wall or on uneven ground.
-// shortcut: the BDS villager stops now and then between two flights with the undead within 5 blocks and takes its
-// first hit after 7 s on average, while this one is not hit in 12 s; the goal itself has no delay, the pause comes
-// from another villager behavior. To find with the night behaviors of `villager_v2.json` (sleep, indoors).
 pub struct AvoidMobExecutor {
     speed: f32,
     max_dist_sq: f32,
 }
+
+/// Rest after a flight, in ticks. Deduced from the records, not read in BDS: over 32 chases the villager stood still up
+/// to 2.6 s with the undead at reach without fleeing again, and the shortest time from the end of a flight to the next
+/// one is 4.95 s, so any rest between these two values fits. One trial is set aside: it fled 1.8 s after a walk that had
+/// begun with the undead at 5 blocks, taken for another behavior.
+// shortcut: 4.5 s is a choice inside that range; to revisit with a longer chase out of reach of the undead.
+const FLEE_REST_TICKS: u32 = 90;
 
 /// Horizontal reach of the flee point (`avoid_target_xz`).
 pub(super) const AVOID_TARGET_XZ: f64 = 16.0;
@@ -205,18 +211,23 @@ impl AvoidMobExecutor {
         memory
             .threats
             .iter()
-            .map(|t| (dist_sq(base.position, *t), *t))
-            .filter(|(d, _)| *d <= f64::from(max_dist_sq))
+            .map(|t| {
+                let range_sq = t.start_distance.map_or(max_dist_sq, |d| d * d);
+                (dist_sq(base.position, t.position), range_sq, t.position)
+            })
+            .filter(|(d, range_sq, _)| *d <= f64::from(*range_sq))
             .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, t)| t)
+            .map(|(_, _, t)| t)
     }
 
-    /// Lançable si une menace est à portée.
+    /// Can start with a threat in range, once rested from the last flight.
     pub fn should_flee(
         max_dist: f32,
     ) -> impl Fn(&Memory, &EntityBase, &[super::super::PlayerSnapshot]) -> bool {
         let max_dist_sq = max_dist * max_dist;
-        move |memory, base, _players| Self::nearest(max_dist_sq, memory, base).is_some()
+        move |memory, base, _players| {
+            memory.flee_rest == 0 && Self::nearest(max_dist_sq, memory, base).is_some()
+        }
     }
 
     /// Flee point away from `threat` (`getPosAway`), `None` if no draw fits.
@@ -277,6 +288,7 @@ impl Executor for AvoidMobExecutor {
     }
 
     fn on_stop(&mut self, memory: &mut Memory, _base: &mut EntityBase) {
+        memory.flee_rest = FLEE_REST_TICKS;
         memory.move_target = None;
         memory.clear_move_direction();
     }

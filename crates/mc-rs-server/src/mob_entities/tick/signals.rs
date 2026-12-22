@@ -27,6 +27,7 @@ pub(super) fn think(
     };
     if entity.kind == MobKind::Villager {
         ai.memory.threats.clone_from(&context.villager_threats);
+        ai.memory.flee_rest = ai.memory.flee_rest.saturating_sub(1);
     }
     if entity.kind == MobKind::EnderDragon {
         ai.memory.end_crystals = (entity.base.dimension == 2).then_some(context.end_crystals);
