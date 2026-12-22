@@ -54,6 +54,14 @@ pub struct AddActorAttribute {
     pub max: f32,
 }
 
+/// Angle of an AddActor. The field is a float (Mojang schema `AddActorPacketPayload.json`, gophertunnel `AddActor`),
+/// but BDS 1.26.70.3 fills it from the byte it keeps: the angles of the 1,959 recorded packets are all multiples of
+/// 360/256. Cut towards zero, from the written angles of `/summon` (10 gives 9.84375, 40 gives 39.375). AddPlayer,
+/// MovePlayer and StartGame carry the exact angle.
+pub(super) fn byte_angle(degrees: f32) -> f32 {
+    f32::from((degrees * 256.0 / 360.0) as i32 as i8) * 360.0 / 256.0
+}
+
 pub struct AddActor {
     pub entity_unique_id: i64,
     pub entity_runtime_id: u64,
@@ -85,10 +93,10 @@ impl AddActor {
         w.write_f32_le(self.velocity[0]);
         w.write_f32_le(self.velocity[1]);
         w.write_f32_le(self.velocity[2]);
-        w.write_f32_le(self.pitch);
-        w.write_f32_le(self.yaw);
-        w.write_f32_le(self.head_yaw);
-        w.write_f32_le(self.body_yaw);
+        w.write_f32_le(byte_angle(self.pitch));
+        w.write_f32_le(byte_angle(self.yaw));
+        w.write_f32_le(byte_angle(self.head_yaw));
+        w.write_f32_le(byte_angle(self.body_yaw));
         w.write_var_u32(self.attributes.len() as u32);
         for attr in &self.attributes {
             w.write_string(&attr.name);

@@ -488,3 +488,17 @@ fn release_item_reads_hand_at_the_end_2225() {
     assert_eq!((hotbar_slot, hand), (5, 1));
     assert_eq!(head_position, [4.0, 5.0, 6.0]);
 }
+
+#[test]
+fn add_actor_angles_are_cut_to_a_byte() {
+    // `/summon armor_stand … 10 10`, `… 40` and an arrow at -65.7 degrees on BDS 1.26.70.3.
+    for (exact, sent) in [
+        (10.0, 9.84375),
+        (40.0, 39.375),
+        (-65.7, -64.6875),
+        (180.0, -180.0),
+        (90.0, 90.0),
+    ] {
+        assert_eq!(super::actors::byte_angle(exact), sent, "{exact}");
+    }
+}
