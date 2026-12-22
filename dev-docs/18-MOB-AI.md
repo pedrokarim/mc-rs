@@ -585,19 +585,32 @@ Champs mal lus ou ignorés avant ce relevé :
 | `minecraft:grass`, ancien nom du bloc d'herbe | lapin (5) | jamais de lapin sur l'herbe ; seul le cheval zombie avait la correspondance | lu pour toutes les règles |
 | `herd` en liste | cheval (2), poisson tropical (3) | groupes d'un seul, événement perdu | un groupe tiré à chances égales, robe ou espèce commune |
 | `herd.event` avec `event_skip_count` | renard, axolotl, ours polaire (`entity_born`) | ignoré hors patrouilles | petits après les premiers membres |
-| `spawns_lava` | arpenteur | condition toujours fermée : aucun arpenteur | ouverte dans la lave, fermée ailleurs ; les autres espèces n'apparaissent plus dans la lave |
+| `spawns_lava` | arpenteur | condition toujours fermée : aucun arpenteur | ouverte dans la lave ; sur un sol sec, la règle entre dans le tirage puis échoue (déduit de deux forêts du Nether) ; les autres espèces n'apparaissent plus dans la lave |
 | `spawns_on_surface`, `spawns_underground` sous l'eau | conditions aquatiques | ignorés dès que `spawns_underwater` était présent | appliqués |
 | `disallow_spawns_in_bubble` | axolotl | une colonne de bulles ne comptait comme de l'eau pour aucune espèce | appliqué |
-| `spawn_event` `change_to_skeleton` | vagabond (2) | ignoré | squelette sous terre, une fois sur cinq ailleurs, sans la demi-seconde de transformation |
+| `spawn_event` `change_to_skeleton` | vagabond (2) | ignoré | groupe entier de squelettes, toujours sous terre et une fois sur cinq ailleurs |
 | petits de `minecraft:entity_spawned` | toutes | 5 % pour les animaux, 0 pour les monstres | chance de chaque définition (`spawn_events.json`) : 5 % vache et zombie, 10 % loup et ours polaire, 20 % cheval, 25 % lapin, 50 % arpenteur |
-| `herd.initial_event` `as_rider` | noyé (1) | ignoré | adulte, monture (nautile zombie) absente |
-| `herd.event` `spawn_with_rider` | chameau momifié | ignoré | cavaliers (husk et parched) absents |
+| `herd.initial_event` `as_rider` | noyé (1) | ignoré | adulte au trident sur un nautile zombie |
+| `herd.event` `spawn_with_rider` | chameau momifié | ignoré | husk et parched en selle ; hauteur des sièges reprise des deux autres montures, aucun chameau monté vu sur BDS |
 | `biome_filter` `is_snow_covered` | lapin (1) | toujours faux | à mesurer |
 | `weight.rarity` | tatou (2), loup (1), badlands | ignoré | à mesurer, sans documentation de Mojang |
 
 Les autres champs étaient lus et appliqués : étiquettes de biome, lumière, hauteur, difficulté, distance, poids,
 `density_limit`, `permute_type`, délai, âge du monde, événement et village des patrouilles. Le gardien n'a ni poids ni
 biome dans sa règle : mc-rs le lit comme un poids nul.
+
+### Relevés de BDS 1.26.70.3, suites `apparition-*`
+
+Les mobs sont tués chaque seconde pendant 60 s par site ; les chiffres viennent des paquets reçus par le bot.
+
+- Un corps garde sa place dans le plafond jusqu’à son retrait, vingt ticks après la mort. Sur les sites de jour, avec
+  moins de quatre animaux vivants mais quatre ou plus en comptant les corps, BDS crée 13 groupes en 123 s ; sous quatre
+  corps compris, 279 en 379 s. Avant la correction, mc-rs en créait 195 en 150 s dans le premier cas.
+- Un mob apparaît à 0,49 du bloc en x et en z (majoritaire chez 36 espèces). Poissons, dauphin, calmars et nautile sont
+  au coin du bloc, le nautile zombie monté au milieu.
+- Les membres d’un groupe aquatique partagent la colonne et tirent chacun leur hauteur sur quatre blocs : de 58 à 61
+  sous une surface à 62 pour les poissons et le dauphin, de 57 à 60 pour les calmars et le nautile.
+- La glace ordinaire ne ferme pas la surface : noyés et poissons apparaissent dessous, dans l’océan gelé.
 
 L’événement de troupeau `minecraft:spawn_adult_with_rider` crée un cheval zombie adulte et un
 zombie équipé via `minecraft:spawn_as_rider`. Le spawner utilise le système commun de monture.
