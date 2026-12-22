@@ -590,6 +590,15 @@ harnais coupent `doMobLoot`, parce que `/kill @e` nomme aussi les objets au sol,
 La suite n’invoque pas les charges de vent : elles explosent sous le joueur du banc et déplacent ce que visent les
 lignes suivantes (`entites` les mesure).
 
+#### `/setblock`, `/fill` et `/clone` (suite `commandes-blocks`, 11 harnais sur 11)
+
+- Chunk non chargé : `setblock.outOfWorld`, `fill.outOfWorld`, et `commands.generic.outOfWorld` pour les deux bouts de
+  `/clone`. mc-rs posait les blocs.
+- `/clone` contrôle le recouvrement, puis le monde, puis le volume.
+- Un état inconnu dans le filtre de `/fill … replace` ou de `/clone … filtered` répond `commands.blockstate.stateError`.
+- Un ancien nom sert aussi de filtre : `replace lava_cauldron` trouve les chaudrons de lave.
+- Un crochet jamais refermé place l’erreur de syntaxe à la fin de la ligne.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

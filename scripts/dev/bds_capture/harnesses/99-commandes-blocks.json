@@ -1,0 +1,1981 @@
+{
+  "suite": "commandes-blocks",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "setblock-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /setblock, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/setblock ~2 ~ ~2 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/setblock ^2 ^ ^2 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:poplar_trapdoor []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:waxed_copper_bars []"
+        },
+        {
+          "command": "/setblock 3 200 3 diorite_wall []"
+        },
+        {
+          "command": "/setblock 3 200 3 waxed_weathered_chiseled_copper []"
+        },
+        {
+          "command": "/setblock 3 200 3 sulfur_stairs []"
+        },
+        {
+          "command": "/setblock 3 200 3 honeycomb_block []"
+        },
+        {
+          "command": "/setblock 3 200 3 purple_stained_glass_pane []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:red_concrete_stairs []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:warped_hanging_sign []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:lime_candle []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:polished_blackstone_wall []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:deepslate_lapis_ore []"
+        },
+        {
+          "command": "/setblock 3 200 3 acacia_slab []"
+        },
+        {
+          "command": "/setblock 3 200 3 acacia_fence []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:lava_cauldron []"
+        },
+        {
+          "command": "/setblock 3 200 3 cyan_terracotta []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:CYAN_TERRACOTTA []"
+        },
+        {
+          "command": "/setblock 3 200 3 poplar_trapdoor []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:POPLAR_TRAPDOOR []"
+        },
+        {
+          "command": "/setblock 3 200 3 waxed_copper_bars []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:WAXED_COPPER_BARS []"
+        },
+        {
+          "command": "/setblock 3 200 3 red_concrete_stairs []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:RED_CONCRETE_STAIRS []"
+        },
+        {
+          "command": "/setblock 3 200 3 warped_hanging_sign []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:WARPED_HANGING_SIGN []"
+        },
+        {
+          "command": "/setblock 3 200 3 lime_candle []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:LIME_CANDLE []"
+        },
+        {
+          "command": "/setblock 3 200 3 polished_blackstone_wall []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:POLISHED_BLACKSTONE_WALL []"
+        },
+        {
+          "command": "/setblock 3 200 3 deepslate_lapis_ore []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:DEEPSLATE_LAPIS_ORE []"
+        },
+        {
+          "command": "/setblock 3 200 3 lava_cauldron []"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:LAVA_CAULDRON []"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta [\"pillar_axis\"=\"x\"]"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta [\"unknown\"=1]"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta [] destroy"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta [] keep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "setblock-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /setblock, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/setblock ~2 ~ ~2 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/setblock ^2 ^ ^2 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:poplar_trapdoor"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:waxed_copper_bars"
+        },
+        {
+          "command": "/setblock 3 200 3 diorite_wall"
+        },
+        {
+          "command": "/setblock 3 200 3 waxed_weathered_chiseled_copper"
+        },
+        {
+          "command": "/setblock 3 200 3 sulfur_stairs"
+        },
+        {
+          "command": "/setblock 3 200 3 honeycomb_block"
+        },
+        {
+          "command": "/setblock 3 200 3 purple_stained_glass_pane"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:red_concrete_stairs"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:warped_hanging_sign"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:lime_candle"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:polished_blackstone_wall"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:deepslate_lapis_ore"
+        },
+        {
+          "command": "/setblock 3 200 3 acacia_slab"
+        },
+        {
+          "command": "/setblock 3 200 3 acacia_fence"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:lava_cauldron"
+        },
+        {
+          "command": "/setblock 3 200 3 cyan_terracotta"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/setblock 3 200 3 poplar_trapdoor"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:POPLAR_TRAPDOOR"
+        },
+        {
+          "command": "/setblock 3 200 3 waxed_copper_bars"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:WAXED_COPPER_BARS"
+        },
+        {
+          "command": "/setblock 3 200 3 red_concrete_stairs"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:RED_CONCRETE_STAIRS"
+        },
+        {
+          "command": "/setblock 3 200 3 warped_hanging_sign"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:WARPED_HANGING_SIGN"
+        },
+        {
+          "command": "/setblock 3 200 3 lime_candle"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:LIME_CANDLE"
+        },
+        {
+          "command": "/setblock 3 200 3 polished_blackstone_wall"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:POLISHED_BLACKSTONE_WALL"
+        },
+        {
+          "command": "/setblock 3 200 3 deepslate_lapis_ore"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:DEEPSLATE_LAPIS_ORE"
+        },
+        {
+          "command": "/setblock 3 200 3 lava_cauldron"
+        },
+        {
+          "command": "/setblock 3 200 3 MINECRAFT:LAVA_CAULDRON"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta destroy"
+        },
+        {
+          "command": "/setblock 3 200 3 minecraft:cyan_terracotta keep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "setblock-2",
+      "domain": "commandes",
+      "description": "Lines of /setblock out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/setblock 3 200 3 stone"
+        },
+        {
+          "command": "/setblock 3 200 3 stone"
+        },
+        {
+          "command": "/setblock 3 200 3 stone replace"
+        },
+        {
+          "command": "/setblock 3 200 3 stone keep"
+        },
+        {
+          "command": "/setblock 3 200 3 dirt keep"
+        },
+        {
+          "command": "/setblock 3 200 3 dirt destroy"
+        },
+        {
+          "command": "/setblock 3 200 3 dirt destroy"
+        },
+        {
+          "command": "/setblock 3 200 3 air destroy"
+        },
+        {
+          "command": "/setblock 3 200 3 air"
+        },
+        {
+          "command": "/setblock 3 200 3 air keep"
+        },
+        {
+          "command": "/setblock 3 200 3 unknown"
+        },
+        {
+          "command": "/setblock 3 200 3 stone 1"
+        },
+        {
+          "command": "/setblock 3 200 3 Stone"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log [\"pillar_axis\"=\"x\"]"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log [\"pillar_axis\"=\"x\"]"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log [\"pillar_axis\"=\"w\"]"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log [\"unknown\"=\"x\"]"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log ["
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log []"
+        },
+        {
+          "command": "/setblock 3 200 3 oak_log [\"pillar_axis\"=1]"
+        },
+        {
+          "command": "/setblock 3 200 3 lever [\"open_bit\"=true]"
+        },
+        {
+          "command": "/setblock 3 319 3 stone"
+        },
+        {
+          "command": "/setblock 3 320 3 stone"
+        },
+        {
+          "command": "/setblock 3 -64 3 stone"
+        },
+        {
+          "command": "/setblock 3 -65 3 stone"
+        },
+        {
+          "command": "/setblock 1000 200 1000 stone"
+        },
+        {
+          "command": "/setblock 3.7 200.9 3.2 gold_block"
+        },
+        {
+          "command": "/setblock ~2 ~ ~2 gold_block"
+        },
+        {
+          "command": "/setblock ^ ^ ^3 gold_block"
+        },
+        {
+          "command": "/setblock 3 200 gold_block"
+        },
+        {
+          "command": "/setblock 3 319 3 air"
+        },
+        {
+          "command": "/setblock 3 -64 3 air"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /fill, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill ~2 ~ ~2 3 201 3 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill ^2 ^ ^2 3 201 3 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 2 200 2 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 ~3 ~1 ~3 minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:poplar_trapdoor []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:waxed_copper_bars []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 diorite_wall []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_weathered_chiseled_copper []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 sulfur_stairs []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 honeycomb_block []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 purple_stained_glass_pane []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:red_concrete_stairs []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:warped_hanging_sign []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lime_candle []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:polished_blackstone_wall []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:deepslate_lapis_ore []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_slab []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_fence []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lava_cauldron []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:CYAN_TERRACOTTA []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 poplar_trapdoor []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POPLAR_TRAPDOOR []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_copper_bars []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WAXED_COPPER_BARS []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 red_concrete_stairs []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:RED_CONCRETE_STAIRS []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 warped_hanging_sign []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WARPED_HANGING_SIGN []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lime_candle []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LIME_CANDLE []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 polished_blackstone_wall []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POLISHED_BLACKSTONE_WALL []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 deepslate_lapis_ore []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:DEEPSLATE_LAPIS_ORE []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lava_cauldron []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LAVA_CAULDRON []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [\"unknown\"=1]"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] outline"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] hollow"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] destroy"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] keep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /fill, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill ~2 ~ ~2 3 201 3 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill ^2 ^ ^2 3 201 3 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 2 200 2 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 ~3 ~1 ~3 minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 diorite_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_weathered_chiseled_copper"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 sulfur_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 honeycomb_block"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 purple_stained_glass_pane"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_slab"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_fence"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POPLAR_TRAPDOOR"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WAXED_COPPER_BARS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:RED_CONCRETE_STAIRS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WARPED_HANGING_SIGN"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LIME_CANDLE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POLISHED_BLACKSTONE_WALL"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:DEEPSLATE_LAPIS_ORE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LAVA_CAULDRON"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta outline"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta hollow"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta destroy"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta keep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /fill, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill ~2 ~ ~2 3 201 3 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill ^2 ^ ^2 3 201 3 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 2 200 2 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 ~3 ~1 ~3 minecraft:cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:poplar_trapdoor [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:waxed_copper_bars [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 diorite_wall [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_weathered_chiseled_copper [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 sulfur_stairs [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 honeycomb_block [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 purple_stained_glass_pane [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:red_concrete_stairs [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:warped_hanging_sign [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lime_candle [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:polished_blackstone_wall [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:deepslate_lapis_ore [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_slab [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_fence [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lava_cauldron [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 cyan_terracotta [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:CYAN_TERRACOTTA [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 poplar_trapdoor [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POPLAR_TRAPDOOR [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_copper_bars [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WAXED_COPPER_BARS [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 red_concrete_stairs [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:RED_CONCRETE_STAIRS [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 warped_hanging_sign [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WARPED_HANGING_SIGN [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lime_candle [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LIME_CANDLE [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 polished_blackstone_wall [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POLISHED_BLACKSTONE_WALL [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 deepslate_lapis_ore [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:DEEPSLATE_LAPIS_ORE [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lava_cauldron [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LAVA_CAULDRON [] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [\"unknown\"=1] replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace diorite_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace waxed_weathered_chiseled_copper"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace sulfur_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace honeycomb_block"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace purple_stained_glass_pane"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace acacia_slab"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace acacia_fence"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:POPLAR_TRAPDOOR"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:WAXED_COPPER_BARS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:RED_CONCRETE_STAIRS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:WARPED_HANGING_SIGN"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:LIME_CANDLE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:POLISHED_BLACKSTONE_WALL"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:DEEPSLATE_LAPIS_ORE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace MINECRAFT:LAVA_CAULDRON"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta [] replace minecraft:cyan_terracotta [\"unknown\"=1]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /fill, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/fill ~2 ~ ~2 3 201 3 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/fill ^2 ^ ^2 3 201 3 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/fill 2 200 2 2 200 2 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/fill 2 200 2 ~3 ~1 ~3 minecraft:cyan_terracotta replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:poplar_trapdoor replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:waxed_copper_bars replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 diorite_wall replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_weathered_chiseled_copper replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 sulfur_stairs replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 honeycomb_block replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 purple_stained_glass_pane replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:red_concrete_stairs replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:warped_hanging_sign replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lime_candle replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:polished_blackstone_wall replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:deepslate_lapis_ore replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_slab replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 acacia_fence replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:lava_cauldron replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 cyan_terracotta replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:CYAN_TERRACOTTA replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 poplar_trapdoor replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POPLAR_TRAPDOOR replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 waxed_copper_bars replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WAXED_COPPER_BARS replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 red_concrete_stairs replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:RED_CONCRETE_STAIRS replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 warped_hanging_sign replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:WARPED_HANGING_SIGN replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lime_candle replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LIME_CANDLE replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 polished_blackstone_wall replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:POLISHED_BLACKSTONE_WALL replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 deepslate_lapis_ore replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:DEEPSLATE_LAPIS_ORE replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 lava_cauldron replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 MINECRAFT:LAVA_CAULDRON replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace diorite_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace waxed_weathered_chiseled_copper"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace sulfur_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace honeycomb_block"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace purple_stained_glass_pane"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace acacia_slab"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace acacia_fence"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace cyan_terracotta"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace poplar_trapdoor"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:POPLAR_TRAPDOOR"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace waxed_copper_bars"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:WAXED_COPPER_BARS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace red_concrete_stairs"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:RED_CONCRETE_STAIRS"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace warped_hanging_sign"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:WARPED_HANGING_SIGN"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace lime_candle"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:LIME_CANDLE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace polished_blackstone_wall"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:POLISHED_BLACKSTONE_WALL"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace deepslate_lapis_ore"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:DEEPSLATE_LAPIS_ORE"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace lava_cauldron"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace MINECRAFT:LAVA_CAULDRON"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 minecraft:cyan_terracotta replace minecraft:cyan_terracotta [\"unknown\"=1]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fill-4",
+      "domain": "commandes",
+      "description": "Lines of /fill out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 4 201 4 stone"
+        },
+        {
+          "command": "/fill 2 200 2 4 201 4 stone"
+        },
+        {
+          "command": "/fill 4 201 4 2 200 2 dirt"
+        },
+        {
+          "command": "/fill 2 200 2 4 201 4 gold_block keep"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 gold_block keep"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 glass hollow"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 glass hollow"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 stone outline"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 stone outline"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 dirt replace glass"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 dirt replace stone"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 dirt replace stone"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 air destroy"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 air"
+        },
+        {
+          "command": "/fill 2 200 2 4 202 4 air replace"
+        },
+        {
+          "command": "/fill -16 200 -16 15 232 15 stone"
+        },
+        {
+          "command": "/fill 0 200 0 100 300 100 stone"
+        },
+        {
+          "command": "/fill 3 -70 3 3 -60 3 stone"
+        },
+        {
+          "command": "/fill 3 318 3 3 325 3 stone"
+        },
+        {
+          "command": "/fill 1000 200 1000 1001 200 1001 stone"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 unknown"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 oak_log [\"pillar_axis\"=\"x\"]"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 stone replace oak_log [\"pillar_axis\"=\"y\"]"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 stone replace oak_log [\"pillar_axis\"=\"x\"]"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 stone 1"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 stone other"
+        },
+        {
+          "command": "/fill 2 200 2 4 200 4 air"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "clone-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /clone, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4"
+        },
+        {
+          "command": "/clone ~2 ~-1 ~2 3 200 3 -4 202 -4"
+        },
+        {
+          "command": "/clone 2 199 2 ~3 ~ ~3 -4 202 -4"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 ~-4 ~2 ~-4"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 replace"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 masked"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 replace normal"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 replace force"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 replace move"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "clone-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /clone, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone ~2 ~-1 ~2 3 200 3 -4 202 -4 filtered normal minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 ~3 ~ ~3 -4 202 -4 filtered normal minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 ~-4 ~2 ~-4 filtered normal minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered force minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered move minecraft:cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:poplar_trapdoor"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:waxed_copper_bars"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal diorite_wall"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal waxed_weathered_chiseled_copper"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal sulfur_stairs"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal honeycomb_block"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal purple_stained_glass_pane"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:red_concrete_stairs"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:warped_hanging_sign"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:lime_candle"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:polished_blackstone_wall"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:deepslate_lapis_ore"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal acacia_slab"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal acacia_fence"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:lava_cauldron"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal cyan_terracotta"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:CYAN_TERRACOTTA"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal poplar_trapdoor"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:POPLAR_TRAPDOOR"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal waxed_copper_bars"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:WAXED_COPPER_BARS"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal red_concrete_stairs"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:RED_CONCRETE_STAIRS"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal warped_hanging_sign"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:WARPED_HANGING_SIGN"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal lime_candle"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:LIME_CANDLE"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal polished_blackstone_wall"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:POLISHED_BLACKSTONE_WALL"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal deepslate_lapis_ore"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:DEEPSLATE_LAPIS_ORE"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal lava_cauldron"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal MINECRAFT:LAVA_CAULDRON"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:cyan_terracotta []"
+        },
+        {
+          "command": "/clone 2 199 2 3 200 3 -4 202 -4 filtered normal minecraft:cyan_terracotta [\"unknown\"=1]"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "clone-2",
+      "domain": "commandes",
+      "description": "Lines of /clone out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/fill -6 200 -6 6 206 6 air"
+        },
+        {
+          "command": "/fill -6 199 -6 6 199 6 stone"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        },
+        {
+          "command": "/kill @e[type=item]"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/fill 2 200 2 3 201 3 stone"
+        },
+        {
+          "command": "/setblock 2 201 2 air"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 3 200 3"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 2 200 2"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 2 masked"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 2 replace move"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 2 replace"
+        },
+        {
+          "command": "/fill 2 200 2 3 201 3 gold_block"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 3 201 3 replace force"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 3 201 3 replace normal"
+        },
+        {
+          "command": "/clone 3 201 3 2 200 2 -4 203 -4"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4 filtered normal gold_block"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4 filtered normal dirt"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4 filtered move gold_block"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4 filtered"
+        },
+        {
+          "command": "/clone 0 200 0 100 300 100 0 200 0"
+        },
+        {
+          "command": "/clone 2 -70 2 3 -60 3 2 200 2"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 2 319 2"
+        },
+        {
+          "command": "/clone 1000 200 1000 1001 200 1001 2 200 2"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 1000 200 1000"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3"
+        },
+        {
+          "command": "/clone 2 200 2 3 201 3 -4 200 -4 filtered normal lava_cauldron"
+        },
+        {
+          "command": "/clone 1000 200 1000 1100 300 1100 2 200 2"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "blocks": {
+            "from": [
+              -6,
+              199,
+              -6
+            ],
+            "to": [
+              6,
+              206,
+              6
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

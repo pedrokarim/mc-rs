@@ -112,6 +112,16 @@ pub fn placed_block(name: &str, written: &[(String, String)]) -> (String, Vec<(S
     (name, states)
 }
 
+/// Block a filter written `name` looks for: an old name stands for the block BDS places for it, with the states that
+/// tell it apart (`lava_cauldron` is a cauldron of lava, suite `commandes-blocks`).
+pub fn filtered_block(name: &str, written: &[(String, String)]) -> (String, Vec<(String, String)>) {
+    if data().block_aliases.contains_key(&full_id(name)) {
+        placed_block(name, written)
+    } else {
+        (full_id(name), written.to_vec())
+    }
+}
+
 /// Nom anglais d'un item (`Diamond Sword`), comme dans les réponses de BDS ; à défaut l'identifiant.
 pub fn item_name(identifier: &str) -> String {
     let id = full_id(identifier);

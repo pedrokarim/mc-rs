@@ -257,6 +257,7 @@ EXTRA_LINES = {
             "/clone 2 200 2 3 201 3 -4 200 -4 filtered move gold_block", "/clone 2 200 2 3 201 3 -4 200 -4 filtered",
             "/clone 0 200 0 100 300 100 0 200 0", "/clone 2 -70 2 3 -60 3 2 200 2", "/clone 2 200 2 3 201 3 2 319 2",
             "/clone 1000 200 1000 1001 200 1001 2 200 2", "/clone 2 200 2 3 201 3 1000 200 1000", "/clone 2 200 2 3 201 3",
+            '/clone 2 200 2 3 201 3 -4 200 -4 filtered normal lava_cauldron', "/clone 1000 200 1000 1100 300 1100 2 200 2",
         ],
     ],
     "execute": [

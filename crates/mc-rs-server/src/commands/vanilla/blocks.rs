@@ -76,6 +76,32 @@ pub fn block_arg(
     }
 }
 
+/// Block filter of an argument and its states. An unknown state is an error of BDS, as for a placed block.
+pub fn filter_arg(
+    cx: &mut CommandCx,
+    parsed: &ParsedCommand,
+    name_arg: &str,
+    states_arg: &str,
+) -> Option<(String, Vec<(String, String)>)> {
+    block_arg(cx, parsed, name_arg, states_arg)?;
+    let name = parsed.text(name_arg)?;
+    Some(names::filtered_block(
+        name,
+        &written_states(parsed, states_arg),
+    ))
+}
+
+/// Every chunk under the box is loaded.
+pub fn chunks_loaded(env: &Env<'_>, min: [i32; 3], max: [i32; 3]) -> bool {
+    (min[0] >> 4..=max[0] >> 4)
+        .all(|x| (min[2] >> 4..=max[2] >> 4).all(|z| env.rt.is_chunk_loaded(x << 4, z << 4)))
+}
+
+/// Every chunk under the box is loaded, and its heights are in the world.
+fn reachable(env: &Env<'_>, min: [i32; 3], max: [i32; 3]) -> bool {
+    in_world(min) && in_world(max) && chunks_loaded(env, min, max)
+}
+
 /// Boîte entre deux coins (bornes incluses), et son volume.
 fn bounds(a: [i32; 3], b: [i32; 3]) -> ([i32; 3], [i32; 3], i64) {
     let min = [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])];
@@ -101,6 +127,10 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let Some(block) = block_arg(cx, parsed, "tileName", "blockStates") else {
         return;
     };
+    if !env.rt.is_chunk_loaded(pos[0], pos[2]) {
+        cx.out.error("commands.setblock.outOfWorld", Vec::new());
+        return;
+    }
     // État réellement posé par BDS (échelle tournée vers le bas : vers le sud, etc.).
     let block = crate::block::support::command_state(block);
     let below = env.rt.world_block_at(pos[0], pos[1] - 1, pos[2]);
@@ -154,7 +184,7 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         );
         return;
     }
-    if !in_world(min) || !in_world(max) {
+    if !reachable(env, min, max) {
         cx.out.error("commands.fill.outOfWorld", Vec::new());
         return;
     }
@@ -164,12 +194,14 @@ pub fn fill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let block = crate::block::support::command_state(block);
     // Un échafaudage posé par `/fill` est recalculé à l'écriture (`scaffolding::after_fill`).
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
-    let filter = parsed.text("replaceTileName").map(|name| {
-        (
-            full_name(name),
-            written_states(parsed, "replaceBlockStates"),
-        )
-    });
+    let filter = if parsed.has("replaceTileName") {
+        let Some(filter) = filter_arg(cx, parsed, "replaceTileName", "replaceBlockStates") else {
+            return;
+        };
+        Some(filter)
+    } else {
+        None
+    };
     let on_shell = |p: [i32; 3]| (0..3).any(|i| p[i] == min[i] || p[i] == max[i]);
     let mut changes = Vec::new();
     // Blocs déjà prévus par cette commande : BDS pose dans l'ordre, et le pied d'un lit peut tomber sur une
@@ -257,6 +289,20 @@ pub fn clone(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     };
     let (min, max, volume) = bounds(begin, end);
+    let size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
+    let dest_max = [dest[0] + size[0], dest[1] + size[1], dest[2] + size[2]];
+    let mask = parsed.enum_value("maskMode").unwrap_or("replace");
+    let clone_mode = parsed.enum_value("cloneMode").unwrap_or("normal");
+    // BDS 1.26.70.3 checks the overlap, then the world, then the volume (`clone-2`).
+    let overlaps = (0..3).all(|i| min[i] <= dest_max[i] && dest[i] <= max[i]);
+    if overlaps && clone_mode != "force" {
+        cx.out.error("commands.clone.noOverlap", Vec::new());
+        return;
+    }
+    if !reachable(env, min, max) || !reachable(env, dest, dest_max) {
+        cx.out.error("commands.generic.outOfWorld", Vec::new());
+        return;
+    }
     if volume > MAX_VOLUME {
         cx.out.error(
             "commands.clone.tooManyBlocks",
@@ -264,25 +310,15 @@ pub fn clone(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         );
         return;
     }
-    let size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
-    let dest_max = [dest[0] + size[0], dest[1] + size[1], dest[2] + size[2]];
-    if !in_world(min) || !in_world(max) || !in_world(dest) || !in_world(dest_max) {
-        cx.out.error("commands.fill.outOfWorld", Vec::new());
-        return;
-    }
-    let mask = parsed.enum_value("maskMode").unwrap_or("replace");
-    let clone_mode = parsed.enum_value("cloneMode").unwrap_or("normal");
-    let overlaps = (0..3).all(|i| min[i] <= dest_max[i] && dest[i] <= max[i]);
-    if overlaps && clone_mode != "force" {
-        cx.out.error("commands.clone.noOverlap", Vec::new());
-        return;
-    }
     let filter = if mask == "filtered" {
-        let Some(name) = parsed.text("tileName") else {
+        if !parsed.has("tileName") {
             cx.out.error("commands.clone.filtered.error", Vec::new());
             return;
+        }
+        let Some(filter) = filter_arg(cx, parsed, "tileName", "blockStates") else {
+            return;
         };
-        Some((full_name(name), written_states(parsed, "blockStates")))
+        Some(filter)
     } else {
         None
     };

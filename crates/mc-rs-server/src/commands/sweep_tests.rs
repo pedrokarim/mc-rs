@@ -176,3 +176,43 @@ fn summon_ignores_an_unknown_event_and_a_missing_look_target() {
     let out = rt.run(&system, "summon armor_stand 100000 64 4");
     assert_eq!(keys(&out), ["commands.summon.failed"]);
 }
+
+#[test]
+fn block_commands_stop_at_the_loaded_chunks() {
+    let (system, mut rt) = setup();
+    for (line, key) in [
+        ("setblock 1000 64 0 stone", "commands.setblock.outOfWorld"),
+        ("fill 1000 64 0 1001 64 1 stone", "commands.fill.outOfWorld"),
+        (
+            "clone 1000 64 0 1001 64 1 2 64 2",
+            "commands.generic.outOfWorld",
+        ),
+        ("clone 0 64 0 1 64 1 0 319 0", "commands.clone.success"),
+        (
+            "clone 1000 64 0 1100 164 100 0 64 0",
+            "commands.generic.outOfWorld",
+        ),
+        ("clone 0 64 0 1 65 1 0 319 0", "commands.generic.outOfWorld"),
+        (
+            "clone 0 64 0 100 164 100 0 64 0",
+            "commands.clone.noOverlap",
+        ),
+    ] {
+        assert_eq!(first(&rt.run(&system, line)).message, key, "{line}");
+    }
+}
+
+#[test]
+fn block_filters_check_their_states_and_know_old_names() {
+    let (system, mut rt) = setup();
+    rt.run(&system, "setblock 0 64 0 lava_cauldron");
+    let out = rt.run(
+        &system,
+        "fill 0 64 0 0 64 0 stone replace stone [\"unknown\"=1]",
+    );
+    assert_eq!(keys(&out), ["commands.blockstate.stateError"]);
+    let out = rt.run(&system, "fill 0 64 0 0 64 0 stone replace lava_cauldron");
+    assert!(first(&out).success, "{out:?}");
+    let out = rt.run(&system, "setblock 3 64 3 oak_log [");
+    assert_eq!(first(&out).params, [" oak_log [", "", ""]);
+}

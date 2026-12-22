@@ -489,7 +489,8 @@ impl<'a> Parser<'a> {
                 _ => {}
             }
         }
-        let close = close.ok_or(at(pos))?;
+        // Without its closing bracket, the error is at the end of the line (BDS 1.26.70.3).
+        let close = close.ok_or(at(bytes.len()))?;
         let body = &self.text[pos + 1..close];
         let mut states = Vec::new();
         let mut offset = pos + 1;
