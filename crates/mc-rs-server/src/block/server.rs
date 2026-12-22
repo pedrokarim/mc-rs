@@ -246,7 +246,20 @@ fn outgoing(
             }
         }
         for (origin, writes) in groups {
-            if let [write] = writes[..] {
+            let extra: Vec<BlockWrite> = effects
+                .extra
+                .iter()
+                .filter(|(pos, ..)| pos.map(|v| v & !15) == origin)
+                .map(|&(pos, runtime_id, flags)| BlockWrite {
+                    pos,
+                    runtime_id,
+                    synced: None,
+                    flags,
+                })
+                .collect();
+            if !extra.is_empty() {
+                packets.push(sub_chunk_blocks(origin, &writes, &extra));
+            } else if let [write] = writes[..] {
                 packets.push(match write.synced {
                     Some((entity, transition)) => {
                         update_block_synced(write.pos, write.runtime_id, entity, transition)
@@ -254,7 +267,7 @@ fn outgoing(
                     None => update_block(write.pos, write.runtime_id, 0, write.flags),
                 });
             } else {
-                packets.push(sub_chunk_blocks(origin, &writes));
+                packets.push(sub_chunk_blocks(origin, &writes, &[]));
             }
         }
         let mut seen = std::collections::HashSet::new();
@@ -289,23 +302,25 @@ struct BlockWrite {
     flags: u32,
 }
 
-fn sub_chunk_blocks(origin: [i32; 3], writes: &[BlockWrite]) -> (u32, Vec<u8>) {
-    let standard = writes
-        .iter()
-        .map(|write| mc_rs_proto::packets::world::SubChunkBlockChange {
-            position: write.pos,
-            runtime_id: write.runtime_id,
-            flags: write.flags,
-            synced_entity_unique_id: write
-                .synced
-                .map_or(mc_rs_proto::packets::world::NO_SYNCED_ENTITY, |(e, _)| e),
-            synced_type: write.synced.map_or(0, |(_, t)| t as u32),
-        })
-        .collect();
+/// UpdateSubChunkBlocks of the first layer writes and of the second layer ones (`extra`).
+fn sub_chunk_blocks(
+    origin: [i32; 3],
+    writes: &[BlockWrite],
+    extra: &[BlockWrite],
+) -> (u32, Vec<u8>) {
+    let change = |write: &BlockWrite| mc_rs_proto::packets::world::SubChunkBlockChange {
+        position: write.pos,
+        runtime_id: write.runtime_id,
+        flags: write.flags,
+        synced_entity_unique_id: write
+            .synced
+            .map_or(mc_rs_proto::packets::world::NO_SYNCED_ENTITY, |(e, _)| e),
+        synced_type: write.synced.map_or(0, |(_, t)| t as u32),
+    };
     let payload = mc_rs_proto::packets::world::UpdateSubChunkBlocks {
         sub_chunk_origin: origin,
-        standard,
-        extra: Vec::new(),
+        standard: writes.iter().map(change).collect(),
+        extra: extra.iter().map(change).collect(),
     }
     .encode();
     (

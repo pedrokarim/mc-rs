@@ -118,6 +118,13 @@ pub(super) fn move_in_water(
         velocity[1],
         crate::mob_water::swims_up(entity.kind, depth),
     );
+    // Each bubble column block of the box pushes once, as for a player (BDS 1.26.70.3, `colonnes-de-bulles`).
+    velocity[1] = crate::liquid_push::bubble_push(
+        chunk_cache,
+        entity.base.position,
+        [width, height],
+        velocity[1],
+    );
     let outcome = crate::mob_physics::move_with_collisions(
         chunk_cache,
         entity.base.position.map(f64::from),

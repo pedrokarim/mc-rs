@@ -1,6 +1,7 @@
 //! Familles de blocs : à chaque nom de la palette, son comportement (`behavior_for`).
 
 pub mod attached;
+pub mod bubble;
 pub mod cake;
 pub mod connections;
 pub mod crops;
@@ -92,6 +93,8 @@ static FROSTED_ICE: snow::FrostedIce = snow::FrostedIce;
 static SNOW_LAYER: snow::SnowLayer = snow::SnowLayer;
 static CAKE: cake::Cake = cake::Cake;
 static CAKE_WITH_CANDLE: cake::CakeWithCandle = cake::CakeWithCandle;
+static COLUMN_BASE: bubble::ColumnBase = bubble::ColumnBase;
+static BUBBLE_COLUMN: bubble::BubbleColumn = bubble::BubbleColumn;
 static NOTE: note::Note = note::Note;
 static TORCH: attached::Torch = attached::Torch;
 static LADDER: attached::Ladder = attached::Ladder;
@@ -188,6 +191,8 @@ pub fn behavior_for(short: &str, id: u32) -> Option<&'static dyn Behavior> {
         "snow_layer" => return Some(&SNOW_LAYER),
         "cake" => return Some(&CAKE),
         s if s.ends_with("candle_cake") => return Some(&CAKE_WITH_CANDLE),
+        "soul_sand" | "magma" => return Some(&COLUMN_BASE),
+        "bubble_column" => return Some(&BUBBLE_COLUMN),
         "noteblock" => return Some(&NOTE),
         "tube_coral_block" | "brain_coral_block" | "bubble_coral_block" | "fire_coral_block"
         | "horn_coral_block" => return Some(&CORAL_BLOCK),

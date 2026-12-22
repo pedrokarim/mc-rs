@@ -16,6 +16,7 @@
 use mc_rs_proto::packets::player::{entity_flags, MetadataValue};
 use rand::Rng;
 
+use crate::block::families::bubble::is_column;
 use crate::entity::EntityBase;
 use crate::mob_entities::MobKind;
 use crate::world::block_registry::BLOCKS;
@@ -34,8 +35,11 @@ pub const DROWNING_DAMAGE: f32 = 2.0;
 
 /// Eau à cette position ; jamais dans un chunk pas encore chargé, qui n'est pas généré ici (un mob au bord du
 /// terrain chargé respire et nage dans la boucle principale).
-fn is_water(cache: &mut ChunkCache, x: i32, y: i32, z: i32) -> bool {
-    cache.peek_block(x, y, z) == Some(BLOCKS.water)
+// shortcut: flowing water does not carry a mob, a bubble column does; to extend with a BDS record of a mob in a current.
+pub fn is_water(cache: &ChunkCache, x: i32, y: i32, z: i32) -> bool {
+    cache
+        .peek_block(x, y, z)
+        .is_some_and(|id| id == BLOCKS.water || is_column(id))
 }
 
 /// Profondeur des pieds sous le haut de la colonne d'eau où ils se trouvent, `None` hors de l'eau.

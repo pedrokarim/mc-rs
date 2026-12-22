@@ -216,7 +216,10 @@ fn can_be_flowed_into(id: u32) -> bool {
 /// PMMP `Liquid::canFlowInto`.
 fn can_flow_into(w: &BlockWorld, p: [i32; 3]) -> bool {
     get(w, p).is_some_and(|id| {
-        can_be_flowed_into(id) && !Liquid::from_id(id).is_some_and(Liquid::is_source)
+        can_be_flowed_into(id)
+            && !Liquid::from_id(id).is_some_and(Liquid::is_source)
+            // A bubble column is a water source.
+            && !crate::block::families::bubble::is_column(id)
     })
 }
 

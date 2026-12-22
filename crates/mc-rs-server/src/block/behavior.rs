@@ -331,6 +331,10 @@ pub fn on_command_placed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
         super::families::scaffolding::on_command_placed(w, pos, id);
         return;
     }
+    if super::families::bubble::is_column(id) {
+        super::families::bubble::on_command_placed(w, pos);
+        return;
+    }
     if state::has(id, "torch_facing_direction")
         && super::families::attached::command_placed_torch(w, pos, id)
     {

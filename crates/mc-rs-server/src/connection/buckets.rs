@@ -155,7 +155,15 @@ impl Connection {
             (None, Some(l)) if l.is_source() => (l.kind, 1),
             _ => return false,
         };
-        if layer == 0 {
+        if crate::block::families::bubble::is_column(block) {
+            // The bucket takes the column with its water (BDS 1.26.70.3, `colonnes-de-bulles/seau`).
+            crate::block::world::BlockWorld::new(&mut cache).set_with_liquid(
+                pos,
+                BLOCKS.air,
+                &[(BLOCKS.air, 3)],
+            );
+            drop(cache);
+        } else if layer == 0 {
             cache.set_block(pos[0], pos[1], pos[2], BLOCKS.air);
             drop(cache);
             self.broadcast_block_layer(pos, BLOCKS.air, layer, responses);
@@ -295,6 +303,12 @@ impl Connection {
         ];
         let source = Liquid::new(kind, 0, false).id();
         let mut cache = self.chunk_cache.lock().ok()?;
+        // A bubble column is already full: the bucket empties into it and nothing changes (BDS 1.26.70.3,
+        // `colonnes-de-bulles/seau`).
+        let column = cache.get_block(clicked[0], clicked[1], clicked[2]);
+        if kind == Kind::Water && crate::block::families::bubble::is_column(column) {
+            return Some((clicked, 1));
+        }
         let accepts_water = |cache: &mut crate::world::chunk_cache::ChunkCache, p: [i32; 3]| {
             kind == Kind::Water
                 && crate::block_liquid::can_contain_liquid(cache.get_block(p[0], p[1], p[2]))

@@ -174,6 +174,7 @@ pub fn is_solid_support(block_name: &str) -> bool {
         short,
         "air"
             | "water"
+            | "bubble_column"
             | "flowing_water"
             | "lava"
             | "flowing_lava"

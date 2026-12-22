@@ -20,10 +20,19 @@ impl ExecutionContext<'_> {
             let Ok(mut cache) = self.chunk_cache.lock() else {
                 return 0;
             };
+            let requested = changes;
+            let watered = changes_in_water(&mut cache, changes);
+            let changes = watered.as_slice();
             let mut writes = {
                 let mut grid = CacheGrid(&mut cache);
                 block_writes::apply(&mut grid, changes, batch, destroy)
             };
+            // A column that came out as air is sent even over air.
+            if !batch && watered != requested && writes.entries.is_empty() {
+                writes
+                    .entries
+                    .extend(watered.iter().map(|&(pos, id)| (pos, id, 3)));
+            }
             for pos in &flowing {
                 cache.block_updates.no_self_update.remove(pos);
             }
@@ -174,6 +183,9 @@ impl BlockGrid for CacheGrid<'_> {
     }
     fn set(&mut self, pos: [i32; 3], id: u32) {
         self.0.set_block(pos[0], pos[1], pos[2], id);
+        if crate::block::families::bubble::is_column(id) {
+            self.0.set_liquid(pos[0], pos[1], pos[2], BLOCKS.water);
+        }
         // BDS ne met à jour que les voisins du bloc posé (`block::support`) ; un liquide posé ne coule
         // pas avant un changement de ses voisins.
         if crate::liquid_flow::Liquid::from_id(id).is_some() {
@@ -205,6 +217,26 @@ fn still_liquids(changes: &[BlockChange]) -> (Vec<BlockChange>, Vec<[i32; 3]>) {
         })
         .collect();
     (still, flowing)
+}
+
+/// The changes with air instead of a bubble column where there is no water: BDS 1.26.70.3 only sends the air
+/// (`blocs-masse/techniques`).
+fn changes_in_water(cache: &mut ChunkCache, changes: &[BlockChange]) -> Vec<BlockChange> {
+    let mut changes = changes.to_vec();
+    for (pos, id) in &mut changes {
+        if !crate::block::families::bubble::is_column(*id) {
+            continue;
+        }
+        let [x, y, z] = *pos;
+        let wet = [cache.get_block(x, y, z), cache.get_liquid(x, y, z)]
+            .into_iter()
+            .filter_map(crate::liquid_flow::Liquid::from_id)
+            .any(|l| l.kind == crate::liquid_flow::Kind::Water && l.is_source());
+        if !wet {
+            *id = BLOCKS.air;
+        }
+    }
+    changes
 }
 
 /// Block entities of the beds a command placed, with the packet of each one.

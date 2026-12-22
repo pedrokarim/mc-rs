@@ -31,8 +31,8 @@ use mc_rs_proto::packets::packet_id;
 use super::Connection;
 use crate::attribute::ids;
 use crate::block::families::scaffolding;
-use crate::block::state;
 use crate::effects::EffectKind;
+use crate::liquid_push::{bubble_push, water_height_percent};
 use crate::liquids;
 use crate::mob_physics;
 use crate::world::block_registry::BLOCKS;
@@ -200,10 +200,14 @@ impl Connection {
         if !self.config.movement.simulate_players {
             return [0.0; 3];
         }
-        let Ok(mut cache) = self.chunk_cache.lock() else {
+        let Ok(cache) = self.chunk_cache.lock() else {
             return [0.0; 3];
         };
-        [0.0, bubble_push(&mut cache, feet_of(eyes), 0.0), 0.0]
+        [
+            0.0,
+            bubble_push(&cache, feet_of(eyes), PLAYER_BOX, 0.0),
+            0.0,
+        ]
     }
 
     /// Input the client sent before it received a server teleport (`stale_teleport_input`). BDS 1.26.70.3 still moves
@@ -768,67 +772,15 @@ fn move_body(cache: &mut ChunkCache, body: &mut PlayerBody, motion: Motion) -> [
     blocked
 }
 
-/// [`liquids::water_height_percent`], with a bubble column as a water source: it is one in vanilla, and BDS 1.26.70.3
-/// slows a body in it as in water (suite `bulles`).
-fn water_height_percent(id: u32) -> Option<f32> {
-    liquids::water_height_percent(id)
-        .or_else(|| is_bubble_column(id).then_some(SOURCE_HEIGHT_PERCENT))
-}
-
-/// [`liquids::water_height_percent`] of a source, (0 + 1) / 9: the water fills 8/9 of its block.
-const SOURCE_HEIGHT_PERCENT: f32 = 1.0 / 9.0;
-
-fn is_bubble_column(id: u32) -> bool {
-    BLOCKS.name_for(id) == Some("minecraft:bubble_column")
-}
-
 /// Each bubble column block the body overlaps after the move pushes it once (vanilla `BubbleColumnBlock.entityInside`),
 /// after the friction and the sink of the input: BDS 1.26.70.3 moves an armor stand that way, three column blocks at a
 /// time (0.8 × v − 0.02 + 3 × 0.06 per input in an upward column, suite `bulles`). A column whose block above is air
 /// pushes harder up and lets the body fall faster down.
 fn push_by_bubble_columns(cache: &mut ChunkCache, body: &mut PlayerBody) {
-    body.velocity[1] = bubble_push(cache, body.feet, body.velocity[1]);
+    body.velocity[1] = bubble_push(cache, body.feet, PLAYER_BOX, body.velocity[1]);
 }
 
-/// Vertical velocity `vy` of a body at `feet` after the bubble columns it overlaps ([`push_by_bubble_columns`]).
-fn bubble_push(cache: &mut ChunkCache, feet: [f32; 3], mut vy: f32) -> f32 {
-    let half = PLAYER_WIDTH / 2.0 - BUBBLE_BOX_DEFLATE;
-    let blocks = |from: f32, to: f32| (from.floor() as i32)..=(to.floor() as i32);
-    let [x, y, z] = feet;
-    for bx in blocks(x - half, x + half) {
-        for bz in blocks(z - half, z + half) {
-            for by in blocks(
-                y + BUBBLE_BOX_DEFLATE,
-                y + PLAYER_HEIGHT - BUBBLE_BOX_DEFLATE,
-            ) {
-                let id = cache.get_block(bx, by, bz);
-                if !is_bubble_column(id) {
-                    continue;
-                }
-                let top = cache.get_block(bx, by + 1, bz) == BLOCKS.air;
-                let down = state::get_bool(id, "drag_down") == Some(true);
-                vy = match (down, top) {
-                    (false, false) => (vy + BUBBLE_UP).min(BUBBLE_UP_MAX),
-                    (false, true) => (vy + BUBBLE_UP_TOP).min(BUBBLE_UP_TOP_MAX),
-                    (true, false) => (vy - BUBBLE_DOWN).max(-BUBBLE_DOWN_MAX),
-                    (true, true) => (vy - BUBBLE_DOWN).max(-BUBBLE_DOWN_TOP_MAX),
-                };
-            }
-        }
-    }
-    vy
-}
-
-/// Bubble columns (vanilla `BubbleColumnBlock`): push per input and its bound, up in a column, up at its top (air above),
-/// down in a column and down at its top; the body's box is 1e-5 smaller on every side (`checkInsideBlocks`).
-const BUBBLE_UP: f32 = 0.06;
-const BUBBLE_UP_MAX: f32 = 0.7;
-const BUBBLE_UP_TOP: f32 = 0.1;
-const BUBBLE_UP_TOP_MAX: f32 = 1.8;
-const BUBBLE_DOWN: f32 = 0.03;
-const BUBBLE_DOWN_MAX: f32 = 0.3;
-const BUBBLE_DOWN_TOP_MAX: f32 = 0.9;
-const BUBBLE_BOX_DEFLATE: f32 = 1.0e-5;
+const PLAYER_BOX: [f32; 2] = [PLAYER_WIDTH, PLAYER_HEIGHT];
 
 /// The liquid around the body: water, then lava, as [`liquid_above_feet`] finds them.
 fn fluid_above_feet(cache: &mut ChunkCache, feet: [f32; 3]) -> Option<InFluid> {

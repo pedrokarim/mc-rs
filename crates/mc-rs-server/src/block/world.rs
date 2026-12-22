@@ -178,6 +178,9 @@ pub struct Effects {
     pub network_only: Vec<usize>,
     /// Positions dont le liquide de la seconde couche a changé.
     pub liquid_changed: Vec<[i32; 3]>,
+    /// Second layer writes sent with the blocks of their sub-chunk (`Extra` of the UpdateSubChunkBlocks): position,
+    /// state, flags. BDS 1.26.70.3 sends the water of a bubble column that way.
+    pub extra: Vec<([i32; 3], u32, u32)>,
     /// Paquets à diffuser tels quels (sons, particules) : identifiant et charge utile.
     pub packets: Vec<(u32, Vec<u8>)>,
     /// UpdateBlock des commandes (`/setblock`, `/fill`), envoyés avant les changements du tick : BDS écrit le bloc
@@ -315,6 +318,23 @@ impl<'a> BlockWorld<'a> {
         if had_liquid && self.get_liquid(pos) == BLOCKS.air {
             self.updates().effects.liquid_changed.push(pos);
         }
+    }
+
+    /// Writes the block and the liquid of its second layer, sent in one packet: `layers` lists the writes of the second
+    /// layer (state, flags) in the order BDS sends them, the last one stays.
+    pub fn set_with_liquid(&mut self, pos: [i32; 3], id: u32, layers: &[(u32, u32)]) {
+        if !self.is_loaded(pos) {
+            return;
+        }
+        self.cache.set_block(pos[0], pos[1], pos[2], id);
+        if let Some(&(liquid, _)) = layers.last() {
+            self.cache.set_liquid(pos[0], pos[1], pos[2], liquid);
+        }
+        let effects = &mut self.updates().effects;
+        effects.changed.push((pos, id));
+        effects
+            .extra
+            .extend(layers.iter().map(|&(liquid, flags)| (pos, liquid, flags)));
     }
 
     /// Écrit le bloc comme [`Self::set`], lié à l'entité qui tombe `entity` (`UpdateBlockSynced`).

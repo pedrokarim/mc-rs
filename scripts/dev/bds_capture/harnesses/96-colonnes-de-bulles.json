@@ -1,0 +1,1778 @@
+{
+ "suite": "colonnes-de-bulles",
+ "description": "Formation et disparition des colonnes de bulles (BDS 1.26.70.3), blocs et seconde couche, et entités poussées. Puits d'une colonne creusé dans la plateforme, base en y = 189.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -20 195 -20 20 199 20 stone"
+  },
+  {
+   "command": "/fill -20 200 -20 20 205 20 air"
+  },
+  {
+   "command": "/fill -1 206 -20 1 206 -18 stone"
+  },
+  {
+   "command": "/tp @s 0.5 207 -18.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/time set 6000"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "ame",
+   "domain": "liquides",
+   "description": "Sable des âmes posé sous dix blocs d'eau : colonne montante.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "magma",
+   "domain": "liquides",
+   "description": "Magma posé sous dix blocs d'eau : colonne descendante.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 189 0 magma"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "eau-apres-base",
+   "domain": "liquides",
+   "description": "Eau posée par /fill sur du sable des âmes déjà en place.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 air"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "base-retiree",
+   "domain": "liquides",
+   "description": "Sable des âmes remplacé par de la pierre : la colonne redevient de l'eau.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 189 0 stone"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "base-changee",
+   "domain": "liquides",
+   "description": "Sable des âmes remplacé par du magma, puis l'inverse.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 189 0 magma"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "coupee",
+   "domain": "liquides",
+   "description": "Pierre posée au milieu de la colonne, puis retirée par une source d'eau.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 194 0 stone"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/setblock 10 194 0 water"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "trouee",
+   "domain": "liquides",
+   "description": "Bloc du milieu de la colonne changé en air.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 194 0 air"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 4
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "eau-qui-tombe",
+   "domain": "liquides",
+   "description": "Source au sommet d'un puits vide sur du sable des âmes : l'eau qui tombe ne donne-t-elle rien ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 air"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 199 0 flowing_water"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "ajout-au-sommet",
+   "domain": "liquides",
+   "description": "Colonne de cinq blocs, une source ajoutée au-dessus, puis trois.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 air"
+    },
+    {
+     "command": "/fill 10 190 0 10 194 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 195 0 water"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/fill 10 196 0 10 198 0 water"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    }
+   ]
+  },
+  {
+   "name": "commande-colonne",
+   "domain": "liquides",
+   "description": "bubble_column posé par /setblock sans eau ni base, sur du sable des âmes, puis dans l'eau sans base.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 air"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 192 0 bubble_column"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "command": "/setblock 10 190 0 bubble_column"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/setblock 10 189 0 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 193 0 water"
+    },
+    {
+     "command": "/setblock 10 191 0 bubble_column"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "seau",
+   "domain": "liquides",
+   "description": "Source du sommet de la colonne reprise au seau, puis reversée.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/gamemode survival"
+    },
+    {
+     "command": "/give @s bucket"
+    },
+    {
+     "hotbar": 0
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/tp @s 10.5 200 -2.5"
+    }
+   ],
+   "steps": [
+    {
+     "use": [
+      10,
+      199,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "use": [
+      10,
+      198,
+      0
+     ],
+     "face": 1
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/tp @s 0.5 207 -18.5"
+    },
+    {
+     "command": "/gamemode creative"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       10,
+       188,
+       0
+      ],
+      "to": [
+       10,
+       202,
+       0
+      ]
+     },
+     "tolerance": 2
+    },
+    {
+     "label": "seconde couche",
+     "packets": [
+      "UpdateSubChunkBlocks"
+     ],
+     "within": {
+      "from": [
+       0,
+       176,
+       0
+      ],
+      "to": [
+       0,
+       192,
+       0
+      ]
+     },
+     "each": "Extra",
+     "fields": [
+      "BlockPos",
+      "BlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "label": "seconde couche, paquets seuls",
+     "packets": [
+      "UpdateBlock"
+     ],
+     "where": {
+      "Layer": 1
+     },
+     "within": {
+      "from": [
+       8,
+       186,
+       -2
+      ],
+      "to": [
+       12,
+       203,
+       2
+      ]
+     },
+     "fields": [
+      "Position",
+      "NewBlockRuntimeID",
+      "Flags"
+     ],
+     "order": "any"
+    },
+    {
+     "inventory": true
+    }
+   ]
+  },
+  {
+   "name": "bassin",
+   "domain": "liquides",
+   "description": "Bassin de trois sur trois et quatre de haut, sable des âmes au centre du fond : seule la colonne du centre change.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 8 195 -2 12 199 2 stone"
+    },
+    {
+     "command": "/fill 9 196 -1 11 199 1 water"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/setblock 10 195 0 soul_sand"
+    },
+    {
+     "wait": "3s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       8,
+       195,
+       -2
+      ],
+      "to": [
+       12,
+       200,
+       2
+      ]
+     },
+     "tolerance": 2
+    }
+   ]
+  },
+  {
+   "name": "cascade-voisine",
+   "domain": "liquides",
+   "description": "Colonne montante, rigole de six blocs ouverte dans la paroi à la hauteur du dernier bloc : l'eau de la colonne y coule.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/fill 11 199 0 16 199 0 air"
+    },
+    {
+     "wait": "4s"
+    }
+   ],
+   "compare": [
+    {
+     "changes": {
+      "from": [
+       9,
+       196,
+       -1
+      ],
+      "to": [
+       18,
+       200,
+       4
+      ]
+     },
+     "tolerance": 4
+    }
+   ]
+  },
+  {
+   "name": "objet-monte",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne montante, puis cherchées 4 s plus tard à l'autre bout : objet au sol.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 10.5 191 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=9,y=196,z=-1,dx=2,dy=6,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "porte-armure-monte",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne montante, puis cherchées 4 s plus tard à l'autre bout : porte-armure.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon armor_stand 10.5 191 0.5"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=armor_stand,x=9,y=196,z=-1,dx=2,dy=6,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cochon-monte",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne montante, puis cherchées 4 s plus tard à l'autre bout : cochon.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 soul_sand"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon pig 10.5 191 0.5"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=pig,x=9,y=196,z=-1,dx=2,dy=6,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "objet-descend",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne descendante, puis cherchées 4 s plus tard à l'autre bout : objet au sol.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 magma"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/kill @e[type=item]"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 10.5 198 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=9,y=189,z=-1,dx=2,dy=3,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "porte-armure-descend",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne descendante, puis cherchées 4 s plus tard à l'autre bout : porte-armure.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 magma"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon armor_stand 10.5 198 0.5"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=armor_stand,x=9,y=189,z=-1,dx=2,dy=3,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cochon-descend",
+   "domain": "liquides",
+   "description": "Entités lâchées dans une colonne descendante, puis cherchées 4 s plus tard à l'autre bout : cochon.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill 9 189 -1 11 199 1 stone"
+    },
+    {
+     "command": "/fill 10 190 0 10 199 0 water"
+    },
+    {
+     "command": "/setblock 10 189 0 magma"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon pig 10.5 198 0.5"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=pig,x=9,y=189,z=-1,dx=2,dy=3,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  }
+ ]
+}

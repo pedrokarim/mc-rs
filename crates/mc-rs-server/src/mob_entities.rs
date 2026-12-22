@@ -2790,11 +2790,8 @@ pub(crate) fn neighbour_chunks_loaded(cache: &ChunkCache, position: [f32; 3]) ->
 /// Bloc d'eau à cette position. Un chunk absent n'en a pas : le lire le générait dans la boucle principale
 /// (40-PERFORMANCE.md).
 fn in_water(cache: &ChunkCache, pos: [f32; 3]) -> bool {
-    cache.peek_block(
-        pos[0].floor() as i32,
-        pos[1].floor() as i32,
-        pos[2].floor() as i32,
-    ) == Some(BLOCKS.water)
+    let [x, y, z] = pos.map(|v| v.floor() as i32);
+    crate::mob_water::is_water(cache, x, y, z)
 }
 
 /// Le mob est-il exposé au ciel (aucun bloc opaque au-dessus, jusqu'à 64 blocs) ? Lu sans charger de chunk.
