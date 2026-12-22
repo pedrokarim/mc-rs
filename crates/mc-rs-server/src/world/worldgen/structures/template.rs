@@ -649,6 +649,13 @@ pub fn embedded_file(path: &str) -> Option<&'static [u8]> {
 type TemplateCache = HashMap<String, Option<Arc<Template>>>;
 static CACHE: LazyLock<Mutex<TemplateCache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
+/// Templates whose names are misspelled in the pools of BDS itself, which finds no file for them either.
+const MISSPELLED_BY_BDS: [&str; 3] = [
+    "village/plains/houses/plains_acessory_1",
+    "village/taiga/taiga_lamp_post_01",
+    "trial_chambers/decor/EMPTY_pot",
+];
+
 /// Gabarit `minecraft:village/plains/houses/plains_small_house_1` (ou chemin relatif sans `.nbt`).
 pub fn get(location: &str) -> Option<Arc<Template>> {
     let path = location.strip_prefix("minecraft:").unwrap_or(location);
@@ -663,7 +670,11 @@ pub fn get(location: &str) -> Option<Arc<Template>> {
     }
     .map(Arc::new);
     if loaded.is_none() {
-        tracing::warn!("gabarit de structure introuvable : {path}");
+        if MISSPELLED_BY_BDS.contains(&path) {
+            tracing::debug!("gabarit de structure introuvable : {path}");
+        } else {
+            tracing::warn!("gabarit de structure introuvable : {path}");
+        }
     }
     CACHE
         .lock()
