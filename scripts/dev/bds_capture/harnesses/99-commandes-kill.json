@@ -1,0 +1,192 @@
+{
+  "suite": "commandes-kill",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "kill-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /kill, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/kill"
+        },
+        {
+          "command": "/kill @s"
+        },
+        {
+          "command": "/kill @p"
+        },
+        {
+          "command": "/kill @a"
+        },
+        {
+          "command": "/kill @r"
+        },
+        {
+          "command": "/kill @e[type=player]"
+        },
+        {
+          "command": "/kill {bot}"
+        },
+        {
+          "command": "/kill @e[type=cow]"
+        },
+        {
+          "command": "/kill Nobody"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kill-1",
+      "domain": "commandes",
+      "description": "Lines of /kill out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon cow 2 200 2"
+        },
+        {
+          "command": "/kill @e[type=cow]"
+        },
+        {
+          "command": "/kill @e[type=cow]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon armor_stand 3 200 0"
+        },
+        {
+          "command": "/kill @e[type=armor_stand]"
+        },
+        {
+          "command": "/summon pig 2 200 2"
+        },
+        {
+          "command": "/summon pig 3 200 2"
+        },
+        {
+          "command": "/kill @e[type=pig]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/summon pig Named 2 200 2"
+        },
+        {
+          "command": "/kill @e[name=Named]"
+        },
+        {
+          "command": "/kill @e"
+        },
+        {
+          "command": "/kill"
+        },
+        {
+          "command": "/kill @s"
+        },
+        {
+          "command": "/kill Nobody"
+        },
+        {
+          "command": "/kill @e[type=unknown]"
+        },
+        {
+          "command": "/kill @s extra"
+        },
+        {
+          "command": "/kill @x"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        }
+      ]
+    }
+  ]
+}

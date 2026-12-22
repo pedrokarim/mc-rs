@@ -229,10 +229,13 @@ pub fn kill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     };
     let mut killed = Vec::new();
+    let mut spared = false;
     for target in &found {
         if target.is_player && target.gamemode == Some(1) {
+            // BDS marks this line as a success, and closes with `noTargetMatch` when nothing dies.
             cx.out
-                .error("commands.kill.attemptKillPlayerCreative", Vec::new());
+                .success("commands.kill.attemptKillPlayerCreative", Vec::new());
+            spared = true;
             continue;
         }
         if env.rt.kill_entity(target.id) {
@@ -242,6 +245,8 @@ pub fn kill(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     if !killed.is_empty() {
         cx.out
             .success("commands.kill.successful", vec![names_of(&killed)]);
+    } else if spared {
+        cx.out.error("commands.generic.noTargetMatch", Vec::new());
     }
     cx.out.count(killed.len() as u32);
 }

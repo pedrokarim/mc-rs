@@ -572,6 +572,12 @@ répond `success` sans `GameRulesChanged` ; mc-rs renvoyait le paquet.
 Quand `sendCommandFeedback` est faux avant la commande, le `CommandOutput` part avec le type `silent` (`OutputType` 2)
 au lieu de `alloutput`.
 
+#### `/kill` (suite `commandes-kill`, 2 harnais sur 2)
+
+Sur un joueur en créatif, BDS marque la ligne `attemptKillPlayerCreative` comme une réussite et ajoute
+`noTargetMatch` quand aucune cible n’est morte ; mc-rs envoyait la première ligne en échec, sans la seconde. Les
+harnais coupent `doMobLoot`, parce que `/kill @e` nomme aussi les objets au sol, tirés au hasard.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

@@ -1,4 +1,5 @@
-//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant`, `commandes-weather` and `commandes-gamerule`).
+//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant`,
+//! `commandes-weather`, `commandes-gamerule` and `commandes-kill`).
 
 use super::context::{CommandOutputBuffer, OutputLine};
 use super::test_runtime::TestRuntime;
@@ -143,4 +144,20 @@ fn gamerule_refuses_negative_numbers_for_three_rules() {
     }
     let out = rt.run(&system, "gamerule maxCommandChainLength -1");
     assert_eq!(first(&out).message, "commands.gamerule.success");
+}
+
+#[test]
+fn kill_spares_a_creative_player() {
+    let (system, mut rt) = setup();
+    rt.run(&system, "gamemode creative Steve");
+    let out = rt.run(&system, "kill Steve");
+    assert_eq!(
+        keys(&out),
+        [
+            "commands.kill.attemptKillPlayerCreative",
+            "commands.generic.noTargetMatch"
+        ]
+    );
+    assert!(first(&out).success);
+    assert_eq!(out.success_count, 0);
 }
