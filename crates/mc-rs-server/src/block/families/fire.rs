@@ -90,6 +90,59 @@ pub fn place(w: &mut BlockWorld, pos: [i32; 3]) -> bool {
     true
 }
 
+pub fn is_lava(id: u32) -> bool {
+    matches!(state::short_name(id), "lava" | "flowing_lava")
+}
+
+/// Lava sets fire to what burns around it (vanilla `LavaFluid.randomTick`; BDS 1.26.70.3 burns the planks around four
+/// sources in 15 s at speed 100, `liquides/lave-allume`; PMMP does not have it).
+pub fn lava_random_tick(w: &mut BlockWorld, pos: [i32; 3]) {
+    if !w.rules().do_fire_tick {
+        return;
+    }
+    let steps = w.rand_range(0, 2);
+    let beside = |w: &mut BlockWorld, p: [i32; 3], dy: i32| {
+        [
+            p[0] + w.rand_range(-1, 1),
+            p[1] + dy,
+            p[2] + w.rand_range(-1, 1),
+        ]
+    };
+    if steps == 0 {
+        for _ in 0..3 {
+            let target = beside(w, pos, 0);
+            let above = Facing::Up.side(target);
+            if w.is_loaded(target) && physics::is_flammable(w.get(target)) {
+                spread_from_lava(w, above, pos);
+            }
+        }
+        return;
+    }
+    let mut target = pos;
+    for _ in 0..steps {
+        target = beside(w, target, 1);
+        if !w.is_loaded(target) {
+            return;
+        }
+        let id = w.get(target);
+        if id == BLOCKS.air {
+            if Fire::has_adjacent_flammable_blocks(w, target) {
+                spread_from_lava(w, target, pos);
+                return;
+            }
+        } else if physics::is_solid(id) {
+            return;
+        }
+    }
+}
+
+fn spread_from_lava(w: &mut BlockWorld, target: [i32; 3], source: [i32; 3]) {
+    if w.get(target) == BLOCKS.air {
+        let fire = with_connections(w, target, BLOCKS.get("minecraft:fire"));
+        w.spread(target, fire, source);
+    }
+}
+
 /// Feu (`age` 0 à 15).
 pub struct Fire;
 
@@ -468,5 +521,97 @@ mod tests {
             effects.entities.as_slice(),
             [EntityRequest::PrimedTnt { fuse: 80, .. }]
         ));
+    }
+
+    /// BDS 1.26.70.3, `liquides/lave-allume`.
+    #[test]
+    fn lava_lights_the_planks_beside_it() {
+        let mut cache = flat_cache("lava-fire");
+        let y = ground(&mut cache);
+        let planks = BLOCKS.get("minecraft:oak_planks");
+        for x in -1..=1 {
+            for z in -1..=1 {
+                let block = if x == 0 && z == 0 {
+                    BLOCKS.get("minecraft:lava")
+                } else {
+                    planks
+                };
+                cache.set_block(x, y, z, block);
+            }
+        }
+        for _ in 0..200 {
+            lava_random_tick(&mut BlockWorld::new(&mut cache), [0, y, 0]);
+        }
+        let lit = (-2..=2)
+            .any(|x| (-2..=2).any(|z| state::short_name(cache.get_block(x, y + 1, z)) == "fire"));
+        assert!(lit);
+    }
+
+    /// A lake of 8 × 8 lava sources level with the ground, and the ticks of its chunk at speed 100.
+    fn lava_lake(name: &str) -> (crate::world::chunk_cache::ChunkCache, i32) {
+        let mut cache = flat_cache(name);
+        let y = ground(&mut cache);
+        for x in 4..12 {
+            for z in 4..12 {
+                cache.set_block(x, y - 1, z, BLOCKS.get("minecraft:lava"));
+            }
+        }
+        cache.block_updates.rules.random_tick_speed = 100;
+        cache.block_updates.rules.tick_radius = 0;
+        (cache, y)
+    }
+
+    fn fires(cache: &crate::world::chunk_cache::ChunkCache, y: i32) -> Vec<[i32; 3]> {
+        let mut found = Vec::new();
+        for x in 0..16 {
+            for z in 0..16 {
+                for dy in -1..=6 {
+                    if state::short_name(block(cache, [x, y + dy, z])) == "fire" {
+                        found.push([x, y + dy, z]);
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// A lake of the terrain lights nothing by itself, and its fire stays against what burns.
+    #[test]
+    fn a_lava_lake_only_burns_what_touches_its_fire() {
+        let (mut cache, y) = lava_lake("lava-lake");
+        for _ in 0..200 {
+            crate::block::updater::tick(&mut cache, &[(0, 0)]);
+        }
+        assert!(fires(&cache, y).is_empty(), "fire over bare ground");
+
+        let planks: Vec<[i32; 3]> = (4..12).map(|x| [x, y, 3]).collect();
+        for p in &planks {
+            cache.set_block(p[0], p[1], p[2], BLOCKS.get("minecraft:oak_planks"));
+        }
+        let mut lit = false;
+        for _ in 0..400 {
+            crate::block::updater::tick(&mut cache, &[(0, 0)]);
+            for fire in fires(&cache, y) {
+                lit = true;
+                let near = planks
+                    .iter()
+                    .any(|p| (0..3).map(|axis| (p[axis] - fire[axis]).abs()).sum::<i32>() <= 1);
+                assert!(near, "fire away from the planks: {fire:?}");
+            }
+        }
+        assert!(lit);
+    }
+
+    #[test]
+    fn lava_lights_nothing_without_do_fire_tick() {
+        let (mut cache, y) = lava_lake("lava-rule");
+        cache.block_updates.rules.do_fire_tick = false;
+        for x in 4..12 {
+            cache.set_block(x, y, 3, BLOCKS.get("minecraft:oak_planks"));
+        }
+        for _ in 0..300 {
+            crate::block::updater::tick(&mut cache, &[(0, 0)]);
+        }
+        assert!(fires(&cache, y).is_empty());
     }
 }

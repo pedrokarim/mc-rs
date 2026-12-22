@@ -268,7 +268,8 @@ static TABLE: LazyLock<Table> = LazyLock::new(|| {
     let mut random = Vec::with_capacity(count as usize);
     for id in 0..count {
         let behavior = families::behavior_for(state::short_name(id), id);
-        random.push(behavior.is_some_and(|b| b.ticks_randomly(id)));
+        let lava = families::fire::is_lava(id);
+        random.push(lava || behavior.is_some_and(|b| b.ticks_randomly(id)));
         behaviors.push(behavior);
     }
     Table { behaviors, random }
@@ -349,6 +350,10 @@ pub fn on_command_placed(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
 }
 
 pub fn on_random_tick(w: &mut BlockWorld, pos: [i32; 3], id: u32) {
+    if families::fire::is_lava(id) {
+        families::fire::lava_random_tick(w, pos);
+        return;
+    }
     if let Some(b) = of(id) {
         b.on_random_tick(w, pos, id);
     }
