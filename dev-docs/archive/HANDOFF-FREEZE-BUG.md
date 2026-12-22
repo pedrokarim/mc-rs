@@ -122,7 +122,7 @@ Tout est déjà câblé et fonctionnel :
   `.claude/commands/launch.md` et `CLAUDE.md`).
 - **Watchdog** (`crates/mc-rs-server/src/watchdog.rs`) : thread OS dédié.
   `checkpoint(id)` incrémente un heartbeat ET stocke la phase ; `beat()` idem.
-  Si heartbeat gelé > 6 s → `logs/FREEZE-<ts>.log` avec la phase bloquée.
+  Si heartbeat gelé > 3 s (6 s avant le 22/12/2026) → `logs/FREEZE-<ts>.log` avec la phase bloquée.
   Log "alive: heartbeat=N last_phase=[i] nom" toutes les 20 s.
   Checkpoints semés dans `main.rs` (0=loop-top,1=recv,2=accept,3=peer_events@recv,
   4=tick-start,5=tick_sessions,6=world_tick,7=game_tick,9=mob_tick,10=item_tick,

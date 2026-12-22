@@ -25,7 +25,7 @@ static HEARTBEAT: AtomicU64 = AtomicU64::new(0);
 static CHECKPOINT: AtomicUsize = AtomicUsize::new(0);
 
 /// Secondes sans progression avant de déclarer un gel.
-const STALL_SECS: u64 = 6;
+const STALL_SECS: u64 = 3;
 /// Période du log de preuve-de-vie (visibilité continue même sans gel).
 const HEARTBEAT_LOG_SECS: u64 = 20;
 
