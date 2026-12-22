@@ -83,12 +83,31 @@ fn population_cap(population: Population, dimension: i32, place: SpawnPlace) -> 
 /// feuilles de chêne à 4 blocs au-dessus de l'herbe sur la moitié de l'anneau) : 0 mob sur les
 /// feuilles, 19 dessous, 21 sur la moitié à découvert ; mc-rs en faisait 22, 78 et 17, le sol sous
 /// les feuilles comptant comme une grotte.
-// shortcut: seules les feuilles sont relevées ; verre, glace et autres blocs que Bedrock refuse
-// peut-être comme sol restent des sols, à mesurer de la même façon si un écart apparaît.
+// shortcut: seules les feuilles et la glace (`hides_no_surface`) sont relevées ; verre et autres blocs que Bedrock
+// refuse peut-être comme sol restent des sols, à mesurer de la même façon si un écart apparaît.
 fn is_skipped_ground(runtime_id: u32) -> bool {
     BLOCKS
         .name_for(runtime_id)
         .is_some_and(|name| name.ends_with("_leaves") || name.ends_with("_leaves_flowered"))
+}
+
+/// Ground that lets the points below it count as surface: BDS 1.26.70.3 puts drowned, fish and squids of the frozen
+/// ocean under its ice, whose rules only accept the surface, and zombies and strays on top of the same ice.
+fn hides_no_surface(runtime_id: u32) -> bool {
+    BLOCKS.name_for(runtime_id) == Some("minecraft:ice")
+}
+
+/// Does the block hold water, alone or around a plant? Drowned and fish appear among kelp and seagrass, land monsters
+/// do not (BDS 1.26.70.3, no zombie, creeper nor skeleton at the bottom of four seas).
+fn holds_water(cache: &ChunkCache, [x, y, z]: [i32; 3], block: u32) -> bool {
+    let is_water =
+        |id: u32| crate::block_attachment::is_water(BLOCKS.name_for(id).unwrap_or_default());
+    is_water(block)
+        || matches!(
+            BLOCKS.name_for(block),
+            Some("minecraft:bubble_column" | "minecraft:kelp" | "minecraft:seagrass")
+        )
+        || cache.peek_liquid(x, y, z).is_some_and(is_water)
 }
 
 /// Le bloc a-t-il un dessus plein (une boîte de collision qui couvre toute sa face du haut) ?
@@ -247,7 +266,9 @@ impl Pass<'_> {
             }
             if has_full_top(block) && collision_boxes(above).is_empty() {
                 self.attempt_at(rng, [x, y + 1, z], block, above, place);
-                place = SpawnPlace::Cave;
+                if !hides_no_surface(block) {
+                    place = SpawnPlace::Cave;
+                }
             }
             above = block;
         }
@@ -271,7 +292,7 @@ impl Pass<'_> {
         let [x, y, z] = pos;
         let at_name = BLOCKS.name_for(at).unwrap_or("");
         let bubbles = at_name == "minecraft:bubble_column";
-        let underwater = bubbles || crate::block_attachment::is_water(at_name);
+        let underwater = holds_water(self.cache, pos, at);
         let in_lava = matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava");
         let biome_tags: &[String] =
             crate::biomes_vanilla::for_biome(self.cache.biome_identifier_at(x, y, z))
@@ -620,6 +641,13 @@ mod tests {
         let ground = BLOCKS.stone;
         assert!(!accepts_point(lava, ground, false, 30.0));
         assert!(accepts_point(lava, ground, true, 30.0));
+    }
+
+    #[test]
+    fn only_plain_ice_leaves_the_surface_open() {
+        let id = |name: &str| crate::block::state::default_state(name).expect("block");
+        assert!(hides_no_surface(id("minecraft:ice")));
+        assert!(!hides_no_surface(id("minecraft:stone")));
     }
 
     #[test]
