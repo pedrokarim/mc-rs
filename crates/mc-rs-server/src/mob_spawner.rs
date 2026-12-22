@@ -321,7 +321,7 @@ impl Pass<'_> {
             for c in &rule.conditions {
                 if (!c.event_driven && c.weight == 0)
                     || c.underwater != underwater
-                    || c.lava != in_lava
+                    || (in_lava && !c.lava)
                     || (bubbles && c.no_bubbles)
                 {
                     continue;
@@ -412,14 +412,7 @@ impl Pass<'_> {
         {
             return;
         }
-        // BDS vérifie le bloc et la distance à 0x141da149e. Un échec ne relance pas le tirage.
-        let (min_distance, max_distance) = condition
-            .distance
-            .unwrap_or((MIN_PLAYER_DISTANCE, MAX_PLAYER_DISTANCE));
-        if distance < min_distance
-            || distance > max_distance
-            || !condition.block_allows(BLOCKS.name_for(ground).unwrap_or(""))
-        {
+        if !accepts_point(condition, ground, in_lava, distance) {
             return;
         }
 
@@ -435,6 +428,22 @@ impl Pass<'_> {
         };
         self.spawn_herd(rng, choice, site);
     }
+}
+
+/// Block, lava and distance of the condition drawn, checked by BDS after the draw (0x141da149e): a failure does not draw
+/// again.
+///
+/// A lava rule takes part in the draw on dry ground, then fails: with the strider (weight 20) against 16 for the
+/// endermen of the warped forest and 26 for the mobs of the crimson forest, 44% and 57% of the draws succeed; BDS
+/// 1.26.70.3 made 40% (41 against 102) and 59% (16 against 27) of what mc-rs made without it.
+// shortcut: deduced from these two forests, to check on the binary if a Nether rate differs again.
+fn accepts_point(condition: &Condition, ground: u32, in_lava: bool, distance: f32) -> bool {
+    let (min, max) = condition
+        .distance
+        .unwrap_or((MIN_PLAYER_DISTANCE, MAX_PLAYER_DISTANCE));
+    (in_lava || !condition.lava)
+        && (min..=max).contains(&distance)
+        && condition.block_allows(BLOCKS.name_for(ground).unwrap_or(""))
 }
 
 /// BDS 1.26.66.1, 0x141da1429–0x141da1454 : arrondit le carré du tirage étalé sur les bornes.
@@ -602,6 +611,15 @@ mod tests {
         assert_eq!(counted.len(), 1);
         assert_eq!((counted[0].kind, counted[0].chunk), (MobKind::Cow, (2, 0)));
         assert!(counted_mobs(&mobs, 1).is_empty());
+    }
+
+    #[test]
+    fn a_strider_drawn_on_dry_ground_fails() {
+        let rule = rules::for_entity("minecraft:strider").expect("strider");
+        let lava = rule.conditions.iter().find(|c| c.lava).expect("lava rule");
+        let ground = BLOCKS.stone;
+        assert!(!accepts_point(lava, ground, false, 30.0));
+        assert!(accepts_point(lava, ground, true, 30.0));
     }
 
     #[test]
