@@ -150,6 +150,11 @@ impl Pass<'_> {
     fn group_size<R: Rng>(&self, rng: &mut R, choice: &Choice, herd: &Herd, site: &Site) -> usize {
         // BDS 1.26.66.1, 0x141da1552 et 0x141da15c6 : les places du plafond global et de la
         // densité réduisent la taille demandée. Le plafond de population est vérifié à 0x141da186b.
+        // The zombified piglin asks for two to four and always comes alone: 118 out of 118 in three biomes of the Nether on
+        // BDS 1.26.70.3, where the piglins of the same places come in groups.
+        if choice.kind == MobKind::ZombifiedPiglin {
+            return 1;
+        }
         let size = herd_size(herd.size, rng.gen()) as usize;
         let size = size.min(GLOBAL_CAP.saturating_sub(self.counted.len()));
         let density = match site.place {
@@ -382,6 +387,12 @@ mod tests {
         assert!((0.20..0.30).contains(&rabbit), "{rabbit}");
         assert!((0.03..0.075).contains(&cow), "{cow}");
         assert_eq!(creeper, 0.0);
+    }
+
+    #[test]
+    fn zombified_piglins_come_alone() {
+        let herds = spawn(MobKind::ZombifiedPiglin, 0, 50);
+        assert!(herds.iter().all(|herd| herd.len() == 1));
     }
 
     #[test]
