@@ -23,6 +23,7 @@ use rand::Rng;
 
 use super::celebration::Celebration;
 use super::march::March;
+use super::patrol_walk::Patrols;
 use crate::connection::Connection;
 use crate::effects::{EffectInstance, EffectKind};
 use crate::entity_interact::villager_life::poi::VillageArea;
@@ -70,6 +71,7 @@ pub struct Raids {
     watches: HashMap<i64, Watch>,
     next_id: u32,
     tick: u64,
+    patrols: Patrols,
 }
 
 /// Ce que le raid suit d'un joueur d'un tick à l'autre.
@@ -140,6 +142,7 @@ impl Raids {
         self.watch_players(ctx);
         let difficulty = ctx.server_state.effective_difficulty();
         let mut rng = rand::thread_rng();
+        self.patrols.tick(ctx, worlds, &mut rng);
         self.resume(ctx);
         self.follow_chunks(ctx, &mut rng);
         let mut ended = Vec::new();

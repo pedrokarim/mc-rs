@@ -16,8 +16,6 @@ use crate::mob_entities::{MobEntity, MobKind};
 const FLAG_CAPTAIN: u32 = 82;
 
 /// Rôle d'un illageois dans un groupe.
-// shortcut: le rôle ne change pas encore la marche (capitaine vers un bloc à 512 blocs, `move_to_random_block` ;
-// suiveurs à 5 blocs de lui, `follow_target_leader`), à brancher avec la marche des raids vers le village.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IllagerRole {
     /// Capitaine de patrouille (`minecraft:patrol_captain`) : il marche vers un bloc au hasard

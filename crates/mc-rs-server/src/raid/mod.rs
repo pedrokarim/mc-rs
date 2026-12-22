@@ -8,6 +8,7 @@ pub mod captain;
 pub mod celebration;
 pub mod march;
 pub mod patrol;
+pub mod patrol_walk;
 pub mod raids;
 pub mod waves;
 

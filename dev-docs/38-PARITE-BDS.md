@@ -1273,12 +1273,20 @@ mc-rs lit maintenant les conditions déclenchées par un événement (`crate::ra
 âge du monde (`current_tick` de `level.dat.json`), minuteur par identifiant, joueur hors d'un village. Une condition
 ouverte passe avant le tirage au poids. Écarts restants :
 
-- le capitaine ne marche pas vers un bloc lointain et ses suiveurs ne le suivent pas ;
+- la direction du capitaine est tirée au hasard dans un carré de 512 blocs ; les deux capitaines relevés sont partis vers
+  les x négatifs, trop peu pour en tirer une règle ;
 - le filtre du village ne lit que les bornes élargies de `village_border_tolerance`, pas la portée `distance` ;
 - les minuteurs des délais ne sont pas sauvegardés : un redémarrage les relance ;
 - à la mort d'un capitaine, BDS lâche son équipement avant la fiole de la table de butin, mc-rs la fiole d'abord ;
 - chez BDS, les patrouilles de la copie sont arrivées toutes les 3 à 5 s, contre 2 à 4 s chez mc-rs. Le banc ne compare
   pas ce rythme : la règle du jeu le règle à dix minutes.
+
+La marche est relevée par la suite `patrouilles-marche` (deux patrouilles suivies 40 s). Le capitaine avance sans arrêt
+à 1,6 bloc/s, 62 blocs presque en ligne droite. Ses suiveurs partent quand il est à 5 blocs environ, puis vont d'un point à
+l'autre autour de lui à 3,3 blocs/s, devant comme derrière. L'écart de vitesse moyenne du premier essai (3,14 chez BDS
+contre 4,08 chez mc-rs) venait du chemin : sans marche de patrouille, les pillards de mc-rs flânaient à leur pleine
+vitesse, avec des arrêts. mc-rs suit maintenant ces règles (`raid/patrol_walk.rs`) : les deux
+harnais passent, avec 3,07 et 3,15 blocs/s contre 3,40 et 3,14 chez BDS, capitaine et suiveurs confondus.
 
 ### Raids
 

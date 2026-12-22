@@ -1,0 +1,130 @@
+{
+  "suite": "patrouilles-marche",
+  "description": "Marche d'une patrouille de pillards sur BDS 1.26.70.3 : capitaine vers un bloc lointain (move_to_random_block, 512 blocs) et ses trois suiveurs (follow_target_leader). Monde plat, joueur en créatif.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "difficulty": "normal",
+    "tick_distance": 8
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "gamerule doMobLoot false"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/tp @s 0.5 -60 6.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "marche-1",
+      "domain": "raids",
+      "description": "Un capitaine et trois suiveurs invoqués au même point, suivis pendant 40 s.",
+      "steps": [
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/summon pillager 0.5 -60 0.5 0 0 minecraft:promote_to_patrol_captain"
+        },
+        {
+          "command": "/summon pillager 0.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "command": "/summon pillager 0.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "command": "/summon pillager 0.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "wait": "40s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "motion": {
+            "actor_type": "minecraft:pillager",
+            "stat": "speed"
+          },
+          "tolerance": 0.2
+        }
+      ]
+    },
+    {
+      "name": "marche-2",
+      "domain": "raids",
+      "description": "Un capitaine et trois suiveurs invoqués au même point, suivis pendant 40 s.",
+      "steps": [
+        {
+          "command": "/tp @s 2000.5 -60 6.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/summon pillager 2000.5 -60 0.5 0 0 minecraft:promote_to_patrol_captain"
+        },
+        {
+          "command": "/summon pillager 2000.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "command": "/summon pillager 2000.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "command": "/summon pillager 2000.5 -60 0.5 0 0 minecraft:spawn_as_patrol_follower"
+        },
+        {
+          "wait": "40s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "motion": {
+            "actor_type": "minecraft:pillager",
+            "stat": "speed"
+          },
+          "tolerance": 0.2
+        }
+      ]
+    }
+  ]
+}
