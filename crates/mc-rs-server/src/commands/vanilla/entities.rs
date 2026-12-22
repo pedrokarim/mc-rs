@@ -8,8 +8,8 @@ use super::{addr_of, name_of, names_of, targets, Env};
 use crate::commands::context::CommandCx;
 use crate::commands::names;
 
-/// Limite verticale au-delà de laquelle BDS refuse d'invoquer (`commands.summon.outOfWorld`).
-const WORLD_LIMIT: f64 = 30_000_000.0;
+/// Pitch BDS keeps from a written angle of 90 degrees or more (`/summon … 400 100`, suite `commandes-summon`).
+const MAX_WRITTEN_PITCH: f32 = 89.9;
 
 fn full_type(value: &str) -> String {
     let lower = value.to_ascii_lowercase();
@@ -45,40 +45,35 @@ pub fn summon(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         .coords("spawnPos")
         .map(|c| c.resolve_centered(cx.origin.anchor_position(), cx.origin.rotation))
         .unwrap_or(cx.origin.position);
-    if feet[0].abs() > WORLD_LIMIT || feet[2].abs() > WORLD_LIMIT {
-        cx.out.error("commands.summon.outOfWorld", Vec::new());
+    if !env
+        .rt
+        .is_chunk_loaded(feet[0].floor() as i32, feet[2].floor() as i32)
+    {
+        cx.out.error("commands.summon.failed", Vec::new());
         return;
     }
-    let look_target = if let Some(position) = super::position(cx, parsed, "lookAtPosition") {
+    let look_target = if let Some(position) = super::centered_position(cx, parsed, "lookAtPosition")
+    {
         Some(position)
-    } else if let Some(target) = parsed.target("lookAtEntity") {
-        let Some(found) = targets(env, cx, target) else {
-            return;
-        };
-        found.first().map(|e| e.position.map(f64::from))
     } else {
-        None
+        // Without a target, BDS says so and still summons, facing south.
+        parsed
+            .target("lookAtEntity")
+            .and_then(|target| targets(env, cx, target))
+            .and_then(|found| found.first().map(|e| e.position.map(f64::from)))
     };
     let rotation = match look_target {
         Some(target) => look_at(feet, target),
         None => [
-            parsed.float("yRot").unwrap_or(0.0),
-            parsed.float("xRot").unwrap_or(0.0),
+            (parsed.float("yRot").unwrap_or(0.0) + 180.0).rem_euclid(360.0) - 180.0,
+            parsed
+                .float("xRot")
+                .unwrap_or(0.0)
+                .clamp(-MAX_WRITTEN_PITCH, MAX_WRITTEN_PITCH),
         ],
     };
+    // BDS summons without a word when the entity does not know the event.
     let event = parsed.text("spawnEvent");
-    if let Some(event) = event {
-        // `villager` désigne `villager_v2` chez BDS : les événements sont ceux du type invoqué.
-        let summoned = crate::mob_entities::MobKind::parse(&entity_type)
-            .map_or(entity_type.clone(), |kind| kind.actor_type().to_string());
-        if names::entity_events(&summoned).is_some_and(|e| !e.iter().any(|n| n == event)) {
-            cx.out.error(
-                "commands.event.error.failed",
-                vec![event.to_string(), entity_type.clone()],
-            );
-            return;
-        }
-    }
     let name = parsed.text("nameTag").map(str::to_string);
     match spawn(
         env,

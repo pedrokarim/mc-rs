@@ -1,0 +1,1242 @@
+{
+  "suite": "commandes-summon",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "summon-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /summon, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "console": "gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand"
+        },
+        {
+          "command": "/summon minecraft:slime"
+        },
+        {
+          "command": "/summon minecraft:armadillo"
+        },
+        {
+          "command": "/summon minecraft:ocelot"
+        },
+        {
+          "command": "/summon minecraft:zombie_villager"
+        },
+        {
+          "command": "/summon minecraft:cave_spider"
+        },
+        {
+          "command": "/summon minecraft:endermite"
+        },
+        {
+          "command": "/summon minecraft:camel_husk"
+        },
+        {
+          "command": "/summon pig"
+        },
+        {
+          "command": "/summon happy_ghast"
+        },
+        {
+          "command": "/summon goat"
+        },
+        {
+          "command": "/summon drowned"
+        },
+        {
+          "command": "/summon guardian"
+        },
+        {
+          "command": "/summon zoglin"
+        },
+        {
+          "command": "/summon ender_crystal"
+        },
+        {
+          "command": "/summon npc"
+        },
+        {
+          "command": "/summon slime"
+        },
+        {
+          "command": "/summon MINECRAFT:SLIME"
+        },
+        {
+          "command": "/summon armadillo"
+        },
+        {
+          "command": "/summon MINECRAFT:ARMADILLO"
+        },
+        {
+          "command": "/summon ocelot"
+        },
+        {
+          "command": "/summon MINECRAFT:OCELOT"
+        },
+        {
+          "command": "/summon zombie_villager"
+        },
+        {
+          "command": "/summon MINECRAFT:ZOMBIE_VILLAGER"
+        },
+        {
+          "command": "/summon cave_spider"
+        },
+        {
+          "command": "/summon MINECRAFT:CAVE_SPIDER"
+        },
+        {
+          "command": "/summon endermite"
+        },
+        {
+          "command": "/summon MINECRAFT:ENDERMITE"
+        },
+        {
+          "command": "/summon camel_husk"
+        },
+        {
+          "command": "/summon MINECRAFT:CAMEL_HUSK"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand 0.5 200 0.5"
+        },
+        {
+          "command": "/summon armor_stand ^ ^ ^1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ ~1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 0.5"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 ~"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 ~1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 0.5"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 abort_sheltering"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 got_out_of_powder_snow"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 minecraft:turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 pickup_item_delay_complete"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 wololo"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:ATE_LILY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:BECOME_FAST_FLAT"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:BECOME_STICKY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:DISABLE_MODE_SWITCHER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:FROM_PLAYER_SPAWNED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:MELEE_MODE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:ON_SADDLED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:REMOVE_OXIDATION_LAYER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:SPAWN_COLD"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:SPAWN_WITH_RIDER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:STOP_SITTING"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 MINECRAFT:TURN_ORANGE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ 1 1 abort_sheltering sweep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:armor_stand",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Pitch",
+            "Yaw",
+            "HeadYaw",
+            "BodyYaw"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "summon-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /summon, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "console": "gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand sweep"
+        },
+        {
+          "command": "/summon minecraft:slime sweep"
+        },
+        {
+          "command": "/summon minecraft:armadillo sweep"
+        },
+        {
+          "command": "/summon minecraft:ocelot sweep"
+        },
+        {
+          "command": "/summon minecraft:zombie_villager sweep"
+        },
+        {
+          "command": "/summon minecraft:cave_spider sweep"
+        },
+        {
+          "command": "/summon minecraft:endermite sweep"
+        },
+        {
+          "command": "/summon minecraft:camel_husk sweep"
+        },
+        {
+          "command": "/summon pig sweep"
+        },
+        {
+          "command": "/summon happy_ghast sweep"
+        },
+        {
+          "command": "/summon goat sweep"
+        },
+        {
+          "command": "/summon drowned sweep"
+        },
+        {
+          "command": "/summon guardian sweep"
+        },
+        {
+          "command": "/summon zoglin sweep"
+        },
+        {
+          "command": "/summon ender_crystal sweep"
+        },
+        {
+          "command": "/summon npc sweep"
+        },
+        {
+          "command": "/summon slime sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:SLIME sweep"
+        },
+        {
+          "command": "/summon armadillo sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:ARMADILLO sweep"
+        },
+        {
+          "command": "/summon ocelot sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:OCELOT sweep"
+        },
+        {
+          "command": "/summon zombie_villager sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:ZOMBIE_VILLAGER sweep"
+        },
+        {
+          "command": "/summon cave_spider sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:CAVE_SPIDER sweep"
+        },
+        {
+          "command": "/summon endermite sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:ENDERMITE sweep"
+        },
+        {
+          "command": "/summon camel_husk sweep"
+        },
+        {
+          "command": "/summon MINECRAFT:CAMEL_HUSK sweep"
+        },
+        {
+          "command": "/summon armor_stand sweep ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand sweep 0.5 200 0.5"
+        },
+        {
+          "command": "/summon armor_stand sweep ^ ^ ^1"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:armor_stand",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Pitch",
+            "Yaw",
+            "HeadYaw",
+            "BodyYaw"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "summon-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /summon, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "console": "gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:slime ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:armadillo ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:ocelot ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:zombie_villager ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:cave_spider ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:endermite ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon minecraft:camel_husk ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon pig ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon happy_ghast ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon goat ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon drowned ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon guardian ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon zoglin ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon ender_crystal ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon npc ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon slime ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:SLIME ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon armadillo ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:ARMADILLO ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon ocelot ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:OCELOT ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon zombie_villager ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:ZOMBIE_VILLAGER ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon cave_spider ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:CAVE_SPIDER ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon endermite ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:ENDERMITE ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon camel_husk ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon MINECRAFT:CAMEL_HUSK ~ ~ ~ facing ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand 0.5 200 0.5 facing ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand ^ ^ ^1 facing ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing 0.5 200 0.5"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ^ ^ ^1"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ abort_sheltering"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ got_out_of_powder_snow"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ minecraft:turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ pickup_item_delay_complete"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ wololo"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:ATE_LILY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:BECOME_FAST_FLAT"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:BECOME_STICKY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:DISABLE_MODE_SWITCHER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:FROM_PLAYER_SPAWNED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:MELEE_MODE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:ON_SADDLED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:REMOVE_OXIDATION_LAYER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:SPAWN_COLD"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:SPAWN_WITH_RIDER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:STOP_SITTING"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ MINECRAFT:TURN_ORANGE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing ~ ~ ~ abort_sheltering sweep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:armor_stand",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Pitch",
+            "Yaw",
+            "HeadYaw",
+            "BodyYaw"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "summon-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /summon, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "console": "gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:slime ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:armadillo ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:ocelot ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:zombie_villager ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:cave_spider ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:endermite ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon minecraft:camel_husk ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon pig ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon happy_ghast ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon goat ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon drowned ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon guardian ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon zoglin ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon ender_crystal ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon npc ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon slime ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:SLIME ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon armadillo ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:ARMADILLO ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon ocelot ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:OCELOT ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon zombie_villager ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:ZOMBIE_VILLAGER ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon cave_spider ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:CAVE_SPIDER ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon endermite ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:ENDERMITE ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon camel_husk ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon MINECRAFT:CAMEL_HUSK ~ ~ ~ facing @s"
+        },
+        {
+          "command": "/summon armor_stand 0.5 200 0.5 facing @s"
+        },
+        {
+          "command": "/summon armor_stand ^ ^ ^1 facing @s"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @p"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @a"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @r"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @e[type=player]"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing {bot}"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @e[type=cow]"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing Nobody"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s abort_sheltering"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s got_out_of_powder_snow"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s minecraft:turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s pickup_item_delay_complete"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s wololo"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s ate_lily"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:ATE_LILY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s become_fast_flat"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:BECOME_FAST_FLAT"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s become_sticky"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:BECOME_STICKY"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s disable_mode_switcher"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:DISABLE_MODE_SWITCHER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s from_player_spawned"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:FROM_PLAYER_SPAWNED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s melee_mode"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:MELEE_MODE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s on_saddled"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:ON_SADDLED"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s remove_oxidation_layer"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:REMOVE_OXIDATION_LAYER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s spawn_cold"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:SPAWN_COLD"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s spawn_with_rider"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:SPAWN_WITH_RIDER"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s stop_sitting"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:STOP_SITTING"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s turn_orange"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s MINECRAFT:TURN_ORANGE"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~ facing @s abort_sheltering sweep"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:armor_stand",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Pitch",
+            "Yaw",
+            "HeadYaw",
+            "BodyYaw"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    },
+    {
+      "name": "summon-4",
+      "domain": "commandes",
+      "description": "Lines of /summon out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule doMobLoot false"
+        },
+        {
+          "console": "gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamemode creative @s"
+        },
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/tp @s 0.5 200 0.5 0 0"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/summon armor_stand 2 200 2 90"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 90 45"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 ~ ~"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 ~10 ~10"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 400 100"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 facing @s"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 facing 0 200 0"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 facing 2 200 2"
+        },
+        {
+          "command": "/summon armor_stand ~ ~ ~"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 facing Nobody"
+        },
+        {
+          "command": "/summon armor_stand"
+        },
+        {
+          "command": "/summon armor_stand Named"
+        },
+        {
+          "command": "/summon armor_stand Named ~ ~ ~2"
+        },
+        {
+          "command": "/summon armor_stand \"Two words\" 2 200 2"
+        },
+        {
+          "command": "/summon armor_stand \"\" 2 200 2"
+        },
+        {
+          "command": "/summon armor_stand 2 400 2"
+        },
+        {
+          "command": "/summon armor_stand 2 -65 2"
+        },
+        {
+          "command": "/summon armor_stand 2 -64 2"
+        },
+        {
+          "command": "/summon armor_stand 100000 200 2"
+        },
+        {
+          "command": "/summon armor_stand 30000001 200 2"
+        },
+        {
+          "command": "/summon"
+        },
+        {
+          "command": "/summon unknown"
+        },
+        {
+          "command": "/summon player"
+        },
+        {
+          "command": "/summon item"
+        },
+        {
+          "command": "/summon xp_orb"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 0 0 minecraft:unknown"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 0 0 minecraft:become_sticky Named"
+        },
+        {
+          "command": "/summon armor_stand 2 200"
+        },
+        {
+          "command": "/summon Armor_Stand 2 200 2"
+        },
+        {
+          "command": "/summon minecraft:armor_stand 2 200 2"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 -400 -100"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 200 90"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 -10 -10"
+        },
+        {
+          "command": "/summon armor_stand 2 200 2 180 89"
+        },
+        {
+          "command": "/summon cow 2 200 2 0 0 minecraft:unknown"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "AddActor"
+          ],
+          "actor_type": "minecraft:armor_stand",
+          "fields": [
+            "EntityType",
+            "Position",
+            "Pitch",
+            "Yaw",
+            "HeadYaw",
+            "BodyYaw"
+          ],
+          "tolerance": 0.01
+        }
+      ]
+    }
+  ]
+}

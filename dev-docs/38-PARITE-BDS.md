@@ -578,6 +578,18 @@ Sur un joueur en créatif, BDS marque la ligne `attemptKillPlayerCreative` comme
 `noTargetMatch` quand aucune cible n’est morte ; mc-rs envoyait la première ligne en échec, sans la seconde. Les
 harnais coupent `doMobLoot`, parce que `/kill @e` nomme aussi les objets au sol, tirés au hasard.
 
+#### `/summon` (suite `commandes-summon`, 5 harnais sur 5)
+
+- Un événement d’apparition inconnu, ou que l’entité n’a pas, n’empêche rien : BDS répond `summon.success`. mc-rs
+  refusait la commande.
+- `facing` sans cible trouvée ajoute la ligne `noTargetMatch`, puis invoque l’entité tournée vers le sud.
+- Une position dans un chunk non chargé répond `commands.summon.failed` ; y = 400 et y = -65 sont acceptés.
+- Un tangage écrit de 90° ou plus est ramené juste sous 90°, un lacet fait le tour (400 donne 40).
+- Des x et z entiers après `facing` visent le centre du bloc, comme pour `/tp`.
+
+La suite n’invoque pas les charges de vent : elles explosent sous le joueur du banc et déplacent ce que visent les
+lignes suivantes (`entites` les mesure).
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

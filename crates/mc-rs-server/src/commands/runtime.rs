@@ -149,6 +149,10 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     }
     fn world_seed(&self) -> u64;
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
+    /// The chunk of this column is in memory. BDS answers that a block is out of the world when it is not.
+    fn is_chunk_loaded(&self, _x: i32, _z: i32) -> bool {
+        true
+    }
     /// Tags du biome au point donné (vides si le monde ne les connaît pas).
     fn biome_tags_at(&self, _x: i32, _y: i32, _z: i32) -> &'static [String] {
         &[]

@@ -1,5 +1,6 @@
 //! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant`,
-//! `commandes-weather`, `commandes-gamerule` and `commandes-kill`).
+//! `commandes-weather`, `commandes-gamerule`, `commandes-kill`, `commandes-summon`, `commandes-blocks` and
+//! `commandes-execute`).
 
 use super::context::{CommandOutputBuffer, OutputLine};
 use super::test_runtime::TestRuntime;
@@ -160,4 +161,18 @@ fn kill_spares_a_creative_player() {
     );
     assert!(first(&out).success);
     assert_eq!(out.success_count, 0);
+}
+
+#[test]
+fn summon_ignores_an_unknown_event_and_a_missing_look_target() {
+    let (system, mut rt) = setup();
+    let out = rt.run(&system, "summon armor_stand 4 64 4 0 0 minecraft:unknown");
+    assert_eq!(keys(&out), ["commands.summon.success"]);
+    let out = rt.run(&system, "summon armor_stand 4 64 4 facing Nobody");
+    assert_eq!(
+        keys(&out),
+        ["commands.generic.noTargetMatch", "commands.summon.success"]
+    );
+    let out = rt.run(&system, "summon armor_stand 100000 64 4");
+    assert_eq!(keys(&out), ["commands.summon.failed"]);
 }

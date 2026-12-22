@@ -534,6 +534,12 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         }
     }
 
+    fn is_chunk_loaded(&self, x: i32, z: i32) -> bool {
+        self.chunk_cache
+            .lock()
+            .is_ok_and(|cache| cache.is_loaded(x, z))
+    }
+
     fn biome_tags_at(&self, x: i32, y: i32, z: i32) -> &'static [String] {
         self.chunk_cache
             .lock()

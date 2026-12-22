@@ -217,6 +217,8 @@ EXTRA_LINES = {
             "/summon armor_stand 30000001 200 2", "/summon", "/summon unknown", "/summon player", "/summon item", "/summon xp_orb",
             "/summon armor_stand 2 200 2 0 0 minecraft:unknown", "/summon armor_stand 2 200 2 0 0 minecraft:become_sticky Named",
             "/summon armor_stand 2 200", "/summon Armor_Stand 2 200 2", "/summon minecraft:armor_stand 2 200 2",
+            "/summon armor_stand 2 200 2 -400 -100", "/summon armor_stand 2 200 2 200 90", "/summon armor_stand 2 200 2 -10 -10",
+            "/summon armor_stand 2 200 2 180 89", "/summon cow 2 200 2 0 0 minecraft:unknown",
         ],
     ],
     "setblock": [
@@ -643,6 +645,9 @@ COMMAND_VALUES = {
         "blockStates": ["[]", '["unknown"=1]'],
     },
 }
+# Values left out: a wind charge explodes under the bench player of BDS and moves what the next lines aim at. The suite
+# `entites` summons it.
+LEFT_OUT = {("summon", "entityType"): "wind_charge"}
 FIRST_VALUES = {("summon", "entityType"): "armor_stand", ("execute", "block"): "stone"}
 
 
@@ -724,6 +729,9 @@ def overload_lines(name, overload, values):
         first = FIRST_VALUES.get((name, p["name"]))
         if first:
             choice.insert(0, first)
+        left_out = LEFT_OUT.get((name, p["name"]))
+        if left_out:
+            choice[:] = [value for value in choice if left_out not in value.lower()]
     base = [c[0] for c in choices]
     # `/summon <entity> [position] facing <target>`: a mandatory parameter may follow an optional one, the base
     # line then runs to the last mandatory one.
