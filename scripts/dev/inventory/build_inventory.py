@@ -854,6 +854,42 @@ SPAWN_EVENTS = {
                                   "(capitaine à bannière et suiveurs), comme BDS"),
 }
 
+# Écarts d'apparition relevés par les suites `apparition-*` et non corrigés, par espèce (doc 38, « Apparition naturelle »).
+SPAWN_GAPS = {
+    "minecraft:bat": "trop fréquente dans les grottes : 32 groupes contre 7 chez BDS sur quatre sites",
+    "minecraft:blaze": "n'apparaît pas dans la forteresse du Nether (vallée des âmes), BDS si",
+    "minecraft:cod": "trop fréquente sous la glace de l'océan gelé : 28 groupes contre 6 chez BDS",
+    "minecraft:enderman": "dans l'End, BDS l'annonce souvent déjà téléporté, mc-rs là où il est créé",
+    "minecraft:wither_skeleton": "n'apparaît pas dans la forteresse du Nether (vallée des âmes), BDS si",
+    "minecraft:rabbit": "filtre de biome `is_snow_covered` toujours faux, à mesurer",
+    "minecraft:armadillo": "champ `weight.rarity` ignoré, à mesurer",
+    "minecraft:wolf": "champ `weight.rarity` ignoré, à mesurer",
+}
+# Groupes d'une espèce qu'il faut de chaque côté, sur les sites réussis, pour dire sa règle vérifiée.
+SPAWN_MIN_GROUPS = 10
+
+
+def spawn_measure(ident, harnesses):
+    """État d'une règle d'après les groupes relevés (`apparition.json`, écrit par `spawn_report.py`) : vérifiée avec
+    assez de groupes de l'espèce sur les sites sans écart, sinon faite, avec le nombre de groupes vus."""
+    if ident in SPAWN_GAPS:
+        return "partiel", f"écart avec BDS : {SPAWN_GAPS[ident]}", "dev-docs/inventaire/banc-apparition.md"
+    sites = read_json(os.path.join(ROOT, "dev-docs", "inventaire", "apparition.json"))
+    passed = {f"{h['suite']}/{h['name']}" for h in harnesses if h["passed"]}
+    species = ident.removeprefix("minecraft:")
+    seen, proofs = [0, 0], []
+    for site, groups in sites.items():
+        counts = [c for name, c in groups["species"].items() if species in name.split("+")]
+        if site in passed and counts:
+            seen = [seen[side] + sum(c[side] for c in counts) for side in (0, 1)]
+            proofs.append((sum(c[0] for c in counts), site))
+    if min(seen) >= SPAWN_MIN_GROUPS:
+        best = ", ".join(site for _, site in sorted(proofs, reverse=True)[:3])
+        detail = f"aucun écart au seuil du banc ({seen[0]} groupes chez BDS, {seen[1]} chez mc-rs)"
+        return "vérifié", detail, f"banc : {best}"
+    return "fait", (f"appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc "
+                    f"({seen[0]} chez BDS, {seen[1]} chez mc-rs)"), ""
+
 
 def spawn_rules(dump, harnesses=()):
     have = set(read_json(os.path.join(DATA, "spawn_rules.json")))
@@ -877,7 +913,7 @@ def spawn_rules(dump, harnesses=()):
         elif ident not in dump["mobs"]:
             out.append(item("Règles d'apparition", ident, "absent", "règle lue, entité inconnue du serveur"))
         else:
-            out.append(item("Règles d'apparition", ident, "fait", "appliquée par le spawner"))
+            out.append(item("Règles d'apparition", ident, *spawn_measure(ident, harnesses)))
     return out
 
 

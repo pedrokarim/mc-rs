@@ -591,7 +591,7 @@ Champs mal lus ou ignorés avant ce relevé :
 | `spawn_event` `change_to_skeleton` | vagabond (2) | ignoré | groupe entier de squelettes, toujours sous terre et une fois sur cinq ailleurs |
 | petits de `minecraft:entity_spawned` | toutes | 5 % pour les animaux, 0 pour les monstres | chance de chaque définition (`spawn_events.json`) : 5 % vache et zombie, 10 % loup et ours polaire, 20 % cheval, 25 % lapin, 50 % arpenteur |
 | `herd.initial_event` `as_rider` | noyé (1) | ignoré | adulte au trident sur un nautile zombie |
-| `herd.event` `spawn_with_rider` | chameau momifié | ignoré | husk et parched en selle ; hauteur des sièges reprise des deux autres montures, aucun chameau monté vu sur BDS |
+| `herd.event` `spawn_with_rider` | chameau momifié | ignoré | husk et parched en selle, à 1,405 bloc au-dessus des pieds du chameau comme chez BDS |
 | `biome_filter` `is_snow_covered` | lapin (1) | toujours faux | à mesurer |
 | `weight.rarity` | tatou (2), loup (1), badlands | ignoré | à mesurer, sans documentation de Mojang |
 
@@ -611,6 +611,14 @@ Les mobs sont tués chaque seconde pendant 60 s par site ; les chiffres viennent
 - Les membres d’un groupe aquatique partagent la colonne et tirent chacun leur hauteur sur quatre blocs : de 58 à 61
   sous une surface à 62 pour les poissons et le dauphin, de 57 à 60 pour les calmars et le nautile.
 - La glace ordinaire ne ferme pas la surface : noyés et poissons apparaissent dessous, dans l’océan gelé.
+- L’`AddActor` porte la position de création. mc-rs jouait d’abord un tick du mob, ce qui déplaçait les poissons de 0,2 bloc
+  au plus ; un mob naturel saute maintenant ce tick.
+- Le piglin zombifié vient toujours seul (118 sur 118, trois biomes du Nether), alors que sa règle demande deux à quatre
+  membres.
+- Le husk et le parched du chameau momifié, comme le nautile du noyé, prennent la place de leur groupe dans les plafonds et
+  disparaissent comme lui. mc-rs les sauvegarde avec `NaturalSpawn` ; ce que BDS écrit pour eux n’a pas été relevé.
+
+Résultats et écarts restants : [`38-PARITE-BDS.md`](38-PARITE-BDS.md), « Apparition naturelle ».
 
 L’événement de troupeau `minecraft:spawn_adult_with_rider` crée un cheval zombie adulte et un
 zombie équipé via `minecraft:spawn_as_rider`. Le spawner utilise le système commun de monture.

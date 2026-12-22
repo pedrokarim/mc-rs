@@ -67,9 +67,9 @@
    "absent": 0
   },
   "Règles d'apparition": {
-   "vérifié": 1,
-   "fait": 60,
-   "partiel": 0,
+   "vérifié": 19,
+   "fait": 34,
+   "partiel": 8,
    "à évaluer": 0,
    "absent": 0
   },
@@ -131,8 +131,8 @@
   },
   "Mécaniques : Mobs": {
    "vérifié": 2,
-   "fait": 6,
-   "partiel": 7,
+   "fait": 5,
+   "partiel": 8,
    "à évaluer": 0,
    "absent": 0
   },
@@ -153,7 +153,7 @@
   "Mécaniques : Réseau et serveur": {
    "vérifié": 4,
    "fait": 4,
-   "partiel": 5,
+   "partiel": 6,
    "à évaluer": 0,
    "absent": 0
   }
@@ -2978,7 +2978,7 @@
    "id": "minecraft:iron_golem",
    "status": "vérifié",
    "detail": "mob, IA « Neutral »",
-   "evidence": "banc : villages-naissances/golem"
+   "evidence": "banc : raids-redemarrage/golem-avant"
   },
   {
    "domain": "Entités",
@@ -33797,281 +33797,281 @@
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:armadillo",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : champ `weight.rarity` ignoré, à mesurer",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:axolotl",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:bat",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : trop fréquente dans les grottes : 32 groupes contre 7 chez BDS sur quatre sites",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:bee",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:blaze",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : n'apparaît pas dans la forteresse du Nether (vallée des âmes), BDS si",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:bogged",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (1 chez BDS, 4 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:camel",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (3 chez BDS, 1 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:camel_husk",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:cat",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:cave_spider",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:chicken",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (54 groupes chez BDS, 53 chez mc-rs)",
+   "evidence": "banc : apparition-jour/plains, apparition-jour/savanna-plateau, apparition-jour-2/meadow"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:cod",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : trop fréquente sous la glace de l'océan gelé : 28 groupes contre 6 chez BDS",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:cow",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (44 groupes chez BDS, 38 chez mc-rs)",
+   "evidence": "banc : apparition-jour/cold-taiga, apparition-jour/plains, apparition-jour/savanna-plateau"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:creeper",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (77 groupes chez BDS, 62 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/plains, apparition-nuit/swampland, apparition-nuit/river"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:dolphin",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (7 chez BDS, 11 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:donkey",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (5 chez BDS, 1 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:drowned",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (111 groupes chez BDS, 111 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/ocean, apparition-jour-2/warm-ocean, apparition-jour-2/mushroom-island"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:enderman",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : dans l'End, BDS l'annonce souvent déjà téléporté, mc-rs là où il est créé",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:fox",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (3 chez BDS, 8 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frog",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (1 chez BDS, 1 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:frostbite",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (8 chez BDS, 19 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:ghast",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (1 chez BDS, 4 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:glow_squid",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (11 chez BDS, 4 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:goat",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:guardian",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:hoglin",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:horse",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (6 chez BDS, 6 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:husk",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:llama",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 2 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:magma_cube",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (5 chez BDS, 10 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:mooshroom",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (14 groupes chez BDS, 15 chez mc-rs)",
+   "evidence": "banc : apparition-jour-2/mushroom-island"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:nautilus",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (17 groupes chez BDS, 27 chez mc-rs)",
+   "evidence": "banc : apparition-jour-2/warm-ocean, apparition-nuit/ocean, apparition-jour-2/mushroom-island"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:ocelot",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (9 chez BDS, 3 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:panda",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (3 chez BDS, 1 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:parched",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:parrot",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (8 chez BDS, 6 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:phantom",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:pig",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (46 groupes chez BDS, 47 chez mc-rs)",
+   "evidence": "banc : apparition-jour/plains, apparition-jour/cold-taiga, apparition-jour/savanna-plateau"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:piglin",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (8 chez BDS, 15 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:pillager",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
@@ -34085,141 +34085,141 @@
    "domain": "Règles d'apparition",
    "id": "minecraft:polar_bear",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:pufferfish",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (5 chez BDS, 6 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:rabbit",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : filtre de biome `is_snow_covered` toujours faux, à mesurer",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:salmon",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (37 groupes chez BDS, 41 chez mc-rs)",
+   "evidence": "banc : apparition-jour/taiga, apparition-nuit/ocean, apparition-jour/mesa"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:sheep",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (70 groupes chez BDS, 54 chez mc-rs)",
+   "evidence": "banc : apparition-jour-2/meadow, apparition-jour/plains, apparition-jour/savanna-plateau"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:skeleton",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (55 groupes chez BDS, 67 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/swampland, apparition-nuit/plains, apparition-nuit/river"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:slime",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (1 chez BDS, 5 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:spider",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (37 groupes chez BDS, 41 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/plains, apparition-nuit/swampland, apparition-nuit/river"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:squid",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (31 groupes chez BDS, 40 chez mc-rs)",
+   "evidence": "banc : apparition-jour/taiga, apparition-jour/mesa, apparition-jour-2/mushroom-island"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:stray",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (56 groupes chez BDS, 49 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/ice-plains"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:strider",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (24 groupes chez BDS, 24 chez mc-rs)",
+   "evidence": "banc : apparition-dimensions/warped-forest"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:sulfur_cube",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (0 chez BDS, 0 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:tropicalfish",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (17 groupes chez BDS, 16 chez mc-rs)",
+   "evidence": "banc : apparition-jour-2/warm-ocean, apparition-jour/jungle"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:turtle",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (14 groupes chez BDS, 16 chez mc-rs)",
+   "evidence": "banc : apparition-jour/jungle"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:witch",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (3 chez BDS, 4 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:wither_skeleton",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : n'apparaît pas dans la forteresse du Nether (vallée des âmes), BDS si",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:wolf",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "écart avec BDS : champ `weight.rarity` ignoré, à mesurer",
+   "evidence": "dev-docs/inventaire/banc-apparition.md"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:zombie",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (71 groupes chez BDS, 77 chez mc-rs)",
+   "evidence": "banc : apparition-nuit/plains, apparition-nuit/swampland, apparition-nuit/river"
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:zombie_horse",
    "status": "fait",
-   "detail": "appliquée par le spawner",
+   "detail": "appliquée par le spawner ; trop peu de groupes pour conclure sur les sites réussis du banc (5 chez BDS, 3 chez mc-rs)",
    "evidence": ""
   },
   {
    "domain": "Règles d'apparition",
    "id": "minecraft:zombie_pigman",
-   "status": "fait",
-   "detail": "appliquée par le spawner",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "aucun écart au seuil du banc (45 groupes chez BDS, 44 chez mc-rs)",
+   "evidence": "banc : apparition-dimensions/hell"
   },
   {
    "domain": "Biomes",
@@ -35911,9 +35911,9 @@
   {
    "domain": "Mécaniques : Mobs",
    "id": "Apparition naturelle",
-   "status": "fait",
-   "detail": "ordre du tirage, groupes et densité lus dans le binaire de BDS ; rythme de nuit à 1,140 fois BDS (IC à 95 % de 0,823 à 1,595) ; slimes (formule des chunks vérifiée sur sept chunks de BDS), phantoms et chevaux zombies avec cavalier relevés sur BDS, taux des chevaux encore incertain (un seul couple chez mc-rs)",
-   "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Mesuré contre BDS ; slimes, phantoms, chevaux zombies)"
+   "status": "partiel",
+   "detail": "16 sites sur 26 sans écart au seuil du banc (22 décembre, une passe par site) ; trop peu de groupes pour conclure sur sept (désert, mangrove, forêt carmin, quatre grottes) ; écarts dans l'océan gelé (débit double, cause inconnue), la vallée des âmes (mobs de la forteresse absents) et l'End (endermen déjà téléportés à leur annonce chez BDS) ; chauves-souris trop fréquentes dans les grottes ; compagnons d'un chameau momifié ou d'un noyé invoqués par /summon jamais retirés, BDS non relevé ; tous les champs des 61 règles lus, sauf is_snow_covered et weight.rarity ; ordre du tirage, groupes et densité lus dans le binaire de BDS ; rythme de nuit à 1,140 fois BDS (IC à 95 % de 0,823 à 1,595) ; slimes (formule des chunks vérifiée sur sept chunks de BDS), phantoms et chevaux zombies avec cavalier relevés sur BDS, taux des chevaux encore incertain (un seul couple chez mc-rs)",
+   "evidence": "banc : apparition-nuit, apparition-jour, apparition-jour-2, apparition-grottes, apparition-dimensions (dev-docs/inventaire/banc-apparition.md) ; dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Mesuré contre BDS ; slimes, phantoms, chevaux zombies)"
   },
   {
    "domain": "Mécaniques : Mobs",
@@ -36024,7 +36024,7 @@
    "domain": "Mécaniques : Villages",
    "id": "Naissances des golems de fer et des chats des villages",
    "status": "partiel",
-   "detail": "règles lues dans le tick des villages de BDS 1.26.52.3 et mesurées sur BDS 1.26.70.3 (suite villages-naissances, 4 sur 4) : golem à chaque tick sur un tirage de 700 avec 20 lits, pas moins de lits que de villageois, les trois quarts des villageois passés au poste dans la journée et moins d'un golem par dizaine de villageois ; chat toutes les 1200 ticks tant que le village compte moins de chats que le quart de ses villageois et moins de cinq, noir une fois sur deux les nuits de pleine lune ; place tirée à 8 blocs du centre des bornes ; villages qui tiquent sans villageois comme BDS ; restent les entités qui gênent la naissance, un test du niveau non identifié, les golems du village oubliés au redémarrage et la découverte de lits loin des villageois (19-MOB-SYSTEM)",
+   "detail": "règles lues dans le tick des villages de BDS 1.26.52.3 et mesurées sur BDS 1.26.70.3 (suite villages-naissances, 4 sur 4) : golem à chaque tick sur un tirage de 700 avec 20 lits, pas moins de lits que de villageois, les trois quarts des villageois passés au poste dans la journée et moins d'un golem par dizaine de villageois ; chat toutes les 1200 ticks tant que le village compte moins de chats que le quart de ses villageois et moins de cinq, noir une fois sur deux les nuits de pleine lune ; place tirée à 8 blocs du centre des bornes ; villages qui tiquent sans villageois comme BDS ; golems du village gardés au redémarrage dans la deuxième liste de DWELLERS, comme BDS (chez mc-rs, couvert seulement par un test unitaire d'aller-retour, aucun harnais ne le vérifie) ; restent les entités qui gênent la naissance, un test du niveau non identifié, le golem invoqué avec minecraft:from_village (il rejoint le village chez BDS) et la découverte de lits loin des villageois (19-MOB-SYSTEM)",
    "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Naissances des golems et des chats) ; banc : villages-naissances (dev-docs/inventaire/banc-villages-naissances.md) ; crates/mc-rs-server/src/entity_interact/villager_life/births.rs"
   },
   {
@@ -36038,14 +36038,14 @@
    "domain": "Mécaniques : Villages",
    "id": "Raids et patrouilles de pillards",
    "status": "partiel",
-   "detail": "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards, vitesse de marche des pillards (raids/marche) ; la fête d'une défaite commence plus tôt que chez BDS (raids/defaite) ; restent la marche des patrouilles vers un bloc lointain, l'effet Héros du village et in_raid (non relevés), la portée de la barre, la sauvegarde d'un raid",
-   "evidence": "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md), raids, raids-facile, raids-difficile (dev-docs/inventaire/banc-raids.md) ; crates/mc-rs-server/src/raid/"
+   "detail": "patrouilles comme BDS (règle minecraft:pillager_patrol : événement, âge du monde, délai, capitaine à bannière et suiveurs, butin du capitaine) ; raids comme BDS 1.26.70.3 : présage de raid gagné dans un village, déclenchement, barre et son titre, vagues des trois difficultés, statistiques RaidUpdate, cor, victoire et fête des villageois, défaite et fête des pillards, vitesse de marche des pillards (raids/marche) ; fête d'une défaite commencée par chaque pillard à la fin de sa marche ; effet Héros du village (48 000 ticks, sans particules) ; in_raid de PlayerDied (raids-joueur/mort) ; barre envoyée jusqu'à 32 blocs des bornes du village ; raid en cours gardé au redémarrage avec ses pillards et sa barre (clé RAID de BDS) ; marche des patrouilles : capitaine vers un bloc lointain, suiveurs autour de lui ; restent la condition exacte de l'effet Héros du village (établie seulement pour un joueur qui tue un pillard par vague, qui l'a, et pour un joueur qui n'en frappe aucun, qui ne l'a pas), le sens de Ticks et les valeurs de State autres que 3 dans la sauvegarde du raid (copie de la base d'avant le redémarrage manquante), un raid en fête et un présage au redémarrage, la direction du capitaine tirée au hasard, le pillard dont le point est inaccessible",
+   "evidence": "banc : patrouilles, patrouilles-apparition (dev-docs/inventaire/banc-patrouilles.md), raids, raids-facile, raids-difficile (dev-docs/inventaire/banc-raids.md), raids-joueur, raids-redemarrage, patrouilles-marche ; crates/mc-rs-server/src/raid/"
   },
   {
    "domain": "Mécaniques : Villages",
    "id": "Zombification et guérison des villageois",
    "status": "partiel",
-   "detail": "zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; remises appliquées aux prix et gardées avec le villageois, offres du zombie-villageois gardées au redémarrage, guérison en cours finie au rechargement comme BDS ; le noyé ne vise un villageois que dans l'eau ou la nuit (suite de parité villages-restes) ; le villageois fuit les morts-vivants et les illageois à la vitesse de BDS (villages-restes/poursuite-noye, poursuite-zombie) ; reste sa pause entre deux fuites : touché en 7 s chez BDS, pas en 12 s chez mc-rs",
+   "detail": "zombie, momie, noyé et zombie-villageois visent et frappent les villageois (3 points par coup à toute difficulté) ; conversion jamais en facile, une fois sur deux en normal, toujours en difficile, deux ticks après la mort, métier, niveau, expérience, apparence et âge gardés ; guérison par Faiblesse et pomme d'or (tremblements, Force, sons remedy et unfect, 180 à 300 s, remises 114 et 115) relevée sur BDS 1.26.70.3 (suite de parité zombification, 5 sur 5) ; remises appliquées aux prix et gardées avec le villageois, offres du zombie-villageois gardées au redémarrage, guérison en cours finie au rechargement comme BDS ; le noyé ne vise un villageois que dans l'eau ou la nuit (suite de parité villages-restes) ; le villageois fuit les morts-vivants et les illageois à la vitesse de BDS (villages-restes/poursuite-noye, poursuite-zombie) ; il fuit le zombie et le noyé à 3,65 blocs (3,56 à 3,67 relevés sur 24 départs) et se repose 4,5 s entre deux fuites, durée déduite des relevés (entre 2,6 et 4,95 s) ; reste la distance de fuite des autres espèces, non mesurée (8 blocs)",
    "evidence": "dev-docs/19-MOB-SYSTEM-ETAT-DES-LIEUX.md (Zombification et guérison des villageois) ; dev-docs/07-ENTITY-SYSTEM.md (Zombification et guérison) ; scripts/dev/bds_capture/harnesses/73-zombification.json ; scripts/dev/bds_capture/harnesses/88-villages-restes.json"
   },
   {
@@ -36173,6 +36173,13 @@
    "status": "partiel",
    "detail": "max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)",
    "evidence": "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein, reglages-serveur, reglages-serveur-2"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Boucle principale sans arrêt",
+   "status": "partiel",
+   "detail": "arrêt de 6,01 s vu une fois, le 22/12/2026 de 20:05:52.827 à 20:05:58.842, suite apparition-grottes, site lush-caves, pendant la commande de console gamerule doMobSpawning true (dernière phase du chien de garde : accept_peers, qui couvrait aussi la console ; elle a maintenant son repère, command_line) ; cause non prouvée. Suspects : le journal écrit alors sur stdout par la boucle elle-même (mais le tube du banc venait d'être lu ; il passe maintenant par un fil à part), et un arrêt du fil par le système. L'envoi réseau est écarté : il passe par une file sans limite. Piste ouverte le soir même : /gamerule relit et réécrit level.dat.json depuis la boucle, et deux gamerule doMobSpawning false y ont mis 219 et 691 ms (22:38:38 et 22:39:46, suite apparition-jour), sans que le temps d'écriture ait été mesuré à part. Le chien de garde écrit un fichier FREEZE dès 3 s, au lieu de 6",
+   "evidence": "crates/mc-rs-server/src/watchdog.rs, crates/mc-rs-server/src/logging.rs"
   }
  ]
 }

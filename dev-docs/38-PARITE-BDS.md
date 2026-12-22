@@ -1247,6 +1247,54 @@ Restent :
 - le nombre de teintures de `random_dye` suit Java (deuxième à 30 %, troisième à 20 %) : BDS en a mélangé trois sur
   9 armures de 91, contre 5,5 attendues, écart que le banc ne mesure pas encore.
 
+### Apparition naturelle
+
+Suites `apparition-*` (`87-apparition-*.json`, écrites par `scripts/dev/spawn_suite.py`). Un harnais par site : le bot va au
+point où BDS trouve le biome, attend les chunks, puis l’étape `spawns` (`parity_spawns.go`) relève pendant 60 s les mobs qui
+apparaissent. La console tue tous les mobs chaque seconde, ce qui laisse les plafonds ouverts. Sous terre et dans `hell`,
+une barrière tient le bot, qui tombait dans le premier trou.
+
+| Champ de `{"spawns": …}` | Sens |
+|---|---|
+| `seconds` | durée du relevé |
+| `cull` | tuer les mobs chaque seconde |
+| `since_login` | garder ce qui est apparu depuis la connexion, pour les premières secondes d’une partie |
+
+Les `AddActor` d’un même point et d’un même tick forment un groupe ; les nageurs d’une même colonne aussi, jusqu’à quatre
+blocs de hauteur. La comparaison teste le débit, la part et la taille des groupes de chaque espèce, les petits, la distance,
+la hauteur, le sol et la place dans le bloc, au seuil de 2e-5 par test. Sous 40 groupes d’un côté, le harnais échoue avec
+« trop peu de groupes » : il ne permet pas de conclure.
+
+Résultats du 22 décembre 2026, une passe par site et un tour de reprise
+([`banc-apparition.md`](inventaire/banc-apparition.md)) : 16 sites sur 26 sans écart au seuil. `patrouilles-apparition`
+passe (3 harnais sur 3). `raids-joueur` aussi (2 sur 2), mais elle a été jouée avant les dernières corrections sur
+l’annonce des mobs naturels, le piglin zombifié et la disparition des groupes montés ; cette dernière correction n’a que
+des tests unitaires, faits après toutes les passes.
+
+Le débit de jour manquait chez mc-rs. Un corps garde sa place dans le plafond jusqu’à son retrait, un point que mc-rs
+ignorait ; depuis la correction, les six sites de `apparition-jour` donnent 65, 42, 49, 42, 54 et 45 groupes contre 69, 47,
+39, 49, 51 et 52 chez BDS au premier tour.
+
+Sept sites n’ont pas assez de groupes pour conclure, et rien n’y est prouvé : `desert`, `mangrove-swamp`,
+`crimson-forest` et les quatre grottes. Trois ont un écart :
+
+- `frozen-ocean` : 2,52 groupes par seconde contre 1,27. La morue en fait 28 contre 6 et presque toutes les espèces de la
+  glace sont trop nombreuses, comme avant l’ouverture de la glace. Cause inconnue.
+- `soulsand-valley` : blazes, wither squelettes et piglins zombifiés de la forteresse, au coin du bloc chez BDS, absents
+  chez mc-rs. L’écart de taille des groupes de piglins zombifiés relevé au même passage est corrigé depuis, sans rejeu de ce
+  site.
+- `the-end` : 96 endermen de BDS sur 221 sont annoncés hors du centre de leur bloc, déjà téléportés. Leurs groupes se
+  défont et leur débit double en apparence : 221 endermen chez BDS et 264 chez mc-rs.
+
+Autres écarts :
+
+- la chauve-souris fait 32 groupes contre 7 dans les quatre grottes, sans que les harnais, trop pauvres, la signalent ;
+- `is_snow_covered` (lapin) reste toujours faux et `weight.rarity` (tatou, loup) est ignoré, faute de mesure ;
+- les compagnons du chameau momifié et du noyé monté reçoivent un `UpdateAttributes` après leur `AddActor`, pas chez BDS ;
+- à la mort d’un des deux, BDS envoie un `SetActorLink` de retrait, mc-rs seulement pour le cheval zombie ;
+- après `/summon` avec `minecraft:spawn_with_rider` ou `minecraft:as_rider`, les compagnons ne disparaissent jamais chez
+  mc-rs. BDS n’a pas été relevé.
+
 ### Patrouilles de pillards
 
 Suite `patrouilles` (`88-patrouilles.json`) : pillards et vindicateurs invoqués avec les événements de leur
