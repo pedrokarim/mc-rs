@@ -9,6 +9,10 @@ use mc_rs_command::selector::SelectorOrigin;
 /// Hauteur des yeux d'un joueur, celle de `crate::connection` (1,62, relevée sur BDS).
 pub const PLAYER_EYE_HEIGHT: f64 = crate::connection::PLAYER_EYE_HEIGHT as f64;
 
+/// Height of the `eyes` anchor of `/execute anchored`, under the eyes of the player (BDS 1.26.70.3, suite
+/// `commandes-execute`: `anchored eyes run tp @s ^ ^ ^` moves the player up by 1.52).
+pub const PLAYER_EYES_ANCHOR: f64 = 1.52;
+
 /// Pieds sous un point d'apparition gardé à hauteur des yeux (`world_spawn`), origine des commandes
 /// lancées hors d'un joueur.
 pub fn spawn_feet(eyes: [f32; 3]) -> [f64; 3] {
@@ -106,6 +110,8 @@ pub struct ExecOrigin {
     pub dimension: i32,
     /// Ancrage aux yeux (`anchored eyes`) : les coordonnées locales partent des yeux.
     pub anchor_eyes: bool,
+    /// Height of the `eyes` anchor of the executor above its feet.
+    pub eyes_anchor: f64,
     /// Le joueur à l'origine de la commande (`@initiator`, dialogues de PNJ).
     pub initiator: Option<u64>,
     /// L'origine peut tout faire (console, RCON) ; sinon permission de l'exécutant.
@@ -127,6 +133,7 @@ impl ExecOrigin {
             rotation: [0.0, 0.0],
             dimension: 0,
             anchor_eyes: false,
+            eyes_anchor: PLAYER_EYES_ANCHOR,
             initiator: None,
             is_op: true,
             permission_level: 4,
@@ -141,7 +148,7 @@ impl ExecOrigin {
     pub fn anchor_position(&self) -> [f64; 3] {
         let mut p = self.position;
         if self.anchor_eyes {
-            p[1] += PLAYER_EYE_HEIGHT;
+            p[1] += self.eyes_anchor;
         }
         p
     }

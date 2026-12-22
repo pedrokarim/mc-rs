@@ -195,6 +195,7 @@ impl TestRuntime {
             rotation: p.rotation,
             dimension: p.dimension,
             anchor_eyes: false,
+            eyes_anchor: crate::commands::context::PLAYER_EYES_ANCHOR,
             // `@initiator` ne vise personne hors d'un dialogue de PNJ (relevé sur BDS).
             initiator: None,
             is_op: true,

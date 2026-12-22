@@ -19,7 +19,11 @@ const COMMAND_FLAG_NOT_CHEAT: u16 = 0x80;
 /// catalogue (entités invocables), plus toute entité de la liste envoyée au client
 /// (AvailableActorIdentifiers). BDS accepte ainsi `type=player` et `type=item`, que `/summon`
 /// refuse.
-struct EntityTypes;
+///
+/// `system`: commands of mc-rs and of the plugins, which `/execute … run` takes too.
+struct Names<'a> {
+    system: Option<&'a ServerCommandSystem>,
+}
 
 /// Identifiants de `data/entity_identifiers.nbt` (NBT réseau, liste `idlist` de composés `id`).
 static ACTOR_IDENTIFIERS: std::sync::LazyLock<std::collections::HashSet<String>> =
@@ -55,7 +59,27 @@ const VANILLA_ENTITY_PROPERTIES: &[&str] = &[
     "minecraft:was_upgraded_to_1_21_100",
 ];
 
-impl ParseValidator for EntityTypes {
+impl ParseValidator for Names<'_> {
+    fn uses_catalog(&self, name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        let handled = catalog::vanilla()
+            .command(&name)
+            .is_some_and(|command| vanilla::handler(&command.name).is_some());
+        self.system.is_none_or(|system| {
+            system.map.command_owner(&name).is_none()
+                && (handled || system.map.definition(&name).is_none())
+        })
+    }
+
+    fn is_command(&self, name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        catalog::vanilla().command(&name).is_some()
+            || vanilla::is_help(&name)
+            || self.system.is_none_or(|system| {
+                system.map.command_owner(&name).is_some() || system.map.definition(&name).is_some()
+            })
+    }
+
     fn is_entity_property(&self, name: &str) -> bool {
         VANILLA_ENTITY_PROPERTIES.contains(&name)
     }
@@ -73,7 +97,18 @@ impl ParseValidator for EntityTypes {
 
 /// Analyse une ligne vanilla (sans `/`).
 pub fn parse_vanilla(line: &str) -> Result<ParsedCommand, mc_rs_command::ParseError> {
-    parse_command(catalog::vanilla(), line, &EntityTypes)
+    parse_command(catalog::vanilla(), line, &Names { system: None })
+}
+
+/// [`parse_vanilla`], the command after `run` looked up in the catalogue and in the command map.
+fn parse_known(
+    system: &ServerCommandSystem,
+    line: &str,
+) -> Result<ParsedCommand, mc_rs_command::ParseError> {
+    let names = Names {
+        system: Some(system),
+    };
+    parse_command(catalog::vanilla(), line, &names)
 }
 
 /// Exécute une ligne dans le contexte donné ; la réponse s'ajoute à `cx.out`.
@@ -151,7 +186,7 @@ pub fn run_line(
         return;
     }
 
-    let parsed = match parse_vanilla(line) {
+    let parsed = match parse_known(system, line) {
         Ok(parsed) => parsed,
         Err(error) => {
             let (key, params) = error.key_params();

@@ -599,6 +599,28 @@ lignes suivantes (`entites` les mesure).
 - Un ancien nom sert aussi de filtre : `replace lava_cauldron` trouve les chaudrons de lave.
 - Un crochet jamais refermé place l’erreur de syntaxe à la fin de la ligne.
 
+#### `/execute` (suite `commandes-execute`, 20 harnais sur 20)
+
+BDS analyse la commande de `run` en même temps que le reste : une commande inconnue ou un argument en trop donne une
+erreur de syntaxe placée dans la ligne entière, sans `execute.failed`. Après un échec à l’exécution, `execute.failed`
+nomme la commande et non l’alias tapé (`teleport` pour `tp`).
+
+`align` n’accepte que `x`, `y` et `z` en minuscules, chacun une fois ; `xx`, `ww` et `XZ` répondent
+`align.invalidInput`.
+
+Chaque condition a ses erreurs :
+
+- `if block` : `blockstate.stateError` pour un état inconnu, `outRangedDetectPosition` hors du monde ou des chunks
+  chargés ; `if` et `unless` échouent tous deux ;
+- `if score` : `selector.error.moreThanOne` quand le sélecteur admet plusieurs entités, `targets.empty`,
+  `objectiveNotFound` ou `score.notFound`. La première fait échouer `if` et `unless` ; les trois autres comptent
+  comme une condition fausse, donc `unless` réussit ;
+- `if blocks` : le volume comparé à 32 768 est le produit des distances entre les coins, sans le + 1 (33 × 32 × 33 blocs
+  passent) ; `generic.outOfWorld`, `sourceNotLoaded` et `destinationNotLoaded` pour les régions hors d’atteinte.
+
+L’ancre `eyes` est à 1,52 au-dessus des pieds d’un joueur et à 1,78 au-dessus de ceux d’un porte-armure (0,9 × sa
+taille). Les autres mobs suivent cette règle sans avoir été mesurés.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

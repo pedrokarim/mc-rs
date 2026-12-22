@@ -230,6 +230,14 @@ pub trait ParseValidator {
     fn is_entity_type(&self, _name: &str) -> bool {
         true
     }
+    /// Known command, for the one `/execute … run` ends with: BDS refuses another name while it parses.
+    fn is_command(&self, _name: &str) -> bool {
+        true
+    }
+    /// The command follows the catalogue's syntax; a plugin may replace a vanilla command with its own.
+    fn uses_catalog(&self, _name: &str) -> bool {
+        true
+    }
     /// Propriété d'entité connue (`has_property`) ; BDS refuse un nom inconnu.
     fn is_entity_property(&self, _name: &str) -> bool {
         true
@@ -461,6 +469,32 @@ impl<'a> Parser<'a> {
         Ok((TargetArg::Name(name), end))
     }
 
+    /// The command `/execute … run` ends with, with or without its slash: BDS refuses an unknown one, or arguments it
+    /// does not take, while it parses the whole line.
+    fn check_command(&self, pos: usize) -> Result<(), Fail> {
+        let start = pos + usize::from(self.text[pos..].starts_with('/'));
+        let name_end = self.word_end(start);
+        let name = &self.text[start..name_end];
+        if name.is_empty() || !self.validator.is_command(name) {
+            return Err(at(pos));
+        }
+        if matches!(name, "help" | "?") {
+            // `/help [page or command]` is not in the catalogue.
+            let extra = self.skip_ws(self.word_end(self.skip_ws(name_end)));
+            return if extra < self.text.len() {
+                Err(at(extra))
+            } else {
+                Ok(())
+            };
+        }
+        match self.catalog.command_index(name) {
+            Some(command) if self.validator.uses_catalog(name) => {
+                self.parse_overloads(command, name_end, false).map(|_| ())
+            }
+            _ => Ok(()),
+        }
+    }
+
     fn read_block_states(&self, pos: usize) -> Result<(Vec<(String, StateValue)>, usize), Fail> {
         let bytes = self.text.as_bytes();
         if pos >= bytes.len() || bytes[pos] != b'[' {
@@ -637,9 +671,7 @@ impl<'a> Parser<'a> {
                 len,
             )),
             ArgKind::Command => {
-                if pos >= len {
-                    return Err(at(pos));
-                }
+                self.check_command(pos)?;
                 Ok((
                     ArgValue::Command(self.text[pos..].trim_end().to_string()),
                     len,

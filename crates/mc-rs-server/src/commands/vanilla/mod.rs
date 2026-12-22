@@ -267,10 +267,22 @@ pub fn origin_of(env: &Env<'_>, base: &ExecOrigin, entity: &SelectorEntity) -> E
         rotation: entity.rotation,
         dimension: entity.dimension,
         anchor_eyes: base.anchor_eyes,
+        eyes_anchor: if entity.is_player {
+            crate::commands::context::PLAYER_EYES_ANCHOR
+        } else {
+            mob_eye_height(entity)
+        },
         initiator: base.initiator,
         is_op: base.is_op,
         permission_level: base.permission_level,
     }
+}
+
+/// Eye height of an entity that is not a player: 0.9 of its height (BDS 1.26.70.3: 1.78 for an armor stand, suite
+/// `commandes-execute`).
+// shortcut: only the armor stand is measured; measure another mob when a command aims at the eyes of one.
+pub fn mob_eye_height(entity: &SelectorEntity) -> f64 {
+    f64::from(entity.size[1]) * 0.9
 }
 
 // --- Messages ---

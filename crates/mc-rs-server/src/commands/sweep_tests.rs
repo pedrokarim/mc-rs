@@ -216,3 +216,92 @@ fn block_filters_check_their_states_and_know_old_names() {
     let out = rt.run(&system, "setblock 3 64 3 oak_log [");
     assert_eq!(first(&out).params, [" oak_log [", "", ""]);
 }
+
+#[test]
+fn execute_condition_errors_come_before_the_false_condition() {
+    let (system, mut rt) = setup();
+    rt.run(&system, "scoreboard objectives add s dummy");
+    rt.run_by(&system, "Steve", "scoreboard players set @s s 3");
+    for (line, key) in [
+        (
+            "execute if score @a s matches 3",
+            "commands.selector.error.moreThanOne",
+        ),
+        (
+            "execute if score Nobody s matches 3",
+            "commands.execute.ifUnlessScore.targets.empty",
+        ),
+        (
+            "execute if score @s unknown matches 3",
+            "commands.execute.ifUnlessScore.objectiveNotFound",
+        ),
+        (
+            "execute if block 0 400 0 stone",
+            "commands.execute.outRangedDetectPosition",
+        ),
+        (
+            "execute if block 0 64 0 stone [\"unknown\"=1]",
+            "commands.blockstate.stateError",
+        ),
+        (
+            "execute if blocks 0 64 0 100 264 100 0 64 0 all",
+            "commands.execute.ifUnlessBLocks.tooManyBlocks",
+        ),
+    ] {
+        let out = rt.run_by(&system, "Steve", line);
+        assert_eq!(
+            keys(&out),
+            [key, "commands.execute.falseCondition"],
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn execute_refuses_a_bad_axis_and_an_unknown_command() {
+    let (system, mut rt) = setup();
+    for axes in ["xx", "ww", "XZ"] {
+        let out = rt.run(&system, &format!("execute align {axes} run say x"));
+        assert_eq!(keys(&out), ["commands.execute.align.invalidInput"]);
+    }
+    let out = rt.run_by(&system, "Steve", "execute as @s run unknown");
+    assert_eq!(keys(&out), ["commands.generic.syntax"]);
+    assert_eq!(first(&out).params, ["as @s run ", "unknown", ""]);
+    for (line, params) in [
+        ("execute as @s run kill @x", [" run kill ", "@x", ""]),
+        ("execute as @s run help 1 2 3", ["un help 1 ", "2", " 3"]),
+    ] {
+        let out = rt.run_by(&system, "Steve", line);
+        assert_eq!(keys(&out), ["commands.generic.syntax"], "{line}");
+        assert_eq!(first(&out).params, params, "{line}");
+    }
+    let out = rt.run_by(&system, "Steve", "execute as @s run tp @s foo");
+    assert_eq!(out.lines.last().unwrap().params, ["teleport", "Steve"]);
+}
+
+#[test]
+fn execute_score_errors_count_as_false() {
+    let (system, mut rt) = setup();
+    rt.run(&system, "scoreboard objectives add s dummy");
+    let out = rt.run_by(&system, "Steve", "execute unless score Nobody s matches 3");
+    assert_eq!(
+        keys(&out),
+        [
+            "commands.execute.ifUnlessScore.targets.empty",
+            "commands.execute.trueCondition"
+        ]
+    );
+    let out = rt.run_by(&system, "Steve", "execute unless score @a s matches 3");
+    assert_eq!(
+        keys(&out),
+        [
+            "commands.selector.error.moreThanOne",
+            "commands.execute.falseCondition"
+        ]
+    );
+    // 33 × 32 × 33 blocks: BDS compares the product of the distances with 32,768.
+    let out = rt.run(&system, "execute if blocks 0 64 0 32 95 32 0 64 0 all");
+    assert_eq!(keys(&out), ["commands.execute.trueConditionWithCount"]);
+    let out = rt.run(&system, "execute if blocks 1000 64 0 1001 64 1 0 64 0 all");
+    assert_eq!(first(&out).message, "commands.generic.sourceNotLoaded");
+}
