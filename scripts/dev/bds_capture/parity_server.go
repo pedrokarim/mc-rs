@@ -49,6 +49,9 @@ type worldConfig struct {
 	// comportement appliqué au monde chez BDS et par `[world] behavior_packs` chez mc-rs. La suite patrouilles
 	// raccourcit ainsi le délai de 10 minutes de minecraft:pillager_patrol.
 	SpawnRules []json.RawMessage `json:"spawn_rules"`
+	// Functions of a behaviour pack, by name (`sweep/hello`), one command per line: `/function` and `/schedule`
+	// answer nothing but errors without one. Left out of the key of the kept BDS records when empty.
+	Functions map[string]string `json:"functions,omitempty"`
 	// Server settings sent to the client or applied at login, each the BDS key and its mc-rs equivalent; the zero
 	// value keeps the default of both servers. force-gamemode, BDS only: a reconnecting player keeps their own
 	// mode with it as without it, which mc-rs does already.
@@ -122,13 +125,23 @@ const (
 	rulesPackVersion = "[1, 0, 0]"
 )
 
-// writeRulesPack écrit le pack des règles `rules` dans `dir` (vide : le retire) et renvoie vrai s'il existe.
-func writeRulesPack(dir string, rules []json.RawMessage) (bool, error) {
+// writeRulesPack writes the pack of the spawn rules and functions of a suite to `dir` (none: removes it) and
+// returns true if it exists.
+func writeRulesPack(dir string, rules []json.RawMessage, functions map[string]string) (bool, error) {
 	if err := os.RemoveAll(dir); err != nil {
 		return false, err
 	}
-	if len(rules) == 0 {
+	if len(rules) == 0 && len(functions) == 0 {
 		return false, nil
+	}
+	for name, lines := range functions {
+		path := filepath.Join(dir, "functions", filepath.FromSlash(name)+".mcfunction")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return false, err
+		}
+		if err := os.WriteFile(path, []byte(lines+"\n"), 0o644); err != nil {
+			return false, err
+		}
 	}
 	if err := os.MkdirAll(filepath.Join(dir, "spawn_rules"), 0o755); err != nil {
 		return false, err
@@ -416,7 +429,7 @@ func (b bdsServer) start(w worldConfig, logPath string) (*serverProc, error) {
 	if err := os.RemoveAll(filepath.Join(dir, "worlds", b.levelName)); err != nil {
 		return nil, err
 	}
-	rulesPack, err := writeRulesPack(filepath.Join(dir, filepath.FromSlash(rulesPackDir)), w.SpawnRules)
+	rulesPack, err := writeRulesPack(filepath.Join(dir, filepath.FromSlash(rulesPackDir)), w.SpawnRules, w.Functions)
 	if err != nil {
 		return nil, err
 	}
@@ -462,8 +475,12 @@ func (m mcrsServer) start(w worldConfig, logPath string, ops []string) (*serverP
 		return nil, err
 	}
 	behaviorPacks := "[]"
-	rulesPack, err := writeRulesPack(filepath.Join(m.dir, "parity_rules_pack"), w.SpawnRules)
+	rulesPack, err := writeRulesPack(filepath.Join(m.dir, "parity_rules_pack"), w.SpawnRules, nil)
 	if err != nil {
+		return nil, err
+	}
+	// mc-rs reads functions from `behavior_packs/` of its run folder (commands/state.rs).
+	if _, err := writeRulesPack(filepath.Join(m.dir, "behavior_packs", "parity_functions"), nil, w.Functions); err != nil {
 		return nil, err
 	}
 	if rulesPack {
