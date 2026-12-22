@@ -7,7 +7,6 @@
 "mc-rs-server/src/ai/dragon.rs" = 1312
 "mc-rs-server/src/block/families/plants.rs" = 1138
 "mc-rs-server/src/block_break.rs" = 1055
-"mc-rs-server/src/commands/execution.rs" = 2760
 "mc-rs-server/src/commands/tests.rs" = 1113
 "mc-rs-server/src/config.rs" = 1087
 "mc-rs-server/src/connection/item_use.rs" = 1446
@@ -45,7 +44,6 @@
 "mc-rs-server/src/bin/generate_data_migrations.rs::main" = 156
 "mc-rs-server/src/block/trial_spawner/mod.rs::tick_one" = 243
 "mc-rs-server/src/block_entities.rs::to_compound" = 196
-"mc-rs-server/src/commands/execution.rs::set_blocks" = 200
 "mc-rs-server/src/commands/vanilla/functions.rs::schedule" = 166
 "mc-rs-server/src/commands/vanilla/functions.rs::tickingarea" = 252
 "mc-rs-server/src/commands/vanilla/scoreboard.rs::scoreboard" = 169
