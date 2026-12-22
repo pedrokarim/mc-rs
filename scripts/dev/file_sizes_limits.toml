@@ -24,7 +24,6 @@
 "mc-rs-server/src/mob_entities.rs" = 4017
 "mc-rs-server/src/projectile/mod.rs" = 1375
 "mc-rs-server/src/world/biome.rs" = 1072
-"mc-rs-server/src/world/chunk_cache.rs" = 2224
 "mc-rs-server/src/world/nether_biome_features.rs" = 1087
 "mc-rs-server/src/world/structure.rs" = 1605
 "mc-rs-server/src/world/worldgen/decoration.rs" = 1243
