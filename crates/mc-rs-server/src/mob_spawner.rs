@@ -61,10 +61,12 @@ fn population_cap(population: Population, dimension: i32, place: SpawnPlace) -> 
     let surface = place == SpawnPlace::Surface;
     match (dimension, population) {
         (0, Population::Ambient) => [0, 2][usize::from(!surface)],
-        (0, Population::Animal) => [4, 0][usize::from(!surface)],
+        // shortcut: the cave caps of the two water rows only come from what BDS 1.26.70.3 does create underground (glow
+        // squids by four, axolotls by five, tropical fish); to measure with mobs left alive if a cave fills up.
+        (0, Population::Animal) => 4,
         (0, Population::Monster) => [8, 16][usize::from(!surface)],
         (0, Population::Pillager) => 8,
-        (0, Population::WaterAnimal) => [36, 0][usize::from(!surface)],
+        (0, Population::WaterAnimal) => 36,
         (1, Population::Animal) => [0, 4][usize::from(!surface)],
         (1, Population::Monster) => [0, 16][usize::from(!surface)],
         (2, Population::Ambient) => [0, 2][usize::from(!surface)],
@@ -580,7 +582,7 @@ mod tests {
         assert_eq!(population_cap(Monster, 0, Surface), 8);
         assert_eq!(population_cap(Monster, 0, Cave), 16);
         assert_eq!(population_cap(Animal, 0, Surface), 4);
-        assert_eq!(population_cap(Animal, 0, Cave), 0);
+        assert_eq!(population_cap(Animal, 0, Cave), 4);
         assert_eq!(population_cap(Ambient, 0, Cave), 2);
         assert_eq!(population_cap(WaterAnimal, 0, Surface), 36);
         assert_eq!(population_cap(Monster, 1, Cave), 16);
