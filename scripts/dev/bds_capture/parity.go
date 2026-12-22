@@ -357,6 +357,9 @@ func compareOne(c compareSpec, h harness, index int, ref, mine *targetRun) []str
 		if c.Census != nil {
 			a, b = fillCensus(a, b), fillCensus(b, a)
 		}
+		if c.Spawns != nil {
+			return prefix(diffSpawns(*c.Spawns, a, b))
+		}
 		if c.Terrain {
 			return prefix(terrainDiffs(a, b))
 		}
@@ -664,6 +667,8 @@ func playStep(b *botSession, server *serverProc, st step, id uuid.UUID) string {
 		return b.mapInfoRequest()
 	case st.Send != nil:
 		return b.sendPacket(*st.Send)
+	case st.Spawns != nil:
+		return b.watchSpawns(server, *st.Spawns)
 	case st.Loot != nil:
 		return b.lootDraws(*st.Loot, id)
 	case st.Stack != nil:
@@ -717,6 +722,8 @@ func liveObservation(b *botSession, c compareSpec, pal *blockPalette) []any {
 		}
 	}
 	switch {
+	case c.Spawns != nil:
+		return b.spawns.observation()
 	case c.Blocks != nil:
 		each(c.Blocks, func(x, y, z int32) {
 			state := "inconnu (sous-chunk non reçu)"

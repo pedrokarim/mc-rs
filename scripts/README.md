@@ -69,6 +69,8 @@ dump de BDS d'Allay le complètent par `.reference/CloudburstData/blocks.json` p
   depuis les tables des packs vanilla de BDS (le pack de version la plus haute l'emporte), hors blocs.
 - `dev/build_trading.py` : écrit `crates/mc-rs-server/data/trading.json` depuis les tables d'échange de
   `.reference/bedrock-samples` (absentes des packs de BDS, rangées dans des `__brarchive`).
+- `dev/spawn_suite.py` : écrit les suites de parité `apparition-*` (`bds_capture/harnesses/87-apparition-*.json`),
+  un harnais par site ; comparaison des groupes apparus dans `bds_capture/parity_spawns.go`.
 - `dev/biome_suite.py [--results <dossier>]` : écrit la suite de parité `biomes`
   (`bds_capture/harnesses/91-biomes.json`), un `/locate biome` par biome vanilla. Avec `--results` (dossier
   `results/biomes` d'un banc de la suite), ajoute les comparaisons de colonnes autour des points que BDS trouve et

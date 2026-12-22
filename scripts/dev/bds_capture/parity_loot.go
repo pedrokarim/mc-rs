@@ -208,6 +208,12 @@ func lootCompound(v any) map[string]any {
 
 // diffLoot : marques et mesures dont l'écart entre les deux serveurs est improbable sous un même tirage.
 func diffLoot(ref, got []lootDraw) []string {
+	return diffDraws(ref, got, lootAlpha, 3, func(float64) float64 { return lootWelch })
+}
+
+// diffDraws: the comparison of diffLoot under the threshold alpha (marks) and threshold (measures, from
+// the degrees of freedom), for the measures that have minValues values on each side.
+func diffDraws(ref, got []lootDraw, alpha float64, minValues int, threshold func(df float64) float64) []string {
 	type tally struct {
 		draws  [2]int
 		values [2][]float64
@@ -240,7 +246,7 @@ func diffLoot(ref, got []lootDraw) []string {
 	for _, k := range keys {
 		t := all[k]
 		if !strings.HasPrefix(k, "~") {
-			if p := binomialTwoSided(t.draws[0], t.draws[0]+t.draws[1], float64(n1)/float64(n1+n2)); p < lootAlpha {
+			if p := binomialTwoSided(t.draws[0], t.draws[0]+t.draws[1], float64(n1)/float64(n1+n2)); p < alpha {
 				out = append(out, fmt.Sprintf("%s : BDS %d tirages sur %d, mc-rs %d sur %d (p = %.1e)", k, t.draws[0], n1, t.draws[1], n2, p))
 			}
 			continue
@@ -254,13 +260,16 @@ func diffLoot(ref, got []lootDraw) []string {
 		mb, vb := meanVar(b)
 		// Moins de trois valeurs d'un côté ne disent ni la moyenne ni si la mesure est constante : le niveau d'un
 		// enchantement tiré une ou deux fois différait par hasard (bibliothécaire, forgeron d'armes, 16 décembre).
+		// L'apparition naturelle, aux tests bien plus nombreux, en demande davantage (minValues).
 		differs := false
 		switch {
-		case len(a) < 3 || len(b) < 3:
+		case len(a) < minValues || len(b) < minValues:
 		case va == 0 && vb == 0:
 			differs = ma != mb
 		default:
-			differs = math.Abs(ma-mb)/math.Sqrt(va/float64(len(a))+vb/float64(len(b))) > lootWelch
+			ea, eb := va/float64(len(a)), vb/float64(len(b))
+			df := (ea + eb) * (ea + eb) / (ea*ea/float64(len(a)-1) + eb*eb/float64(len(b)-1))
+			differs = math.Abs(ma-mb)/math.Sqrt(ea+eb) > threshold(df)
 		}
 		if differs {
 			out = append(out, fmt.Sprintf("%s : moyenne BDS %.3g (%d valeurs, de %g à %g), mc-rs %.3g (%d valeurs, de %g à %g)",

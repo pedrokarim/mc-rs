@@ -1,0 +1,36 @@
+{
+ "suite": "apparition-debut-1",
+ "description": "Premières secondes d'une partie sur un monde neuf, graine 4817747595384169343 : règles et heure du jeu laissées telles quelles.",
+ "world": {
+  "seed": "4817747595384169343",
+  "generator": "noise",
+  "gamemode": "creative",
+  "difficulty": "normal"
+ },
+ "setup": [],
+ "harnesses": [
+  {
+   "name": "premieres-secondes",
+   "domain": "apparition",
+   "description": "Groupes vus depuis la connexion, 25 s après l'entrée en jeu. Une partie en donne trop peu pour un test par espèce : les parts se lisent dans le journal, les quatre graines ensemble.",
+   "steps": [
+    {
+     "spawns": {
+      "seconds": 25,
+      "cull": false,
+      "since_login": true
+     }
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 5
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -136,6 +136,8 @@ type step struct {
 	Send *sendStep `json:"send"`
 	// Tirages en masse d'une table de butin (parity_loot.go).
 	Loot *lootStep `json:"loot"`
+	// Spawns: watch of the mobs that appear (parity_spawns.go).
+	Spawns *spawnStep `json:"spawns,omitempty"`
 }
 
 // bookPageStep est une page écrite dans le livre tenu.
@@ -157,6 +159,8 @@ func (s step) String() string {
 		return "attente " + s.Wait
 	case s.WaitChunks != nil:
 		return fmt.Sprintf("attente des chunks (rayon %d)", *s.WaitChunks)
+	case s.Spawns != nil:
+		return fmt.Sprintf("apparitions pendant %d s (mobs retirés : %t)", s.Spawns.Seconds, s.Spawns.Cull)
 	case s.Break != nil:
 		return fmt.Sprintf("cassage %v", *s.Break)
 	case s.Place != nil:
@@ -314,6 +318,8 @@ type compareSpec struct {
 	Motion *motionSpec `json:"motion"`
 	// Tirages d'une étape `loot` : objets, enchantements et nombres comparés en fréquence (parity_loot.go).
 	Loot *lootSpec `json:"loot"`
+	// Groups seen by the last `spawns` step, compared as draws (parity_spawns.go).
+	Spawns *spawnSpec `json:"spawns,omitempty"`
 }
 
 type region struct {
@@ -331,6 +337,8 @@ func (c compareSpec) label() string {
 		return c.Label
 	}
 	switch {
+	case c.Spawns != nil:
+		return "apparitions"
 	case c.Rate:
 		return "fréquence " + strings.Join(c.Packets, ", ")
 	case c.Names:
@@ -377,7 +385,7 @@ func (c compareSpec) tolerance() float64 {
 }
 
 func (c compareSpec) live() bool {
-	return c.Blocks != nil || c.Census != nil || c.Biomes != nil || c.Surface != nil || c.Inventory || c.Terrain ||
+	return c.Spawns != nil || c.Blocks != nil || c.Census != nil || c.Biomes != nil || c.Surface != nil || c.Inventory || c.Terrain ||
 		len(c.Attributes) > 0 || c.Position
 }
 

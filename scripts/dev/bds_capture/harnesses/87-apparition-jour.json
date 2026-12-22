@@ -1,0 +1,368 @@
+{
+ "suite": "apparition-jour",
+ "description": "Apparition naturelle, 6 sites (jour).",
+ "world": {
+  "seed": "4817747595384169343",
+  "generator": "noise",
+  "gamemode": "creative",
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "gamerule mobGriefing false"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "console": "gamerule doInsomnia false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "weather clear"
+  },
+  {
+   "console": "time set 6000"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "plains",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:plains, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s -288.5 71 -288.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "savanna-plateau",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:savanna_plateau, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s -1888.5 103 -544.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "mesa",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:mesa, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s 32.5 64 -2592.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "taiga",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:taiga, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s -2400.5 63 -2400.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "cold-taiga",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:cold_taiga, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s -32.5 93 2016.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "jungle",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:jungle, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in overworld run tp @s -1376.5 67 -96.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -37,6 +37,9 @@ type botSession struct {
 	start  time.Time
 	hashes bool // runtime IDs de blocs en hash (BDS)
 
+	// Mobs that appear (parity_spawns.go).
+	spawns spawnWatch
+
 	recMu   sync.Mutex
 	records []dirRecord
 	// Joueurs ajoutés par une étape join restés connectés (parity_join.go), fermés avec la session.
@@ -318,6 +321,7 @@ func (b *botSession) readLoop() {
 
 func (b *botSession) handle(pk packet.Packet) {
 	b.trackEntities(pk)
+	b.trackSpawns(pk)
 	b.trackLife(pk)
 	b.trackTerrain(pk)
 	switch p := pk.(type) {

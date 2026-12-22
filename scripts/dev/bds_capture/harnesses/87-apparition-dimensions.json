@@ -1,0 +1,314 @@
+{
+ "suite": "apparition-dimensions",
+ "description": "Apparition naturelle, 5 sites (dimensions).",
+ "world": {
+  "seed": "4817747595384169343",
+  "generator": "noise",
+  "gamemode": "creative",
+  "difficulty": "normal"
+ },
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule doMobLoot false"
+  },
+  {
+   "console": "gamerule mobGriefing false"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "console": "gamerule doInsomnia false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "weather clear"
+  },
+  {
+   "console": "time set 6000"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "hell",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:hell, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in nether run tp @s -96.5 127 -96.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "soulsand-valley",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:soulsand_valley, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in nether run tp @s -160.5 54 -160.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "crimson-forest",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:crimson_forest, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in nether run tp @s 0.5 32 0.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "warped-forest",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:warped_forest, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in nether run tp @s -736.5 60 -736.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  },
+  {
+   "name": "the-end",
+   "domain": "apparition",
+   "description": "Groupes apparus en 60 s autour du point de minecraft:the_end, mobs retirés chaque seconde : débit, part de chaque espèce, taille, petits, distance, hauteur et sol. Seuil 2e-05 par test, 40 groupes au moins de chaque côté. La lumière n'est pas comparée, aucun des deux serveurs ne l'envoie au client.",
+   "prepare": [
+    {
+     "command": "/execute in the_end run tp @s -32.5 63 -32.5"
+    },
+    {
+     "stay": true
+    },
+    {
+     "wait_chunks": 3
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "2s"
+    }
+   ],
+   "steps": [
+    {
+     "console": "gamerule doMobSpawning true"
+    },
+    {
+     "spawns": {
+      "seconds": 60,
+      "cull": true
+     }
+    },
+    {
+     "console": "gamerule doMobSpawning false"
+    },
+    {
+     "console": "kill @e[type=!player]"
+    },
+    {
+     "wait": "1s"
+    }
+   ],
+   "compare": [
+    {
+     "label": "apparitions",
+     "spawns": {
+      "alpha": 2e-05,
+      "min_groups": 40
+     }
+    }
+   ]
+  }
+ ]
+}
