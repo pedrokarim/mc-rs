@@ -18,7 +18,7 @@
 "mc-rs-server/src/entity_interact/trading.rs" = 1520
 "mc-rs-server/src/entity_interact/villager_life/poi.rs" = 1349
 "mc-rs-server/src/loot_table.rs" = 1182
-"mc-rs-server/src/main.rs" = 4431
+"mc-rs-server/src/main.rs" = 2406
 "mc-rs-server/src/mob_entities.rs" = 4017
 "mc-rs-server/src/projectile/mod.rs" = 1375
 "mc-rs-server/src/world/biome.rs" = 1072
@@ -43,6 +43,7 @@
 "mc-rs-server/src/ai/species.rs::species_behavior_group" = 399
 "mc-rs-server/src/bin/generate_data_migrations.rs::main" = 156
 "mc-rs-server/src/block/trial_spawner/mod.rs::tick_one" = 243
+"mc-rs-server/src/block_effects.rs::send_block_effects" = 187
 "mc-rs-server/src/block_entities.rs::to_compound" = 196
 "mc-rs-server/src/commands/vanilla/functions.rs::schedule" = 166
 "mc-rs-server/src/commands/vanilla/functions.rs::tickingarea" = 252
@@ -56,14 +57,13 @@
 "mc-rs-server/src/enchantments.rs::info" = 394
 "mc-rs-server/src/entity_interact/plan.rs::plan" = 158
 "mc-rs-server/src/entity_interact/state.rs::for_kind" = 228
+"mc-rs-server/src/explosion_effects.rs::apply_explosion" = 178
 "mc-rs-server/src/item_entities.rs::tick" = 180
-"mc-rs-server/src/main.rs::apply_explosion" = 178
 "mc-rs-server/src/main.rs::main" = 2189
-"mc-rs-server/src/main.rs::process_peer_events" = 734
-"mc-rs-server/src/main.rs::send_block_effects" = 187
 "mc-rs-server/src/mob_entities.rs::apply_attack_with_breach" = 339
 "mc-rs-server/src/mob_spawner.rs::attempt_at" = 301
 "mc-rs-server/src/mob_storage.rs::save_living" = 161
+"mc-rs-server/src/peer_events.rs::process_peer_events" = 734
 "mc-rs-server/src/player/world.rs::player_attack_entity" = 300
 "mc-rs-server/src/world/biome.rs::get_biome" = 510
 "mc-rs-server/src/world/structure.rs::build_structure_defs" = 789
