@@ -19,8 +19,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 107 | 74 | 4 | 38 | 0 | 81 % |
-| Commandes | 82 | 36 | 36 | 4 | 0 | 6 | 88 % |
+| Paquets | 223 | 112 | 69 | 4 | 38 | 0 | 81 % |
+| Commandes | 82 | 61 | 10 | 5 | 0 | 6 | 87 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 98 | 30 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
@@ -32,7 +32,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Biomes | 90 | 51 | 39 | 0 | 0 | 0 | 100 % |
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
-| Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
+| Mécaniques : Monde | 19 | 6 | 6 | 7 | 0 | 0 | 63 % |
 | Mécaniques : Joueur | 23 | 20 | 0 | 3 | 0 | 0 | 87 % |
 | Mécaniques : Combat | 11 | 8 | 1 | 2 | 0 | 0 | 82 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
@@ -56,9 +56,10 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `editor-allowlist` (absent) : annoncée avec sa complétion, pas exécutée
 - `gametest` (absent) : annoncée avec sa complétion, pas exécutée
 - `give` (partiel) : 1 forme(s) ; toutes les formes mesurées (suite commandes-give) : bornes de la quantité et de la donnée, composants refusés avec le message de BDS, anciens identifiants, nom de la variante ; écart : texte de l'erreur JSON des composants (JsonCpp chez BDS, serde_json chez mc-rs, harnais give-volatile) ; nom d'une potion qui ne suit pas sa donnée (« Potion of Night Vision » pour 5 chez BDS, shortcut: dans give.rs)
-- `place` (absent) : annoncée avec sa complétion, pas exécutée
+- `place` (absent) : pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée
 - `reloadpacketlimitconfig` (absent) : annoncée avec sa complétion, pas exécutée
 - `replaceitem` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64 ; écart : selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)
+- `schedule` (partiel) : 11 forme(s) ; formes courantes mesurées (suite commandes-rapide) : programmation à délai, effacement et zone déjà chargée, où la fonction part aussitôt au nom de l'exécutant ; écart : sur une zone hors des chunks chargés, mc-rs répond functionQueued et lance la fonction au tick suivant sans attendre le chargement (shortcut: dans functions.rs) ; cas non relevé sur BDS
 - `script` (absent) : annoncée avec sa complétion, pas exécutée
 - `serveridentity` (absent) : annoncée avec sa complétion, pas exécutée
 - `summon` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-summon), chaque entité du catalogue sauf les charges de vent : événement inconnu ignoré, facing sans cible, chunk non chargé, angles écrits ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)
@@ -105,6 +106,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
 - `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
 - `Chargement et envoi des chunks au joueur` (partiel) : plus de colonne vide dans la vue : une colonne sortie de la vue est oubliée et renvoyée à son retour, publication centrée sur le milieu du chunk du joueur comme BDS (vols droit, aller-retour, zigzag, sprint et téléportations de chunks-vol réussis sur mc-rs et sur BDS, 19 décembre) ; reste le carré : BDS envoie tout le carré de demi-côté R chunks, mc-rs le cercle, car avec le carré le vol de 30 bots de bds-capture load tombe à 15,5 à 17,3 TPS (à reprendre quand il tiendra 20 TPS) ; harnais surface, colonne-0-0 et bedrock échoués (génération : bedrock du fond et relief) ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
+- `Explosion d'un creeper : nombre d'objets lâchés, intermittent` (partiel) : survie-regles/creeper-decroissance compare un nombre d'objets tiré au hasard, à 8 près : le 22/12/2026, échec dans la suite entière (10 chez BDS, 22 chez mc-rs), réussite rejoué seul (13 et 15). Cause non établie ; 22 dépasse ce que la chute d'un bloc sur trois laisse attendre. Au prochain échec, garder mcrs_creeper-decroissance.jsonl avant de rejouer, puis comparer la moyenne de plusieurs explosions
 
 ### Mécaniques : Joueur
 

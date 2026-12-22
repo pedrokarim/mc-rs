@@ -621,6 +621,32 @@ Chaque condition a ses erreurs :
 L’ancre `eyes` est à 1,52 au-dessus des pieds d’un joueur et à 1,78 au-dessus de ceux d’un porte-armure (0,9 × sa
 taille). Les autres mobs suivent cette règle sans avoir été mesurés.
 
+#### Passage rapide des autres commandes (suite `commandes-rapide`, 36 harnais sur 36)
+
+La suite joue une à six lignes courantes de 34 commandes jamais comparées. Elle ne couvre pas toutes leurs formes :
+l’inventaire écrit « formes courantes mesurées ». Dix autres commandes (`camera`, `camerashake`, `damage`,
+`difficulty`, `hud`, `list`, `locate`, `testfor`, `testforblock`, `xp`) étaient déjà jouées par d’autres suites,
+nommées dans l’inventaire. `/place` reste absente.
+
+- `/aimassist` : quand la caméra du joueur ne prend pas l’aide à la visée, BDS répond `unsupportedCameraType`, compte
+  une réussite et n’envoie aucun paquet. mc-rs activait l’aide.
+- `/controlscheme … clear` est refusé avec la caméra par défaut, comme `set`.
+- `/spawnpoint` : `SetSpawnPosition` porte le bloc des pieds. mc-rs envoyait celui des yeux.
+- `/tag … list` sur une liste vide compte comme une réussite.
+- `/scoreboard objectives remove` : les scores d’un objectif affiché sont retirés du client avant l’objectif. Un objectif
+  qui n’est pas affiché part seul.
+- `/particle` et `/playsound` : des x et z entiers visent le centre du bloc. Le paquet de particule ne nomme aucune
+  entité (-1), même lancé par un joueur.
+- `/schedule` : les opérateurs reçoivent la ligne grise `commands.schedule.functionRan` après une fonction programmée,
+  sauf si `sendCommandFeedback` est coupée. Si la zone de `on_area_loaded add` est déjà chargée, la fonction part
+  aussitôt au nom de l’exécutant, et la commande ne répond rien (mesuré deux fois de suite).
+
+Reste à mesurer : `on_area_loaded` sur une zone hors des chunks chargés. mc-rs répond `functionQueued` et lance la
+fonction au tick suivant, sans attendre le chargement.
+
+`survie-regles/creeper-decroissance`, rejouée comme voisine, a échoué une fois (10 objets chez BDS, 22 chez mc-rs) puis
+réussi (13 et 15). Le nombre d’objets lâchés est tiré au hasard ; la cause de l’écart n’est pas établie.
+
 ### Autres écarts corrigés
 
 - `AddActor` : tangage, lacet, tête et corps partent en flottants, mais BDS les tire d’un octet : les quatre sont des

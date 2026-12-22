@@ -139,6 +139,188 @@ detail = "toutes les formes mesurées (suite commandes-blocks) : ordre recouvrem
 harness = "commandes-execute/execute-19"
 detail = "toutes les sous-commandes mesurées (suite commandes-execute) : erreurs de chaque condition, analyse de la commande de run, align, ancre des yeux ; l'ancre n'est mesurée que sur le joueur et le porte-armure"
 
+# Passage rapide (scripts/dev/command_quick_suite.py) : une à six lignes courantes par commande, pas toutes les formes.
+
+[measured_commands.say]
+harness = "commandes-rapide/say"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.me]
+harness = "commandes-rapide/me"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.tell]
+harness = "commandes-rapide/tell"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.tellraw]
+harness = "commandes-rapide/tellraw"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.title]
+harness = "commandes-rapide/title"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.titleraw]
+harness = "commandes-rapide/titleraw"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.aimassist]
+harness = "commandes-rapide/aimassist"
+detail = "formes courantes mesurées (suite commandes-rapide) : refusée sans paquet tant que la caméra du joueur ne la prend pas en charge"
+
+[measured_commands.controlscheme]
+harness = "commandes-rapide/controlscheme"
+detail = "formes courantes mesurées (suite commandes-rapide) : set et clear refusés avec la caméra par défaut"
+
+[measured_commands.inputpermission]
+harness = "commandes-rapide/inputpermission"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.spawnpoint]
+harness = "commandes-rapide/spawnpoint"
+detail = "formes courantes mesurées (suite commandes-rapide) : SetSpawnPosition porte le bloc des pieds"
+
+[measured_commands.clearspawnpoint]
+harness = "commandes-rapide/clearspawnpoint"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.setworldspawn]
+harness = "commandes-rapide/setworldspawn"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.permission]
+harness = "commandes-rapide/permission"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.recipe]
+harness = "commandes-rapide/recipe"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.tag]
+harness = "commandes-rapide/tag"
+detail = "formes courantes mesurées (suite commandes-rapide) : une liste vide compte comme une réussite"
+
+[measured_commands.scoreboard]
+harness = "commandes-rapide/scoreboard"
+detail = "formes courantes mesurées (suite commandes-rapide) : retirer un objectif affiché efface d'abord ses scores chez le client"
+
+[measured_commands.fog]
+harness = "commandes-rapide/fog"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.music]
+harness = "commandes-rapide/music"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.particle]
+harness = "commandes-rapide/particle"
+detail = "formes courantes mesurées (suite commandes-rapide) : position entière centrée sur le bloc, aucune entité nommée (-1)"
+
+[measured_commands.playanimation]
+harness = "commandes-rapide/playanimation"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.playsound]
+harness = "commandes-rapide/playsound"
+detail = "formes courantes mesurées (suite commandes-rapide) : position entière centrée sur le bloc"
+
+[measured_commands.stopsound]
+harness = "commandes-rapide/stopsound"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.dialogue]
+harness = "commandes-rapide/dialogue"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.event]
+harness = "commandes-rapide/event"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.ride]
+harness = "commandes-rapide/ride"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.mobevent]
+harness = "commandes-rapide/mobevent"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.testforblocks]
+harness = "commandes-rapide/testforblocks"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.tickingarea]
+harness = "commandes-rapide/tickingarea"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.structure]
+harness = "commandes-rapide/structure"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.loot]
+harness = "commandes-rapide/loot"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.function]
+harness = "commandes-rapide/function"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.schedule]
+harness = "commandes-rapide/schedule-delay"
+detail = "formes courantes mesurées (suite commandes-rapide) : programmation à délai, effacement et zone déjà chargée, où la fonction part aussitôt au nom de l'exécutant"
+gap = "sur une zone hors des chunks chargés, mc-rs répond functionQueued et lance la fonction au tick suivant sans attendre le chargement (shortcut: dans functions.rs) ; cas non relevé sur BDS"
+
+[measured_commands.scriptevent]
+harness = "commandes-rapide/scriptevent"
+detail = "formes courantes mesurées (suite commandes-rapide)"
+
+[measured_commands.spreadplayers]
+harness = "commandes-rapide/spreadplayers"
+detail = "formes courantes mesurées (suite commandes-rapide) : distances de la réponse tirées au hasard, non comparées"
+
+[measured_commands.camera]
+harness = "camera/libre-position"
+detail = "formes courantes mesurées (suite camera)"
+
+[measured_commands.camerashake]
+harness = "camera/secousses"
+detail = "formes courantes mesurées (suite camera)"
+
+[measured_commands.damage]
+harness = "joueur/degats"
+detail = "formes courantes mesurées (suite joueur)"
+
+[measured_commands.difficulty]
+harness = "commandes/difficulty"
+detail = "formes courantes mesurées (suite commandes)"
+
+[measured_commands.hud]
+harness = "camera/interface"
+detail = "formes courantes mesurées (suite camera)"
+
+[measured_commands.list]
+harness = "sans-triche/commande-permise"
+detail = "formes courantes mesurées (suite sans-triche)"
+
+[measured_commands.locate]
+harness = "biomes/locate-bamboo_jungle"
+detail = "formes courantes mesurées (suite biomes)"
+
+[measured_commands.testfor]
+harness = "dragon/cristaux"
+detail = "formes courantes mesurées (suite dragon)"
+
+[measured_commands.testforblock]
+harness = "dragon/cristaux"
+detail = "formes courantes mesurées (suite dragon)"
+
+[measured_commands.xp]
+harness = "commandes/xp"
+detail = "formes courantes mesurées (suite commandes)"
+
+[measured_commands.place]
+detail = "pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée"
+
 # ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
 
 [[mechanic]]
@@ -470,6 +652,13 @@ name = "Harnais tirés au sort : coups du vex, petit du villageois zombie"
 status = "partiel"
 detail = "monstres/vex compare un nombre de coups qui varie d'une passe à l'autre : le 22/12/2026, joué seul, 2 échecs sur 5 avec le binaire du jour et 1 sur 5 avec le précédent ; BDS frappe une fois en 8 s dans le relevé gardé, mc-rs parfois jamais. entites/invocation-zombie_villager échoue quand un des deux serveurs tire un petit. À rendre stables dans le banc : compter les coups du vex sur une durée plus longue, comparer le villageois zombie à taille égale"
 evidence = "banc : monstres/vex, entites/invocation-zombie_villager (intermittents)"
+
+[[mechanic]]
+group = "Monde"
+name = "Explosion d'un creeper : nombre d'objets lâchés, intermittent"
+status = "partiel"
+detail = "survie-regles/creeper-decroissance compare un nombre d'objets tiré au hasard, à 8 près : le 22/12/2026, échec dans la suite entière (10 chez BDS, 22 chez mc-rs), réussite rejoué seul (13 et 15). Cause non établie ; 22 dépasse ce que la chute d'un bloc sur trois laisse attendre. Au prochain échec, garder mcrs_creeper-decroissance.jsonl avant de rejouer, puis comparer la moyenne de plusieurs explosions"
+evidence = "banc : survie-regles/creeper-decroissance (intermittent)"
 
 [[mechanic]]
 group = "Combat"

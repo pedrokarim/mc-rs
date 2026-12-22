@@ -4,16 +4,16 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 107,
-   "fait": 74,
+   "vérifié": 112,
+   "fait": 69,
    "partiel": 4,
    "à évaluer": 38,
    "absent": 0
   },
   "Commandes": {
-   "vérifié": 36,
-   "fait": 36,
-   "partiel": 4,
+   "vérifié": 61,
+   "fait": 10,
+   "partiel": 5,
    "à évaluer": 0,
    "absent": 6
   },
@@ -97,7 +97,7 @@
   "Mécaniques : Monde": {
    "vérifié": 6,
    "fait": 6,
-   "partiel": 6,
+   "partiel": 7,
    "à évaluer": 0,
    "absent": 0
   },
@@ -722,9 +722,9 @@
   {
    "domain": "Paquets",
    "id": "SetTitle (88)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SET_TITLE)",
-   "evidence": ""
+   "evidence": "banc : commandes-rapide/title"
   },
   {
    "domain": "Paquets",
@@ -848,9 +848,9 @@
   {
    "domain": "Paquets",
    "id": "RemoveObjective (106)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (REMOVE_OBJECTIVE)",
-   "evidence": ""
+   "evidence": "banc : commandes-rapide/scoreboard"
   },
   {
    "domain": "Paquets",
@@ -925,9 +925,9 @@
   {
    "domain": "Paquets",
    "id": "SpawnParticleEffect (118)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (SPAWN_PARTICLE_EFFECT)",
-   "evidence": ""
+   "evidence": "banc : commandes-rapide/particle"
   },
   {
    "domain": "Paquets",
@@ -1177,9 +1177,9 @@
   {
    "domain": "Paquets",
    "id": "TriggerAnimation (158)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (ANIMATE_ENTITY)",
-   "evidence": ""
+   "evidence": "banc : commandes-rapide/playanimation"
   },
   {
    "domain": "Paquets",
@@ -1415,9 +1415,9 @@
   {
    "domain": "Paquets",
    "id": "PlayerClientInputPermissions (196)",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "utilisé par le serveur (UPDATE_CLIENT_INPUT_LOCKS)",
-   "evidence": ""
+   "evidence": "banc : commandes-rapide/inputpermission"
   },
   {
    "domain": "Paquets",
@@ -1723,9 +1723,9 @@
   {
    "domain": "Commandes",
    "id": "aimassist",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide) : refusée sans paquet tant que la caméra du joueur ne la prend pas en charge",
+   "evidence": "banc : commandes-rapide/aimassist"
   },
   {
    "domain": "Commandes",
@@ -1738,15 +1738,15 @@
    "domain": "Commandes",
    "id": "camera",
    "status": "vérifié",
-   "detail": "41 forme(s)",
+   "detail": "41 forme(s) ; formes courantes mesurées (suite camera)",
    "evidence": "banc : camera/libre-position"
   },
   {
    "domain": "Commandes",
    "id": "camerashake",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : camera/libre-position"
+   "detail": "2 forme(s) ; formes courantes mesurées (suite camera)",
+   "evidence": "banc : camera/secousses"
   },
   {
    "domain": "Commandes",
@@ -1766,8 +1766,8 @@
    "domain": "Commandes",
    "id": "clearspawnpoint",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : survie-regles/ancre-nether"
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/clearspawnpoint"
   },
   {
    "domain": "Commandes",
@@ -1779,15 +1779,15 @@
   {
    "domain": "Commandes",
    "id": "controlscheme",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide) : set et clear refusés avec la caméra par défaut",
+   "evidence": "banc : commandes-rapide/controlscheme"
   },
   {
    "domain": "Commandes",
    "id": "damage",
    "status": "vérifié",
-   "detail": "2 forme(s)",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite joueur)",
    "evidence": "banc : joueur/degats"
   },
   {
@@ -1808,14 +1808,14 @@
    "domain": "Commandes",
    "id": "dialogue",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : paquets-a-evaluer/dialogue"
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/dialogue"
   },
   {
    "domain": "Commandes",
    "id": "difficulty",
    "status": "vérifié",
-   "detail": "2 forme(s)",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes)",
    "evidence": "banc : commandes/difficulty"
   },
   {
@@ -1842,9 +1842,9 @@
   {
    "domain": "Commandes",
    "id": "event",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/event"
   },
   {
    "domain": "Commandes",
@@ -1863,16 +1863,16 @@
   {
    "domain": "Commandes",
    "id": "fog",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/fog"
   },
   {
    "domain": "Commandes",
    "id": "function",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/function"
   },
   {
    "domain": "Commandes",
@@ -1906,15 +1906,15 @@
    "domain": "Commandes",
    "id": "hud",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : camera/libre-position"
+   "detail": "1 forme(s) ; formes courantes mesurées (suite camera)",
+   "evidence": "banc : camera/interface"
   },
   {
    "domain": "Commandes",
    "id": "inputpermission",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/inputpermission"
   },
   {
    "domain": "Commandes",
@@ -1934,43 +1934,43 @@
    "domain": "Commandes",
    "id": "list",
    "status": "vérifié",
-   "detail": "1 forme(s)",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite sans-triche)",
    "evidence": "banc : sans-triche/commande-permise"
   },
   {
    "domain": "Commandes",
    "id": "locate",
    "status": "vérifié",
-   "detail": "4 forme(s)",
+   "detail": "4 forme(s) ; formes courantes mesurées (suite biomes)",
    "evidence": "banc : biomes/locate-bamboo_jungle"
   },
   {
    "domain": "Commandes",
    "id": "loot",
-   "status": "fait",
-   "detail": "21 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "21 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/loot"
   },
   {
    "domain": "Commandes",
    "id": "me",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/me"
   },
   {
    "domain": "Commandes",
    "id": "mobevent",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : patrouilles-apparition/patrouille-evenement-coupe"
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/mobevent"
   },
   {
    "domain": "Commandes",
    "id": "music",
    "status": "vérifié",
-   "detail": "4 forme(s)",
-   "evidence": "banc : paquets-a-evaluer/musique"
+   "detail": "4 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/music"
   },
   {
    "domain": "Commandes",
@@ -1989,44 +1989,44 @@
   {
    "domain": "Commandes",
    "id": "particle",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide) : position entière centrée sur le bloc, aucune entité nommée (-1)",
+   "evidence": "banc : commandes-rapide/particle"
   },
   {
    "domain": "Commandes",
    "id": "permission",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/permission"
   },
   {
    "domain": "Commandes",
    "id": "place",
    "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
+   "detail": "pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée",
    "evidence": ""
   },
   {
    "domain": "Commandes",
    "id": "playanimation",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/playanimation"
   },
   {
    "domain": "Commandes",
    "id": "playsound",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide) : position entière centrée sur le bloc",
+   "evidence": "banc : commandes-rapide/playsound"
   },
   {
    "domain": "Commandes",
    "id": "recipe",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/recipe"
   },
   {
    "domain": "Commandes",
@@ -2059,9 +2059,9 @@
   {
    "domain": "Commandes",
    "id": "ride",
-   "status": "fait",
-   "detail": "5 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "5 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/ride"
   },
   {
    "domain": "Commandes",
@@ -2073,23 +2073,23 @@
   {
    "domain": "Commandes",
    "id": "say",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/say"
   },
   {
    "domain": "Commandes",
    "id": "schedule",
-   "status": "fait",
-   "detail": "11 forme(s)",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "11 forme(s) ; formes courantes mesurées (suite commandes-rapide) : programmation à délai, effacement et zone déjà chargée, où la fonction part aussitôt au nom de l'exécutant ; écart : sur une zone hors des chunks chargés, mc-rs répond functionQueued et lance la fonction au tick suivant sans attendre le chargement (shortcut: dans functions.rs) ; cas non relevé sur BDS",
+   "evidence": "banc : commandes-rapide/schedule-delay"
   },
   {
    "domain": "Commandes",
    "id": "scoreboard",
    "status": "vérifié",
-   "detail": "11 forme(s)",
-   "evidence": "banc : paquets-a-evaluer/tableau-des-scores"
+   "detail": "11 forme(s) ; formes courantes mesurées (suite commandes-rapide) : retirer un objectif affiché efface d'abord ses scores chez le client",
+   "evidence": "banc : commandes-rapide/scoreboard"
   },
   {
    "domain": "Commandes",
@@ -2101,9 +2101,9 @@
   {
    "domain": "Commandes",
    "id": "scriptevent",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/scriptevent"
   },
   {
    "domain": "Commandes",
@@ -2137,22 +2137,22 @@
    "domain": "Commandes",
    "id": "setworldspawn",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : survie-regles/rayon-zero"
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/setworldspawn"
   },
   {
    "domain": "Commandes",
    "id": "spawnpoint",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide) : SetSpawnPosition porte le bloc des pieds",
+   "evidence": "banc : commandes-rapide/spawnpoint"
   },
   {
    "domain": "Commandes",
    "id": "spreadplayers",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide) : distances de la réponse tirées au hasard, non comparées",
+   "evidence": "banc : commandes-rapide/spreadplayers"
   },
   {
    "domain": "Commandes",
@@ -2164,16 +2164,16 @@
   {
    "domain": "Commandes",
    "id": "stopsound",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/stopsound"
   },
   {
    "domain": "Commandes",
    "id": "structure",
-   "status": "fait",
-   "detail": "5 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "5 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/structure"
   },
   {
    "domain": "Commandes",
@@ -2185,9 +2185,9 @@
   {
    "domain": "Commandes",
    "id": "tag",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes-rapide) : une liste vide compte comme une réussite",
+   "evidence": "banc : commandes-rapide/tag"
   },
   {
    "domain": "Commandes",
@@ -2199,44 +2199,44 @@
   {
    "domain": "Commandes",
    "id": "tell",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/tell"
   },
   {
    "domain": "Commandes",
    "id": "tellraw",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : commandes-give/give-1"
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/tellraw"
   },
   {
    "domain": "Commandes",
    "id": "testfor",
    "status": "vérifié",
-   "detail": "1 forme(s)",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite dragon)",
    "evidence": "banc : dragon/cristaux"
   },
   {
    "domain": "Commandes",
    "id": "testforblock",
    "status": "vérifié",
-   "detail": "1 forme(s)",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite dragon)",
    "evidence": "banc : dragon/cristaux"
   },
   {
    "domain": "Commandes",
    "id": "testforblocks",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/testforblocks"
   },
   {
    "domain": "Commandes",
    "id": "tickingarea",
    "status": "vérifié",
-   "detail": "8 forme(s)",
-   "evidence": "banc : paquets-a-evaluer/zone-de-tick"
+   "detail": "8 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/tickingarea"
   },
   {
    "domain": "Commandes",
@@ -2248,16 +2248,16 @@
   {
    "domain": "Commandes",
    "id": "title",
-   "status": "fait",
-   "detail": "4 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "4 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/title"
   },
   {
    "domain": "Commandes",
    "id": "titleraw",
-   "status": "fait",
-   "detail": "4 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "4 forme(s) ; formes courantes mesurées (suite commandes-rapide)",
+   "evidence": "banc : commandes-rapide/titleraw"
   },
   {
    "domain": "Commandes",
@@ -2291,7 +2291,7 @@
    "domain": "Commandes",
    "id": "xp",
    "status": "vérifié",
-   "detail": "2 forme(s)",
+   "detail": "2 forme(s) ; formes courantes mesurées (suite commandes)",
    "evidence": "banc : commandes/xp"
   },
   {
@@ -35760,6 +35760,13 @@
    "status": "partiel",
    "detail": "monstres/vex compare un nombre de coups qui varie d'une passe à l'autre : le 22/12/2026, joué seul, 2 échecs sur 5 avec le binaire du jour et 1 sur 5 avec le précédent ; BDS frappe une fois en 8 s dans le relevé gardé, mc-rs parfois jamais. entites/invocation-zombie_villager échoue quand un des deux serveurs tire un petit. À rendre stables dans le banc : compter les coups du vex sur une durée plus longue, comparer le villageois zombie à taille égale",
    "evidence": "banc : monstres/vex, entites/invocation-zombie_villager (intermittents)"
+  },
+  {
+   "domain": "Mécaniques : Monde",
+   "id": "Explosion d'un creeper : nombre d'objets lâchés, intermittent",
+   "status": "partiel",
+   "detail": "survie-regles/creeper-decroissance compare un nombre d'objets tiré au hasard, à 8 près : le 22/12/2026, échec dans la suite entière (10 chez BDS, 22 chez mc-rs), réussite rejoué seul (13 et 15). Cause non établie ; 22 dépasse ce que la chute d'un bloc sur trois laisse attendre. Au prochain échec, garder mcrs_creeper-decroissance.jsonl avant de rejouer, puis comparer la moyenne de plusieurs explosions",
+   "evidence": "banc : survie-regles/creeper-decroissance (intermittent)"
   },
   {
    "domain": "Mécaniques : Combat",

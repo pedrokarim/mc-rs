@@ -393,7 +393,8 @@ def commands(harnesses, measured):
         if c["origin"] != "vanilla":
             continue
         if not c["handled"]:
-            out.append(item("Commandes", c["name"], "absent", "annoncée avec sa complétion, pas exécutée"))
+            detail = measured.get(c["name"], {}).get("detail", "annoncée avec sa complétion, pas exécutée")
+            out.append(item("Commandes", c["name"], "absent", detail))
             continue
         h = used.get(c["name"])
         detail = f"{c['forms']} forme(s)"
