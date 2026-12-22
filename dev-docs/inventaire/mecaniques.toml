@@ -1059,3 +1059,10 @@ name = "Réglages de server.properties"
 status = "partiel"
 detail = "max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)"
 evidence = "banc : sans-triche/startgame, membre-par-defaut/startgame, refus-plein, reglages-serveur, reglages-serveur-2"
+
+[[mechanic]]
+group = "Réseau et serveur"
+name = "Boucle principale sans arrêt"
+status = "partiel"
+detail = "arrêt de 6,01 s vu une fois, le 22/12/2026 de 20:05:52.827 à 20:05:58.842, suite apparition-grottes, site lush-caves, pendant la commande de console gamerule doMobSpawning true (dernière phase du chien de garde : accept_peers, qui couvre aussi la console) ; cause non prouvée. Suspects : le journal écrit sur stdout, seule écriture de la commande qui peut bloquer la boucle (mais le tube du banc venait d'être lu), et un arrêt du fil par le système. L'envoi réseau est écarté : il passe par une file sans limite. Le chien de garde écrit un fichier FREEZE dès 3 s, au lieu de 6"
+evidence = "crates/mc-rs-server/src/watchdog.rs, crates/mc-rs-server/src/logging.rs"
