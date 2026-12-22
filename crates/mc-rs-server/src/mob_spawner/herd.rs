@@ -8,13 +8,14 @@ use rand::Rng;
 use serde::Deserialize;
 
 use super::{
-    herd_size, permuted, phantom, population_cap, slime, Counted, Pass, SpawnPlace,
-    CAP_REGION_RADIUS, GLOBAL_CAP,
+    herd_size, hides_no_surface, holds_water, permuted, phantom, population_cap, slime, Counted,
+    Pass, SpawnPlace, CAP_REGION_RADIUS, GLOBAL_CAP,
 };
 use crate::entity_interact::mob_riding;
 use crate::entity_interact::state::{keys, set_meta, types};
 use crate::mob_entities::{MobEntity, MobKind};
 use crate::spawn_rules_vanilla::{Condition, Herd, Population};
+use crate::world::block_registry::BLOCKS;
 
 const SPAWN_EVENTS_JSON: &str = include_str!("../../data/spawn_events.json");
 
@@ -81,6 +82,22 @@ fn becomes_skeletons(rng: &mut impl Rng, condition: &Condition, place: SpawnPlac
         && (place == SpawnPlace::Cave || rng.gen_range(0..100u32) < 20)
 }
 
+/// How far below the surface of the water the highest member of a water herd appears, `None` for a species placed on
+/// the ground. BDS 1.26.70.3: the members share a column and each one draws its height among four blocks (376 fish and
+/// dolphins of five seas from 58 to 61 under a surface at 62, 42 squids and nautiluses from 57 to 60). The axolotl and
+/// the drowned stay on the ground.
+fn swim_depth(kind: MobKind) -> Option<i32> {
+    match kind {
+        MobKind::Cod
+        | MobKind::Salmon
+        | MobKind::TropicalFish
+        | MobKind::Pufferfish
+        | MobKind::Dolphin => Some(1),
+        MobKind::Squid | MobKind::GlowSquid | MobKind::Nautilus => Some(2),
+        _ => None,
+    }
+}
+
 /// Sets the coat or the species that `event` gives (`minecraft:make_white`, `minecraft:become_clownfish`).
 fn apply_look(mob: &mut MobEntity, event: &str) {
     let Some(look) = SPAWN_EVENTS
@@ -142,20 +159,31 @@ impl Pass<'_> {
 
     /// Feet of a member, `None` when a phantom finds no player to fly over.
     fn member_feet<R: Rng>(&self, rng: &mut R, member: MobKind, pos: [i32; 3]) -> Option<[f32; 3]> {
-        let at = |offset: f32| {
-            [
-                pos[0] as f32 + offset,
-                pos[1] as f32,
-                pos[2] as f32 + offset,
-            ]
-        };
-        match member {
-            MobKind::Phantom => phantom::position(self, rng, at(0.5)),
-            // AddActor de BDS 1.26.66.1, cx-bat-cave-bds-02 et cx-rythme-nuit-base-bds-01 ; patrouilles de
-            // BDS 1.26.70.3 (suite patrouilles-apparition).
-            MobKind::Bat | MobKind::ZombieHorse | MobKind::Pillager => Some(at(0.49)),
-            _ => Some(at(0.5)),
+        let [x, y, z] = pos.map(|v| v as f32);
+        if let Some(depth) = swim_depth(member) {
+            // On the corner of the block.
+            let highest = self.water_surface(pos) - depth;
+            let height = highest - rng.gen_range(0..4);
+            return Some([x, height.max(pos[1]) as f32, z]);
         }
+        if member == MobKind::Phantom {
+            return phantom::position(self, rng, [x + 0.5, y, z + 0.5]);
+        }
+        // AddActor of BDS 1.26.70.3: 36 species of the suites `apparition-*`.
+        Some([x + 0.49, y, z + 0.49])
+    }
+
+    /// Highest block of the water above `pos`, ice included.
+    fn water_surface(&self, [x, y, z]: [i32; 3]) -> i32 {
+        let mut top = y;
+        while top < y + 384 {
+            let block = self.cache.peek_block(x, top + 1, z).unwrap_or(BLOCKS.air);
+            if !holds_water(self.cache, [x, top + 1, z], block) && !hides_no_surface(block) {
+                break;
+            }
+            top += 1;
+        }
+        top
     }
 
     /// Creates the group of `choice` at `site`, member after member.
@@ -360,5 +388,62 @@ mod tests {
         assert!(herds
             .iter()
             .all(|herd| herd.iter().all(|m| m.kind == herd[0].kind)));
+    }
+
+    /// Pass over a flat world whose column (30, 2) holds six blocks of water above its ground.
+    fn with_pond(cover: u32, test: impl FnOnce(&mut Pass)) {
+        let mut cache = ChunkCache::with_shared_storage(None, 7, "flat", 0);
+        for y in -60..=-55 {
+            cache.set_block(30, y, 2, BLOCKS.water);
+        }
+        cache.set_block(30, -54, 2, cover);
+        let mut mobs = MobEntityManager::new();
+        test(&mut Pass {
+            cache: &mut cache,
+            mobs: &mut mobs,
+            players: vec![[0.5, -60.0, 0.5]],
+            phantom_players: &[],
+            counted: Vec::new(),
+            difficulty: 2,
+            sky_reduction: 0,
+            thunder: false,
+            world_time: 6_000,
+            dimension: 0,
+            events: crate::raid::patrol::EventContext::for_tests(),
+        });
+    }
+
+    #[test]
+    fn water_herds_swim_under_the_surface() {
+        let ice = crate::block::state::default_state("minecraft:ice").expect("ice");
+        // Ice counts as the top of the water.
+        for (cover, surface) in [(BLOCKS.air, -55), (ice, -54)] {
+            with_pond(cover, |pass| {
+                let mut rng = rand::thread_rng();
+                for (kind, depth) in [(MobKind::Cod, 1), (MobKind::GlowSquid, 2)] {
+                    let mut heights = std::collections::BTreeSet::new();
+                    for _ in 0..200 {
+                        let feet = pass.member_feet(&mut rng, kind, [30, -60, 2]).unwrap();
+                        assert_eq!((feet[0], feet[2]), (30.0, 2.0));
+                        heights.insert(feet[1] as i32);
+                    }
+                    let wanted = (surface - depth - 3).max(-60)..=surface - depth;
+                    assert_eq!(heights, wanted.collect());
+                }
+                let feet = pass.member_feet(&mut rng, MobKind::Drowned, [30, -60, 2]);
+                assert_eq!(feet, Some([30.49, -60.0, 2.49]));
+            });
+        }
+    }
+
+    #[test]
+    fn sea_plants_are_under_water() {
+        with_pond(BLOCKS.air, |pass| {
+            for name in ["minecraft:kelp", "minecraft:seagrass", "minecraft:water"] {
+                let id = crate::block::state::default_state(name).expect(name);
+                assert!(holds_water(pass.cache, [0, 100, 0], id), "{name}");
+            }
+            assert!(!holds_water(pass.cache, [0, 100, 0], BLOCKS.air));
+        });
     }
 }
