@@ -46,6 +46,7 @@ pub const CHECKPOINTS: &[&str] = &[
     "autosave",                  // 11
     "process_peer_events@tick",  // 12
     "shutdown_save",             // 13
+    "command_line",              // 14, console and RCON
 ];
 
 /// Conservé pour compat : équivaut à un checkpoint "tick-start".

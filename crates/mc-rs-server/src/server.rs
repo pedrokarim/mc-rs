@@ -195,6 +195,7 @@ impl Server {
 
     /// Runs a line typed in the console or sent by RCON.
     fn run_command_line(&mut self, source: CommandSource, line: &str) -> Vec<String> {
+        crate::watchdog::checkpoint(14); // command_line
         dispatch_command_line(
             source,
             line,
