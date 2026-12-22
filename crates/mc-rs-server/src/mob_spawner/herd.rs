@@ -73,22 +73,12 @@ fn is_baby(rng: &mut impl Rng, kind: MobKind, events: &[&str]) -> bool {
     }
 }
 
-/// Species of a member after `change_to_skeleton` (`stray.json`): a skeleton underground, and one time in five
-/// elsewhere.
-// shortcut: the skeleton is created at once, BDS transforms the stray after half a second; to redo when the natural
-// spawner can start a transformation (`lightning.rs` has the only one).
-fn after_spawn_event(
-    rng: &mut impl Rng,
-    kind: MobKind,
-    condition: &Condition,
-    place: SpawnPlace,
-) -> MobKind {
-    if condition.spawn_event.as_deref() == Some("change_to_skeleton")
+/// Does `change_to_skeleton` (`stray.json`) make skeletons of the herd? Always underground, and one time in five
+/// elsewhere. BDS 1.26.70.3 creates whole herds of skeletons in the ice plains, never a mixed one, and none of the 77
+/// strays seen turned into a skeleton afterwards.
+fn becomes_skeletons(rng: &mut impl Rng, condition: &Condition, place: SpawnPlace) -> bool {
+    condition.spawn_event.as_deref() == Some("change_to_skeleton")
         && (place == SpawnPlace::Cave || rng.gen_range(0..100u32) < 20)
-    {
-        return MobKind::Skeleton;
-    }
-    kind
 }
 
 /// Sets the coat or the species that `event` gives (`minecraft:make_white`, `minecraft:become_clownfish`).
@@ -177,7 +167,11 @@ impl Pass<'_> {
         };
         let size = self.group_size(rng, &choice, herd, &site);
         let cap = population_cap(choice.population, self.dimension, site.place);
-        let mut member = choice.kind;
+        let mut member = if becomes_skeletons(rng, condition, site.place) {
+            MobKind::Skeleton
+        } else {
+            choice.kind
+        };
         let mut spawned = 0;
         for _ in 0..size {
             if self.count_near(&site, |m| m.population == choice.population) >= cap {
@@ -189,7 +183,7 @@ impl Pass<'_> {
                 .into_iter()
                 .chain(herd.events(spawned))
                 .collect();
-            if self.spawn_member(rng, member, &events, condition, &site) {
+            if self.spawn_member(rng, member, &events, &site) {
                 spawned += 1;
             }
         }
@@ -214,13 +208,11 @@ impl Pass<'_> {
         rng: &mut R,
         member: MobKind,
         events: &[&str],
-        condition: &Condition,
         site: &Site,
     ) -> bool {
         let Some(feet) = self.member_feet(rng, member, site.pos) else {
             return false;
         };
-        let member = after_spawn_event(rng, member, condition, site.place);
         // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
         let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
         if slime.is_some() && !slime::allows_creation(rng, self.cache.is_flat()) {
@@ -361,12 +353,12 @@ mod tests {
 
     #[test]
     fn one_stray_in_five_turns_into_a_skeleton() {
-        let mobs: Vec<_> = spawn(MobKind::Stray, 0, 2_000)
-            .into_iter()
-            .flatten()
-            .collect();
-        let skeletons = mobs.iter().filter(|m| m.kind == MobKind::Skeleton).count();
-        let share = skeletons as f64 / mobs.len() as f64;
+        let herds = spawn(MobKind::Stray, 0, 2_000);
+        let skeletons = |herd: &&Vec<MobEntity>| herd[0].kind == MobKind::Skeleton;
+        let share = herds.iter().filter(skeletons).count() as f64 / herds.len() as f64;
         assert!((0.15..0.25).contains(&share), "{share}");
+        assert!(herds
+            .iter()
+            .all(|herd| herd.iter().all(|m| m.kind == herd[0].kind)));
     }
 }
