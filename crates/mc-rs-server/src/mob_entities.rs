@@ -924,7 +924,7 @@ pub struct MobEntity {
     /// grotte, et lui seul peut disparaître loin des joueurs (Bedrock rend persistant tout mob invoqué,
     /// né d'un élevage, généré avec le terrain…).
     pub natural: Option<crate::mob_spawner::SpawnPlace>,
-    /// Le phantom naturel est annoncé à sa position tirée avant son premier déplacement.
+    /// A natural mob is announced where it was created, before its first move, as on BDS 1.26.70.3.
     defer_initial_tick: bool,
     /// Créé depuis la dernière annonce aux joueurs, hors spawner naturel : BDS 1.26.70.3 fait suivre son
     /// AddActor de ses attributs (`/summon`, œuf, conversion, éclair, mob relu après un redémarrage), jamais
@@ -2042,10 +2042,7 @@ impl MobEntityManager {
         if let Some(e) = self.entities.get_mut(&entity_runtime_id) {
             e.natural = Some(place);
             e.fresh = false;
-            e.defer_initial_tick = matches!(
-                e.kind,
-                MobKind::Phantom | MobKind::Bat | MobKind::ZombieHorse
-            );
+            e.defer_initial_tick = true;
         }
     }
 
@@ -2947,7 +2944,7 @@ mod tests {
     }
 
     #[test]
-    fn natural_phantom_keeps_its_position_for_the_first_broadcast() {
+    fn natural_mobs_keep_their_position_for_the_first_broadcast() {
         let (mut cache, dir) = temp_cache("phantom-first-broadcast");
         let position = [8.0, -32.0, 8.0];
         for x in [-16, 0, 16] {
@@ -2955,19 +2952,22 @@ mod tests {
                 cache.get_block(x, -32, z);
             }
         }
-        let mut mobs = MobEntityManager::new();
-        let phantom = MobEntity::spawn(MobKind::Phantom, position);
-        let id = phantom.base.entity_runtime_id;
-        mobs.insert(phantom);
-        mobs.mark_natural(id, crate::mob_spawner::SpawnPlace::Surface);
+        for kind in [MobKind::Phantom, MobKind::Cod] {
+            let mut mobs = MobEntityManager::new();
+            let mob = MobEntity::spawn(kind, position);
+            let id = mob.base.entity_runtime_id;
+            let announced = mob.base.network_position();
+            mobs.insert(mob);
+            mobs.mark_natural(id, crate::mob_spawner::SpawnPlace::Surface);
 
-        mobs.tick(&mut cache, &[], false);
-        let phantom = mobs.get_mut(id).unwrap();
-        assert_eq!(phantom.base.network_position(), position);
-        assert_eq!(phantom.no_action_ticks, 0);
+            mobs.tick(&mut cache, &[], false);
+            let mob = mobs.get_mut(id).unwrap();
+            assert_eq!(mob.base.network_position(), announced);
+            assert_eq!(mob.no_action_ticks, 0);
 
-        mobs.tick(&mut cache, &[], false);
-        assert_eq!(mobs.get_mut(id).unwrap().no_action_ticks, 1);
+            mobs.tick(&mut cache, &[], false);
+            assert_eq!(mobs.get_mut(id).unwrap().no_action_ticks, 1);
+        }
         drop(cache);
         let _ = std::fs::remove_dir_all(&dir);
     }
