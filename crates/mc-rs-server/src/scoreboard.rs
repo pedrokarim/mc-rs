@@ -207,8 +207,15 @@ impl Scoreboard {
     }
 
     pub fn remove_objective(&mut self, name: &str) -> Result<(), ScoreboardError> {
-        if self.objectives.remove(name).is_none() {
+        let Some(objective) = self.objectives.remove(name) else {
             return Err(objective_not_found(name));
+        };
+        // BDS 1.26.70.3 clears the scores of a displayed objective before the objective itself
+        // (commandes-rapide/scoreboard).
+        if self.displays.values().any(|d| d.objective == name) {
+            for id in objective.scores.keys() {
+                self.push_score_removal(*id, name);
+            }
         }
         self.displays.retain(|_, d| d.objective != name);
         let mut w = ProtoWriter::new();
@@ -325,20 +332,25 @@ impl Scoreboard {
                 .is_some();
             if had {
                 removed += 1;
-                let mut w = ProtoWriter::new();
-                w.write_var_u32(1);
-                w.write_var_u32(0);
-                w.write_string("remove");
-                w.write_var_i64(id);
-                w.write_bool(true);
-                w.write_string(&name);
-                self.push(packet_id::SET_SCORE, w.into_bytes());
+                self.push_score_removal(id, &name);
             }
         }
         if removed > 0 {
             self.dirty = true;
         }
         removed
+    }
+
+    /// `SetScore` that takes one score off an objective.
+    fn push_score_removal(&mut self, id: i64, objective: &str) {
+        let mut w = ProtoWriter::new();
+        w.write_var_u32(1);
+        w.write_var_u32(0);
+        w.write_string("remove");
+        w.write_var_i64(id);
+        w.write_bool(true);
+        w.write_string(objective);
+        self.push(packet_id::SET_SCORE, w.into_bytes());
     }
 
     /// Participants ayant au moins un score, dans l'ordre des identifiants.
@@ -523,6 +535,17 @@ mod tests {
         // Réafficher : vidage puis affichage, comme BDS.
         board.set_display("sidebar", Some("obj"), true).unwrap();
         assert_eq!(board.take_packets().len(), 3);
+        // The scores leave before the objective, as on BDS.
+        board.remove_objective("obj").unwrap();
+        let packets = board.take_packets();
+        assert_eq!(packets.len(), 2);
+        assert_eq!(packets[0].id, packet_id::SET_SCORE);
+        assert_eq!(packets[1].id, packet_id::REMOVE_OBJECTIVE);
+        // An objective nobody sees leaves alone.
+        board.add_objective("hidden", "dummy", None).unwrap();
+        board.set_score("hidden", &player("Steve"), 1).unwrap();
+        board.remove_objective("hidden").unwrap();
+        assert_eq!(board.take_packets().len(), 1);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! The simulated server of the command tests seen as the sender of a command: the console, with every permission,
-//! and the online players as soft enum values.
+//! and the online players as soft enum values. Also the packets it sent.
 
 use mc_rs_command::{CommandSender, SoftEnumSource};
 
@@ -40,5 +40,16 @@ impl SoftEnumSource for TestRuntime {
         } else {
             Vec::new()
         }
+    }
+}
+
+impl TestRuntime {
+    /// Packets of one ID sent so far.
+    pub fn sent(&self, packet_id: u32) -> Vec<&[u8]> {
+        self.packets
+            .iter()
+            .filter(|(_, id, _)| *id == packet_id)
+            .map(|(_, _, p)| p.as_slice())
+            .collect()
     }
 }

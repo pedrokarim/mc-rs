@@ -172,11 +172,8 @@ impl ExecutionContext<'_> {
             connection.has_personal_spawn = true;
             connection.spawn_dimension = connection.current_dimension;
             connection.spawn_anchor = None;
-            let block_pos = [
-                pos[0].floor() as i32,
-                pos[1].floor() as i32,
-                pos[2].floor() as i32,
-            ];
+            // The packet carries the block of the feet, not of the eyes (BDS 1.26.70.3, commandes-rapide/spawnpoint).
+            let block_pos = super::super::context::feet_of_eyes(pos).map(|c| c.floor() as i32);
             // Comme BDS : position du joueur, dimension courante, position de monde « absente »
             // (`i32::MIN` sur les trois axes).
             let packet = SetSpawnPosition {

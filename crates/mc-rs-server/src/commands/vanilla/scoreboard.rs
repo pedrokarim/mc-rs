@@ -497,12 +497,13 @@ pub fn tag(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             .collect::<Vec<_>>()
             .join(", ");
         match (found.len(), tags.is_empty()) {
+            // An empty list counts as a success on BDS 1.26.70.3 (commandes-rapide/tag).
             (1, true) => cx
                 .out
-                .error("commands.tag.list.single.empty", vec![name_of(&found[0])]),
+                .success("commands.tag.list.single.empty", vec![name_of(&found[0])]),
             (n, true) => cx
                 .out
-                .error("commands.tag.list.multiple.empty", vec![n.to_string()]),
+                .success("commands.tag.list.multiple.empty", vec![n.to_string()]),
             (1, false) => cx.out.success(
                 "commands.tag.list.single.success",
                 vec![name_of(&found[0]), tags.len().to_string(), listed],
@@ -512,9 +513,7 @@ pub fn tag(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
                 vec![n.to_string(), tags.len().to_string(), listed],
             ),
         }
-        if !tags.is_empty() {
-            cx.out.count(1);
-        }
+        cx.out.count(1);
         return;
     }
     let tag = parsed.text("name").unwrap_or_default().to_string();

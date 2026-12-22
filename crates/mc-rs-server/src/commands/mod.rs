@@ -62,6 +62,8 @@ mod lang;
 mod legacy;
 mod mcstructure;
 pub(crate) mod names;
+#[cfg(test)]
+mod quick_tests;
 mod runtime;
 mod scores;
 mod state;

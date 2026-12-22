@@ -427,8 +427,16 @@ pub fn controlscheme(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComma
     let Some(found) = players(env, cx, parsed, "players") else {
         return;
     };
+    // BDS 1.26.70.3 refuses `clear` like a scheme while the camera is the default one (commandes-rapide/controlscheme).
+    let state = env.rt.command_state();
+    let allowed = found.iter().all(|p| {
+        !matches!(
+            state.active_cameras.get(&name_of(p)).map(String::as_str),
+            None | Some("minecraft:first_person") | Some("minecraft:third_person")
+        )
+    });
     let scheme = if parsed.has("clear") {
-        Some(0)
+        allowed.then_some(0)
     } else {
         // Indice dans l'énumération Mojang `Control_Scheme`.
         let index = match parsed.text("control scheme") {
@@ -442,13 +450,6 @@ pub fn controlscheme(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComma
         // autres schémas demandent la caméra libre (`camera_relative` refusé sans préréglage, en
         // `first_person` et en `third_person`, accepté en `minecraft:free`).
         // shortcut: follow_orbit, fixed_boom et control_scheme_camera restent acceptés comme avant, sans relevé (ni player_relative* sous caméra libre) ; à mesurer s'ils servent.
-        let state = env.rt.command_state();
-        let allowed = found.iter().all(|p| {
-            !matches!(
-                state.active_cameras.get(&name_of(p)).map(String::as_str),
-                None | Some("minecraft:first_person") | Some("minecraft:third_person")
-            )
-        });
         (index == 0 || allowed).then_some(index)
     };
     let Some(scheme) = scheme else {
@@ -470,6 +471,14 @@ pub fn controlscheme(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComma
 
 /// Préréglages d'aide à la visée de BDS (paquet `CameraAimAssistPresets`).
 const AIM_ASSIST_PRESETS: [&str; 1] = ["minecraft:aim_assist_default"];
+
+/// Cameras aim assist works with, those `commands.aimassist.unsupportedCameraType` lists.
+const AIM_ASSIST_CAMERAS: [&str; 4] = [
+    "minecraft:third_person",
+    "minecraft:fixed_boom",
+    "minecraft:follow_orbit",
+    "minecraft:free",
+];
 
 /// `/aimassist <joueurs> set [angle x] [angle y] [distance] [mode] [préréglage]` et `clear`. Valeurs
 /// par défaut relevées dans le paquet de BDS (30°, 45°, 5,7 blocs, angle).
@@ -513,6 +522,20 @@ pub fn aimassist(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
                 return;
             }
             preset = full;
+        }
+        // BDS 1.26.70.3 counts it as a success, and sends no packet (commandes-rapide/aimassist).
+        let state = env.rt.command_state();
+        let supported = found.iter().all(|p| {
+            state
+                .active_cameras
+                .get(&name_of(p))
+                .is_some_and(|camera| AIM_ASSIST_CAMERAS.contains(&camera.as_str()))
+        });
+        if !supported {
+            cx.out
+                .success("commands.aimassist.unsupportedCameraType", Vec::new());
+            cx.out.count(found.len() as u32);
+            return;
         }
     }
     let target_mode = u8::from(parsed.enum_value("target mode") == Some("distance"));

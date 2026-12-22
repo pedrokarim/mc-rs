@@ -206,15 +206,6 @@ impl TestRuntime {
     pub fn console_origin(&self) -> ExecOrigin {
         ExecOrigin::console(OriginKind::Console, self.world_spawn.map(f64::from))
     }
-
-    /// Paquets d'un identifiant envoyés jusqu'ici.
-    pub fn sent(&self, packet_id: u32) -> Vec<&[u8]> {
-        self.packets
-            .iter()
-            .filter(|(_, id, _)| *id == packet_id)
-            .map(|(_, _, p)| p.as_slice())
-            .collect()
-    }
 }
 
 impl ServerCommandRuntime for TestRuntime {
