@@ -125,54 +125,7 @@ pub fn schedule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             }
         }
         ("on_area_loaded", "add") => {
-            let (from, to) = if let Some(area_name) = parsed.text("name") {
-                let matching: Vec<&TickingArea> = state
-                    .ticking_areas
-                    .iter()
-                    .filter(|a| a.name == area_name && a.dimension == dimension)
-                    .collect();
-                if matching.len() > 1 {
-                    cx.out.error(
-                        "commands.schedule.too.many.areas",
-                        vec![area_name.to_string()],
-                    );
-                    return;
-                }
-                let Some(area) = matching.first() else {
-                    cx.out.error(
-                        "commands.tickingarea-remove.byname.failure",
-                        vec![area_name.to_string()],
-                    );
-                    return;
-                };
-                area_bounds(area)
-            } else if let Some(center) = super::block_position(cx, parsed, "center") {
-                let radius = parsed.int("radius").unwrap_or(0).max(0);
-                (
-                    [center[0] - radius * 16, center[1], center[2] - radius * 16],
-                    [center[0] + radius * 16, center[1], center[2] + radius * 16],
-                )
-            } else {
-                let (Some(from), Some(to)) = (
-                    super::block_position(cx, parsed, "from"),
-                    super::block_position(cx, parsed, "to"),
-                ) else {
-                    return;
-                };
-                (from, to)
-            };
-            state.scheduled.push(ScheduledFunction {
-                function: function.unwrap_or_default(),
-                trigger: ScheduleTrigger::AreaLoaded {
-                    dimension,
-                    from,
-                    to,
-                },
-                dimension,
-            });
-            cx.out
-                .success("commands.schedule.functionQueued", Vec::new());
-            cx.out.count(1);
+            schedule_on_area(env, cx, parsed, function.unwrap_or_default());
         }
         ("on_area_loaded", "clear") => {
             let area_name = parsed.text("name").unwrap_or_default().to_string();
@@ -232,6 +185,76 @@ pub fn schedule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     }
 }
 
+/// `/schedule on_area_loaded add …`.
+fn schedule_on_area(
+    env: &mut Env<'_>,
+    cx: &mut CommandCx,
+    parsed: &ParsedCommand,
+    function: String,
+) {
+    let dimension = cx.origin.dimension;
+    let state = env.rt.command_state();
+    let (from, to) = if let Some(area_name) = parsed.text("name") {
+        let matching: Vec<&TickingArea> = state
+            .ticking_areas
+            .iter()
+            .filter(|a| a.name == area_name && a.dimension == dimension)
+            .collect();
+        if matching.len() > 1 {
+            cx.out.error(
+                "commands.schedule.too.many.areas",
+                vec![area_name.to_string()],
+            );
+            return;
+        }
+        let Some(area) = matching.first() else {
+            cx.out.error(
+                "commands.tickingarea-remove.byname.failure",
+                vec![area_name.to_string()],
+            );
+            return;
+        };
+        area_bounds(area)
+    } else if let Some(center) = super::block_position(cx, parsed, "center") {
+        let radius = parsed.int("radius").unwrap_or(0).max(0);
+        (
+            [center[0] - radius * 16, center[1], center[2] - radius * 16],
+            [center[0] + radius * 16, center[1], center[2] + radius * 16],
+        )
+    } else {
+        let (Some(from), Some(to)) = (
+            super::block_position(cx, parsed, "from"),
+            super::block_position(cx, parsed, "to"),
+        ) else {
+            return;
+        };
+        (from, to)
+    };
+    let low = std::array::from_fn(|i| from[i].min(to[i]));
+    let high = std::array::from_fn(|i| from[i].max(to[i]));
+    if super::blocks::chunks_loaded(env, low, high) {
+        // BDS 1.26.70.3 runs the function on the spot, as the sender and without a reply
+        // (commandes-rapide/schedule-area).
+        if let Some(ran) = run_function(env, cx, &function) {
+            notify_ran(env, &function, ran);
+            cx.out.count(1);
+        }
+        return;
+    }
+    env.rt.command_state().scheduled.push(ScheduledFunction {
+        function,
+        trigger: ScheduleTrigger::AreaLoaded {
+            dimension,
+            from,
+            to,
+        },
+        dimension,
+    });
+    cx.out
+        .success("commands.schedule.functionQueued", Vec::new());
+    cx.out.count(1);
+}
+
 /// Coins (blocs) d'une zone chargée.
 fn area_bounds(area: &TickingArea) -> ([i32; 3], [i32; 3]) {
     let chunks = area.chunks();
@@ -262,9 +285,41 @@ pub fn run_due(env: &mut Env<'_>, spawn: [f64; 3]) {
         let mut origin = ExecOrigin::console(crate::commands::OriginKind::Console, spawn);
         origin.dimension = scheduled.dimension;
         let mut cx = CommandCx::new(origin);
-        if run_function(env, &mut cx, &scheduled.function).is_none() {
-            tracing::warn!("/schedule : fonction {} introuvable", scheduled.function);
+        match run_function(env, &mut cx, &scheduled.function) {
+            Some(ran) => notify_ran(env, &scheduled.function, ran),
+            None => tracing::warn!("/schedule : fonction {} introuvable", scheduled.function),
         }
+    }
+}
+
+/// Grey line BDS 1.26.70.3 sends to operators once a scheduled function has run (commandes-rapide/schedule):
+/// `[Server: Successfully executed 2 function entries in function sweep/hello.]`.
+fn notify_ran(env: &mut Env<'_>, function: &str, ran: u32) {
+    if matches!(
+        env.rt.gamerule_get("sendCommandFeedback"),
+        Some(crate::game_rules::GameRuleValue::Bool(false))
+    ) {
+        return;
+    }
+    let value = serde_json::json!({"rawtext": [
+        {"text": "§7§o["},
+        {"translate": "commands.origin.server"},
+        {"text": ": "},
+        {"translate": "commands.schedule.functionRan",
+         "with": {"rawtext": [{"text": ran.to_string()}, {"text": function}]}},
+        {"text": "]"},
+    ]});
+    let payload = super::encode_text(super::text_type::OBJECT, "", &format!("{value}\n"), "");
+    let operators: Vec<_> = env
+        .rt
+        .selector_entities()
+        .iter()
+        .filter_map(|e| super::addr_of(env, e))
+        .filter(|addr| env.rt.player_is_op(*addr))
+        .collect();
+    for addr in operators {
+        env.rt
+            .send_packet(addr, mc_rs_proto::packets::packet_id::TEXT, &payload);
     }
 }
 

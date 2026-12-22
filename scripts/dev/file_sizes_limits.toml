@@ -43,7 +43,6 @@
 "mc-rs-server/src/block/trial_spawner/mod.rs::tick_one" = 243
 "mc-rs-server/src/block_effects.rs::send_block_effects" = 187
 "mc-rs-server/src/block_entities.rs::to_compound" = 196
-"mc-rs-server/src/commands/vanilla/functions.rs::schedule" = 166
 "mc-rs-server/src/commands/vanilla/functions.rs::tickingarea" = 252
 "mc-rs-server/src/commands/vanilla/scoreboard.rs::scoreboard" = 169
 "mc-rs-server/src/connection/block_use.rs::use_item_on" = 260

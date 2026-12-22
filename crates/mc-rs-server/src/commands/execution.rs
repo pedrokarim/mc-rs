@@ -406,6 +406,10 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         let _ = self.server_state.save();
     }
 
+    fn player_is_op(&self, addr: SocketAddr) -> bool {
+        self.connections.get(&addr).is_some_and(|c| c.is_op)
+    }
+
     fn list_ops(&self) -> Vec<String> {
         self.server_state.persistent.ops.iter().cloned().collect()
     }

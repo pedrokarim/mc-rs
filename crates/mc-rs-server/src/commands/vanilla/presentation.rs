@@ -13,7 +13,7 @@ use mc_rs_proto::packets::presentation::{
 };
 use mc_rs_proto::packets::world::{GenericValue, LevelEventGeneric};
 
-use super::{addr_of, centered_position, fmt2, name_of, names_of, players, position, targets, Env};
+use super::{addr_of, centered_position, fmt2, name_of, names_of, players, targets, Env};
 use crate::commands::context::CommandCx;
 use crate::commands::names;
 
@@ -667,7 +667,7 @@ pub fn playsound(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
     let Some(found) = players(env, cx, parsed, "player") else {
         return;
     };
-    let at = position(cx, parsed, "position");
+    let at = centered_position(cx, parsed, "position");
     let volume = parsed.float("volume").unwrap_or(1.0);
     let pitch = parsed.float("pitch").unwrap_or(1.0);
     let minimum = parsed.float("minimumVolume").unwrap_or(0.0);
@@ -756,15 +756,14 @@ pub fn stopsound(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) 
     cx.out.count(found.len() as u32);
 }
 
-/// `/particle <effet> [position]` : `SpawnParticleEffect` aux joueurs de la dimension, avec
-/// l'identifiant unique de l'exécutant (-1 depuis la console).
+/// `/particle <effect> [position]`: `SpawnParticleEffect` to the players of the dimension. BDS 1.26.70.3 names no
+/// entity (-1), even when a player runs the command (commandes-rapide/particle).
 pub fn particle(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let effect = parsed.text("effect").unwrap_or_default().to_string();
-    let at = position(cx, parsed, "position").unwrap_or(cx.origin.position);
-    let unique_id = super::self_entity(env, cx).map_or(-1, |e| e.unique_id);
+    let at = centered_position(cx, parsed, "position").unwrap_or(cx.origin.position);
     let packet = crate::visuals::SpawnParticleEffect {
         dimension_id: cx.origin.dimension.clamp(0, 2) as u8,
-        actor_unique_id: unique_id,
+        actor_unique_id: -1,
         position: to_f32(at),
         particle_name: effect.clone(),
         molang_variables_json: None,

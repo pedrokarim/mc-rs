@@ -126,6 +126,8 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
     fn op(&mut self, name: &str);
     fn deop(&mut self, name: &str);
     fn list_ops(&self) -> Vec<String>;
+    /// The connected player has operator rights, given by name or by default.
+    fn player_is_op(&self, addr: SocketAddr) -> bool;
     fn set_whitelist_enabled(&mut self, enabled: bool);
     /// Authentification Xbox exigée (`[server] online_mode`).
     fn online_mode(&self) -> bool;

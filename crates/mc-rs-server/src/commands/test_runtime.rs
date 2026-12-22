@@ -444,6 +444,12 @@ impl ServerCommandRuntime for TestRuntime {
         self.ops.remove(&name.to_ascii_lowercase());
     }
 
+    fn player_is_op(&self, addr: SocketAddr) -> bool {
+        self.players
+            .iter()
+            .any(|p| p.addr == addr && self.ops.contains(&p.name.to_ascii_lowercase()))
+    }
+
     fn list_ops(&self) -> Vec<String> {
         self.ops.iter().cloned().collect()
     }
