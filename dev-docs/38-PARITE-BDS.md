@@ -623,6 +623,9 @@ taille). Les autres mobs suivent cette règle sans avoir été mesurés.
 
 ### Autres écarts corrigés
 
+- `AddActor` : tangage, lacet, tête et corps partent en flottants, mais BDS les tire d’un octet : les quatre sont des
+  multiples de 360/256 dans les 1 959 paquets des relevés gardés, coupés vers zéro (10° partent en 9,84375). mc-rs
+  envoyait l’angle exact. `AddPlayer`, `MovePlayer` et `StartGame` gardent l’angle exact chez les deux.
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001
   puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun. Les cas où un
   événement ne part pas sont dans la section `/weather` ci-dessus.

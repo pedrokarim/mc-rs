@@ -397,7 +397,7 @@ impl EffectInstance {
         }
     }
 
-    /// Puts `other` in the hidden chain, under the hidden effects that last longer.
+    /// Puts `other` in the hidden chain, under the hidden effects it outlasts.
     fn hide(&mut self, other: EffectInstance) {
         match &mut self.hidden {
             None => self.hidden = Some(Box::new(other.shown())),

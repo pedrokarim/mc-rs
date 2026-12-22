@@ -119,7 +119,25 @@ harness = "commandes-kill/kill-0"
 detail = "toutes les formes mesurées (suite commandes-kill) : réponse sur un joueur en créatif, noms joints"
 
 [measured_commands.summon]
+harness = "commandes-summon/summon-4"
+detail = "toutes les formes mesurées (suite commandes-summon), chaque entité du catalogue sauf les charges de vent : événement inconnu ignoré, facing sans cible, chunk non chargé, angles écrits"
 gap = "trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)"
+
+[measured_commands.setblock]
+harness = "commandes-blocks/setblock-0"
+detail = "toutes les formes mesurées (suite commandes-blocks) : chunk non chargé, crochet non refermé"
+
+[measured_commands.fill]
+harness = "commandes-blocks/fill-4"
+detail = "toutes les formes mesurées (suite commandes-blocks) : chunk non chargé, filtre à état inconnu ou à ancien nom"
+
+[measured_commands.clone]
+harness = "commandes-blocks/clone-2"
+detail = "toutes les formes mesurées (suite commandes-blocks) : ordre recouvrement, monde, volume ; filtre à état inconnu"
+
+[measured_commands.execute]
+harness = "commandes-execute/execute-19"
+detail = "toutes les sous-commandes mesurées (suite commandes-execute) : erreurs de chaque condition, analyse de la commande de run, align, ancre des yeux ; l'ancre n'est mesurée que sur le joueur et le porte-armure"
 
 # ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -431,6 +449,27 @@ group = "Combat"
 name = "Bouclier"
 status = "vérifié"
 evidence = "banc : bouclier/pare-zombie, bouclier/zombie-de-dos, bouclier/fleche-renvoyee, bouclier/hache"
+
+[[mechanic]]
+group = "Joueur"
+name = "Ragoût suspect : effet de chaque variante"
+status = "partiel"
+detail = "seule la variante 0 (coquelicot, vision nocturne) est relevée sur BDS ; les neuf autres gardent les durées de PMMP, dont les variantes 5 et 6 (saturation, 6 ticks). Depuis que la saturation agit à chaque tick, ces 6 ticks rendent 6 points de faim : à relever avec un harnais par variante"
+evidence = "banc : objets/nourriture-suspicious_stew (variante 0)"
+
+[[mechanic]]
+group = "Joueur"
+name = "Chute lente : correction en trop, intermittente"
+status = "partiel"
+detail = "effets-mouvement/suivre-chute-lente a échoué 2 fois sur 6 dans la suite entière le 22/12/2026 (une correction de position 2 entrées après le début de l'étape), 0 fois sur 5 avec le binaire précédent, 0 fois sur 6 joué seul avec chacun. Cause supposée, non mesurée : la correction envoyée toutes les 6 entrées pendant la préparation tombe parfois dans l'étape. Les relevés des échecs ont été écrasés et le banc n'enregistre pas la préparation : au prochain échec, garder mcrs_suivre-chute-lente.jsonl avant de rejouer"
+evidence = "banc : effets-mouvement/suivre-chute-lente (intermittent)"
+
+[[mechanic]]
+group = "Combat"
+name = "Harnais tirés au sort : coups du vex, petit du villageois zombie"
+status = "partiel"
+detail = "monstres/vex compare un nombre de coups qui varie d'une passe à l'autre : le 22/12/2026, joué seul, 2 échecs sur 5 avec le binaire du jour et 1 sur 5 avec le précédent ; BDS frappe une fois en 8 s dans le relevé gardé, mc-rs parfois jamais. entites/invocation-zombie_villager échoue quand un des deux serveurs tire un petit. À rendre stables dans le banc : compter les coups du vex sur une durée plus longue, comparer le villageois zombie à taille égale"
+evidence = "banc : monstres/vex, entites/invocation-zombie_villager (intermittents)"
 
 [[mechanic]]
 group = "Combat"

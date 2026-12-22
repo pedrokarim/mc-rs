@@ -11,8 +11,8 @@
    "absent": 0
   },
   "Commandes": {
-   "vérifié": 35,
-   "fait": 37,
+   "vérifié": 36,
+   "fait": 36,
    "partiel": 4,
    "à évaluer": 0,
    "absent": 6
@@ -25,8 +25,8 @@
    "absent": 3
   },
   "Entités": {
-   "vérifié": 94,
-   "fait": 34,
+   "vérifié": 98,
+   "fait": 30,
    "partiel": 3,
    "à évaluer": 0,
    "absent": 0
@@ -104,14 +104,14 @@
   "Mécaniques : Joueur": {
    "vérifié": 20,
    "fait": 0,
-   "partiel": 1,
+   "partiel": 3,
    "à évaluer": 0,
    "absent": 0
   },
   "Mécaniques : Combat": {
    "vérifié": 8,
    "fait": 1,
-   "partiel": 1,
+   "partiel": 2,
    "à évaluer": 0,
    "absent": 0
   },
@@ -1772,9 +1772,9 @@
   {
    "domain": "Commandes",
    "id": "clone",
-   "status": "fait",
-   "detail": "2 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "2 forme(s) ; toutes les formes mesurées (suite commandes-blocks) : ordre recouvrement, monde, volume ; filtre à état inconnu",
+   "evidence": "banc : commandes-blocks/clone-2"
   },
   {
    "domain": "Commandes",
@@ -1850,15 +1850,15 @@
    "domain": "Commandes",
    "id": "execute",
    "status": "vérifié",
-   "detail": "18 forme(s)",
-   "evidence": "banc : dimensions/pluie-puis-nether"
+   "detail": "18 forme(s) ; toutes les sous-commandes mesurées (suite commandes-execute) : erreurs de chaque condition, analyse de la commande de run, align, ancre des yeux ; l'ancre n'est mesurée que sur le joueur et le porte-armure",
+   "evidence": "banc : commandes-execute/execute-19"
   },
   {
    "domain": "Commandes",
    "id": "fill",
    "status": "vérifié",
-   "detail": "4 forme(s)",
-   "evidence": "banc : commandes/fill"
+   "detail": "4 forme(s) ; toutes les formes mesurées (suite commandes-blocks) : chunk non chargé, filtre à état inconnu ou à ancien nom",
+   "evidence": "banc : commandes-blocks/fill-4"
   },
   {
    "domain": "Commandes",
@@ -2123,8 +2123,8 @@
    "domain": "Commandes",
    "id": "setblock",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : commandes/setblock"
+   "detail": "2 forme(s) ; toutes les formes mesurées (suite commandes-blocks) : chunk non chargé, crochet non refermé",
+   "evidence": "banc : commandes-blocks/setblock-0"
   },
   {
    "domain": "Commandes",
@@ -2179,8 +2179,8 @@
    "domain": "Commandes",
    "id": "summon",
    "status": "partiel",
-   "detail": "4 forme(s) ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)",
-   "evidence": "banc : commandes/summon"
+   "detail": "4 forme(s) ; toutes les formes mesurées (suite commandes-summon), chaque entité du catalogue sauf les charges de vent : événement inconnu ignoré, facing sans cible, chunk non chargé, angles écrits ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)",
+   "evidence": "banc : commandes-summon/summon-4"
   },
   {
    "domain": "Commandes",
@@ -2598,9 +2598,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:armadillo",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : commandes-summon/summon-0"
   },
   {
    "domain": "Entités",
@@ -2920,16 +2920,16 @@
   {
    "domain": "Entités",
    "id": "minecraft:goat",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Neutral »",
-   "evidence": ""
+   "evidence": "banc : commandes-summon/summon-0"
   },
   {
    "domain": "Entités",
    "id": "minecraft:guardian",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « GuardianLaser »",
-   "evidence": ""
+   "evidence": "banc : commandes-summon/summon-0"
   },
   {
    "domain": "Entités",
@@ -3053,9 +3053,9 @@
   {
    "domain": "Entités",
    "id": "minecraft:ocelot",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "mob, IA « Passive »",
-   "evidence": ""
+   "evidence": "banc : commandes-summon/summon-0"
   },
   {
    "domain": "Entités",
@@ -35739,6 +35739,27 @@
    "status": "vérifié",
    "detail": "",
    "evidence": "banc : bouclier/pare-zombie, bouclier/zombie-de-dos, bouclier/fleche-renvoyee, bouclier/hache"
+  },
+  {
+   "domain": "Mécaniques : Joueur",
+   "id": "Ragoût suspect : effet de chaque variante",
+   "status": "partiel",
+   "detail": "seule la variante 0 (coquelicot, vision nocturne) est relevée sur BDS ; les neuf autres gardent les durées de PMMP, dont les variantes 5 et 6 (saturation, 6 ticks). Depuis que la saturation agit à chaque tick, ces 6 ticks rendent 6 points de faim : à relever avec un harnais par variante",
+   "evidence": "banc : objets/nourriture-suspicious_stew (variante 0)"
+  },
+  {
+   "domain": "Mécaniques : Joueur",
+   "id": "Chute lente : correction en trop, intermittente",
+   "status": "partiel",
+   "detail": "effets-mouvement/suivre-chute-lente a échoué 2 fois sur 6 dans la suite entière le 22/12/2026 (une correction de position 2 entrées après le début de l'étape), 0 fois sur 5 avec le binaire précédent, 0 fois sur 6 joué seul avec chacun. Cause supposée, non mesurée : la correction envoyée toutes les 6 entrées pendant la préparation tombe parfois dans l'étape. Les relevés des échecs ont été écrasés et le banc n'enregistre pas la préparation : au prochain échec, garder mcrs_suivre-chute-lente.jsonl avant de rejouer",
+   "evidence": "banc : effets-mouvement/suivre-chute-lente (intermittent)"
+  },
+  {
+   "domain": "Mécaniques : Combat",
+   "id": "Harnais tirés au sort : coups du vex, petit du villageois zombie",
+   "status": "partiel",
+   "detail": "monstres/vex compare un nombre de coups qui varie d'une passe à l'autre : le 22/12/2026, joué seul, 2 échecs sur 5 avec le binaire du jour et 1 sur 5 avec le précédent ; BDS frappe une fois en 8 s dans le relevé gardé, mc-rs parfois jamais. entites/invocation-zombie_villager échoue quand un des deux serveurs tire un petit. À rendre stables dans le banc : compter les coups du vex sur une durée plus longue, comparer le villageois zombie à taille égale",
+   "evidence": "banc : monstres/vex, entites/invocation-zombie_villager (intermittents)"
   },
   {
    "domain": "Mécaniques : Combat",

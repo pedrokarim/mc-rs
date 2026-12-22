@@ -20,9 +20,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Paquets | 223 | 107 | 74 | 4 | 38 | 0 | 81 % |
-| Commandes | 82 | 35 | 37 | 4 | 0 | 6 | 88 % |
+| Commandes | 82 | 36 | 36 | 4 | 0 | 6 | 88 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
-| Entités | 131 | 94 | 34 | 3 | 0 | 0 | 98 % |
+| Entités | 131 | 98 | 30 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
@@ -33,8 +33,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 18 | 6 | 6 | 6 | 0 | 0 | 67 % |
-| Mécaniques : Joueur | 21 | 20 | 0 | 1 | 0 | 0 | 95 % |
-| Mécaniques : Combat | 10 | 8 | 1 | 1 | 0 | 0 | 90 % |
+| Mécaniques : Joueur | 23 | 20 | 0 | 3 | 0 | 0 | 87 % |
+| Mécaniques : Combat | 11 | 8 | 1 | 2 | 0 | 0 | 82 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
 | Mécaniques : Mobs | 15 | 2 | 6 | 7 | 0 | 0 | 53 % |
@@ -61,7 +61,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `replaceitem` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64 ; écart : selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)
 - `script` (absent) : annoncée avec sa complétion, pas exécutée
 - `serveridentity` (absent) : annoncée avec sa complétion, pas exécutée
-- `summon` (partiel) : 4 forme(s) ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)
+- `summon` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-summon), chaque entité du catalogue sauf les charges de vent : événement inconnu ignoré, facing sans cible, chunk non chargé, angles écrits ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)
 - `teleport` (partiel) : 10 forme(s) ; toutes les formes mesurées (suite commandes-tp) : victimes nommées dans une seule réponse, x et z ramenés à ±30 000 000, regard de facing, lacet de la tête, nombres refusés comme noms ; écart : envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses entrées (Tick figé, OnGround vrai), mc-rs continue (harnais teleport-11) : boucle du joueur, pas la commande
 
 ### Règles de jeu
@@ -109,9 +109,12 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Mécaniques : Joueur
 
 - `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile ; OnGround des corrections dans l'eau et la lave pris au drapeau VerticalCollision du bot, que le vrai client ne lève pas en nageant (champ ignoré dans nage/suivre-*, à tirer de la simulation de mc-rs)
+- `Ragoût suspect : effet de chaque variante` (partiel) : seule la variante 0 (coquelicot, vision nocturne) est relevée sur BDS ; les neuf autres gardent les durées de PMMP, dont les variantes 5 et 6 (saturation, 6 ticks). Depuis que la saturation agit à chaque tick, ces 6 ticks rendent 6 points de faim : à relever avec un harnais par variante
+- `Chute lente : correction en trop, intermittente` (partiel) : effets-mouvement/suivre-chute-lente a échoué 2 fois sur 6 dans la suite entière le 22/12/2026 (une correction de position 2 entrées après le début de l'étape), 0 fois sur 5 avec le binaire précédent, 0 fois sur 6 joué seul avec chacun. Cause supposée, non mesurée : la correction envoyée toutes les 6 entrées pendant la préparation tombe parfois dans l'étape. Les relevés des échecs ont été écrasés et le banc n'enregistre pas la préparation : au prochain échec, garder mcrs_suivre-chute-lente.jsonl avant de rejouer
 
 ### Mécaniques : Combat
 
+- `Harnais tirés au sort : coups du vex, petit du villageois zombie` (partiel) : monstres/vex compare un nombre de coups qui varie d'une passe à l'autre : le 22/12/2026, joué seul, 2 échecs sur 5 avec le binaire du jour et 1 sur 5 avec le précédent ; BDS frappe une fois en 8 s dans le relevé gardé, mc-rs parfois jamais. entites/invocation-zombie_villager échoue quand un des deux serveurs tire un petit. À rendre stables dans le banc : compter les coups du vex sur une durée plus longue, comparer le villageois zombie à taille égale
 - `Attributs du joueur renvoyés avec sa vie` (partiel) : au premier coup d'un nuage de potion persistante, BDS envoie ses 14 attributs (faim, saturation, épuisement, niveau…) avec la vie, mc-rs la vie seule ; même écart à l'explosion d'un cristal sur un joueur sous Résistance ; règle de BDS non trouvée
 
 ### Mécaniques : Postes de travail
