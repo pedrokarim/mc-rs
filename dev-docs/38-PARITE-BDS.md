@@ -563,6 +563,15 @@ BDS raisonne sur l’intensité courante de la pluie et de l’orage, qui monte 
   pas retombé, et rien par beau temps ;
 - `/toggledownfall` qui arrête la pluie envoie toujours 3003 et 3004.
 
+#### `/gamerule` (suite `commandes-gamerule`, 9 harnais sur 9)
+
+`randomTickSpeed`, `functionCommandLimit` et `spawnRadius` refusent un nombre négatif (`tooSmall`, minimum 0) ;
+`maxCommandChainLength` et `playersSleepingPercentage` l’acceptent. Une règle remise à la valeur qu’elle a déjà
+répond `success` sans `GameRulesChanged` ; mc-rs renvoyait le paquet.
+
+Quand `sendCommandFeedback` est faux avant la commande, le `CommandOutput` part avec le type `silent` (`OutputType` 2)
+au lieu de `alloutput`.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001

@@ -43,25 +43,32 @@ impl ExecutionContext<'_> {
         self.send_compressed(addr, packet_id::LEGACY_TELEMETRY_EVENT, &event.encode());
     }
 
+    /// `sendCommandFeedback`.
+    pub fn sends_feedback(&self) -> bool {
+        !matches!(
+            self.gamerule_get("sendcommandfeedback"),
+            Some(crate::game_rules::GameRuleValue::Bool(false))
+        )
+    }
+
     /// Remet la réponse d'une commande à son origine : `CommandOutput` pour un joueur (origine de la
     /// requête renvoyée telle quelle, type `alloutput`, comme BDS), journal pour la console, tampon
-    /// pour RCON.
+    /// pour RCON. `feedback_before`: [`Self::sends_feedback`] when the command started, which sets the output type:
+    /// the `/gamerule sendCommandFeedback true` that turns it back on is answered with `silent` (BDS 1.26.70.3,
+    /// suite `commandes-gamerule`).
     pub fn deliver_output(
         &mut self,
         source: CommandSource,
         request: Option<&CommandOrigin>,
         out: super::super::CommandOutputBuffer,
+        feedback_before: bool,
     ) {
         match source {
             CommandSource::Player(addr) => {
                 if out.lines.is_empty() {
                     return;
                 }
-                let feedback = !matches!(
-                    self.gamerule_get("sendcommandfeedback"),
-                    Some(crate::game_rules::GameRuleValue::Bool(false))
-                );
-                if !feedback && !out.has_error() {
+                if !self.sends_feedback() && !out.has_error() {
                     return;
                 }
                 let origin = request.cloned().unwrap_or_else(|| CommandOrigin {
@@ -74,7 +81,12 @@ impl ExecutionContext<'_> {
                 });
                 let packet = mc_rs_proto::packets::commands::CommandOutput {
                     origin,
-                    output_type: "alloutput".to_string(),
+                    output_type: if feedback_before {
+                        "alloutput"
+                    } else {
+                        "silent"
+                    }
+                    .to_string(),
                     success_count: out.success_count,
                     messages: out
                         .lines
@@ -95,10 +107,7 @@ impl ExecutionContext<'_> {
                 // `sendCommandFeedback` à faux : BDS 1.26.66.1 n'écrit plus les réponses réussies dans sa
                 // console, même celle du `gamerule` qui vient de la couper (banc de parité,
                 // `survie-regles/commandes-muettes`).
-                let feedback = !matches!(
-                    self.gamerule_get("sendcommandfeedback"),
-                    Some(crate::game_rules::GameRuleValue::Bool(false))
-                );
+                let feedback = self.sends_feedback();
                 for line in out.lines.into_iter().filter(|l| feedback || !l.success) {
                     let text = super::super::lang::render(&line.message, &line.params);
                     if line.success {

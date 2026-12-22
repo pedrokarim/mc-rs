@@ -334,7 +334,17 @@ pub fn gamerule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             }
             return;
         }
-        Some(ArgValue::Int(n)) => GameRuleValue::Int(*n),
+        Some(ArgValue::Int(n)) => {
+            // BDS 1.26.70.3 takes a negative number for the two other rules (suite `commandes-gamerule`).
+            let floor = matches!(
+                rule.to_ascii_lowercase().as_str(),
+                "randomtickspeed" | "functioncommandlimit" | "spawnradius"
+            );
+            if floor && !count_in_range(cx, *n, 0, i32::MAX) {
+                return;
+            }
+            GameRuleValue::Int(*n)
+        }
         Some(_) => match parsed.text("value").unwrap_or_default() {
             "true" => GameRuleValue::Bool(true),
             "false" => GameRuleValue::Bool(false),
@@ -351,7 +361,13 @@ pub fn gamerule(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         Some(text) => text.to_string(),
         None => rule_text(&rule, &value),
     };
-    match env.rt.gamerule_set(&rule, value) {
+    // A rule set to the value it has sends no GameRulesChanged on BDS.
+    let set = if current.as_ref() == Some(&value) {
+        Ok(())
+    } else {
+        env.rt.gamerule_set(&rule, value)
+    };
+    match set {
         Ok(()) => {
             cx.out
                 .success("commands.gamerule.success", vec![written, shown]);

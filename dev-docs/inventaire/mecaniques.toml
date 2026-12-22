@@ -110,6 +110,10 @@ detail = "toutes les formes mesurées (suite commandes-weather) : durée de 0 à
 harness = "commandes-weather/toggledownfall-1"
 detail = "mesurée avec /weather (suite commandes-weather) : l'arrêt de la pluie envoie toujours 3003 et 3004"
 
+[measured_commands.gamerule]
+harness = "commandes-gamerule/gamerule-2"
+detail = "toutes les formes mesurées (suite commandes-gamerule) : minimum 0 pour trois règles, pas de GameRulesChanged pour une valeur inchangée, réponse de type silent quand le retour était coupé"
+
 [measured_commands.summon]
 gap = "trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)"
 

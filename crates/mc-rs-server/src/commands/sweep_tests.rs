@@ -1,4 +1,4 @@
-//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant` and `commandes-weather`).
+//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant`, `commandes-weather` and `commandes-gamerule`).
 
 use super::context::{CommandOutputBuffer, OutputLine};
 use super::test_runtime::TestRuntime;
@@ -131,4 +131,16 @@ fn weather_bounds_its_duration_and_reads_the_current_intensity() {
     rt.world_state().lightning_level = 0.0;
     let out = rt.run(&system, "weather query");
     assert_eq!(first(&out).params, ["%commands.weather.query.rain"]);
+}
+
+#[test]
+fn gamerule_refuses_negative_numbers_for_three_rules() {
+    let (system, mut rt) = setup();
+    for rule in ["randomTickSpeed", "functionCommandLimit", "spawnRadius"] {
+        let out = rt.run(&system, &format!("gamerule {rule} -1"));
+        assert_eq!(first(&out).message, "commands.generic.num.tooSmall");
+        assert_eq!(first(&out).params, ["-1", "0"]);
+    }
+    let out = rt.run(&system, "gamerule maxCommandChainLength -1");
+    assert_eq!(first(&out).message, "commands.gamerule.success");
 }

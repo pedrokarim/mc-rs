@@ -1,0 +1,1067 @@
+{
+  "suite": "commandes-gamerule",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "gamerule-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /gamerule, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /gamerule, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule playerwaypoints everyone"
+        },
+        {
+          "command": "/gamerule playerwaypoints off"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-2",
+      "domain": "commandes",
+      "description": "Overload 2 of /gamerule, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule commandblockoutput"
+        },
+        {
+          "command": "/gamerule dodaylightcycle"
+        },
+        {
+          "command": "/gamerule doentitydrops"
+        },
+        {
+          "command": "/gamerule dofiretick"
+        },
+        {
+          "command": "/gamerule recipesunlock"
+        },
+        {
+          "command": "/gamerule dolimitedcrafting"
+        },
+        {
+          "command": "/gamerule domobloot"
+        },
+        {
+          "command": "/gamerule domobspawning"
+        },
+        {
+          "command": "/gamerule dotiledrops"
+        },
+        {
+          "command": "/gamerule doweathercycle"
+        },
+        {
+          "command": "/gamerule drowningdamage"
+        },
+        {
+          "command": "/gamerule falldamage"
+        },
+        {
+          "command": "/gamerule firedamage"
+        },
+        {
+          "command": "/gamerule keepinventory"
+        },
+        {
+          "command": "/gamerule mobgriefing"
+        },
+        {
+          "command": "/gamerule pvp"
+        },
+        {
+          "command": "/gamerule showcoordinates"
+        },
+        {
+          "command": "/gamerule showdaysplayed"
+        },
+        {
+          "command": "/gamerule naturalregeneration"
+        },
+        {
+          "command": "/gamerule tntexplodes"
+        },
+        {
+          "command": "/gamerule sendcommandfeedback"
+        },
+        {
+          "command": "/gamerule doinsomnia"
+        },
+        {
+          "command": "/gamerule commandblocksenabled"
+        },
+        {
+          "command": "/gamerule doimmediaterespawn"
+        },
+        {
+          "command": "/gamerule showdeathmessages"
+        },
+        {
+          "command": "/gamerule showtags"
+        },
+        {
+          "command": "/gamerule freezedamage"
+        },
+        {
+          "command": "/gamerule respawnblocksexplode"
+        },
+        {
+          "command": "/gamerule showbordereffect"
+        },
+        {
+          "command": "/gamerule showrecipemessages"
+        },
+        {
+          "command": "/gamerule projectilescanbreakblocks"
+        },
+        {
+          "command": "/gamerule tntexplosiondropdecay"
+        },
+        {
+          "command": "/gamerule invisiblearmor"
+        },
+        {
+          "command": "/gamerule commandblockoutput true"
+        },
+        {
+          "command": "/gamerule commandblockoutput false"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-3",
+      "domain": "commandes",
+      "description": "Overload 3 of /gamerule, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule maxcommandchainlength"
+        },
+        {
+          "command": "/gamerule randomtickspeed"
+        },
+        {
+          "command": "/gamerule functioncommandlimit"
+        },
+        {
+          "command": "/gamerule spawnradius"
+        },
+        {
+          "command": "/gamerule playerssleepingpercentage"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength 1"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength 0"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength -1"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength 24000"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength 2147483647"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength -2147483648"
+        },
+        {
+          "command": "/gamerule maxcommandchainlength 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-4",
+      "domain": "commandes",
+      "description": "Lines of /gamerule out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule commandBlockOutput true"
+        },
+        {
+          "command": "/gamerule commandBlockOutput false"
+        },
+        {
+          "command": "/gamerule commandBlockOutput"
+        },
+        {
+          "command": "/gamerule commandBlockOutput true"
+        },
+        {
+          "command": "/gamerule doEntityDrops true"
+        },
+        {
+          "command": "/gamerule doEntityDrops false"
+        },
+        {
+          "command": "/gamerule doEntityDrops"
+        },
+        {
+          "command": "/gamerule doEntityDrops true"
+        },
+        {
+          "command": "/gamerule doFireTick true"
+        },
+        {
+          "command": "/gamerule doFireTick false"
+        },
+        {
+          "command": "/gamerule doFireTick"
+        },
+        {
+          "command": "/gamerule doFireTick true"
+        },
+        {
+          "command": "/gamerule recipesUnlock true"
+        },
+        {
+          "command": "/gamerule recipesUnlock false"
+        },
+        {
+          "command": "/gamerule recipesUnlock"
+        },
+        {
+          "command": "/gamerule recipesUnlock true"
+        },
+        {
+          "command": "/gamerule doLimitedCrafting true"
+        },
+        {
+          "command": "/gamerule doLimitedCrafting false"
+        },
+        {
+          "command": "/gamerule doLimitedCrafting"
+        },
+        {
+          "command": "/gamerule doLimitedCrafting true"
+        },
+        {
+          "command": "/gamerule doMobLoot true"
+        },
+        {
+          "command": "/gamerule doMobLoot false"
+        },
+        {
+          "command": "/gamerule doMobLoot"
+        },
+        {
+          "command": "/gamerule doMobLoot true"
+        },
+        {
+          "command": "/gamerule doTileDrops true"
+        },
+        {
+          "command": "/gamerule doTileDrops false"
+        },
+        {
+          "command": "/gamerule doTileDrops"
+        },
+        {
+          "command": "/gamerule doTileDrops true"
+        },
+        {
+          "command": "/gamerule drowningDamage true"
+        },
+        {
+          "command": "/gamerule drowningDamage false"
+        },
+        {
+          "command": "/gamerule drowningDamage"
+        },
+        {
+          "command": "/gamerule drowningDamage true"
+        },
+        {
+          "command": "/gamerule fallDamage true"
+        },
+        {
+          "command": "/gamerule fallDamage false"
+        },
+        {
+          "command": "/gamerule fallDamage"
+        },
+        {
+          "command": "/gamerule fallDamage true"
+        },
+        {
+          "command": "/gamerule fireDamage true"
+        },
+        {
+          "command": "/gamerule fireDamage false"
+        },
+        {
+          "command": "/gamerule fireDamage"
+        },
+        {
+          "command": "/gamerule fireDamage true"
+        },
+        {
+          "command": "/gamerule keepInventory true"
+        },
+        {
+          "command": "/gamerule keepInventory false"
+        },
+        {
+          "command": "/gamerule keepInventory"
+        },
+        {
+          "command": "/gamerule keepInventory true"
+        },
+        {
+          "command": "/gamerule mobGriefing true"
+        },
+        {
+          "command": "/gamerule mobGriefing false"
+        },
+        {
+          "command": "/gamerule mobGriefing"
+        },
+        {
+          "command": "/gamerule mobGriefing true"
+        },
+        {
+          "command": "/gamerule pvp true"
+        },
+        {
+          "command": "/gamerule pvp false"
+        },
+        {
+          "command": "/gamerule pvp"
+        },
+        {
+          "command": "/gamerule pvp true"
+        },
+        {
+          "command": "/gamerule showCoordinates true"
+        },
+        {
+          "command": "/gamerule showCoordinates false"
+        },
+        {
+          "command": "/gamerule showCoordinates"
+        },
+        {
+          "command": "/gamerule showCoordinates true"
+        },
+        {
+          "command": "/gamerule showDaysPlayed true"
+        },
+        {
+          "command": "/gamerule showDaysPlayed false"
+        },
+        {
+          "command": "/gamerule showDaysPlayed"
+        },
+        {
+          "command": "/gamerule showDaysPlayed true"
+        },
+        {
+          "command": "/gamerule naturalRegeneration true"
+        },
+        {
+          "command": "/gamerule naturalRegeneration false"
+        },
+        {
+          "command": "/gamerule naturalRegeneration"
+        },
+        {
+          "command": "/gamerule naturalRegeneration true"
+        },
+        {
+          "command": "/gamerule tntExplodes true"
+        },
+        {
+          "command": "/gamerule tntExplodes false"
+        },
+        {
+          "command": "/gamerule tntExplodes"
+        },
+        {
+          "command": "/gamerule tntExplodes true"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-5",
+      "domain": "commandes",
+      "description": "Lines of /gamerule out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule doInsomnia false"
+        },
+        {
+          "command": "/gamerule doInsomnia"
+        },
+        {
+          "command": "/gamerule doInsomnia true"
+        },
+        {
+          "command": "/gamerule commandBlocksEnabled false"
+        },
+        {
+          "command": "/gamerule commandBlocksEnabled"
+        },
+        {
+          "command": "/gamerule commandBlocksEnabled true"
+        },
+        {
+          "command": "/gamerule doImmediateRespawn false"
+        },
+        {
+          "command": "/gamerule doImmediateRespawn"
+        },
+        {
+          "command": "/gamerule doImmediateRespawn true"
+        },
+        {
+          "command": "/gamerule showDeathMessages false"
+        },
+        {
+          "command": "/gamerule showDeathMessages"
+        },
+        {
+          "command": "/gamerule showDeathMessages true"
+        },
+        {
+          "command": "/gamerule showTags false"
+        },
+        {
+          "command": "/gamerule showTags"
+        },
+        {
+          "command": "/gamerule showTags true"
+        },
+        {
+          "command": "/gamerule freezeDamage false"
+        },
+        {
+          "command": "/gamerule freezeDamage"
+        },
+        {
+          "command": "/gamerule freezeDamage true"
+        },
+        {
+          "command": "/gamerule respawnBlocksExplode false"
+        },
+        {
+          "command": "/gamerule respawnBlocksExplode"
+        },
+        {
+          "command": "/gamerule respawnBlocksExplode true"
+        },
+        {
+          "command": "/gamerule showBorderEffect false"
+        },
+        {
+          "command": "/gamerule showBorderEffect"
+        },
+        {
+          "command": "/gamerule showBorderEffect true"
+        },
+        {
+          "command": "/gamerule showRecipeMessages false"
+        },
+        {
+          "command": "/gamerule showRecipeMessages"
+        },
+        {
+          "command": "/gamerule showRecipeMessages true"
+        },
+        {
+          "command": "/gamerule projectilesCanBreakBlocks false"
+        },
+        {
+          "command": "/gamerule projectilesCanBreakBlocks"
+        },
+        {
+          "command": "/gamerule projectilesCanBreakBlocks true"
+        },
+        {
+          "command": "/gamerule tntExplosionDropDecay false"
+        },
+        {
+          "command": "/gamerule tntExplosionDropDecay"
+        },
+        {
+          "command": "/gamerule tntExplosionDropDecay true"
+        },
+        {
+          "command": "/gamerule invisibleArmor false"
+        },
+        {
+          "command": "/gamerule invisibleArmor"
+        },
+        {
+          "command": "/gamerule invisibleArmor true"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-6",
+      "domain": "commandes",
+      "description": "Lines of /gamerule out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule maxCommandChainLength 0"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength -1"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength 101"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength 1.5"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength true"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength 65535"
+        },
+        {
+          "command": "/gamerule maxCommandChainLength"
+        },
+        {
+          "command": "/gamerule randomTickSpeed 0"
+        },
+        {
+          "command": "/gamerule randomTickSpeed -1"
+        },
+        {
+          "command": "/gamerule randomTickSpeed 101"
+        },
+        {
+          "command": "/gamerule randomTickSpeed 1.5"
+        },
+        {
+          "command": "/gamerule randomTickSpeed true"
+        },
+        {
+          "command": "/gamerule randomTickSpeed 1"
+        },
+        {
+          "command": "/gamerule randomTickSpeed"
+        },
+        {
+          "command": "/gamerule functionCommandLimit 0"
+        },
+        {
+          "command": "/gamerule functionCommandLimit -1"
+        },
+        {
+          "command": "/gamerule functionCommandLimit 101"
+        },
+        {
+          "command": "/gamerule functionCommandLimit 1.5"
+        },
+        {
+          "command": "/gamerule functionCommandLimit true"
+        },
+        {
+          "command": "/gamerule functionCommandLimit 10000"
+        },
+        {
+          "command": "/gamerule functionCommandLimit"
+        },
+        {
+          "command": "/gamerule spawnRadius 0"
+        },
+        {
+          "command": "/gamerule spawnRadius -1"
+        },
+        {
+          "command": "/gamerule spawnRadius 101"
+        },
+        {
+          "command": "/gamerule spawnRadius 1.5"
+        },
+        {
+          "command": "/gamerule spawnRadius true"
+        },
+        {
+          "command": "/gamerule spawnRadius 5"
+        },
+        {
+          "command": "/gamerule spawnRadius"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage 0"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage -1"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage 101"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage 1.5"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage true"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage 100"
+        },
+        {
+          "command": "/gamerule playersSleepingPercentage"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-7",
+      "domain": "commandes",
+      "description": "Lines of /gamerule out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule playerWaypoints"
+        },
+        {
+          "command": "/gamerule playerWaypoints off"
+        },
+        {
+          "command": "/gamerule playerWaypoints everyone"
+        },
+        {
+          "command": "/gamerule playerWaypoints 0"
+        },
+        {
+          "command": "/gamerule playerWaypoints true"
+        },
+        {
+          "command": "/gamerule KEEPINVENTORY TRUE"
+        },
+        {
+          "command": "/gamerule keepinventory 1"
+        },
+        {
+          "command": "/gamerule keepinventory 0"
+        },
+        {
+          "command": "/gamerule keepInventory false"
+        },
+        {
+          "command": "/gamerule keepInventory false"
+        },
+        {
+          "command": "/gamerule unknown"
+        },
+        {
+          "command": "/gamerule unknown true"
+        },
+        {
+          "command": "/gamerule pvp maybe"
+        },
+        {
+          "command": "/gamerule minecraft:pvp"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gamerule-8",
+      "domain": "commandes",
+      "description": "Lines of /gamerule out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "console": "gamerule sendCommandFeedback true"
+        },
+        {
+          "console": "gamerule doDaylightCycle false"
+        },
+        {
+          "console": "gamerule doWeatherCycle false"
+        },
+        {
+          "console": "gamerule doMobSpawning false"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/gamerule doMobSpawning true"
+        },
+        {
+          "command": "/gamerule doMobSpawning false"
+        },
+        {
+          "command": "/gamerule doWeatherCycle true"
+        },
+        {
+          "command": "/gamerule doWeatherCycle false"
+        },
+        {
+          "command": "/gamerule doDaylightCycle true"
+        },
+        {
+          "command": "/gamerule doDaylightCycle false"
+        },
+        {
+          "command": "/gamerule sendCommandFeedback false"
+        },
+        {
+          "command": "/time query day"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/weather clear -1"
+        },
+        {
+          "command": "/gamerule sendCommandFeedback"
+        },
+        {
+          "command": "/gamerule sendCommandFeedback true"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "GameRulesChanged"
+          ]
+        }
+      ]
+    }
+  ]
+}

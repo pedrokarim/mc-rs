@@ -143,12 +143,13 @@ pub fn dispatch_command_line(
     );
     info!("[CMD] {}: {}", runtime.sender_name(), trimmed);
     let mut cx = CommandCx::new(runtime.exec_origin());
+    let feedback_before = runtime.sends_feedback();
     engine::run_line(command_system, &mut runtime, &mut cx, trimmed);
     if !quiet {
         if let CommandSource::Player(addr) = source {
             runtime.send_slash_command_event(addr, &cx);
         }
-        runtime.deliver_output(source, request, cx.out);
+        runtime.deliver_output(source, request, cx.out, feedback_before);
     }
     runtime.flush_world_changes();
     std::mem::take(&mut runtime.rcon_output)
