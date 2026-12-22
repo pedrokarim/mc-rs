@@ -570,12 +570,34 @@ Au rejeu de `cx-spawn-profile.json`, les 65 s de nuit par temps clair donnent 14
 sur mc-rs, contre 5 au passage précédent et 8 sur BDS. Aucun phantom ni slime n’apparaît
 dans ces trois fenêtres.
 
-Le filtre `is_snow_covered` vaut toujours faux. Le spawner tire 5 % de bébés
-pour tous les animaux. Depuis le 15 décembre 2026, l'axolotl, le chameau momifié, la grenouille, le frostbite,
-le nautile, le parched et le cube de soufre ont un `MobKind`, et leurs règles (`spawn_rules.json`, refait sur
-bedrock-samples 1.26.70.3) sont tirées comme les autres. Seule la patrouille de pillards reste sans mob : ce
-n'est pas une espèce, mais un groupe lancé par l'événement `minecraft:pillager_patrols_event`
-(`mob_event_filter`), que le spawner ignore encore.
+### Champs des règles de Mojang
+
+Relevé du 22 décembre 2026 sur les 61 fichiers de `behavior_pack/spawn_rules/` (bedrock-samples 1.26.70.3). Le test
+`every_rule_field_is_known` (`spawn_rules_vanilla/field_tests.rs`) échoue si une version ajoute un champ, et
+`scripts/dev/build_spawn_rules.py` refuse un champ de `description` ou de la racine qu'il ne recopierait pas. Les
+étiquettes des 90 biomes sont celles de Mojang ; une règle cite `sunflower_plains`, qu'aucun biome ne porte.
+
+Champs mal lus ou ignorés avant ce relevé :
+
+| Champ | Règles touchées | Effet dans mc-rs avant | État |
+|---|---|---|---|
+| `spawns_on_block_filter` en objets `{"name": …}` | tatou (3 conditions), loup (3) | liste vide : le tatou n'apparaissait jamais, le loup pas dans ces biomes | lu |
+| `minecraft:grass`, ancien nom du bloc d'herbe | lapin (5) | jamais de lapin sur l'herbe ; seul le cheval zombie avait la correspondance | lu pour toutes les règles |
+| `herd` en liste | cheval (2), poisson tropical (3) | groupes d'un seul, événement perdu | un groupe tiré à chances égales, robe ou espèce commune |
+| `herd.event` avec `event_skip_count` | renard, axolotl, ours polaire (`entity_born`) | ignoré hors patrouilles | petits après les premiers membres |
+| `spawns_lava` | arpenteur | condition toujours fermée : aucun arpenteur | ouverte dans la lave, fermée ailleurs ; les autres espèces n'apparaissent plus dans la lave |
+| `spawns_on_surface`, `spawns_underground` sous l'eau | conditions aquatiques | ignorés dès que `spawns_underwater` était présent | appliqués |
+| `disallow_spawns_in_bubble` | axolotl | une colonne de bulles ne comptait comme de l'eau pour aucune espèce | appliqué |
+| `spawn_event` `change_to_skeleton` | vagabond (2) | ignoré | squelette sous terre, une fois sur cinq ailleurs, sans la demi-seconde de transformation |
+| petits de `minecraft:entity_spawned` | toutes | 5 % pour les animaux, 0 pour les monstres | chance de chaque définition (`spawn_events.json`) : 5 % vache et zombie, 10 % loup et ours polaire, 20 % cheval, 25 % lapin, 50 % arpenteur |
+| `herd.initial_event` `as_rider` | noyé (1) | ignoré | adulte, monture (nautile zombie) absente |
+| `herd.event` `spawn_with_rider` | chameau momifié | ignoré | cavaliers (husk et parched) absents |
+| `biome_filter` `is_snow_covered` | lapin (1) | toujours faux | à mesurer |
+| `weight.rarity` | tatou (2), loup (1), badlands | ignoré | à mesurer, sans documentation de Mojang |
+
+Les autres champs étaient lus et appliqués : étiquettes de biome, lumière, hauteur, difficulté, distance, poids,
+`density_limit`, `permute_type`, délai, âge du monde, événement et village des patrouilles. Le gardien n'a ni poids ni
+biome dans sa règle : mc-rs le lit comme un poids nul.
 
 L’événement de troupeau `minecraft:spawn_adult_with_rider` crée un cheval zombie adulte et un
 zombie équipé via `minecraft:spawn_as_rider`. Le spawner utilise le système commun de monture.

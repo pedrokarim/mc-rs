@@ -1,0 +1,260 @@
+{
+ "minecraft:armadillo": {
+  "baby_chance": 500
+ },
+ "minecraft:bee": {
+  "baby_chance": 500
+ },
+ "minecraft:camel": {
+  "baby_chance": 500
+ },
+ "minecraft:cat": {
+  "baby_chance": 2500
+ },
+ "minecraft:chicken": {
+  "baby_chance": 500
+ },
+ "minecraft:cow": {
+  "baby_chance": 500
+ },
+ "minecraft:dolphin": {
+  "baby_chance": 1000
+ },
+ "minecraft:donkey": {
+  "baby_chance": 2000
+ },
+ "minecraft:drowned": {
+  "baby_chance": 500
+ },
+ "minecraft:fox": {
+  "baby_chance": 500
+ },
+ "minecraft:frostbite": {
+  "baby_chance": 500
+ },
+ "minecraft:glow_squid": {
+  "baby_chance": 500
+ },
+ "minecraft:goat": {
+  "baby_chance": 500
+ },
+ "minecraft:hoglin": {
+  "baby_chance": 500
+ },
+ "minecraft:horse": {
+  "baby_chance": 2000,
+  "looks": {
+   "minecraft:make_black": {
+    "variant": 4
+   },
+   "minecraft:make_brown": {
+    "variant": 3
+   },
+   "minecraft:make_chestnut": {
+    "variant": 2
+   },
+   "minecraft:make_creamy": {
+    "variant": 1
+   },
+   "minecraft:make_darkbrown": {
+    "variant": 6
+   },
+   "minecraft:make_gray": {
+    "variant": 5
+   },
+   "minecraft:make_white": {
+    "variant": 0
+   }
+  }
+ },
+ "minecraft:husk": {
+  "baby_chance": 500
+ },
+ "minecraft:llama": {
+  "baby_chance": 1000
+ },
+ "minecraft:mooshroom": {
+  "baby_chance": 500
+ },
+ "minecraft:nautilus": {
+  "baby_chance": 1000
+ },
+ "minecraft:ocelot": {
+  "baby_chance": 2500
+ },
+ "minecraft:panda": {
+  "baby_chance": 500
+ },
+ "minecraft:pig": {
+  "baby_chance": 500
+ },
+ "minecraft:piglin": {
+  "baby_chance": 500
+ },
+ "minecraft:polar_bear": {
+  "baby_chance": 1000
+ },
+ "minecraft:rabbit": {
+  "baby_chance": 2500
+ },
+ "minecraft:sheep": {
+  "baby_chance": 500
+ },
+ "minecraft:squid": {
+  "baby_chance": 500
+ },
+ "minecraft:strider": {
+  "baby_chance": 5000
+ },
+ "minecraft:tropicalfish": {
+  "looks": {
+   "minecraft:become_anenonme": {
+    "color": 1,
+    "color2": 7,
+    "mark_variant": 1,
+    "variant": 1
+   },
+   "minecraft:become_black_tang": {
+    "color": 7,
+    "color2": 7,
+    "mark_variant": 0,
+    "variant": 1
+   },
+   "minecraft:become_blue_dory": {
+    "color": 7,
+    "color2": 3,
+    "mark_variant": 1,
+    "variant": 0
+   },
+   "minecraft:become_butterfly_fish": {
+    "color": 0,
+    "color2": 7,
+    "mark_variant": 4,
+    "variant": 0
+   },
+   "minecraft:become_cc_betta": {
+    "color": 6,
+    "color2": 3,
+    "mark_variant": 5,
+    "variant": 0
+   },
+   "minecraft:become_cichlid": {
+    "color": 11,
+    "color2": 7,
+    "mark_variant": 1,
+    "variant": 0
+   },
+   "minecraft:become_clownfish": {
+    "color": 1,
+    "color2": 0,
+    "mark_variant": 0,
+    "variant": 0
+   },
+   "minecraft:become_dog_fish": {
+    "color": 10,
+    "color2": 4,
+    "mark_variant": 3,
+    "variant": 1
+   },
+   "minecraft:become_e_red_snapper": {
+    "color": 0,
+    "color2": 14,
+    "mark_variant": 5,
+    "variant": 1
+   },
+   "minecraft:become_goat_fish": {
+    "color": 0,
+    "color2": 4,
+    "mark_variant": 5,
+    "variant": 0
+   },
+   "minecraft:become_moorish_idol": {
+    "color": 0,
+    "color2": 7,
+    "mark_variant": 2,
+    "variant": 1
+   },
+   "minecraft:become_ornate_butterfly": {
+    "color": 0,
+    "color2": 1,
+    "mark_variant": 5,
+    "variant": 1
+   },
+   "minecraft:become_parrot_fish": {
+    "color": 9,
+    "color2": 6,
+    "mark_variant": 3,
+    "variant": 0
+   },
+   "minecraft:become_queen_angel_fish": {
+    "color": 5,
+    "color2": 3,
+    "mark_variant": 4,
+    "variant": 0
+   },
+   "minecraft:become_red_cichlid": {
+    "color": 14,
+    "color2": 0,
+    "mark_variant": 4,
+    "variant": 1
+   },
+   "minecraft:become_red_lipped_benny": {
+    "color": 7,
+    "color2": 14,
+    "mark_variant": 2,
+    "variant": 0
+   },
+   "minecraft:become_red_snapper": {
+    "color": 14,
+    "color2": 0,
+    "mark_variant": 3,
+    "variant": 1
+   },
+   "minecraft:become_threadfin": {
+    "color": 0,
+    "color2": 4,
+    "mark_variant": 0,
+    "variant": 1
+   },
+   "minecraft:become_tomato_clown": {
+    "color": 14,
+    "color2": 0,
+    "mark_variant": 1,
+    "variant": 0
+   },
+   "minecraft:become_triggerfish": {
+    "color": 7,
+    "color2": 0,
+    "mark_variant": 1,
+    "variant": 0
+   },
+   "minecraft:become_yellow_tail_parrot": {
+    "color": 9,
+    "color2": 4,
+    "mark_variant": 3,
+    "variant": 0
+   },
+   "minecraft:become_yellow_tang": {
+    "color": 4,
+    "color2": 4,
+    "mark_variant": 1,
+    "variant": 1
+   }
+  }
+ },
+ "minecraft:turtle": {
+  "baby_chance": 1000
+ },
+ "minecraft:wolf": {
+  "baby_chance": 1000
+ },
+ "minecraft:zombie": {
+  "baby_chance": 500
+ },
+ "minecraft:zombie_horse": {
+  "baby_chance": 2000
+ },
+ "minecraft:zombie_pigman": {
+  "baby_chance": 500
+ }
+}

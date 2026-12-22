@@ -67,6 +67,54 @@ pub struct VillageFilter {
     pub border_tolerance: f32,
 }
 
+/// One `minecraft:herd`. A condition can carry a list of them (horse, tropical fish): one is drawn per group, all with
+/// the same chance, so that a group has a single coat or species.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Herd {
+    pub size: (u32, u32),
+    pub event: Option<String>,
+    /// Membres du début du groupe qui ne reçoivent pas `event` (`event_skip_count`).
+    pub event_skip: u32,
+    /// Événement d'apparition des premiers membres du groupe (`initial_event`, `initial_event_count`).
+    pub initial_event: Option<(String, u32)>,
+}
+
+impl Herd {
+    /// Group of one, for a condition without `minecraft:herd`.
+    const SINGLE: Self = Self {
+        size: (1, 1),
+        event: None,
+        event_skip: 0,
+        initial_event: None,
+    };
+
+    fn parse(h: &Value) -> Self {
+        let min = int(h, "min_size").unwrap_or(1).max(1) as u32;
+        let max = int(h, "max_size").unwrap_or(0).max(min as i64) as u32;
+        let event = |key: &str| h.get(key).and_then(Value::as_str).map(str::to_owned);
+        Self {
+            size: (min, max),
+            event: event("event"),
+            event_skip: int(h, "event_skip_count").unwrap_or(0).max(0) as u32,
+            initial_event: event("initial_event").map(|name| {
+                let count = int(h, "initial_event_count").unwrap_or(1).max(0) as u32;
+                (name, count)
+            }),
+        }
+    }
+
+    /// Spawn events of the member number `index` of the group.
+    pub fn events(&self, index: u32) -> impl Iterator<Item = &str> {
+        let initial = self
+            .initial_event
+            .as_ref()
+            .filter(|(_, count)| index < *count)
+            .map(|(event, _)| event.as_str());
+        let next = self.event.as_deref().filter(|_| index >= self.event_skip);
+        initial.into_iter().chain(next)
+    }
+}
+
 /// Une condition d'apparition.
 #[derive(Debug, Clone)]
 pub struct Condition {
@@ -78,8 +126,12 @@ pub struct Condition {
     /// Difficultés admises (0 paisible à 3 difficile), bornes comprises.
     pub difficulty: Option<(i32, i32)>,
     pub weight: u32,
-    pub herd: (u32, u32),
-    pub herd_event: Option<String>,
+    /// Never empty.
+    pub herds: Vec<Herd>,
+    /// Event given to each member (`spawn_event`: the stray's `change_to_skeleton`).
+    pub spawn_event: Option<String>,
+    /// No spawn in a bubble column (`disallow_spawns_in_bubble`).
+    pub no_bubbles: bool,
     /// Blocs sur lesquels l'entité peut apparaître (`spawns_on_block_filter`) ; tous si absent.
     pub on_blocks: Option<Vec<String>>,
     /// Blocs sur lesquels elle ne peut pas (`spawns_on_block_prevented_filter`).
@@ -102,10 +154,6 @@ pub struct Condition {
     pub world_age_min: Option<u64>,
     pub delay: Option<DelayFilter>,
     pub village: Option<VillageFilter>,
-    /// Événement d'apparition des premiers membres du groupe (`initial_event`, `initial_event_count`).
-    pub herd_initial_event: Option<(String, u32)>,
-    /// Membres du début du groupe qui ne reçoivent pas `herd_event` (`event_skip_count`).
-    pub herd_event_skip: u32,
 }
 
 /// Règle d'une entité.
@@ -130,15 +178,23 @@ fn difficulty_id(name: &str) -> i32 {
     }
 }
 
+/// Blocks of a filter: a name, or a list of names or of `{"name": …}` objects (armadillo, wolf).
+///
+/// `minecraft:grass` is the former name of the grass block: zombie horses spawn on it in a flat world of BDS 1.26.66.1
+/// (`zombie_horse.json`), and the rabbit's rules name it the same way.
 fn block_list(v: &Value) -> Vec<String> {
-    match v {
-        Value::String(s) => vec![s.clone()],
-        Value::Array(a) => a
-            .iter()
-            .filter_map(|b| b.as_str().map(str::to_owned))
-            .collect(),
-        _ => Vec::new(),
-    }
+    let entries = match v {
+        Value::Array(list) => list.as_slice(),
+        single => std::slice::from_ref(single),
+    };
+    entries
+        .iter()
+        .filter_map(|b| b.as_str().or_else(|| b.get("name")?.as_str()))
+        .map(|name| match name {
+            "minecraft:grass" => "minecraft:grass_block".to_owned(),
+            other => other.to_owned(),
+        })
+        .collect()
 }
 
 fn int(v: &Value, key: &str) -> Option<i64> {
@@ -161,13 +217,11 @@ fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
         };
         (name("min", "peaceful"), name("max", "hard"))
     });
-    let herd = get("herd")
-        .map(|h| {
-            let min = int(h, "min_size").unwrap_or(1).max(1) as u32;
-            let max = int(h, "max_size").unwrap_or(min as i64).max(min as i64) as u32;
-            (min, max)
-        })
-        .unwrap_or((1, 1));
+    let herds = match get("herd") {
+        Some(Value::Array(list)) if !list.is_empty() => list.iter().map(Herd::parse).collect(),
+        Some(herd @ Value::Object(_)) => vec![Herd::parse(herd)],
+        _ => vec![Herd::SINGLE],
+    };
     let density = get("density_limit");
     Condition {
         surface: get("spawns_on_surface").is_some(),
@@ -180,24 +234,13 @@ fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
             .and_then(|w| int(w, "default"))
             .unwrap_or(0)
             .max(0) as u32,
-        herd,
-        herd_event: get("herd")
-            .and_then(|h| h.get("event"))
+        herds,
+        spawn_event: get("spawn_event")
+            .and_then(|e| e.get("event"))
             .and_then(Value::as_str)
             .map(str::to_owned),
-        on_blocks: get("spawns_on_block_filter").map(|value| {
-            let mut blocks = block_list(value);
-            if id == "minecraft:zombie_horse" {
-                for block in &mut blocks {
-                    // BDS 1.26.66.1, vanilla_1.26.0/spawn_rules/zombie_horse.json :
-                    // "grass" désigne le bloc d'herbe où naissent les chevaux en monde plat.
-                    if block == "minecraft:grass" {
-                        *block = "minecraft:grass_block".to_owned();
-                    }
-                }
-            }
-            blocks
-        }),
+        no_bubbles: get("disallow_spawns_in_bubble").is_some(),
+        on_blocks: get("spawns_on_block_filter").map(block_list),
         not_on_blocks: get("spawns_on_block_prevented_filter")
             .map(block_list)
             .unwrap_or_default(),
@@ -254,17 +297,6 @@ fn parse_condition(id: &str, c: &serde_json::Map<String, Value>) -> Condition {
             distance: int(f, "distance").unwrap_or(0) as f32,
             border_tolerance: int(f, "village_border_tolerance").unwrap_or(0) as f32,
         }),
-        herd_initial_event: get("herd").and_then(|h| {
-            let event = h.get("initial_event").and_then(Value::as_str)?;
-            Some((
-                event.to_owned(),
-                int(h, "initial_event_count").unwrap_or(1).max(0) as u32,
-            ))
-        }),
-        herd_event_skip: get("herd")
-            .and_then(|h| int(h, "event_skip_count"))
-            .unwrap_or(0)
-            .max(0) as u32,
         event_driven: [
             "mob_event_filter",
             "delay_filter",
@@ -437,6 +469,9 @@ impl Condition {
 }
 
 #[cfg(test)]
+mod field_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -454,7 +489,8 @@ mod tests {
         let c = &zombie.conditions[2];
         assert!(c.surface && c.underground && !c.underwater);
         assert_eq!(c.weight, 100);
-        assert_eq!(c.herd, (2, 4));
+        assert_eq!(c.herds.len(), 1);
+        assert_eq!(c.herds[0].size, (2, 4));
         assert_eq!(c.difficulty, Some((1, 3)));
         let b = c.brightness.expect("lumière");
         assert_eq!((b.min, b.max, b.adjust_for_weather), (0, 7, true));
@@ -510,9 +546,12 @@ mod tests {
             ("minecraft:pillager_patrol_normal", 600, 660, 20)
         );
         assert_eq!(
-            normal.herd_initial_event,
-            Some(("minecraft:promote_to_patrol_captain".to_owned(), 1))
+            normal.herds[0].events(0).collect::<Vec<_>>(),
+            ["minecraft:promote_to_patrol_captain"]
         );
-        assert_eq!(normal.herd_event_skip, 1);
+        assert_eq!(
+            normal.herds[0].events(1).collect::<Vec<_>>(),
+            ["minecraft:spawn_as_patrol_follower"]
+        );
     }
 }

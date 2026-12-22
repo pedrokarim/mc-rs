@@ -57,7 +57,7 @@
 "mc-rs-server/src/explosion_effects.rs::apply_explosion" = 178
 "mc-rs-server/src/item_entities.rs::tick" = 180
 "mc-rs-server/src/mob_entities.rs::apply_attack_with_breach" = 339
-"mc-rs-server/src/mob_spawner.rs::attempt_at" = 301
+"mc-rs-server/src/mob_spawner.rs::attempt_at" = 181
 "mc-rs-server/src/mob_storage.rs::save_living" = 161
 "mc-rs-server/src/player/world.rs::player_attack_entity" = 300
 "mc-rs-server/src/world/biome.rs::get_biome" = 510

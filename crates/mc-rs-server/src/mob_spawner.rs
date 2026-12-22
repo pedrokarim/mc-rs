@@ -24,7 +24,7 @@
 
 use rand::Rng;
 
-use crate::mob_entities::{MobEntity, MobEntityManager, MobKind};
+use crate::mob_entities::{MobEntityManager, MobKind};
 use crate::player_registry::PlayerRegistry;
 use crate::projectile::ray::collision_boxes;
 use crate::spawn_rules_vanilla::{self as rules, Condition, Population};
@@ -32,6 +32,7 @@ use crate::world::block_registry::BLOCKS;
 use crate::world::chunk_cache::ChunkCache;
 use crate::world::tick::WorldState;
 
+mod herd;
 pub mod phantom;
 mod slime;
 
@@ -258,7 +259,9 @@ impl Pass<'_> {
             .fold(f32::MAX, f32::min);
         let [x, y, z] = pos;
         let at_name = BLOCKS.name_for(at).unwrap_or("");
-        let underwater = crate::block_attachment::is_water(at_name);
+        let bubbles = at_name == "minecraft:bubble_column";
+        let underwater = bubbles || crate::block_attachment::is_water(at_name);
+        let in_lava = matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava");
         let biome_tags: &[String] =
             crate::biomes_vanilla::for_biome(self.cache.biome_identifier_at(x, y, z))
                 .map(|d| d.tags.as_slice())
@@ -305,15 +308,18 @@ impl Pass<'_> {
                 continue;
             }
             for c in &rule.conditions {
-                if (!c.event_driven && c.weight == 0) || c.underwater != underwater {
+                if (!c.event_driven && c.weight == 0)
+                    || c.underwater != underwater
+                    || c.lava != in_lava
+                    || (bubbles && c.no_bubbles)
+                {
                     continue;
                 }
                 let place_ok = match place {
-                    SpawnPlace::Surface => c.surface || c.underwater,
-                    SpawnPlace::Cave => c.underground || c.underwater,
+                    SpawnPlace::Surface => c.surface,
+                    SpawnPlace::Cave => c.underground,
                 };
                 if !place_ok
-                    || c.lava
                     || c.difficulty
                         .is_some_and(|(lo, hi)| self.difficulty < lo || self.difficulty > hi)
                     || c.height.is_some_and(|(lo, hi)| y < lo || y > hi)
@@ -327,7 +333,6 @@ impl Pass<'_> {
                 }
                 if kind == MobKind::Slime {
                     if self.dimension != 0
-                        || matches!(at_name, "minecraft:lava" | "minecraft:flowing_lava")
                         || !slime::allows(rng, pos, biome_tags, light, self.world_time)
                     {
                         continue;
@@ -407,141 +412,17 @@ impl Pass<'_> {
             return;
         }
 
-        let chunk = (x >> 4, z >> 4);
-        let in_region = |m: &&Counted| {
-            (m.chunk.0 - chunk.0).abs() <= CAP_REGION_RADIUS
-                && (m.chunk.1 - chunk.1).abs() <= CAP_REGION_RADIUS
-                && m.place == place
-        };
-        let cap = population_cap(population, self.dimension, place);
-        let density = match place {
-            SpawnPlace::Surface => condition.density_surface,
-            SpawnPlace::Cave => condition.density_underground,
-        };
-
-        // BDS 1.26.66.1, 0x141da1552 et 0x141da15c6 : les places du plafond global et de la
-        // densité réduisent la taille demandée. Le plafond de population est vérifié à 0x141da186b.
-        let mut size = herd_size(condition.herd, rng.gen()) as usize;
-        size = size.min(GLOBAL_CAP.saturating_sub(self.counted.len()));
-        if let Some(limit) = density {
-            let same = self
-                .counted
-                .iter()
-                .filter(in_region)
-                .filter(|m| m.kind == kind)
-                .count();
-            size = size.min((limit as usize).saturating_sub(same));
-        }
-
-        let mut member = kind;
-        let mut spawned = 0;
-        for _ in 0..size {
-            let present = self
-                .counted
-                .iter()
-                .filter(in_region)
-                .filter(|m| m.population == population)
-                .count();
-            if present >= cap {
-                break;
-            }
-            let member_event;
-            (member, member_event) = permuted(rng, member, &condition.permute);
-            // vanilla_1.26.0/__brarchive/spawn_rules.brarchive, zombie_horse.json.
-            let with_rider = member == MobKind::ZombieHorse
-                && condition.herd_event.as_deref()
-                    == Some(crate::entity_interact::mob_riding::SPAWN_WITH_RIDER);
-            let feet = if member == MobKind::Phantom {
-                let Some(position) = phantom::position(self, rng, feet) else {
-                    continue;
-                };
-                position
-            } else if matches!(
-                member,
-                MobKind::Bat | MobKind::ZombieHorse | MobKind::Pillager
-            ) {
-                // AddActor de BDS 1.26.66.1, cx-bat-cave-bds-02 et cx-rythme-nuit-base-bds-01 ; patrouilles de
-                // BDS 1.26.70.3 (suite patrouilles-apparition).
-                [pos[0] as f32 + 0.49, feet[1], pos[2] as f32 + 0.49]
-            } else {
-                feet
-            };
-            // Le tirage du groupe minecraft:entity_spawned fixe la boîte du slime avant la collision.
-            let slime = (member == MobKind::Slime).then(|| MobEntity::spawn(member, feet));
-            if slime.is_some() && !slime::allows_creation(rng, self.cache.is_flat()) {
-                continue;
-            }
-            let (width, height) = slime
-                .as_ref()
-                .map_or_else(|| member.size(), MobEntity::box_size);
-            if !crate::mob_physics::fits(
-                self.cache,
-                feet.map(f64::from),
-                f64::from(width),
-                f64::from(height),
-            ) {
-                continue;
-            }
-            // shortcut: 5 % de bébés pour tous les animaux, poids de `minecraft:entity_spawned` de la
-            // vache, du cochon et du mouton ; à lire dans la définition de chaque espèce.
-            let entity = slime.unwrap_or_else(|| {
-                if population == Population::Animal && rng.gen_range(0..100) < 5 {
-                    MobEntity::spawn_baby(member, feet)
-                } else {
-                    MobEntity::spawn(member, feet)
-                }
-            });
-            let rid = entity.base.entity_runtime_id;
-            self.mobs.insert(entity);
-            if let Some(mob) = self.mobs.get_mut(rid) {
-                mob.spawned_in_world(biome_tags, self.difficulty);
-                // Événements du groupe : celui de `permute_type`, puis `initial_event` pour les premiers membres
-                // et `event` après les `event_skip_count` premiers (capitaine puis suiveurs d'une patrouille).
-                let index = spawned as u32;
-                let events =
-                    member_event
-                        .into_iter()
-                        .chain(
-                            condition
-                                .herd_initial_event
-                                .as_ref()
-                                .filter(|(_, count)| index < *count)
-                                .map(|(event, _)| event.as_str()),
-                        )
-                        .chain(condition.herd_event.as_deref().filter(|_| {
-                            condition.event_driven && index >= condition.herd_event_skip
-                        }));
-                for event in events {
-                    crate::raid::captain::apply_spawn_event(mob, Some(event), self.difficulty);
-                }
-            }
-            self.mobs.set_dimension(rid, self.dimension);
-            self.mobs.mark_natural(rid, place);
-            // BDS 1.26.66.1, 0x141da1e18 : le compteur de population utilise la variante créée.
-            if let Some(entry) = Counted::new(member, place, feet) {
-                self.counted.push(entry);
-            }
-            if with_rider {
-                crate::entity_interact::mob_riding::spawn_zombie_rider(
-                    self.mobs,
-                    rid,
-                    self.difficulty,
-                );
-            }
-            spawned += 1;
-        }
-        if spawned > 0 {
-            if let Some(filter) = &condition.delay {
-                self.events.consume(rng, filter);
-            }
-        }
-        tracing::debug!(
-            "[spawner] {:?} ×{} en ({x},{y},{z}) ({:?}, {:?})",
-            kind,
-            spawned,
+        let site = herd::Site {
+            pos,
             place,
-            population
-        );
+            biome_tags,
+        };
+        let choice = herd::Choice {
+            kind,
+            population,
+            condition,
+        };
+        self.spawn_herd(rng, choice, site);
     }
 }
 
@@ -662,6 +543,7 @@ pub fn tick_spawners<R: Rng>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mob_entities::MobEntity;
 
     #[test]
     fn leaves_are_not_spawn_ground() {

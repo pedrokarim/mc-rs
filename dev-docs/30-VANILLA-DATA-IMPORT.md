@@ -57,9 +57,10 @@ Intégration complète des **données canoniques Mojang** (`bedrock-samples` v1.
 - **API** : `recipes_bds::register_all(&mut CraftingManager) -> LoadSummary`.
 
 ### `spawn_rules_vanilla` (bedrock-samples)
-- **Source** : `behavior_pack/spawn_rules/*.json` (60 fichiers de v1.26.60.5, commentaires retirés),
+- **Source** : `behavior_pack/spawn_rules/*.json` (61 fichiers de v1.26.70.3, commentaires retirés),
   regroupés par `scripts/dev/build_spawn_rules.py`
-- **Data** : `data/spawn_rules.json`
+- **Data** : `data/spawn_rules.json`, et `data/spawn_events.json` (chance de petit et apparence des événements de
+  groupe, tirées des définitions d'entités par le même script)
 - **Contenu** : population et liste de conditions de chaque entité, chaque condition gardée entière
   (surface, grotte, eau, lumière, difficulté, poids, groupe, densité, hauteur, distance, biome, permutation).
 - **API** : `all()`, `for_entity(id)`, `Condition::biome_allows`, `Condition::block_allows`.
