@@ -278,6 +278,8 @@ mod tests {
     /// Spawns groups of the condition number `condition` of `kind` in a flat world until `count` mobs exist.
     fn spawn(kind: MobKind, condition: usize, count: usize) -> Vec<Vec<MobEntity>> {
         let mut cache = ChunkCache::with_shared_storage(None, 7, "flat", 0);
+        // Loads the chunk of the site: a mob never fits in a chunk that is not there.
+        cache.get_block(30, -60, 2);
         let mut rng = rand::thread_rng();
         let rule = for_entity(kind.actor_type()).expect("rule");
         let mut groups = Vec::new();
@@ -308,6 +310,7 @@ mod tests {
             };
             pass.spawn_herd(&mut rng, choice, site);
             let mut group: Vec<MobEntity> = mobs.all().cloned().collect();
+            assert!(!group.is_empty(), "{kind:?} found no place");
             group.sort_by_key(|m| m.base.entity_runtime_id);
             groups.push(group);
         }
