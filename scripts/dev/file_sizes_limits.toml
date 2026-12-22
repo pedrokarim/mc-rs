@@ -15,7 +15,7 @@
 "mc-rs-server/src/crafting.rs" = 1354
 "mc-rs-server/src/dragon_fight_manager.rs" = 1212
 "mc-rs-server/src/entity_interact/trading.rs" = 1520
-"mc-rs-server/src/entity_interact/villager_life/poi.rs" = 1349
+"mc-rs-server/src/entity_interact/villager_life/poi.rs" = 1176
 "mc-rs-server/src/loot_table.rs" = 1182
 "mc-rs-server/src/mob_entities.rs" = 4017
 "mc-rs-server/src/projectile/mod.rs" = 1375

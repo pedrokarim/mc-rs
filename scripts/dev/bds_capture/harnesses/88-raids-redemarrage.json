@@ -1,0 +1,253 @@
+{
+  "suite": "raids-redemarrage",
+  "description": "Portée de la barre d'un raid, puis raid et golem de village gardés par un redémarrage, sur BDS 1.26.70.3. Le dernier harnais laisse le raid en cours : ses clés se lisent dans la base du monde après la passe.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "difficulty": "normal",
+    "tick_distance": 8
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "gamerule doMobLoot false"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/tp @s 0.5 -60 6.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "golem-avant",
+      "domain": "villages",
+      "description": "Village d'un lit et d'un villageois en (1000, 0) avec un golem apparu par minecraft:from_village : il devient l'habitant défenseur du village.",
+      "steps": [
+        {
+          "command": "/tp @s 1000.5 -60 20.5"
+        },
+        {
+          "wait_chunks": 4
+        },
+        {
+          "command": "/fill 999 -60 -1 1001 -59 1 glass"
+        },
+        {
+          "command": "/fill 1000 -60 0 1000 -59 0 air"
+        },
+        {
+          "command": "/setblock 1003 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 1000.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "6s"
+        },
+        {
+          "command": "/summon iron_golem 1006.5 -60 6.5 0 0 minecraft:from_village"
+        },
+        {
+          "wait": "10s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "wait_chunks": 4
+        }
+      ],
+      "compare": [
+        {
+          "label": "golem apparu",
+          "packets": [
+            "AddActor"
+          ],
+          "where": {
+            "EntityType": "minecraft:iron_golem"
+          },
+          "fields": [
+            "EntityType"
+          ],
+          "order": "count"
+        }
+      ]
+    },
+    {
+      "name": "portee",
+      "domain": "raids",
+      "description": "Première vague en cours, joueur en créatif téléporté de plus en plus loin du village (bornes jusqu'à z = 32) : 30 à 130 blocs, 3 s à chaque distance. Dernière distance où la barre arrive encore.",
+      "prepare": [
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -1 -60 -1 1 -59 1 glass"
+        },
+        {
+          "command": "/fill 0 -60 0 0 -59 0 air"
+        },
+        {
+          "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s bad_omen 6000 0"
+        },
+        {
+          "wait": "48s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 30.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 40.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 50.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 60.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 70.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 80.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 90.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 100.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 110.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 130.5"
+        },
+        {
+          "wait": "3s"
+        },
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "wait": "3s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "barres reçues",
+          "packets": [
+            "BossEvent"
+          ],
+          "fields": [
+            "EventType"
+          ],
+          "order": "count",
+          "tolerance": 4
+        }
+      ]
+    },
+    {
+      "name": "redemarrage",
+      "domain": "raids",
+      "description": "Redémarrage pendant la première vague du raid, puis 25 s : barre du raid et pillards après le redémarrage.",
+      "steps": [
+        {
+          "restart": true
+        },
+        {
+          "wait": "25s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "barre raid.name",
+          "packets": [
+            "BossEvent"
+          ],
+          "where": {
+            "BossBarTitle": "raid.name"
+          },
+          "fields": [
+            "BossBarTitle",
+            "Colour",
+            "EventType"
+          ],
+          "order": "first"
+        },
+        {
+          "label": "avancée du raid",
+          "packets": [
+            "Event"
+          ],
+          "fields": [
+            "Event.CurrentRaidWave",
+            "Event.TotalRaidWaves",
+            "Event.WonRaid"
+          ],
+          "present": true
+        }
+      ]
+    }
+  ]
+}

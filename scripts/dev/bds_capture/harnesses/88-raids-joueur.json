@@ -1,0 +1,357 @@
+{
+  "suite": "raids-joueur",
+  "description": "Joueur en survie dans un raid sur BDS 1.26.70.3, en facile (trois vagues) : effet Héros du village après une victoire où le joueur a tué un pillard par vague, statistique PlayerDied pendant un raid.",
+  "world": {
+    "generator": "flat",
+    "gamemode": "creative",
+    "difficulty": "easy",
+    "tick_distance": 8
+  },
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "console": "gamerule randomTickSpeed 0"
+    },
+    {
+      "console": "gamerule doMobLoot false"
+    },
+    {
+      "console": "time set 6000"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "command": "/tp @s 0.5 -60 6.5"
+    },
+    {
+      "wait_chunks": 2
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "heros",
+      "domain": "raids",
+      "description": "Raid gagné par un joueur en survie qui frappe à mort un pillard de chaque vague, les autres tués par /kill : effet Héros du village.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -1 -60 -1 1 -59 1 glass"
+        },
+        {
+          "command": "/fill 0 -60 0 0 -59 0 air"
+        },
+        {
+          "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        },
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/effect @s resistance 600 255 true"
+        },
+        {
+          "command": "/effect @s strength 600 100 true"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s bad_omen 6000 0"
+        },
+        {
+          "wait": "50s"
+        },
+        {
+          "command": "/tp @e[type=pillager,c=1] 0.5 -60 8.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "attack": "minecraft:pillager"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=pillager]"
+        },
+        {
+          "command": "/kill @e[type=vindicator]"
+        },
+        {
+          "command": "/kill @e[type=evocation_illager]"
+        },
+        {
+          "command": "/kill @e[type=witch]"
+        },
+        {
+          "command": "/kill @e[type=ravager]"
+        },
+        {
+          "command": "/kill @e[type=vex]"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/tp @e[type=pillager,c=1] 0.5 -60 8.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "attack": "minecraft:pillager"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=pillager]"
+        },
+        {
+          "command": "/kill @e[type=vindicator]"
+        },
+        {
+          "command": "/kill @e[type=evocation_illager]"
+        },
+        {
+          "command": "/kill @e[type=witch]"
+        },
+        {
+          "command": "/kill @e[type=ravager]"
+        },
+        {
+          "command": "/kill @e[type=vex]"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "command": "/tp @e[type=pillager,c=1] 0.5 -60 8.5"
+        },
+        {
+          "wait": "300ms"
+        },
+        {
+          "attack": "minecraft:pillager"
+        },
+        {
+          "wait": "1s"
+        },
+        {
+          "command": "/kill @e[type=pillager]"
+        },
+        {
+          "command": "/kill @e[type=vindicator]"
+        },
+        {
+          "command": "/kill @e[type=evocation_illager]"
+        },
+        {
+          "command": "/kill @e[type=witch]"
+        },
+        {
+          "command": "/kill @e[type=ravager]"
+        },
+        {
+          "command": "/kill @e[type=vex]"
+        },
+        {
+          "wait": "20s"
+        },
+        {
+          "wait": "5s"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/kill @e[type=pillager]"
+        },
+        {
+          "command": "/kill @e[type=vindicator]"
+        },
+        {
+          "command": "/kill @e[type=evocation_illager]"
+        },
+        {
+          "command": "/kill @e[type=witch]"
+        },
+        {
+          "command": "/kill @e[type=ravager]"
+        },
+        {
+          "command": "/kill @e[type=vex]"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "Héros du village",
+          "packets": [
+            "MobEffect"
+          ],
+          "where": {
+            "EffectType": 29
+          },
+          "fields": [
+            "Operation",
+            "EffectType",
+            "Amplifier",
+            "Particles",
+            "Duration"
+          ],
+          "tolerance": 2
+        },
+        {
+          "label": "avancée du raid",
+          "packets": [
+            "Event"
+          ],
+          "fields": [
+            "Event.CurrentRaidWave",
+            "Event.TotalRaidWaves",
+            "Event.WonRaid"
+          ],
+          "present": true
+        }
+      ]
+    },
+    {
+      "name": "mort",
+      "domain": "raids",
+      "expectDeath": true,
+      "description": "Joueur en survie tué par /kill pendant la première vague : statistique PlayerDied et son champ InRaid.",
+      "prepare": [
+        {
+          "command": "/kill @e[type=!player]"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/fill -1 -60 -1 1 -59 1 glass"
+        },
+        {
+          "command": "/fill 0 -60 0 0 -59 0 air"
+        },
+        {
+          "command": "/setblock 3 -60 0 bed [\"direction\"=3]"
+        },
+        {
+          "command": "/summon villager 0.5 -60 0.5 0 0 minecraft:become_unskilled"
+        },
+        {
+          "wait": "8s"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/effect @s bad_omen 6000 0"
+        },
+        {
+          "wait": "48s"
+        },
+        {
+          "command": "/gamemode survival"
+        },
+        {
+          "command": "/kill @s"
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "respawn": true
+        },
+        {
+          "wait": "2s"
+        },
+        {
+          "command": "/gamemode creative"
+        },
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "command": "/kill @e[type=villager_v2]"
+        },
+        {
+          "wait": "33s"
+        },
+        {
+          "command": "/kill @e[type=pillager]"
+        },
+        {
+          "command": "/kill @e[type=vindicator]"
+        },
+        {
+          "command": "/kill @e[type=evocation_illager]"
+        },
+        {
+          "command": "/kill @e[type=witch]"
+        },
+        {
+          "command": "/kill @e[type=ravager]"
+        },
+        {
+          "command": "/kill @e[type=vex]"
+        },
+        {
+          "command": "/effect @s clear"
+        },
+        {
+          "command": "/tp @s 0.5 -60 6.5"
+        },
+        {
+          "wait": "1s"
+        }
+      ],
+      "compare": [
+        {
+          "label": "mort du joueur",
+          "packets": [
+            "Event"
+          ],
+          "fields": [
+            "Event.AttackerEntityID",
+            "Event.EntityDamageCause",
+            "Event.InRaid"
+          ],
+          "present": true
+        }
+      ]
+    }
+  ]
+}

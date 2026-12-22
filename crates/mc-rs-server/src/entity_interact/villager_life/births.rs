@@ -137,7 +137,8 @@ fn golem_due(
     village
         .golems
         .retain(|id| mobs.get(*id).is_some_and(|golem| golem.health() > 0.0));
-    village.golems.len() < villagers / VILLAGERS_PER_GOLEM && rng.gen_range(0..GOLEM_CHANCE) == 0
+    village.golems.len() + village.golems_away.len() < villagers / VILLAGERS_PER_GOLEM
+        && rng.gen_range(0..GOLEM_CHANCE) == 0
 }
 
 /// Full-moon day: BDS divides the level time by a day and keeps every eighth day.

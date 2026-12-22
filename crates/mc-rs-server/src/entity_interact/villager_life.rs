@@ -29,8 +29,10 @@
 mod births;
 mod mingle;
 pub(crate) mod poi;
+pub(crate) mod saved;
 
-pub(crate) use poi::{Kind as PoiKind, Point as PoiPoint, SavedDweller, SavedVillage, Villages};
+pub(crate) use poi::{Kind as PoiKind, Point as PoiPoint, Villages};
+pub(crate) use saved::{RaidStep, SavedDweller, SavedRaid, SavedVillage};
 
 use std::collections::BTreeMap;
 

@@ -387,6 +387,9 @@ la règle `doMobSpawning`.
   matériau remplaçable) posé sur un matériau solide qui n'est pas un liquide arrête la colonne ; la naissance y a
   lieu au centre du bloc si rien ne gêne le nouveau mob, sinon BDS passe à la colonne suivante.
 
+BDS garde les golems du village dans la deuxième liste de `VILLAGE_*_DWELLERS`, les pillards d'un raid dans la troisième
+(`raids-redemarrage`). mc-rs écrit et relit celle des golems, qui comptent aussi quand leur chunk est déchargé.
+
 mc-rs suit ces règles (`entity_interact/villager_life/births.rs`). Il faisait vivre les villages seulement dans une
 dimension qui avait des villageois : un village sans habitant gardait ses lits cassés et son horloge, et un village
 reconstruit au même endroit faisait naître son premier chat trop tôt. Les villages tiquent maintenant comme chez
@@ -395,7 +398,6 @@ BDS, même sans villageois. Restent :
 - les autres entités qui gênent la naissance, que mc-rs ne regarde pas (seulement les liquides) ;
 - un second test du niveau (appel virtuel à +0x3b0, octet 2 du résultat) qui arrête les naissances chez BDS, vrai
   dans tous les relevés et non identifié ;
-- les golems du village, que mc-rs oublie au redémarrage ;
 - une première version de `golem` posait les vingt lits en une rangée de 39 blocs : BDS a fait naître un golem,
   mc-rs n'avait trouvé que 17 lits, les trois derniers étant hors de la recherche de ses villageois (15 blocs
   autour des pieds). La découverte de ces lits par BDS n'est pas expliquée ; le harnais pose maintenant les lits

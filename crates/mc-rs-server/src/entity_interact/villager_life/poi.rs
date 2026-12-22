@@ -9,6 +9,7 @@ use rand::seq::SliceRandom;
 use rand::Rng;
 
 use super::super::state::{keys, set_meta, types, VillagerData};
+use super::saved::{HeldPoints, RaidRecords};
 use super::{bed_head, set_profession, MobEntity, Outcome, Profession};
 use crate::mob_entities::MobEntityManager;
 use crate::world::block_registry::BLOCKS;
@@ -57,16 +58,16 @@ pub(crate) struct Point {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Membership {
-    village: u64,
-    joined: u64,
+pub(super) struct Membership {
+    pub(super) village: u64,
+    pub(super) joined: u64,
 }
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Dweller {
     first_tick: Option<u64>,
     search_in: Option<u32>,
-    village: Option<Membership>,
+    pub(super) village: Option<Membership>,
     bell_owner: bool,
 }
 
@@ -81,27 +82,29 @@ impl Dweller {
 pub(super) struct Village {
     pub(super) id: u64,
     /// Identifiant de ses clés `VILLAGE_<dimension>_<uuid>_*` ; BDS en tire un nouveau à chaque relecture.
-    uuid: uuid::Uuid,
+    pub(super) uuid: uuid::Uuid,
     pub(super) min: BlockPos,
     pub(super) max: BlockPos,
     /// Points enregistrés, dans l'ordre d'enregistrement : BDS donne les lits libres dans cet ordre, quel que
     /// soit l'habitant qui les a découverts (`v-two`, `join96`, `closest` : le premier habitant à passer prend
     /// le premier lit enregistré).
-    points: Vec<Point>,
+    pub(super) points: Vec<Point>,
     /// Points tenus par des habitants au redémarrage. BDS ne sauvegarde que les points pris, chacun avec son
     /// habitant (`VILLAGE_*_POI`) : relus, ils restent à lui, comptent pour la vie du village et ne sont
     /// donnés à personne d'autre, même redécouverts. Un nouvel habitant ne reçoit pas la cloche du fermier et
     /// un villageois qui la voit à 7 blocs ne la prend pas ; un lit libre, oublié, est redécouvert et donné
     /// (suite de parité `redemarrage`).
-    held: Vec<Point>,
+    pub(super) held: Vec<Point>,
     /// Cloche du rassemblement, reprise des habitants à chaque passage.
-    bell: Option<BlockPos>,
+    pub(super) bell: Option<BlockPos>,
     /// Game tick of the next cat check (`super::births`); 0 checks on the first tick.
     pub(super) next_cat_check: u64,
     /// Last game tick each villager worked at its job site, by runtime ID (`super::births`).
     pub(super) worked: Vec<(u64, u64)>,
     /// Iron golems the village spawned, by runtime ID: its defenders.
     pub(super) golems: Vec<u64>,
+    /// Golems of the village out of the world, under their saved `UniqueID`, with their last block.
+    pub(super) golems_away: Vec<(i64, BlockPos)>,
 }
 
 impl Village {
@@ -129,6 +132,7 @@ impl Village {
             next_cat_check: 0,
             worked: Vec::new(),
             golems: Vec::new(),
+            golems_away: Vec::new(),
         }
     }
 
@@ -209,37 +213,6 @@ impl Village {
     }
 }
 
-/// Points pris par un habitant qui n'est pas dans le monde : relu du disque et pas encore chargé, ou parti
-/// avec son chunk. Repris quand il revient (`restore_dweller`).
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct HeldPoints {
-    village: u64,
-    feet: BlockPos,
-    pub(crate) bed: Option<BlockPos>,
-    pub(crate) bell: Option<BlockPos>,
-    pub(crate) work: Option<Point>,
-}
-
-/// Habitant d'un village sauvegardé, sous l'`UniqueID` de son NBT.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct SavedDweller {
-    pub(crate) id: i64,
-    pub(crate) feet: BlockPos,
-    pub(crate) bed: Option<BlockPos>,
-    pub(crate) bell: Option<BlockPos>,
-    pub(crate) work: Option<Point>,
-}
-
-/// Village tel que BDS le sauvegarde : bornes, habitants et points pris par chacun
-/// (`entity_storage::villages`).
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct SavedVillage {
-    pub(crate) uuid: uuid::Uuid,
-    pub(crate) min: BlockPos,
-    pub(crate) max: BlockPos,
-    pub(crate) dwellers: Vec<SavedDweller>,
-}
-
 /// Bornes d'un village, lues par les raids.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct VillageArea {
@@ -265,10 +238,12 @@ impl VillageArea {
 /// Villages d'une dimension.
 #[derive(Debug, Default)]
 pub(crate) struct Villages {
-    list: Vec<Village>,
-    next_id: u64,
+    pub(super) list: Vec<Village>,
+    pub(super) next_id: u64,
     /// Habitants hors du monde, par `UniqueID` sauvegardé.
-    away: HashMap<i64, HeldPoints>,
+    pub(super) away: HashMap<i64, HeldPoints>,
+    /// Raids in progress and their raiders (`super::saved`).
+    pub(super) raids: RaidRecords,
 }
 
 impl Villages {
@@ -328,7 +303,7 @@ impl Villages {
         self.list.iter_mut().find(|village| village.id == id)
     }
 
-    fn contains(&self, id: u64) -> bool {
+    pub(super) fn contains(&self, id: u64) -> bool {
         self.list.iter().any(|village| village.id == id)
     }
 
@@ -390,158 +365,7 @@ impl Villages {
         });
         let alive: HashSet<u64> = self.list.iter().map(|village| village.id).collect();
         self.away.retain(|_, held| alive.contains(&held.village));
-    }
-
-    /// Villages et habitants à sauvegarder : les villageois de la dimension dans le monde, sous l'`UniqueID` que
-    /// `unique` donne à leur NBT, et ceux qui n'y sont pas.
-    pub(crate) fn saved(
-        &self,
-        mobs: &MobEntityManager,
-        dimension: i32,
-        unique: impl Fn(i64) -> i64,
-    ) -> Vec<SavedVillage> {
-        let mut out: Vec<SavedVillage> = self
-            .list
-            .iter()
-            .map(|village| SavedVillage {
-                uuid: village.uuid,
-                min: village.min,
-                max: village.max,
-                dwellers: Vec::new(),
-            })
-            .collect();
-        let index = |id: u64| self.list.iter().position(|village| village.id == id);
-        for mob in mobs.all().filter(|mob| mob.base.dimension == dimension) {
-            let Some(data) = mob.state.villager.as_ref() else {
-                continue;
-            };
-            let Some(i) = data.life.dweller.village.and_then(|m| index(m.village)) else {
-                continue;
-            };
-            out[i].dwellers.push(SavedDweller {
-                id: unique(mob.base.entity_unique_id),
-                feet: mob.base.position.map(|value| value.floor() as i32),
-                bed: data.bed,
-                bell: data.bell,
-                work: data.workstation.map(|pos| Point {
-                    pos,
-                    kind: Kind::Work(data.profession),
-                }),
-            });
-        }
-        let mut away: Vec<_> = self.away.iter().collect();
-        away.sort_unstable_by_key(|(id, _)| **id);
-        for (id, held) in away {
-            if let Some(i) = index(held.village) {
-                out[i].dwellers.push(SavedDweller {
-                    id: *id,
-                    feet: held.feet,
-                    bed: held.bed,
-                    bell: held.bell,
-                    work: held.work,
-                });
-            }
-        }
-        out
-    }
-
-    /// Villages relus du disque : bornes gardées, points pris tenus par leurs habitants, qui les reprennent en
-    /// revenant dans le monde. Les points libres ne sont pas sauvegardés.
-    pub(crate) fn restored(saved: Vec<SavedVillage>) -> Self {
-        let mut villages = Self::default();
-        for village in saved {
-            villages.next_id += 1;
-            let id = villages.next_id;
-            let mut held = Vec::new();
-            for dweller in &village.dwellers {
-                let points = [
-                    dweller.bed.map(|pos| Point {
-                        pos,
-                        kind: Kind::Bed,
-                    }),
-                    dweller.bell.map(|pos| Point {
-                        pos,
-                        kind: Kind::Bell,
-                    }),
-                    dweller.work,
-                ];
-                for point in points.into_iter().flatten() {
-                    if !held.contains(&point) {
-                        held.push(point);
-                    }
-                }
-                villages.away.insert(
-                    dweller.id,
-                    HeldPoints {
-                        village: id,
-                        feet: dweller.feet,
-                        bed: dweller.bed,
-                        bell: dweller.bell,
-                        work: dweller.work,
-                    },
-                );
-            }
-            villages.list.push(Village {
-                id,
-                uuid: village.uuid,
-                min: village.min,
-                max: village.max,
-                points: Vec::new(),
-                held,
-                bell: None,
-                next_cat_check: 0,
-                worked: Vec::new(),
-                // shortcut: the golems of a village are not saved, a reloaded village counts none; revisit with a
-                // restart case that reads the golem dwellers BDS writes.
-                golems: Vec::new(),
-            });
-        }
-        villages
-    }
-
-    /// Villageois relu sous l'`UniqueID` `saved` : il reprend son village et ses points, si le village existe
-    /// encore.
-    pub(crate) fn restore_dweller(&mut self, saved: i64, mob: &mut MobEntity) {
-        let Some(held) = self.away.remove(&saved) else {
-            return;
-        };
-        let Some(data) = mob.state.villager.as_mut() else {
-            return;
-        };
-        if !self.contains(held.village) {
-            return;
-        }
-        data.bed = held.bed;
-        data.bell = held.bell;
-        data.workstation = held.work.map(|point| point.pos);
-        data.life.dweller.village = Some(Membership {
-            village: held.village,
-            joined: 0,
-        });
-    }
-
-    /// Villageois qui quitte le monde avec son chunk, écrit sous l'`UniqueID` `saved` : ses points restent à
-    /// lui jusqu'à son retour.
-    pub(crate) fn stash_dweller(&mut self, saved: i64, mob: &MobEntity) {
-        let Some(data) = mob.state.villager.as_ref() else {
-            return;
-        };
-        let Some(member) = data.life.dweller.village else {
-            return;
-        };
-        self.away.insert(
-            saved,
-            HeldPoints {
-                village: member.village,
-                feet: mob.base.position.map(|value| value.floor() as i32),
-                bed: data.bed,
-                bell: data.bell,
-                work: data.workstation.map(|pos| Point {
-                    pos,
-                    kind: Kind::Work(data.profession),
-                }),
-            },
-        );
+        self.raids.keep(&alive);
     }
 }
 
@@ -835,6 +659,7 @@ pub(super) fn update(
 
 #[cfg(test)]
 mod tests {
+    use super::super::saved::{SavedDweller, SavedVillage};
     use super::*;
     use crate::{block::state, mob_entities::MobKind};
 
@@ -935,6 +760,8 @@ mod tests {
                     bell: Some(bell),
                     work: None,
                 }],
+                golems: Vec::new(),
+                raid: None,
             }]);
             let farmer = resident(mobs, 0.5, 0.5);
             villages.restore_dweller(-5, mobs.get_mut(farmer).unwrap());

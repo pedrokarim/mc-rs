@@ -8,6 +8,12 @@
 //! y figurent : BDS oublie les points libres, que les villageois redécouvrent. Il tire un nouvel uuid à chaque
 //! relecture.
 //!
+//! La deuxième liste de `DWELLERS` est celle des golems de fer du village, la troisième celle des pillards d'un raid.
+//! Un raid en cours a sa clé `RAID` (suite `raids-redemarrage`) : `GroupNum`, l'indice de la vague, `NumGroups`,
+//! `NumRaiders`, `Raiders` (leurs `UniqueID`), `SpawnX` à `SpawnZ`, `State` (3 pendant le combat), `TotalMaxHealth`.
+//! mc-rs y ajoute son étape (`mcrs:Phase`, `mcrs:PhaseTicks`), les autres valeurs de `State` et le sens de `Ticks`
+//! n'étant pas relevés. Un raid gagné ou perdu, en fête, n'est pas gardé : non relevé chez BDS.
+//!
 //! mc-rs écrit ces champs-là et ne lit qu'eux ; les autres champs de BDS (`Tick`, `BDTime`, `Capacity`, `Radius`,
 //! `SoundEvent`…) ne sont pas écrits, ni la clé `PLAYERS`, que mc-rs ne tient pas.
 
@@ -19,7 +25,7 @@ use tracing::{info, warn};
 
 use super::nbt::{self as n, put};
 use crate::entity_interact::villager_life::{
-    PoiKind, PoiPoint, SavedDweller, SavedVillage, Villages,
+    PoiKind, PoiPoint, RaidStep, SavedDweller, SavedRaid, SavedVillage, Villages,
 };
 use crate::mob_entities::MobEntityManager;
 use crate::world::storage::WorldStorage;
@@ -28,6 +34,7 @@ const PREFIX: &[u8] = b"VILLAGE_";
 const INFO: &str = "INFO";
 const DWELLERS: &str = "DWELLERS";
 const POI: &str = "POI";
+const RAID: &str = "RAID";
 
 /// Nom de la dimension dans les clés.
 // shortcut: seul « Overworld » est relevé sur BDS ; « Nether » et « TheEnd » sont les noms de dimension de BDS,
@@ -79,7 +86,101 @@ fn encode(c: NbtCompound) -> Vec<u8> {
     bytes
 }
 
-/// Les trois clés d'un village.
+/// Entry of a `DWELLERS` list.
+fn actor(id: i64, feet: [i32; 3]) -> NbtTag {
+    let mut c = NbtCompound::new();
+    put(&mut c, "ID", NbtTag::Long(id));
+    put(&mut c, "last_saved_pos", block_list(feet));
+    NbtTag::Compound(c)
+}
+
+/// `State` of a raid whose wave is fighting.
+const STATE_FIGHTING: i32 = 3;
+
+fn raid_nbt(raid: &SavedRaid) -> NbtCompound {
+    let mut c = NbtCompound::new();
+    put(
+        &mut c,
+        "GroupNum",
+        NbtTag::Byte(raid.spawned.saturating_sub(1) as i8),
+    );
+    put(&mut c, "NumGroups", NbtTag::Byte(raid.total_waves as i8));
+    put(&mut c, "NumRaiders", NbtTag::Byte(raid.raiders.len() as i8));
+    let raiders = raid.raiders.iter().map(|id| NbtTag::Long(*id)).collect();
+    put(&mut c, "Raiders", NbtTag::List(raiders));
+    for (axis, value) in ["SpawnX", "SpawnY", "SpawnZ"].into_iter().zip(raid.spawn) {
+        put(&mut c, axis, NbtTag::Float(value));
+    }
+    put(&mut c, "TotalMaxHealth", NbtTag::Float(raid.wave_health));
+    if raid.step == RaidStep::Fighting {
+        put(&mut c, "State", NbtTag::Int(STATE_FIGHTING));
+    }
+    let phase = match raid.step {
+        RaidStep::Preparing => "preparing",
+        RaidStep::Fighting => "fighting",
+        RaidStep::Cleared => "cleared",
+    };
+    put(&mut c, "mcrs:Phase", NbtTag::String(phase.to_string()));
+    put(&mut c, "mcrs:PhaseTicks", NbtTag::Int(raid.ticks as i32));
+    put(&mut c, "mcrs:Spawned", NbtTag::Int(raid.spawned as i32));
+    NbtCompound::from([("Raid".to_string(), NbtTag::Compound(c))])
+}
+
+fn raid_from(c: &NbtCompound) -> Option<SavedRaid> {
+    let c = n::compound(c, "Raid")?;
+    let count = |name: &str| n::byte(c, name).map(|v| u32::from(v.max(0) as u8));
+    let step = match n::string(c, "mcrs:Phase") {
+        Some("fighting") => RaidStep::Fighting,
+        Some("cleared") => RaidStep::Cleared,
+        Some(_) => RaidStep::Preparing,
+        None if n::int(c, "State") == Some(STATE_FIGHTING) => RaidStep::Fighting,
+        None => RaidStep::Preparing,
+    };
+    // A world of BDS has no `mcrs:Spawned`: its fighting wave has spawned.
+    let spawned = n::int(c, "mcrs:Spawned").map_or_else(
+        || count("GroupNum").unwrap_or(0) + u32::from(step == RaidStep::Fighting),
+        |v| v.max(0) as u32,
+    );
+    let float = |name: &str| n::float(c, name).unwrap_or(0.0);
+    Some(SavedRaid {
+        spawned,
+        total_waves: count("NumGroups")?,
+        raiders: n::list(c, "Raiders")
+            .iter()
+            .filter_map(|tag| match tag {
+                NbtTag::Long(id) => Some(*id),
+                _ => None,
+            })
+            .collect(),
+        spawn: [float("SpawnX"), float("SpawnY"), float("SpawnZ")],
+        wave_health: float("TotalMaxHealth"),
+        step,
+        ticks: n::int(c, "mcrs:PhaseTicks").unwrap_or(0).max(0) as u32,
+    })
+}
+
+/// `ID` and `last_saved_pos` of the actors in the `index`-th list of `DWELLERS`.
+fn actors(dwellers: Option<&NbtCompound>, index: usize, default: [i32; 3]) -> Vec<(i64, [i32; 3])> {
+    let Some(NbtTag::Compound(list)) = dwellers.and_then(|c| n::list(c, "Dwellers").get(index))
+    else {
+        return Vec::new();
+    };
+    n::list(list, "actors")
+        .iter()
+        .filter_map(|actor| {
+            let NbtTag::Compound(actor) = actor else {
+                return None;
+            };
+            let feet = match n::list(actor, "last_saved_pos") {
+                [NbtTag::Int(x), NbtTag::Int(y), NbtTag::Int(z)] => [*x, *y, *z],
+                _ => default,
+            };
+            Some((n::long(actor, "ID")?, feet))
+        })
+        .collect()
+}
+
+/// Les clés d'un village : trois, et celle de son raid s'il est en cours.
 fn village_records(dimension: &str, village: &SavedVillage) -> Vec<(Vec<u8>, Vec<u8>)> {
     let mut info = NbtCompound::new();
     for (i, axis) in ["X", "Y", "Z"].into_iter().enumerate() {
@@ -91,15 +192,14 @@ fn village_records(dimension: &str, village: &SavedVillage) -> Vec<(Vec<u8>, Vec
     let actors = village
         .dwellers
         .iter()
-        .map(|dweller| {
-            let mut c = NbtCompound::new();
-            put(&mut c, "ID", NbtTag::Long(dweller.id));
-            put(&mut c, "last_saved_pos", block_list(dweller.feet));
-            NbtTag::Compound(c)
-        })
+        .map(|dweller| actor(dweller.id, dweller.feet))
         .collect();
-    let mut lists: Vec<NbtTag> = vec![NbtTag::List(actors)];
-    lists.extend((0..3).map(|_| NbtTag::List(Vec::new())));
+    let golems = village
+        .golems
+        .iter()
+        .map(|(id, feet)| actor(*id, *feet))
+        .collect();
+    let lists = [actors, golems, Vec::new(), Vec::new()].map(NbtTag::List);
     let dwellers = NbtCompound::from([(
         "Dwellers".to_string(),
         NbtTag::List(
@@ -137,11 +237,15 @@ fn village_records(dimension: &str, village: &SavedVillage) -> Vec<(Vec<u8>, Vec
         .collect();
     let poi = NbtCompound::from([("POI".to_string(), NbtTag::List(poi))]);
 
-    vec![
+    let mut records = vec![
         (key(dimension, &village.uuid, INFO), encode(info)),
         (key(dimension, &village.uuid, DWELLERS), encode(dwellers)),
         (key(dimension, &village.uuid, POI), encode(poi)),
-    ]
+    ];
+    if let Some(raid) = &village.raid {
+        records.push((key(dimension, &village.uuid, RAID), encode(raid_nbt(raid))));
+    }
+    records
 }
 
 /// Clés et valeurs des villages de toutes les dimensions ; `unique` donne l'`UniqueID` écrit dans le NBT d'un
@@ -236,26 +340,12 @@ pub fn load(storage: &mut WorldStorage) -> HashMap<i32, Villages> {
             min: [axis("X0"), axis("Y0"), axis("Z0")],
             max: [axis("X1"), axis("Y1"), axis("Z1")],
             dwellers: Vec::new(),
+            golems: Vec::new(),
+            raid: part.get(RAID).and_then(raid_from),
         };
-        let villagers = part
-            .get(DWELLERS)
-            .and_then(|c| n::list(c, "Dwellers").first())
-            .and_then(|list| match list {
-                NbtTag::Compound(c) => Some(n::list(c, "actors")),
-                _ => None,
-            })
-            .unwrap_or_default();
-        for actor in villagers {
-            let NbtTag::Compound(actor) = actor else {
-                continue;
-            };
-            let Some(id) = n::long(actor, "ID") else {
-                continue;
-            };
-            let feet = match n::list(actor, "last_saved_pos") {
-                [NbtTag::Int(x), NbtTag::Int(y), NbtTag::Int(z)] => [*x, *y, *z],
-                _ => village.min,
-            };
+        let dwellers = part.get(DWELLERS);
+        village.golems = actors(dwellers, 1, village.min);
+        for (id, feet) in actors(dwellers, 0, village.min) {
             village.dwellers.push(SavedDweller {
                 id,
                 feet,
@@ -352,6 +442,16 @@ mod tests {
                     work: None,
                 },
             ],
+            golems: vec![(-4_294_967_293, [6, -60, 6])],
+            raid: Some(SavedRaid {
+                spawned: 1,
+                total_waves: 5,
+                raiders: vec![-4_294_967_291, -4_294_967_290],
+                spawn: [57.0, -60.0, -12.0],
+                wave_health: 96.0,
+                step: RaidStep::Fighting,
+                ticks: 1205,
+            }),
         };
         let records = village_records("Overworld", &village);
         assert_eq!(
@@ -391,5 +491,52 @@ mod tests {
         assert!(stored(storage.db_mut()).is_empty());
         drop(storage);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A world saved before the golems and the raid were written opens as it did: no `RAID` key, an empty second list.
+    #[test]
+    fn village_without_golem_nor_raid_still_loads() {
+        let mut village = SavedVillage {
+            uuid: uuid::Uuid::nil(),
+            min: [-29, -72, -32],
+            max: [35, -48, 32],
+            dwellers: Vec::new(),
+            golems: Vec::new(),
+            raid: None,
+        };
+        let records = village_records("Overworld", &village);
+        assert_eq!(records.len(), 3);
+        // `DWELLERS` cut short, as an incomplete save would leave it.
+        assert!(actors(Some(&NbtCompound::new()), 1, [0; 3]).is_empty());
+        assert!(actors(None, 0, [0; 3]).is_empty());
+        let dir = std::env::temp_dir().join(format!("mc-rs-old-villages-{}", uuid::Uuid::new_v4()));
+        let mut storage = WorldStorage::open(&dir).unwrap();
+        write(&mut storage, records);
+        let loaded = load(&mut storage);
+        let saved = loaded[&0].saved(&MobEntityManager::new(), 0, |id| id);
+        village.uuid = saved[0].uuid;
+        assert_eq!(saved, vec![village]);
+        drop(storage);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// `RAID` of a world of BDS 1.26.70.3 (suite `raids-redemarrage`), without the fields of mc-rs.
+    #[test]
+    fn raid_of_bds_is_read() {
+        let mut c = NbtCompound::new();
+        put(&mut c, "GroupNum", NbtTag::Byte(0));
+        put(&mut c, "NumGroups", NbtTag::Byte(5));
+        put(
+            &mut c,
+            "Raiders",
+            NbtTag::List(vec![NbtTag::Long(-4_294_967_291)]),
+        );
+        put(&mut c, "State", NbtTag::Int(3));
+        put(&mut c, "TotalMaxHealth", NbtTag::Float(96.0));
+        let root = NbtCompound::from([("Raid".to_string(), NbtTag::Compound(c))]);
+        let raid = raid_from(&root).unwrap();
+        assert_eq!((raid.spawned, raid.total_waves), (1, 5));
+        assert_eq!(raid.step, RaidStep::Fighting);
+        assert_eq!(raid.raiders, vec![-4_294_967_291]);
     }
 }

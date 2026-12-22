@@ -14,7 +14,7 @@
 //! - vague vaincue : 2 s de « %raid.progress 0 », puis la préparation suivante ou la victoire ;
 //! - plus aucun villageois dans le village : défaite, barre « %raid.defeat » 30 s, pillards en fête.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use mc_rs_proto::packets::packet_id;
 use mc_rs_proto::packets::telemetry::{ActorDefinitionEvent, RaidUpdateEvent};
@@ -22,9 +22,11 @@ use mc_rs_proto::packets::world::{LevelSoundEvent, OnScreenTextureAnimation};
 use rand::Rng;
 
 use super::celebration::Celebration;
+use super::march::March;
 use crate::connection::Connection;
 use crate::effects::{EffectInstance, EffectKind};
 use crate::entity_interact::villager_life::poi::VillageArea;
+use crate::entity_interact::villager_life::{RaidStep, SavedRaid};
 use crate::entity_interact::Ctx;
 use crate::mob_entities::{MobEntity, MobKind};
 use crate::world::worlds::Worlds;
@@ -42,10 +44,12 @@ const CLEARED_TICKS: u32 = 40;
 const VICTORY_TICKS: u32 = 600;
 /// Cadence de la barre : un SHOW par seconde.
 const BAR_PERIOD: u32 = 20;
-/// Portée des joueurs pris dans le raid autour des bornes du village.
-const PLAYER_REACH: i32 = 64;
-/// `move_to_village` des illageois : `goal_radius` 2.
-const MARCH_ARRIVAL_SQ: f64 = 4.0;
+/// Reach of the raid around the village bounds. BDS 1.26.70.3 keeps the bounds of the raid 32 blocks wider than those of
+/// the village on each axis (`RX0` to `RZ1` of `VILLAGE_*_INFO`), and `raids-redemarrage/portee` agrees: with the bounds
+/// ending at z = 32, the bar still comes at z = 60.5 and no longer at 70.5.
+const PLAYER_REACH: i32 = 32;
+/// Hero of the Village: 48,000 ticks at level 0 (`raids-joueur/heros`, easy, bad omen at level 0).
+const HERO_TICKS: i32 = 48_000;
 
 const EVENT_GAIN_RAID_OMEN: &str = "minecraft:gain_raid_omen";
 const EVENT_CLEAR_ADD_RAID_OMEN: &str = "minecraft:clear_add_raid_omen";
@@ -57,8 +61,8 @@ const TITLE_VICTORY: &str = "%raid.name - %raid.victory";
 const TITLE_DEFEAT: &str = "%raid.name - %raid.defeat";
 
 /// Présage et raids de tous les villages.
-// shortcut: raids et présages en mémoire seulement, un redémarrage les arrête ; à sauvegarder avec le monde quand la
-// suite `redemarrage` aura un harnais de raid.
+// shortcut: the raid omen of a player and the party after a raid are not saved, only a raid in progress is; to revisit
+// with a restart recorded during each of them.
 #[derive(Default)]
 pub struct Raids {
     list: Vec<Raid>,
@@ -110,7 +114,15 @@ struct Raid {
     age: u32,
     /// Pillards de la vague en cours (identifiants d'exécution) et leur vie maximale totale.
     raiders: Vec<u64>,
+    /// Raiders of the wave out of the world, by saved `UniqueID`.
+    absent: Vec<i64>,
+    /// Where the wave spawned.
+    spawn: [f32; 3],
+    /// Players that struck a raider since dead.
+    heroes: HashSet<i64>,
     wave_health: f32,
+    /// Raiders on their way to the village.
+    march: March,
     /// Remplissage de la barre gardé pendant la défaite.
     defeat_fill: f32,
     celebration: Option<Celebration>,
@@ -128,6 +140,8 @@ impl Raids {
         self.watch_players(ctx);
         let difficulty = ctx.server_state.effective_difficulty();
         let mut rng = rand::thread_rng();
+        self.resume(ctx);
+        self.follow_chunks(ctx, &mut rng);
         let mut ended = Vec::new();
         for index in 0..self.list.len() {
             let raid = &mut self.list[index];
@@ -136,8 +150,8 @@ impl Raids {
             }
         }
         self.list.retain(|raid| !ended.contains(&raid.id));
-        // shortcut: `in_raid` de `PlayerDied` non relevé (le joueur du banc, en créatif, ne meurt pas par /kill) ; à
-        // relever par un harnais de raid en survie.
+        self.record(ctx);
+        // `InRaid` of `PlayerDied`: same value as BDS in `raids-joueur/mort`.
         for conn in ctx.connections.values_mut() {
             conn.player.in_raid = self.list.iter().any(|raid| raid.involves(conn));
         }
@@ -273,7 +287,11 @@ impl Raids {
             ticks: 0,
             age: 0,
             raiders: Vec::new(),
+            absent: Vec::new(),
+            spawn: [0.0; 3],
+            heroes: HashSet::new(),
             wave_health: 0.0,
+            march: March::default(),
             defeat_fill: 0.0,
             celebration: None,
         };
@@ -282,7 +300,120 @@ impl Raids {
     }
 }
 
+/// Raids across a restart and an unloaded chunk (BDS 1.26.70.3, `raids-redemarrage/redemarrage`: the raid goes on with
+/// its raiders and its bar).
+impl Raids {
+    /// Takes over the raids read with the world.
+    fn resume(&mut self, ctx: &mut Ctx) {
+        for (&dimension, villages) in &mut ctx.mobs.villages {
+            for (village, saved) in villages.raids_mut().take_loaded() {
+                let Some(area) = villages.area(village) else {
+                    continue;
+                };
+                self.next_id += 1;
+                self.list.push(Raid {
+                    id: self.next_id,
+                    dimension,
+                    village,
+                    center: area.center(),
+                    area,
+                    total_waves: saved.total_waves,
+                    spawned: saved.spawned,
+                    phase: match saved.step {
+                        RaidStep::Preparing => Phase::Preparing,
+                        RaidStep::Fighting => Phase::Fighting,
+                        RaidStep::Cleared => Phase::Cleared,
+                    },
+                    ticks: saved.ticks,
+                    age: 0,
+                    raiders: Vec::new(),
+                    absent: saved.raiders,
+                    spawn: saved.spawn,
+                    heroes: HashSet::new(),
+                    wave_health: saved.wave_health,
+                    march: March::default(),
+                    defeat_fill: 0.0,
+                    celebration: None,
+                });
+            }
+        }
+    }
+
+    /// Raiders that left with their chunk since the last tick, and those that came back.
+    fn follow_chunks(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
+        let mut back = Vec::new();
+        for (dimension, villages) in &mut ctx.mobs.villages {
+            let records = villages.raids_mut();
+            let gone = std::mem::take(&mut records.gone);
+            back.extend(records.back.drain(..).map(|entry| (*dimension, entry)));
+            for raid in self.list.iter_mut().filter(|r| r.dimension == *dimension) {
+                let absent = &mut raid.absent;
+                raid.raiders.retain(|id| match gone.get(id) {
+                    Some(saved) => {
+                        absent.push(*saved);
+                        false
+                    }
+                    None => true,
+                });
+            }
+        }
+        for (dimension, (village, saved, id)) in back {
+            let raid = self
+                .list
+                .iter_mut()
+                .find(|raid| raid.dimension == dimension && raid.village == village);
+            let (Some(raid), Some(mob)) = (raid, ctx.mobs.get_mut(id)) else {
+                continue;
+            };
+            mob.state.raid = Some(raid.id);
+            raid.absent.retain(|absent| *absent != saved);
+            raid.raiders.push(id);
+            raid.march.add(id, rng);
+        }
+    }
+
+    /// Leaves the raids in progress to their villages, which save them.
+    fn record(&self, ctx: &mut Ctx) {
+        let records: Vec<_> = self
+            .list
+            .iter()
+            .filter_map(|raid| {
+                let live = raid
+                    .raiders
+                    .iter()
+                    .filter_map(|id| ctx.mobs.get(*id))
+                    .map(|mob| mob.base.entity_unique_id)
+                    .collect::<Vec<_>>();
+                Some((raid.dimension, (raid.village, raid.saved()?, live)))
+            })
+            .collect();
+        for (dimension, villages) in &mut ctx.mobs.villages {
+            let own = records.iter().filter(|(d, _)| d == dimension);
+            villages.raids_mut().replace(own.map(|(_, r)| r.clone()));
+        }
+    }
+}
+
 impl Raid {
+    /// What the village saves of the raid, `None` once it is won or lost. Its raiders in the world are added apart.
+    fn saved(&self) -> Option<SavedRaid> {
+        let step = match self.phase {
+            Phase::Preparing => RaidStep::Preparing,
+            Phase::Fighting => RaidStep::Fighting,
+            Phase::Cleared => RaidStep::Cleared,
+            Phase::Victory | Phase::Defeat => return None,
+        };
+        Some(SavedRaid {
+            spawned: self.spawned,
+            total_waves: self.total_waves,
+            raiders: self.absent.clone(),
+            spawn: self.spawn,
+            wave_health: self.wave_health,
+            step,
+            ticks: self.ticks,
+        })
+    }
+
     /// Un tick du raid ; vrai quand il est terminé.
     fn tick(
         &mut self,
@@ -306,21 +437,41 @@ impl Raid {
             self.phase,
             Phase::Preparing | Phase::Fighting | Phase::Cleared
         );
-        if attacking && !super::celebration::has_villagers(ctx, self.dimension, self.village) {
+        let villager_away = ctx
+            .mobs
+            .villages
+            .get(&self.dimension)
+            .is_some_and(|villages| villages.has_villager_away(self.village));
+        if attacking
+            && !villager_away
+            && !super::celebration::has_villagers(ctx, self.dimension, self.village)
+        {
             self.lose(ctx, rng);
+        }
+        if let Ok(mut cache) = worlds.get(self.dimension).lock() {
+            self.march.tick(ctx, self.area, &mut cache, rng);
         }
         match self.phase {
             Phase::Preparing => {
-                if self.ticks >= PREPARATION_TICKS {
-                    self.spawn_wave(ctx, worlds, difficulty, rng);
+                if self.ticks >= PREPARATION_TICKS && self.spawn_wave(ctx, worlds, difficulty, rng)
+                {
                     self.phase = Phase::Fighting;
                     self.ticks = 0;
                 }
             }
             Phase::Fighting => {
-                self.raiders
-                    .retain(|id| ctx.mobs.get(*id).is_some_and(|m| m.health() > 0.0));
-                if self.raiders.is_empty() {
+                let (alive, dead) = std::mem::take(&mut self.raiders)
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|id| {
+                        ctx.mobs.get(*id).is_some_and(|m| m.health() > 0.0)
+                    });
+                self.raiders = alive;
+                if let Some(villages) = ctx.mobs.villages.get_mut(&self.dimension) {
+                    let struck = &mut villages.raids_mut().struck;
+                    self.heroes
+                        .extend(dead.iter().filter_map(|id| struck.remove(id)));
+                }
+                if self.raiders.is_empty() && self.absent.is_empty() {
                     self.phase = Phase::Cleared;
                     self.ticks = 0;
                 }
@@ -387,7 +538,10 @@ impl Raid {
                 } else {
                     0.0
                 };
-                (super::waves::fighting_title(alive.len()), fill)
+                (
+                    super::waves::fighting_title(alive.len() + self.absent.len()),
+                    fill,
+                )
             }
             Phase::Cleared => (super::waves::fighting_title(0), 0.0),
             Phase::Victory => (TITLE_VICTORY.into(), 0.0),
@@ -413,8 +567,6 @@ impl Raid {
     }
 
     /// Joueur pris dans le raid : dans la dimension, à portée du village.
-    // shortcut: portée de la barre et des statistiques prise aux bornes du village élargies de 64 blocs (portée d'un
-    // village), non mesurée ; à relever en éloignant le joueur pendant un raid.
     fn involves(&self, conn: &Connection) -> bool {
         conn.is_in_game()
             && conn.current_dimension == self.dimension
@@ -425,23 +577,31 @@ impl Raid {
 
     /// Fait apparaître la vague suivante autour d'un point tiré à distance du village : sons `spawn`, statistique
     /// `RaidUpdate` aux joueurs du raid, puis le cor au point d'apparition.
-    fn spawn_wave(&mut self, ctx: &mut Ctx, worlds: &Worlds, difficulty: i32, rng: &mut impl Rng) {
+    /// Fails, to be tried again on the next tick, while the drawn column is not loaded.
+    fn spawn_wave(
+        &mut self,
+        ctx: &mut Ctx,
+        worlds: &Worlds,
+        difficulty: i32,
+        rng: &mut impl Rng,
+    ) -> bool {
         let wave = self.spawned;
-        self.spawned += 1;
-        self.raiders.clear();
         let members = super::waves::composition(wave);
         let Ok(mut cache) = worlds.get(self.dimension).lock() else {
-            return;
+            return false;
         };
         let Some(origin) = spawn_origin(&mut cache, self.center, rng) else {
-            return;
+            return false;
         };
+        self.spawned += 1;
+        self.raiders.clear();
+        self.spawn = origin.map(|v| v as f32);
         let mut sounds = Vec::new();
         for member in members {
             let Some(feet) = spawn_feet(&mut cache, origin, rng) else {
                 continue;
             };
-            let Some(id) = self.spawn_raider(ctx, member.kind, feet, difficulty) else {
+            let Some(id) = self.spawn_raider(ctx, member.kind, feet, difficulty, rng) else {
                 continue;
             };
             if let Some(mob) = ctx.mobs.get(id) {
@@ -449,7 +609,7 @@ impl Raid {
             }
             if let Some(rider) = member.rider {
                 // `minecraft:spawn_for_raid_with_pillager_rider` : SetActorLink et son `mount` dès l'apparition.
-                if let Some(rider_id) = self.spawn_raider(ctx, rider, feet, difficulty) {
+                if let Some(rider_id) = self.spawn_raider(ctx, rider, feet, difficulty, rng) {
                     match crate::entity_interact::mob_riding::mount(ctx.mobs, rider_id, id) {
                         Some(link) => {
                             crate::entity_interact::mob_riding::announce(ctx, rider_id, id, link)
@@ -490,18 +650,18 @@ impl Raid {
         }
         let horn = LevelSoundEvent::non_actor(LevelSoundEvent::RAID_HORN, origin.map(|v| v as f32));
         ctx.send_dimension(self.dimension, packet_id::LEVEL_SOUND_EVENT, &horn.encode());
+        true
     }
 
-    /// Pillard de la vague (`minecraft:spawn_for_raid`) : il marche vers le centre du village
-    /// (`move_to_village`, rayon d'arrivée 2) et ne disparaît pas tant que le raid dure.
-    // shortcut: marche plus rapide que chez BDS (environ 2,8 blocs/s contre 1,6, et plus encore après la défaite), d'où
-    // une fête des pillards commencée plus tôt (harnais `raids/defaite`) ; à mesurer sur la vague d'un raid sans /kill.
+    /// Raider of the wave (`minecraft:spawn_for_raid`): it walks to the village (`super::march`) and does not despawn
+    /// while the raid lasts.
     fn spawn_raider(
         &mut self,
         ctx: &mut Ctx,
         kind: MobKind,
         feet: [f32; 3],
         difficulty: i32,
+        rng: &mut impl Rng,
     ) -> Option<u64> {
         let mut mob = MobEntity::spawn(kind, feet);
         mob.base.dimension = self.dimension;
@@ -510,23 +670,16 @@ impl Raid {
         let id = mob.base.entity_runtime_id;
         ctx.mobs.insert(mob);
         ctx.mobs.set_dimension(id, self.dimension);
-        let center = self.center.map(f64::from);
-        ctx.mobs.set_routine(
-            id,
-            Some(crate::ai::memory::Routine {
-                target: Some(center),
-                speed: kind.movement_speed() * super::waves::march_speed(kind),
-                look: None,
-                stop_sq: Some(MARCH_ARRIVAL_SQ),
-            }),
-        );
+        self.march.add(id, rng);
         self.raiders.push(id);
         Some(id)
     }
 
     /// Victoire : statistique et animation du Héros du village aux joueurs du raid, fête des villageois.
-    // shortcut: effet Héros du village jamais donné, BDS ne l'a pas donné au joueur du banc (pillards tués par /kill) ;
-    // à relever quand le banc saura faire tuer un pillard par le joueur.
+    // shortcut: Hero of the Village goes to a player who struck at least one raider since dead. On BDS 1.26.70.3 a player
+    // who strikes one raider to death in each wave gets it (`raids-joueur/heros`) and a player who strikes none does not
+    // (`raids/raid-normal`); the condition between the two is not established. To revisit with a player who strikes a
+    // single raider, and with one who strikes without killing.
     fn win(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
         let total = self.total_waves as i32;
         for conn in ctx.connections.values_mut() {
@@ -550,6 +703,11 @@ impl Raid {
                 }
                 .encode(),
             ));
+            if self.heroes.contains(&conn.entity_unique_id) {
+                let mut hero = EffectInstance::new(EffectKind::HeroOfTheVillage, HERO_TICKS, 0);
+                hero.visible = false;
+                conn.add_effect(hero);
+            }
         }
         self.celebration = Some(Celebration::start(ctx, self.dimension, self.village, rng));
     }
@@ -561,19 +719,15 @@ impl Raid {
         self.phase = Phase::Defeat;
         self.ticks = 0;
         self.celebration = Some(Celebration::default());
+        self.march.hurry();
         self.raiders_arrive(ctx, rng);
         self.show_bar(ctx);
     }
 
-    /// Raid perdu : chaque pillard en vie fête (`minecraft:start_celebrating`) dès qu'il est dans les bornes du
-    /// village, et marche vers lui jusque-là. Relevé sur BDS 1.26.70.3 : quatre pillards entrés dans les bornes 6 à
-    /// 13 s après la défaite, à 10 à 38 blocs du centre et à moins de 32 sur chaque axe (village d'un lit, bornes de
-    /// 64 sur 64).
-    // shortcut: the party starts when a raider enters the bounds; on BDS (`raids/marche`, `raids/defaite`) the raiders
-    // enter them 4 to 9 s after spawning but raise the flag 9 to 16 s after, for a reason not yet measured; revisit
-    // with a case that follows each raider after the defeat.
+    /// Lost raid: each living raider parties (`minecraft:start_celebrating`) once its march is over, wherever it
+    /// stopped. On BDS 1.26.70.3 (`raids/defaite`, `raids/seuil`) the flag rises on the tick a raider stops, 12 to
+    /// 30 s after the defeat: `celebrate` and `move_to_village` share the priority 5, so the march ends first.
     fn raiders_arrive(&mut self, ctx: &mut Ctx, rng: &mut impl Rng) {
-        let area = self.area;
         let Some(celebration) = self.celebration.as_mut() else {
             return;
         };
@@ -581,12 +735,10 @@ impl Raid {
             .mobs
             .all()
             .filter(|mob| mob.state.raid == Some(self.id) && mob.health() > 0.0)
-            .filter(|mob| !celebration.has_raider(mob.base.entity_runtime_id))
-            .filter(|mob| area.contains(mob.base.position.map(|c| c.floor() as i32), 0))
             .map(|mob| mob.base.entity_runtime_id)
+            .filter(|&id| !celebration.has_raider(id) && !self.march.is_marching(id))
             .collect();
         for id in arrived {
-            ctx.mobs.set_routine(id, None);
             celebration.add_raider(ctx, id, rng);
         }
     }
@@ -638,7 +790,11 @@ fn spawn_feet(
 }
 
 /// Hauteur des pieds sur la colonne, si elle est chargée.
-fn surface(cache: &mut crate::world::chunk_cache::ChunkCache, x: i32, z: i32) -> Option<i32> {
+pub(super) fn surface(
+    cache: &mut crate::world::chunk_cache::ChunkCache,
+    x: i32,
+    z: i32,
+) -> Option<i32> {
     if !cache.is_loaded(x, z) {
         return None;
     }

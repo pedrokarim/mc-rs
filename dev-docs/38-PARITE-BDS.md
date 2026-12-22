@@ -1307,14 +1307,17 @@ ravageur : 100 sur 172, soit 0,581). Le titre reste `raid.name` tant que trois 
 l'animation de mort. Une vague vaincue donne 2 s de « %raid.progress 0 », barre vide, puis la préparation suivante.
 Après la dernière, la statistique `RaidUpdate` (vague 5 sur 5, gagné), l'animation 29 du Héros du village, le drapeau
 `Celebrating` (93) levé sur les villageois, qui tirent une fusée toutes les 2 à 7 s (une étoile en éclat, vol 1), et la
-barre « %raid.name - %raid.victory » pendant 30 s. L'effet Héros du village n'est pas venu, en créatif comme en
-survie : les pillards tués par `/kill` ne comptent sans doute pas comme une participation du joueur.
+barre « %raid.name - %raid.victory » pendant 30 s. L'effet Héros du village n'est pas venu quand les
+pillards étaient tous tués par `/kill`. Il vient au joueur en survie qui a frappé à mort un pillard de chaque vague
+(`raids-joueur/heros`, en facile) : niveau 0, 48 000 ticks, sans particules. La condition exacte entre ces deux cas n'est pas
+établie ; mc-rs le donne au joueur qui a frappé au moins un pillard mort depuis.
 
 Quand le dernier villageois du village meurt, la barre passe au tick suivant à « %raid.name - %raid.defeat » en gardant
-son remplissage, sans statistique `RaidUpdate`, pendant 30 s. Chaque pillard en vie continue sa marche et, une fois
-entré dans les bornes du village, lève le drapeau 93 et joue `celebrate` toutes les 2 à 7 s en sautant pendant 30 s
-(`minecraft:start_celebrating`, que le village envoie aux illageois). Une vague qui arrivait a commencé la fête 6 à
-13 s après la défaite, à 10 à 38 blocs du centre ; des pillards déjà dans le village la commencent au tick même. La
+son remplissage, sans statistique `RaidUpdate`, pendant 30 s. Chaque pillard en vie finit d'abord sa marche, puis lève
+le drapeau 93 au tick où il s'arrête et joue `celebrate` toutes les 2 à 7 s en sautant pendant 30 s
+(`minecraft:start_celebrating`, que le village envoie aux illageois). Sept fêtes relevées ont commencé 12 à 30 s après la
+défaite. Chaque pillard marche vers son propre point des bornes du village, qu'il quitte pour un autre
+comportement une fois atteint ; il part le plus souvent 3 à 5 s après son apparition, l'intervalle `minecraft:dweller`. La
 première barre du raid affiche parfois « %raid.progress 0 » avant « raid.name », selon le tick où elle tombe, et un
 titre « %raid.progress 2 » ou « 1 » peut apparaître ou non entre deux `/kill` : le banc ne compare ces titres que
 dans le harnais `seuil`, qui espace ses tirs de 4 s.
@@ -1335,23 +1338,28 @@ difficile) ; le facile joue les trois premières vagues, le normal les cinq pre
 | 6 | 5 pillards, 2 vindicateurs, un évocateur |
 | 7 | 6 vindicateurs, une sorcière, 2 évocateurs, deux ravageurs montés par un pillard et par un évocateur |
 
-mc-rs suit ce déroulé dans `crate::raid` (`raids.rs`, `waves.rs`, `celebration.rs`). Les illageois du raid marchent
-vers le centre du village (`move_to_village`, rayon 2) et visent les villageois adultes qu'ils voient (pillard et
+La barre arrive au joueur jusqu'à z = 60,5 et plus à 70,5, pour des bornes de village qui finissent à z = 32
+(`raids-redemarrage/portee`). BDS garde à part les bornes du raid, plus larges de 32 blocs sur chaque axe (`RX0` à `RZ1` de
+`VILLAGE_*_INFO`) ; mc-rs prend cette portée.
+
+Un redémarrage pendant une vague laisse le raid continuer, avec ses pillards et sa barre (`raids-redemarrage/redemarrage`).
+BDS l'écrit dans `VILLAGE_*_RAID` (vague, nombre de vagues, pillards, point d'apparition, `State` 3 pendant le combat, vie
+totale) ; mc-rs écrit ces champs et y ajoute son étape. Seule la base d'après la passe est gardée, la copie d'avant le
+redémarrage a manqué : le sens de `Ticks` et sa valeur à l'arrêt ne sont pas établis. Un joueur qui a frappé des pillards avant
+le redémarrage n'est plus compté comme participant chez mc-rs ; BDS n'est pas relevé sur ce point.
+
+mc-rs suit ce déroulé dans `crate::raid` (`raids.rs`, `waves.rs`, `celebration.rs`). Chaque illageois du raid marche
+vers son propre point des bornes du village (`raid/march.rs`) et vise les villageois adultes qu'il voit (pillard et
 ravageur 16 blocs, vindicateur 12, évocateur 20). Ceux du pillard et du vindicateur lâchent en plus les émeraudes de
-`raider_drops`. La statistique `PlayerDied` porte `in_raid` pour un joueur pris dans un raid. Le banc donne 6 harnais
-sur 7 (`dev-docs/inventaire/banc-raids.md`). Écarts restants :
+`raider_drops`. La statistique `PlayerDied` porte `in_raid` pour un joueur pris dans un raid. Les suites `raids`,
+`raids-facile`, `raids-joueur` et `raids-redemarrage` passent (11 harnais sur 11 le 22 décembre 2026) ; `raids-difficile`, réussie
+plus tôt ce jour-là, n'a pas été rejouée après ces corrections. Écarts restants :
 
-- les pillards fêtent la défaite plus tôt que chez BDS. Ils marchent à la même vitesse : environ 5 blocs/s des deux
-  côtés en marche (`raids/marche`, statistique `speed` : 4,87 chez BDS, 5,19 à 5,56 chez mc-rs) ; l'ancien relevé de
-  2,8 contre 1,6 blocs/s comptait les arrêts. Chez BDS, les pillards de la première vague partent 0 à 4 s après leur
-  apparition (aussitôt chez mc-rs) et continuent de bouger une fois arrivés. Ils entrent dans les bornes du village
-  4 à 9 s après leur apparition, mais dans `raids/defaite` ne lèvent le drapeau de fête que 9 à 16 s après, alors que
-  ceux de mc-rs le lèvent en entrant (4 à 5 s) et le baissent, 30 s plus tard, avant la fin du harnais. Ce qui
-  retarde la fête chez BDS n'est pas encore relevé ;
-
-- `in_raid` de `PlayerDied` et l'effet Héros du village ne sont pas relevés : le joueur du banc, en créatif, ne meurt
-  pas par `/kill`, et le banc ne sait pas encore faire tuer un pillard par le joueur ;
-- la portée des joueurs pris dans le raid est supposée (bornes du village élargies de 64 blocs) ;
+- la condition de l'effet Héros du village, établie seulement pour deux cas (voir plus haut) ;
+- un pillard dont le point est inaccessible continue d'essayer et ne fête pas ; un pillard qui monte un ravageur a son propre
+  point, qu'il peut ne jamais atteindre ;
+- un raid gagné ou perdu, en fête, et le présage d'un joueur ne sont pas gardés par un redémarrage : non relevés ;
+- un golem invoqué avec `minecraft:from_village` rejoint le village chez BDS, pas chez mc-rs ;
 - la distance du point d'apparition est tirée uniformément entre 40 et 64 blocs, loi non vérifiée ;
 - le vex ne vise pas encore les villageois, et aucun illageois ne vise les golems ;
 - un raid n'est pas sauvegardé : un redémarrage l'arrête.

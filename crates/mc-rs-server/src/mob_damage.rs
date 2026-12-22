@@ -87,6 +87,9 @@ pub(crate) fn apply_mob_hit_broadcast(
         .all()
         .find(|e| e.base.entity_runtime_id == runtime_id)
         .map(|e| (e.kind.actor_type(), e.base.dimension));
+    let raider = mob_entities
+        .get(runtime_id)
+        .is_some_and(|mob| mob.state.raid.is_some());
     let looting = player_looting_level(connections, attacker_runtime_id);
     let Some(result) = mob_entities.apply_attack_with_breach(
         runtime_id,
@@ -100,6 +103,16 @@ pub(crate) fn apply_mob_hit_broadcast(
     };
     let unique = runtime_id as i64;
     let dimension = info.map_or(0, |i| i.1);
+    if raider {
+        let striker = connections
+            .values()
+            .find(|conn| Some(conn.entity_runtime_id) == attacker_runtime_id);
+        let villages = mob_entities.villages.get_mut(&dimension);
+        if let (Some(player), Some(villages)) = (striker, villages) {
+            let struck = &mut villages.raids_mut().struck;
+            struck.insert(runtime_id, player.entity_unique_id);
+        }
+    }
 
     if let Some(hurt) = &result.hurt_packet {
         broadcast_entity_packet_culled(connections, raknet, unique, packet_id::ACTOR_EVENT, hurt);
