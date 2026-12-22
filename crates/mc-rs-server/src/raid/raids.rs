@@ -27,6 +27,7 @@ use super::patrol_walk::Patrols;
 use crate::connection::Connection;
 use crate::effects::{EffectInstance, EffectKind};
 use crate::entity_interact::villager_life::poi::VillageArea;
+use crate::entity_interact::villager_life::saved::feet_of;
 use crate::entity_interact::villager_life::{RaidStep, SavedRaid};
 use crate::entity_interact::Ctx;
 use crate::mob_entities::{MobEntity, MobKind};
@@ -116,8 +117,10 @@ struct Raid {
     age: u32,
     /// Pillards de la vague en cours (identifiants d'exécution) et leur vie maximale totale.
     raiders: Vec<u64>,
-    /// Raiders of the wave out of the world, by saved `UniqueID`.
-    absent: Vec<i64>,
+    /// Raiders of the wave out of the world: saved `UniqueID` and block.
+    // shortcut: no longest duration for a raid. A raider whose chunk is not loaded again keeps the wave going; the
+    // vanilla definitions give no limit and BDS was not measured. To revisit with a raid left alone on BDS.
+    absent: Vec<(i64, [i32; 3])>,
     /// Where the wave spawned.
     spawn: [f32; 3],
     /// Players that struck a raider since dead.
@@ -145,6 +148,11 @@ impl Raids {
         self.patrols.tick(ctx, worlds, &mut rng);
         self.resume(ctx);
         self.follow_chunks(ctx, &mut rng);
+        for raid in &mut self.list {
+            if let Ok(cache) = worlds.get(raid.dimension).lock() {
+                raid.forget_lost(|[x, _, z]| cache.actors_returned(x, z));
+            }
+        }
         let mut ended = Vec::new();
         for index in 0..self.list.len() {
             let raid = &mut self.list[index];
@@ -369,7 +377,7 @@ impl Raids {
                 continue;
             };
             mob.state.raid = Some(raid.id);
-            raid.absent.retain(|absent| *absent != saved);
+            raid.absent.retain(|(absent, _)| *absent != saved);
             raid.raiders.push(id);
             raid.march.add(id, rng);
         }
@@ -385,7 +393,7 @@ impl Raids {
                     .raiders
                     .iter()
                     .filter_map(|id| ctx.mobs.get(*id))
-                    .map(|mob| mob.base.entity_unique_id)
+                    .map(|mob| (mob.base.entity_unique_id, feet_of(mob)))
                     .collect::<Vec<_>>();
                 Some((raid.dimension, (raid.village, raid.saved()?, live)))
             })
@@ -398,6 +406,20 @@ impl Raids {
 }
 
 impl Raid {
+    /// Drops the absent raiders whose chunk gave its entities back without them (dead, unreadable or missing on the
+    /// disk): the wave would never end.
+    fn forget_lost(&mut self, returned: impl Fn([i32; 3]) -> bool) {
+        self.absent.retain(|(id, block)| {
+            let lost = returned(*block);
+            if lost {
+                tracing::warn!(
+                    "raider {id} last seen at {block:?} no longer exists, left out of the raid"
+                );
+            }
+            !lost
+        });
+    }
+
     /// What the village saves of the raid, `None` once it is won or lost. Its raiders in the world are added apart.
     fn saved(&self) -> Option<SavedRaid> {
         let step = match self.phase {
@@ -440,11 +462,12 @@ impl Raid {
             self.phase,
             Phase::Preparing | Phase::Fighting | Phase::Cleared
         );
-        let villager_away = ctx
-            .mobs
-            .villages
-            .get(&self.dimension)
-            .is_some_and(|villages| villages.has_villager_away(self.village));
+        let villages = ctx.mobs.villages.get(&self.dimension);
+        let villager_away = villages.is_some_and(|villages| {
+            worlds.get(self.dimension).lock().is_ok_and(|cache| {
+                villages.has_villager_away(self.village, |[x, _, z]| cache.actors_returned(x, z))
+            })
+        });
         if attacking
             && !villager_away
             && !super::celebration::has_villagers(ctx, self.dimension, self.village)
@@ -802,4 +825,40 @@ pub(super) fn surface(
         return None;
     }
     crate::world::default_spawn::find_surface_in_loaded_world(cache, x, z).map(|y| y + 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A raider that no longer exists leaves the wave, one whose chunk is not loaded stays in it.
+    #[test]
+    fn lost_raider_leaves_the_wave() {
+        let mut raid = Raid {
+            id: 1,
+            dimension: 0,
+            village: 1,
+            center: [0.0; 3],
+            area: VillageArea {
+                id: 1,
+                min: [-32, -72, -32],
+                max: [32, -48, 32],
+            },
+            total_waves: 5,
+            spawned: 1,
+            phase: Phase::Fighting,
+            ticks: 0,
+            age: 0,
+            raiders: Vec::new(),
+            absent: vec![(-1, [4, -60, 4]), (-2, [90, -60, 4])],
+            spawn: [0.0; 3],
+            heroes: HashSet::new(),
+            wave_health: 48.0,
+            march: March::default(),
+            defeat_fill: 0.0,
+            celebration: None,
+        };
+        raid.forget_lost(|[x, _, _]| x < 16);
+        assert_eq!(raid.absent, vec![(-2, [90, -60, 4])]);
+    }
 }

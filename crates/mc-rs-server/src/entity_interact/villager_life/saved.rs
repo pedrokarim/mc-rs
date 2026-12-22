@@ -190,7 +190,9 @@ impl Villages {
     pub(crate) fn stash_dweller(&mut self, saved: i64, mob: &MobEntity) {
         self.stash_golem(saved, mob);
         if mob.state.raid.is_some() {
-            self.raids.gone.insert(mob.base.entity_runtime_id, saved);
+            self.raids
+                .gone
+                .insert(mob.base.entity_runtime_id, (saved, feet_of(mob)));
         }
         let Some(data) = mob.state.villager.as_ref() else {
             return;
@@ -240,13 +242,16 @@ impl Villages {
         &mut self.raids
     }
 
-    /// Whether a villager of the village `id` is out of the world, on the disk or gone with its chunk.
-    pub(crate) fn has_villager_away(&self, id: u64) -> bool {
-        self.away.values().any(|held| held.village == id)
+    /// Whether a villager of the village `id` is out of the world, on the disk or gone with its chunk. One whose chunk
+    /// gave its entities back (`returned`) without it no longer exists.
+    pub(crate) fn has_villager_away(&self, id: u64, returned: impl Fn(BlockPos) -> bool) -> bool {
+        self.away
+            .values()
+            .any(|held| held.village == id && !returned(held.feet))
     }
 }
 
-fn feet_of(mob: &MobEntity) -> BlockPos {
+pub(crate) fn feet_of(mob: &MobEntity) -> BlockPos {
     mob.base.position.map(|value| value.floor() as i32)
 }
 
@@ -264,8 +269,8 @@ pub(crate) struct SavedRaid {
     /// Waves already spawned.
     pub(crate) spawned: u32,
     pub(crate) total_waves: u32,
-    /// Raiders of the wave, by saved `UniqueID`.
-    pub(crate) raiders: Vec<i64>,
+    /// Raiders of the wave: saved `UniqueID` and block (third list of `DWELLERS`).
+    pub(crate) raiders: Vec<(i64, BlockPos)>,
     /// Where the wave spawned.
     pub(crate) spawn: [f32; 3],
     pub(crate) wave_health: f32,
@@ -278,11 +283,11 @@ pub(crate) struct SavedRaid {
 #[derive(Debug, Default)]
 pub(crate) struct RaidRecords {
     /// By village: the raid with its raiders out of the world, then the raiders in the world, by unique ID.
-    current: HashMap<u64, (SavedRaid, Vec<i64>)>,
+    current: HashMap<u64, (SavedRaid, Vec<(i64, BlockPos)>)>,
     /// Villages whose raid was read from the disk and is not running yet.
     loaded: Vec<u64>,
-    /// Raiders gone with their chunk since the last raid tick: runtime ID, saved `UniqueID`.
-    pub(crate) gone: HashMap<u64, i64>,
+    /// Raiders gone with their chunk since the last raid tick: runtime ID, then saved `UniqueID` and block.
+    pub(crate) gone: HashMap<u64, (i64, BlockPos)>,
     /// Raiders struck by a player: runtime ID, unique ID of the last player. Kept here because a mob leaves the world
     /// on the hit that kills it.
     pub(crate) struck: HashMap<u64, i64>,
@@ -309,7 +314,10 @@ impl RaidRecords {
     }
 
     /// Replaces the raids in progress with those of this tick.
-    pub(crate) fn replace(&mut self, raids: impl Iterator<Item = (u64, SavedRaid, Vec<i64>)>) {
+    pub(crate) fn replace(
+        &mut self,
+        raids: impl Iterator<Item = (u64, SavedRaid, Vec<(i64, BlockPos)>)>,
+    ) {
         self.current.clear();
         self.current
             .extend(raids.map(|(village, raid, live)| (village, (raid, live))));
@@ -321,7 +329,8 @@ impl RaidRecords {
     fn saved(&self, village: u64, unique: &impl Fn(i64) -> i64) -> Option<SavedRaid> {
         let (raid, live) = self.current.get(&village)?;
         let mut raid = raid.clone();
-        raid.raiders.extend(live.iter().map(|id| unique(*id)));
+        raid.raiders
+            .extend(live.iter().map(|(id, feet)| (unique(*id), *feet)));
         Some(raid)
     }
 
@@ -329,10 +338,39 @@ impl RaidRecords {
         let village = self
             .current
             .iter()
-            .find(|(_, (raid, _))| raid.raiders.contains(&saved))
+            .find(|(_, (raid, _))| raid.raiders.iter().any(|(id, _)| *id == saved))
             .map(|(village, _)| *village);
         if let Some(village) = village {
             self.back.push((village, saved, mob.base.entity_runtime_id));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A villager on the disk holds the defeat back only as long as its chunk has not come back without it.
+    #[test]
+    fn lost_villager_does_not_hold_the_raid() {
+        let village = SavedVillage {
+            uuid: uuid::Uuid::nil(),
+            min: [-32, -72, -32],
+            max: [32, -48, 32],
+            dwellers: vec![SavedDweller {
+                id: -7,
+                feet: [20, -60, 4],
+                bed: None,
+                bell: None,
+                work: None,
+            }],
+            golems: Vec::new(),
+            raid: None,
+        };
+        let villages = Villages::restored(vec![village]);
+        let id = villages.list[0].id;
+        assert!(villages.has_villager_away(id, |_| false));
+        assert!(villages.has_villager_away(id, |block| block != [20, -60, 4]));
+        assert!(!villages.has_villager_away(id, |block| block == [20, -60, 4]));
     }
 }

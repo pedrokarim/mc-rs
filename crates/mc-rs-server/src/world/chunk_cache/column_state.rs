@@ -47,4 +47,23 @@ mod tests {
         assert_eq!(cache.column_state(0, 0, now), "in memory");
         assert_eq!(cache.column_state(9, 9, now), "not in memory");
     }
+
+    /// The entities of a chunk are back once the world took them, not as soon as the chunk is in memory.
+    #[test]
+    fn actors_are_returned_once_taken() {
+        let mut cache = ChunkCache::with_shared_storage(None, 1, "flat", 0);
+        assert!(!cache.actors_returned(20, 4));
+        cache.get_block(20, 0, 4);
+        assert!(cache.actors_returned(20, 4));
+        cache
+            .stored_actors
+            .push(crate::entity_storage::StoredActor {
+                key: Default::default(),
+                chunk: (0, 1, 0),
+                nbt: Default::default(),
+            });
+        assert!(!cache.actors_returned(20, 4));
+        cache.take_stored_actors();
+        assert!(cache.actors_returned(20, 4));
+    }
 }

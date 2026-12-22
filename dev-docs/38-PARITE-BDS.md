@@ -1414,6 +1414,9 @@ plus tôt ce jour-là, n'a pas été rejouée après ces corrections. Écarts re
 - la condition de l'effet Héros du village, établie seulement pour deux cas (voir plus haut) ;
 - un pillard dont le point est inaccessible continue d'essayer et ne fête pas ; un pillard qui monte un ravageur a son propre
   point, qu'il peut ne jamais atteindre ;
+- un raid n'a pas de durée maximale : un pillard parti dans un chunk qui n'est pas rechargé garde la vague en cours. Les
+  définitions de Mojang (`minecraft:raid_configuration`) ne donnent aucune durée et BDS n'est pas mesuré sur ce point. Un
+  pillard ou un villageois absent de son dernier chunk une fois celui-ci relu n'est plus attendu ;
 - un raid gagné ou perdu, en fête, et le présage d'un joueur ne sont pas gardés par un redémarrage : non relevés ;
 - un golem invoqué avec `minecraft:from_village` rejoint le village chez BDS, pas chez mc-rs ;
 - la distance du point d'apparition est tirée uniformément entre 40 et 64 blocs, loi non vérifiée ;

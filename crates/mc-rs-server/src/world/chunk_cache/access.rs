@@ -343,6 +343,17 @@ impl ChunkCache {
             .contains_key(&(world_x.div_euclid(16), world_z.div_euclid(16)))
     }
 
+    /// Whether the chunk of the column is in memory and its saved entities were handed over to the world
+    /// ([`Self::take_stored_actors`]): an entity last seen there and still out of the world no longer exists.
+    pub fn actors_returned(&self, world_x: i32, world_z: i32) -> bool {
+        let chunk = (
+            self.dimension,
+            world_x.div_euclid(16),
+            world_z.div_euclid(16),
+        );
+        self.is_loaded(world_x, world_z) && self.stored_actors.iter().all(|a| a.chunk != chunk)
+    }
+
     /// Vrai si lire la colonne ne charge rien sur le thread appelant : son chunk est en mémoire, ou le cache n'a pas
     /// de workers et charge sur place par conception (outils, tests ; voir [`Self::request_chunk`]).
     pub fn readable(&self, world_x: i32, world_z: i32) -> bool {

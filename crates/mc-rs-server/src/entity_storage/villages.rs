@@ -106,7 +106,11 @@ fn raid_nbt(raid: &SavedRaid) -> NbtCompound {
     );
     put(&mut c, "NumGroups", NbtTag::Byte(raid.total_waves as i8));
     put(&mut c, "NumRaiders", NbtTag::Byte(raid.raiders.len() as i8));
-    let raiders = raid.raiders.iter().map(|id| NbtTag::Long(*id)).collect();
+    let raiders = raid
+        .raiders
+        .iter()
+        .map(|(id, _)| NbtTag::Long(*id))
+        .collect();
     put(&mut c, "Raiders", NbtTag::List(raiders));
     for (axis, value) in ["SpawnX", "SpawnY", "SpawnZ"].into_iter().zip(raid.spawn) {
         put(&mut c, axis, NbtTag::Float(value));
@@ -126,7 +130,8 @@ fn raid_nbt(raid: &SavedRaid) -> NbtCompound {
     NbtCompound::from([("Raid".to_string(), NbtTag::Compound(c))])
 }
 
-fn raid_from(c: &NbtCompound) -> Option<SavedRaid> {
+/// `placed`: raiders of the village with their block (third list of `DWELLERS`).
+fn raid_from(c: &NbtCompound, placed: &[(i64, [i32; 3])]) -> Option<SavedRaid> {
     let c = n::compound(c, "Raid")?;
     let count = |name: &str| n::byte(c, name).map(|v| u32::from(v.max(0) as u8));
     let step = match n::string(c, "mcrs:Phase") {
@@ -142,17 +147,25 @@ fn raid_from(c: &NbtCompound) -> Option<SavedRaid> {
         |v| v.max(0) as u32,
     );
     let float = |name: &str| n::float(c, name).unwrap_or(0.0);
+    let spawn = [float("SpawnX"), float("SpawnY"), float("SpawnZ")];
     Some(SavedRaid {
         spawned,
         total_waves: count("NumGroups")?,
         raiders: n::list(c, "Raiders")
             .iter()
             .filter_map(|tag| match tag {
-                NbtTag::Long(id) => Some(*id),
+                // A raider missing from the list is looked for where the wave spawned.
+                NbtTag::Long(id) => Some(
+                    placed
+                        .iter()
+                        .find(|(placed, _)| placed == id)
+                        .copied()
+                        .unwrap_or((*id, spawn.map(|v| v.floor() as i32))),
+                ),
                 _ => None,
             })
             .collect(),
-        spawn: [float("SpawnX"), float("SpawnY"), float("SpawnZ")],
+        spawn,
         wave_health: float("TotalMaxHealth"),
         step,
         ticks: n::int(c, "mcrs:PhaseTicks").unwrap_or(0).max(0) as u32,
@@ -199,7 +212,13 @@ fn village_records(dimension: &str, village: &SavedVillage) -> Vec<(Vec<u8>, Vec
         .iter()
         .map(|(id, feet)| actor(*id, *feet))
         .collect();
-    let lists = [actors, golems, Vec::new(), Vec::new()].map(NbtTag::List);
+    let raiders = village
+        .raid
+        .iter()
+        .flat_map(|raid| &raid.raiders)
+        .map(|(id, feet)| actor(*id, *feet))
+        .collect();
+    let lists = [actors, golems, raiders, Vec::new()].map(NbtTag::List);
     let dwellers = NbtCompound::from([(
         "Dwellers".to_string(),
         NbtTag::List(
@@ -341,9 +360,11 @@ pub fn load(storage: &mut WorldStorage) -> HashMap<i32, Villages> {
             max: [axis("X1"), axis("Y1"), axis("Z1")],
             dwellers: Vec::new(),
             golems: Vec::new(),
-            raid: part.get(RAID).and_then(raid_from),
+            raid: None,
         };
         let dwellers = part.get(DWELLERS);
+        let placed = actors(dwellers, 2, village.min);
+        village.raid = part.get(RAID).and_then(|c| raid_from(c, &placed));
         village.golems = actors(dwellers, 1, village.min);
         for (id, feet) in actors(dwellers, 0, village.min) {
             village.dwellers.push(SavedDweller {
@@ -446,7 +467,10 @@ mod tests {
             raid: Some(SavedRaid {
                 spawned: 1,
                 total_waves: 5,
-                raiders: vec![-4_294_967_291, -4_294_967_290],
+                raiders: vec![
+                    (-4_294_967_291, [40, -60, -12]),
+                    (-4_294_967_290, [-21, -60, 7]),
+                ],
                 spawn: [57.0, -60.0, -12.0],
                 wave_health: 96.0,
                 step: RaidStep::Fighting,
@@ -534,9 +558,12 @@ mod tests {
         put(&mut c, "State", NbtTag::Int(3));
         put(&mut c, "TotalMaxHealth", NbtTag::Float(96.0));
         let root = NbtCompound::from([("Raid".to_string(), NbtTag::Compound(c))]);
-        let raid = raid_from(&root).unwrap();
+        let raid = raid_from(&root, &[(-4_294_967_291, [9, -60, 3])]).unwrap();
         assert_eq!((raid.spawned, raid.total_waves), (1, 5));
         assert_eq!(raid.step, RaidStep::Fighting);
-        assert_eq!(raid.raiders, vec![-4_294_967_291]);
+        assert_eq!(raid.raiders, vec![(-4_294_967_291, [9, -60, 3])]);
+        // Without its position, a raider is looked for where the wave spawned.
+        let raid = raid_from(&root, &[]).unwrap();
+        assert_eq!(raid.raiders, vec![(-4_294_967_291, [0, 0, 0])]);
     }
 }
