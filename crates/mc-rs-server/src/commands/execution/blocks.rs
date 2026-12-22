@@ -1,6 +1,8 @@
 //! Blocks written by /setblock, /fill and /clone.
 
+use super::super::block_writes::{self, BlockGrid, Broken};
 use super::*;
+use crate::block::bed;
 
 impl ExecutionContext<'_> {
     pub(super) fn set_blocks(
@@ -9,27 +11,6 @@ impl ExecutionContext<'_> {
         batch: bool,
         destroy: bool,
     ) -> u32 {
-        use super::super::block_writes::{self, BlockGrid};
-        use crate::block::bed;
-
-        /// Le monde de la commande, vu par `block_writes`.
-        struct CacheGrid<'c>(&'c mut crate::world::chunk_cache::ChunkCache);
-        impl BlockGrid for CacheGrid<'_> {
-            fn get(&mut self, pos: [i32; 3]) -> u32 {
-                self.0.get_block(pos[0], pos[1], pos[2])
-            }
-            fn set(&mut self, pos: [i32; 3], id: u32) {
-                self.0.set_block(pos[0], pos[1], pos[2], id);
-                // BDS ne met à jour que les voisins du bloc posé (`block::support`) ; un liquide posé ne coule
-                // pas avant un changement de ses voisins.
-                if crate::liquid_flow::Liquid::from_id(id).is_some() {
-                    self.0.block_updates.no_self_update.insert(pos);
-                } else {
-                    self.0.block_updates.command_placed.insert(pos);
-                }
-            }
-        }
-
         // Écriture sous un seul verrou ; les envois suivent, verrou relâché.
         let drops = self.server_state.game_rules.bool("doTileDrops");
         let (writes, broken_drops, bed_entities, command_tiles) = {
@@ -117,73 +98,13 @@ impl ExecutionContext<'_> {
                     cache.block_updates.effects.next_tick.extend(tile.next_tick);
                 }
             }
-            // Lit posé par commande : block entity rouge sur chaque moitié (BDS).
-            let mut bed_entities = Vec::new();
-            for &pos in &writes.beds {
-                if !bed::is_bed(cache.get_block(pos[0], pos[1], pos[2])) {
-                    continue;
-                }
-                cache.set_block_entity(bed::block_entity(pos, bed::DEFAULT_COLOR));
-                if let Some(be) = cache.block_entity(pos) {
-                    // Tuile envoyée par BDS 1.26.70.3 au `/setblock` d'un lit : `BlockEntityVersion` à 0, sans
-                    // `isMovable` (`blocs-tuiles`).
-                    let mut tile = be.to_compound();
-                    tile.remove("isMovable");
-                    tile.insert("BlockEntityVersion".into(), mc_rs_nbt::NbtTag::Int(0));
-                    let mut nbt = Vec::new();
-                    mc_rs_nbt::write_nbt_network(&mut nbt, &mc_rs_nbt::NbtRoot::new("", tile));
-                    bed_entities.push((pos, block_actor_data(pos, &nbt)));
-                }
-            }
-            if !bed_entities.is_empty() {
-                // BDS renvoie au tick suivant les lits posés, en drapeaux 4, avec leurs block entities.
-                let mut seen = std::collections::HashSet::new();
-                let resend: Vec<_> = bed_entities
-                    .iter()
-                    .filter(|(pos, _)| seen.insert(*pos))
-                    .map(|(pos, nbt)| {
-                        let id = cache.get_block(pos[0], pos[1], pos[2]);
-                        ((*pos, id, 4), nbt.clone())
-                    })
-                    .collect();
-                let entries: Vec<_> = resend.iter().map(|(e, _)| *e).collect();
-                let packets = &mut cache.block_updates.effects.next_tick;
-                packets.extend(sub_chunk_updates(&entries));
-                packets.extend(
-                    resend
-                        .into_iter()
-                        .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
-                );
-            }
+            let bed_entities = place_beds(&mut cache, &writes.beds);
             (writes, broken_drops, bed_entities, command_tiles)
         };
         if writes.entries.is_empty() {
             return writes.changed;
         }
-        for (broken, stacks) in writes.broken.iter().zip(broken_drops) {
-            let pos = broken.pos;
-            let center = [
-                pos[0] as f32 + 0.5,
-                pos[1] as f32 + 0.5,
-                pos[2] as f32 + 0.5,
-            ];
-            // LevelEvent ParticlesDestroyBlock (2001), donnée = bloc cassé.
-            let particles =
-                crate::world::tick::encode_level_event(2001, center, broken.previous as i32);
-            self.broadcast_compressed(packet_id::LEVEL_EVENT, &particles);
-            // Tête de lit cassée : le pied part avec ParticlesDestroyBlockNoSound (2021) à sa position entière ;
-            // un pied cassé emporte la tête sans rien (relevés `destroy_again`, `destroy_foot`).
-            if let Some((other, other_id)) = broken.other_half {
-                if bed::is_head(broken.previous) {
-                    let at = other.map(|v| v as f32);
-                    let event = crate::world::tick::encode_level_event(2021, at, other_id as i32);
-                    self.broadcast_compressed(packet_id::LEVEL_EVENT, &event);
-                }
-            }
-            for stack in stacks {
-                self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(stack, center));
-            }
-        }
+        self.drop_broken(&writes.broken, broken_drops);
         // Un UpdateBlock pour une seule écriture de `/setblock`, sinon un UpdateSubChunkBlocks par sous-chunk
         // (`/fill`, `/clone`, lit, bloc cassé puis posé), puis les block entities des lits posés.
         if batch || writes.entries.len() > 1 {
@@ -208,6 +129,95 @@ impl ExecutionContext<'_> {
         self.pending_block_updates.extend(command_tiles);
         writes.changed
     }
+
+    /// Particles and drops of the blocks a command broke.
+    fn drop_broken(&mut self, broken_blocks: &[Broken], broken_drops: Vec<Vec<ItemStack>>) {
+        for (broken, stacks) in broken_blocks.iter().zip(broken_drops) {
+            let pos = broken.pos;
+            let center = [
+                pos[0] as f32 + 0.5,
+                pos[1] as f32 + 0.5,
+                pos[2] as f32 + 0.5,
+            ];
+            // LevelEvent ParticlesDestroyBlock (2001), donnée = bloc cassé.
+            let particles =
+                crate::world::tick::encode_level_event(2001, center, broken.previous as i32);
+            self.broadcast_compressed(packet_id::LEVEL_EVENT, &particles);
+            // Tête de lit cassée : le pied part avec ParticlesDestroyBlockNoSound (2021) à sa position entière ;
+            // un pied cassé emporte la tête sans rien (relevés `destroy_again`, `destroy_foot`).
+            if let Some((other, other_id)) = broken.other_half {
+                if bed::is_head(broken.previous) {
+                    let at = other.map(|v| v as f32);
+                    let event = crate::world::tick::encode_level_event(2021, at, other_id as i32);
+                    self.broadcast_compressed(packet_id::LEVEL_EVENT, &event);
+                }
+            }
+            for stack in stacks {
+                self.spawn_world_item_entity(PendingItemEntitySpawn::with_scatter(stack, center));
+            }
+        }
+    }
+}
+
+/// Le monde de la commande, vu par `block_writes`.
+struct CacheGrid<'c>(&'c mut ChunkCache);
+impl BlockGrid for CacheGrid<'_> {
+    fn get(&mut self, pos: [i32; 3]) -> u32 {
+        self.0.get_block(pos[0], pos[1], pos[2])
+    }
+    fn set(&mut self, pos: [i32; 3], id: u32) {
+        self.0.set_block(pos[0], pos[1], pos[2], id);
+        // BDS ne met à jour que les voisins du bloc posé (`block::support`) ; un liquide posé ne coule
+        // pas avant un changement de ses voisins.
+        if crate::liquid_flow::Liquid::from_id(id).is_some() {
+            self.0.block_updates.no_self_update.insert(pos);
+        } else {
+            self.0.block_updates.command_placed.insert(pos);
+        }
+    }
+}
+
+/// Block entities of the beds a command placed, with the packet of each one.
+fn place_beds(cache: &mut ChunkCache, beds: &[[i32; 3]]) -> Vec<([i32; 3], Vec<u8>)> {
+    // Lit posé par commande : block entity rouge sur chaque moitié (BDS).
+    let mut bed_entities = Vec::new();
+    for &pos in beds {
+        if !bed::is_bed(cache.get_block(pos[0], pos[1], pos[2])) {
+            continue;
+        }
+        cache.set_block_entity(bed::block_entity(pos, bed::DEFAULT_COLOR));
+        if let Some(be) = cache.block_entity(pos) {
+            // Tuile envoyée par BDS 1.26.70.3 au `/setblock` d'un lit : `BlockEntityVersion` à 0, sans
+            // `isMovable` (`blocs-tuiles`).
+            let mut tile = be.to_compound();
+            tile.remove("isMovable");
+            tile.insert("BlockEntityVersion".into(), mc_rs_nbt::NbtTag::Int(0));
+            let mut nbt = Vec::new();
+            mc_rs_nbt::write_nbt_network(&mut nbt, &mc_rs_nbt::NbtRoot::new("", tile));
+            bed_entities.push((pos, block_actor_data(pos, &nbt)));
+        }
+    }
+    if !bed_entities.is_empty() {
+        // BDS renvoie au tick suivant les lits posés, en drapeaux 4, avec leurs block entities.
+        let mut seen = std::collections::HashSet::new();
+        let resend: Vec<_> = bed_entities
+            .iter()
+            .filter(|(pos, _)| seen.insert(*pos))
+            .map(|(pos, nbt)| {
+                let id = cache.get_block(pos[0], pos[1], pos[2]);
+                ((*pos, id, 4), nbt.clone())
+            })
+            .collect();
+        let entries: Vec<_> = resend.iter().map(|(e, _)| *e).collect();
+        let packets = &mut cache.block_updates.effects.next_tick;
+        packets.extend(sub_chunk_updates(&entries));
+        packets.extend(
+            resend
+                .into_iter()
+                .map(|(_, nbt)| (packet_id::BLOCK_ACTOR_DATA, nbt)),
+        );
+    }
+    bed_entities
 }
 
 /// UpdateSubChunkBlocks des écritures, un par sous-chunk, dans l'ordre des écritures.
