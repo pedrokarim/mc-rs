@@ -134,7 +134,7 @@ l'identifiant réseau que BDS lui donne ; les tags d'ingrédients sont résolus
 | `src/inventory_manager.rs` | fabrication demandée par le client (`CraftRecipe`, `CraftRecipeAuto`) : recette d'établi vérifiée contre la grille (`match_recipe_by_net_id`), sinon recette de poste passée à `station::craft` |
 | `src/station/` | recettes de poste, voir [09-INVENTORY-SYSTEM.md](09-INVENTORY-SYSTEM.md) |
 
-Au démarrage, `main.rs` charge les recettes dans `RECIPE_DB` (un `OnceLock` partagé, lu par les postes sans passer
+Au démarrage, `server/startup.rs` charge les recettes dans `RECIPE_DB` (un `OnceLock` partagé, lu par les postes sans passer
 de référence) et encode une seule fois le paquet `CraftingData`, envoyé tel quel à chaque joueur pendant le
 PreSpawn. Une recette dont un ingrédient n'a pas de nom dans le registre d'items est omise et signalée au démarrage.
 La condition de déblocage reste « toujours débloquée » : BDS en décrit une par recette, puis débloque par le paquet

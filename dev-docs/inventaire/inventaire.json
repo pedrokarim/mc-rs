@@ -35247,7 +35247,7 @@
    "domain": "Enchantements",
    "id": "minecraft:looting",
    "status": "fait",
-   "detail": "appliqué dans main.rs",
+   "detail": "appliqué dans mob_damage.rs",
    "evidence": ""
   },
   {

@@ -54,12 +54,18 @@ Chaque tick (50 ms) exécute dans l'ordre :
 
 ### Boucle principale
 
-Il n'y a pas de structure `Server` : tout l'état vit dans `main()` (`crates/mc-rs-server/src/main.rs`), une boucle
-`tokio::select!` à trois branches :
+`main()` ouvre le journal et la console, puis lance `Server` (`crates/mc-rs-server/src/server.rs`), qui garde tout
+l'état du serveur. `Server::run` est une boucle `tokio::select!` :
 
 - `raknet.recv_and_process()` : un datagramme reçu, décodé puis traité tout de suite (phase `network_receive`) ;
 - `tick_clock.tick()` : un tick serveur ;
-- `console_rx.recv()` : une ligne de la console.
+- `console_rx.recv()` : une ligne de la console ;
+- une connexion NetherNet établie, ou une commande RCON.
+
+Chaque étape est une méthode de `Server`, rangée dans `server/` : `startup.rs` (chargement du monde, réseau, panneau
+web), `tick.rs` (les étapes d'un tick, dans l'ordre, avec leur phase de mesure), `status.rs`, `world_step.rs`,
+`mob_step.rs`, `entity_step.rs`, `persistence.rs` (sauvegardes, déchargement des chunks) et `peer_events.rs` (paquets
+reçus, arrivées et départs). Une étape nouvelle s'ajoute dans `tick.rs`, son corps dans le fichier de son domaine.
 
 Le serveur fait 100 ticks par seconde (`[server] tick_rate = 10`, en millisecondes) et un tick de jeu tous les cinq
 (`tick_clock::SERVER_TICKS_PER_GAME_TICK`), soit 20 ticks de jeu par seconde comme PMMP. La physique des mobs, des

@@ -35,7 +35,7 @@ plus que pour les commandes propres au serveur, qu'il a et que BDS n'a pas.
 | `vanilla/` | un gestionnaire par commande de BDS, rangés par domaine |
 | `legacy.rs` et un fichier par commande | commandes propres à mc-rs (ports de PMMP) |
 | `runtime.rs` | trait `ServerCommandRuntime`, seul accès des commandes au serveur |
-| `execution.rs` | implémentation réelle du trait, sur les connexions et le monde |
+| `execution.rs`, `execution/` | implémentation réelle du trait, sur les connexions et le monde ; les méthodes longues sont rangées par domaine (`blocks.rs`, `items.rs`, `mobs.rs`…) |
 | `test_runtime.rs` | serveur simulé des tests (commandes et plugins) |
 | `state.rs` | état qui dure : fonctions, `/schedule`, `/tickingarea`, structures, brouillards, caméras |
 | `targets.rs`, `scores.rs`, `inventory_query.rs` | cibles, participants du tableau des scores, lecture d'inventaire |

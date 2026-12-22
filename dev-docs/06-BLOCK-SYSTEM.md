@@ -68,7 +68,7 @@ items rendus au joueur (`returned`), fenêtre à ouvrir (`ui`), point de réappa
   difficulté, rayon des ticks.
 
 Tout ce qui doit partir vers les joueurs (blocs changés, sons, particules, drops, entités à créer) est rangé dans
-`Effects`. La boucle principale les vide à chaque tick serveur (`send_block_effects` dans `main.rs`) et les envoie
+`Effects`. La boucle principale les vide à chaque tick serveur (`send_block_effects` dans `block_effects.rs`) et les envoie
 aux joueurs de la dimension : un bloc changé plusieurs fois dans le tick ne part qu'une fois, dans son état final, sur
 les deux couches.
 
@@ -161,7 +161,7 @@ Entités créées par des blocs (`entities.rs`) : TNT amorcée (80 ticks, explo
 (gravité 0,04, freinage 0,02, pose à l'arrivée ou drop si la place est prise, usure et dégâts de l'enclume).
 
 Règles de jeu : `randomTickSpeed` et `doFireTick` sont lues par les blocs ; `mobGriefing` concerne les mobs
-(explosion du creeper, déjà respectée dans `main.rs`) ; aucun bloc de ce module n'en dépend, puisque les mobs ne
+(explosion du creeper, déjà respectée dans `explosion_effects.rs`) ; aucun bloc de ce module n'en dépend, puisque les mobs ne
 piétinent pas encore la terre labourée.
 
 ## Redstone

@@ -91,7 +91,7 @@ Helpers exposés :
 - `pack.chunk(index, chunk_size) -> &[u8]` (découpe à la demande)
 - `pack.sha256_hex() -> String` (utilitaire, **pas** utilisé sur le wire)
 
-**Découverte au boot** dans `main.rs` :
+**Découverte au boot** dans `server/startup.rs` :
 
 ```rust
 let resource_packs = Arc::new(crate::resource_pack::discover_packs(
@@ -333,7 +333,7 @@ pub(super) fn handle_modal_form_response(&mut self, reader: &mut ProtoReader)
 **Trois patterns de routing différents** :
 
 1. **Bouton → commande** (HubMenu) : on push une commande dans
-   `pending_commands`, consommée par `main.rs` au tick suivant via
+   `pending_commands`, consommée par `server/peer_events.rs` au tick suivant via
    `dispatch_command_line` (sans le `/` initial).
 2. **Bouton → sous-menu** (HubMenu bouton 6, ou n'importe quelle démo) :
    on retourne directement le batch d'un autre form via `encode_form`.
@@ -440,7 +440,7 @@ pub struct Connection {
 }
 ```
 
-L'`Arc<Vec<ResourcePack>>` est passé en argument à `Connection::new()` depuis `main.rs` au moment où un nouveau peer RakNet est accepté.
+L'`Arc<Vec<ResourcePack>>` est passé en argument à `Connection::new()` depuis `server.rs` au moment où un nouveau peer RakNet est accepté.
 
 ---
 

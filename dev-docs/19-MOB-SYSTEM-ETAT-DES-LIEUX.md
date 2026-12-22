@@ -23,7 +23,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 
 | Sujet | Résultat | Code |
 |---|---|---|
-| Cadence | IA, physique et envoi au tick de jeu (20 par seconde) | `main.rs`, `mob_entities.rs` |
+| Cadence | IA, physique et envoi au tick de jeu (20 par seconde) | `server/mob_step.rs`, `mob_entities.rs` |
 | Marche au sol, démarrage, accélération en l'air | formules identiques, vitesses médianes à 12 % près (vache 1,66 contre 1,48 blocs/s ; zombie 2,06 contre 2,24 ; creeper 2,43 contre 2,67) | `mob_physics.rs` |
 | Recul d'un coup de poing | trajectoire identique au centième de bloc près sur les cinq premiers ticks | `mob_physics.rs`, `mob_entities.rs` |
 | Chute | mêmes incréments de vitesse que BDS | `mob_physics.rs` |
@@ -45,7 +45,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Feu au soleil | premier point dès l'apparition, puis un par seconde | `mob_entities.rs` |
 | Mèche du creeper | drapeau IGNITED et clé 55 de 29 à 0, son « fuse », explosion au tick suivant ; amorçage à 3,10 blocs de centre à centre, extinction au-delà de 6,6 | `ai/executor.rs`, `ai/species.rs`, `mob_entities.rs` |
 | Armure naturelle | 2 pour le zombie, le husk, le noyé, le zombie villageois et le piglin zombifié, 3 par taille pour le cube de magma, 0 pour les autres espèces frappées | `mob_entities.rs` |
-| Feu transmis par un zombie qui brûle | aucun en facile ; 2 s à chaque coup en normal et en difficile | `mob_entities.rs`, `main.rs` |
+| Feu transmis par un zombie qui brûle | aucun en facile ; 2 s à chaque coup en normal et en difficile | `mob_entities.rs`, `server/mob_step.rs` |
 | Hauteur des sons d'un mob | 0,85 fois sa hauteur | `mob_entities.rs` |
 | Apparition par `/summon` et par un œuf | ActorEvent 67 au joueur (origine 2 ou 1), AddActor, son « spawn » ; œuf : centre du bloc voisin de la face, regard au hasard, consommé en survie seulement | `mob_network.rs`, `entity_interact/eggs.rs` |
 | Eau | déplacement vertical 0,8 fois le précédent ± 0,02, nage vers le haut des mobs qui ont `float`, réserve d'air de 300, noyade de 2 points toutes les 10 ticks, mort en 15,0 s comme chez BDS | `mob_water.rs` |
@@ -59,7 +59,7 @@ vérifie mc-rs contre des octets ou des valeurs relevés sur BDS compte aussi. T
 | Fuite | immobile 25 ticks après le coup, puis une course vers un point à moins de 5 blocs | `ai/executor.rs` |
 | Nourriture tenue | drapeau TEMPTED, arrêt à 1,5 bloc entre les boîtes (vache arrêtée à 1,82 bloc du joueur, comme chez BDS) | `ai/executor.rs` |
 | Reproduction | naissance 60 ticks après le repas du second parent, au centre du bloc d'un parent, orbes d'expérience sur lui | `mob_entities.rs` |
-| Sons d'ambiance, de coup et de mort | aucun envoyé par le serveur, le client les joue (métadonnées 108 à 110, ActorEvent) | `main.rs` |
+| Sons d'ambiance, de coup et de mort | aucun envoyé par le serveur, le client les joue (métadonnées 108 à 110, ActorEvent) | `server/mob_step.rs` |
 | Effets de statut | `/effect` sur les mobs : métadonnée 131, MobEffect et modificateur de vitesse pour Vitesse et Lenteur, poison, wither, régénération, effets instantanés inversés pour les morts-vivants | `mob_effects.rs` |
 | Araignée des cavernes | Poison I à chaque coup, 140 ticks en normal, 300 en difficile (`attack_effect` des définitions) | `mob_entities.rs`, `main.rs` |
 | Slime | taille tirée, VARIANT, boîte, vie, vitesse et dégâts de la taille ; 2 à 4 enfants au retrait du corps, au centre du bloc ; boules de slime du petit seulement | `mob_entities.rs` |

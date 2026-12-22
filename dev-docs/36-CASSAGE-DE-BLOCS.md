@@ -19,7 +19,7 @@ Commencé le 2026-10-25.
 | `Block::getDrops`, `getXpDropForTool` (Toucher de soie, outil incompatible) | `BreakProfile::drops`, `xp_drop` |
 | `getDropsForCompatibleTool` des blocs à tuile (`Bed`, `BaseBanner`, `FlowerPot`, `ItemFrame`, `ShulkerBox`), `Tile::onBlockDestroyed` | `block/tiles.rs` (`drop_stacks`, `take_contents`), `behavior::on_tile_destroyed` (§ 2 ter) |
 | `Item::onDestroyBlock` (usure 1, épée 2, cisailles toujours 1), `Durable::getUnbreakingDamageReduction` | `destroy_damage`, `unbreaking_reduction` |
-| `World::dropExperience`, `ExperienceOrb::splitIntoOrbSizes` | `main.rs`, `passive_entities::split_into_orb_sizes` |
+| `World::dropExperience`, `ExperienceOrb::splitIntoOrbSizes` | `server/peer_events.rs`, `passive_entities::split_into_orb_sizes` |
 | `Entity::isUnderwater`, `Liquid::getFluidHeightPercent` | `is_underwater`, `liquids::water_height_percent` |
 | `ItemStackExtraData::read` (NBT, CanPlaceOn, CanDestroy), `Item::getEnchantmentLevel` | `item_extra_data.rs` |
 

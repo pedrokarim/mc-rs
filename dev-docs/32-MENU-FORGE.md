@@ -14,7 +14,7 @@ Menu Forge ; ce document décrit l’intégration dans mc-rs.
 | Formulaires Bedrock (`forms` du descripteur) : disposition de `mcrs_ui` choisie par le drapeau (`FORM_LAYOUTS`), boutons filtrés par `visibleWhen`, index d’un clic = rang parmi les boutons envoyés | `menu_forge/catalog.rs`, `menu_forge/session.rs` |
 | Anciens formulaires de `/menu`, en fonctions pures (repli `/menu legacy`, référence des tests de parité) | `connection/forms.rs` (`legacy_form`, `legacy_click`) |
 | Lien avec la connexion : ouverture, clic, effets (formulaire suivant, commandes, sons) | `connection/menu_forge.rs`, `PendingFormKind::MenuForge` dans `connection/forms.rs` |
-| Chargement au démarrage (descripteur + pack exporté ajouté aux packs servis) | `menu_forge::load_at_startup`, `main.rs` |
+| Chargement au démarrage (descripteur + pack exporté ajouté aux packs servis) | `menu_forge::load_at_startup`, `server/startup.rs` |
 | Section `[menu_forge]` | `config.rs` |
 | `/mf open <menu>`, `/mf list`, `/mf reload` (opérateurs) | `commands/mf.rs` |
 | `/menu` et `/menu <panneau>` passent par Menu Forge, ancien formulaire en repli | `commands/mod.rs`, `commands/menu.rs` |
@@ -51,7 +51,7 @@ journalisé (`[menu-forge] …`) et laisse un catalogue vide : le serveur déma
    menu du haut de la pile est recomposé et renvoyé (le client ferme toujours
    le formulaire au clic).
 4. **Effets** : commande `player` → `pending_commands` ; commande `console` →
-   `pending_console_commands` (exécutée par `main.rs` avec la source
+   `pending_console_commands` (exécutée par `server/peer_events.rs` avec la source
    `Console`) ; son → paquet `PlaySound` à la position du joueur ; `custom` →
    journalisé (aucun gestionnaire sur mc-rs pour l’instant).
 5. **Fermeture** par le joueur (`UserClosed`) ou refus (`UserBusy`) : la

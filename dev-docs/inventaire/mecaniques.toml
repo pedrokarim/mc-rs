@@ -691,6 +691,13 @@ evidence = "crates/mc-rs-raknet"
 
 [[mechanic]]
 group = "Réseau et serveur"
+name = "Organisation du code du serveur (taille des fichiers et des fonctions)"
+status = "partiel"
+detail = "aucun changement de comportement voulu ; état du serveur dans Server (server.rs), une méthode par étape ; main.rs, chunk_cache.rs, commands/execution.rs, inventory_manager.rs, ai/executor.rs, connection/health.rs et les paquets world et player découpés ; restent 31 fichiers de plus de 1 000 lignes (mob_entities.rs, 4 017) et 43 fonctions de plus de 150, bloqués à leur taille par la CI"
+evidence = "scripts/dev/file_sizes.py --check ; scripts/dev/file_sizes_limits.toml ; dev-docs/01-SERVER-CORE.md"
+
+[[mechanic]]
+group = "Réseau et serveur"
 name = "Transport NetherNet (client 1.26.6x)"
 status = "partiel"
 detail = "un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65"

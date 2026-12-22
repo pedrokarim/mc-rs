@@ -46,7 +46,7 @@ Les paquets arrivent dans `connection/` et sont mis en attente dans `PlayerLink`
 - clic sur un bloc avec un objet posable (bateau, wagonnet, porte-armure, peinture) ou citrouille
   qui complète un golem.
 
-`main.rs` appelle ensuite `process_player` avec un `Ctx`, qui donne accès aux connexions, aux mobs,
+`server/peer_events.rs` appelle ensuite `process_player` avec un `Ctx`, qui donne accès aux connexions, aux mobs,
 aux objets au sol et aux règles de jeu ; `tick` fait vivre ce qui dure (cœurs, laisses,
 montures, vie des villageois, secousse des bateaux). Les formats des paquets ajoutés
 (`SetActorLink`, `UpdateTrade`, actions d'Interact) sont dans `mc-rs-proto/src/packets/entity.rs`.
@@ -357,7 +357,7 @@ mène le bateau comme BDS (`entity_interact/boat_motion.rs`) et corrige en type 
 
 | Règle | Effet |
 |---|---|
-| `doMobSpawning` | apparitions naturelles (`main.rs`) |
+| `doMobSpawning` | apparitions naturelles (`server/world_step.rs`) |
 | `doMobLoot` | butin des mobs tués |
 | `mobGriefing` | le mouton ne broute plus l'herbe, l'explosion du creeper ne casse plus de blocs |
 | `doEntityDrops` | objet rendu à la casse d'un bateau, d'un wagonnet ou d'un porte-armure, laisse rendue |

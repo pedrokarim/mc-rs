@@ -755,7 +755,7 @@ plus, 100 nœuds au plus, chemin partiel vers le nœud le plus proche si la cibl
 toutes les 20 ticks de jeu ou quand la cible change de bloc (`Memory::chase`).
 
 Les actions sur d'autres entités sortent du tick sous forme d'`AiEffect` (`Attack`, `Explode`, `ShootArrow`,
-`ShootFireball`), appliquées par `main.rs`.
+`ShootFireball`), appliquées par `server/mob_step.rs`.
 
 ### Comportements
 
