@@ -172,6 +172,20 @@ impl WorldState {
 
     /// Change la météo et renvoie les LevelEvent relevés sur BDS 1.26.66.1.
     pub fn set_weather(&mut self, rain: bool, thunder: bool) -> Vec<(i32, i32)> {
+        // BDS 1.26.70.3 sends an event for each intensity that is not at its new target yet: rain asked again
+        // while it still rises, storm still fading when the weather is cleared (suite `commandes-weather`).
+        let mut events = Vec::new();
+        if rain && self.rain_level < 1.0 {
+            events.push((LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY));
+        } else if !rain && self.rain_level > 0.0 {
+            events.push((LEVEL_EVENT_STOP_RAIN, 0));
+        }
+        if thunder && self.lightning_level < 1.0 {
+            events.push((LEVEL_EVENT_START_THUNDER, WEATHER_FULL_INTENSITY));
+        } else if !thunder && self.lightning_level > 0.0 {
+            events.push((LEVEL_EVENT_STOP_THUNDER, 0));
+        }
+
         // Un premier pas de baisse dès la commande reproduit les bornes
         // de Canalisation mesurées sur BDS.
         if self.is_raining && !rain {
@@ -181,18 +195,6 @@ impl WorldState {
             self.lightning_level = (self.lightning_level - WEATHER_STEP_PER_GAME_TICK).max(0.0);
         }
 
-        let events = match (rain, thunder) {
-            (_, true) => vec![
-                (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY),
-                (LEVEL_EVENT_START_THUNDER, WEATHER_FULL_INTENSITY),
-            ],
-            (true, false) if self.is_thundering => vec![(LEVEL_EVENT_STOP_THUNDER, 0)],
-            // Pluie demandée sous la pluie : BDS 1.26.70.3 n'envoie rien (banc, `pluie-puis-nether` rejoué sur
-            // le même monde).
-            (true, false) if self.is_raining => Vec::new(),
-            (true, false) => vec![(LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY)],
-            (false, _) => vec![(LEVEL_EVENT_STOP_RAIN, 0), (LEVEL_EVENT_STOP_THUNDER, 0)],
-        };
         self.set_weather_targets(rain, thunder);
         self.weather_duration = 6000 + (rand::random::<i32>() % 6000).abs(); // 1-2 minutes
         events
@@ -304,6 +306,25 @@ mod tests {
         assert!(weather.is_thunderstorm());
         advance_game_ticks(&mut weather, 1);
         assert!(!weather.is_thunderstorm());
+    }
+
+    #[test]
+    fn events_follow_the_intensity_not_the_state() {
+        // BDS 1.26.70.3, suite `commandes-weather`: commands seven ticks apart.
+        let mut weather = WorldState::new(false, false);
+        assert!(weather.set_weather(false, false).is_empty());
+        let start_rain = (LEVEL_EVENT_START_RAIN, WEATHER_FULL_INTENSITY);
+        assert_eq!(weather.set_weather(true, false), [start_rain]);
+        advance_game_ticks(&mut weather, 7);
+        assert_eq!(weather.set_weather(true, false), [start_rain]);
+        weather.set_weather(true, true);
+        advance_game_ticks(&mut weather, 7);
+        weather.set_weather(false, false);
+        advance_game_ticks(&mut weather, 7);
+        assert_eq!(
+            weather.set_weather(false, false),
+            [(LEVEL_EVENT_STOP_RAIN, 0)]
+        );
     }
 
     #[test]

@@ -102,6 +102,14 @@ detail = "toutes les formes mesurées (suite commandes-effect) : fusion des effe
 harness = "commandes-enchant/enchant-0"
 detail = "toutes les formes mesurées (suite commandes-enchant), chaque enchantement sur un objet de chaque catégorie : ordre des contrôles, numéro réduit à un octet, objet tenu par un mob, livre qui devient un livre enchanté, ordre de la liste ench"
 
+[measured_commands.weather]
+harness = "commandes-weather/weather-0"
+detail = "toutes les formes mesurées (suite commandes-weather) : durée de 0 à 1 000 000 ticks, query et LevelEvent d'après l'intensité courante"
+
+[measured_commands.toggledownfall]
+harness = "commandes-weather/toggledownfall-1"
+detail = "mesurée avec /weather (suite commandes-weather) : l'arrêt de la pluie envoie toujours 3003 et 3004"
+
 [measured_commands.summon]
 gap = "trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)"
 

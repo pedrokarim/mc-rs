@@ -549,11 +549,25 @@ Une pile de livres devient un seul livre enchanté, et un livre enchanté accept
 autres (17, 29, 26, 28, 30 sur un trident). mc-rs gardait l’ordre de pose. Le classement était déjà dans la table
 d’enchantement ; il sert maintenant à toute écriture de la liste (`enchantments/nbt.rs`).
 
+#### `/weather` et `/toggledownfall` (suite `commandes-weather`, 5 harnais sur 5)
+
+La durée va de 0 à 1 000 000 ticks, mc-rs acceptait tout. Zéro vaut une durée absente, alors que l’erreur d’un nombre
+négatif annonce 1 comme minimum.
+
+BDS raisonne sur l’intensité courante de la pluie et de l’orage, qui monte ou baisse de 0,01 par tick :
+
+- `/weather query` répond `thunder` tant que l’intensité de l’orage dépasse 0, sinon `rain` tant que celle de la pluie
+  dépasse 0, même après `/weather clear` ;
+- un `LevelEvent` part pour chaque intensité qui n’est pas à sa nouvelle cible : `/weather rain` renvoie le 3001 tant
+  que la pluie monte et n’envoie rien sous une pluie établie, `/weather clear` n’envoie le 3004 que si l’orage n’est
+  pas retombé, et rien par beau temps ;
+- `/toggledownfall` qui arrête la pluie envoie toujours 3003 et 3004.
+
 ### Autres écarts corrigés
 
 - `/weather` : BDS envoie des `LevelEvent` à la position (0, 0, 0) : pluie 3001 (donnée 65 535), orage 3001
-  puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun. Sous la pluie, `/weather rain`
-  n'envoie rien chez BDS 1.26.70.3 ; mc-rs renvoyait le 3001 (`pluie-puis-nether` rejoué sur le même monde).
+  puis 3002, beau temps 3003 puis 3004 (donnée 0). mc-rs n'en envoyait aucun. Les cas où un
+  événement ne part pas sont dans la section `/weather` ci-dessus.
 - `/tp` : `MovePlayer` en mode téléportation avec la position des yeux à 1,62 au-dessus des pieds, `OnGround`
   faux, cause 3 (commande) et type d'acteur source 1. mc-rs envoyait la position des pieds.
   Sans le verrou de PMMP (`InGamePacketHandler`, `forceMoveSync`), les `PlayerAuthInput` encore en route

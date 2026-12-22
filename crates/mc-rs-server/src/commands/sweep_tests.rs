@@ -1,4 +1,4 @@
-//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suite `commandes-enchant`).
+//! Commands of the catalogue sweep: answers measured on BDS 1.26.70.3 (suites `commandes-enchant` and `commandes-weather`).
 
 use super::context::{CommandOutputBuffer, OutputLine};
 use super::test_runtime::TestRuntime;
@@ -111,4 +111,24 @@ fn enchant_reaches_the_main_hand_of_a_mob() {
         keys(&rt.run(&system, line)),
         ["commands.enchant.cantEnchant"]
     );
+}
+
+#[test]
+fn weather_bounds_its_duration_and_reads_the_current_intensity() {
+    let (system, mut rt) = setup();
+    for (line, key) in [
+        ("weather rain 0", "commands.weather.rain"),
+        ("weather rain -1", "commands.generic.num.tooSmall"),
+        ("weather rain 1000001", "commands.generic.num.tooBig"),
+        ("weather rain 1000000", "commands.weather.rain"),
+    ] {
+        assert_eq!(first(&rt.run(&system, line)).message, key, "{line}");
+    }
+    rt.world_state().rain_level = 0.1;
+    rt.world_state().lightning_level = 0.1;
+    let out = rt.run(&system, "weather query");
+    assert_eq!(first(&out).params, ["%commands.weather.query.thunder"]);
+    rt.world_state().lightning_level = 0.0;
+    let out = rt.run(&system, "weather query");
+    assert_eq!(first(&out).params, ["%commands.weather.query.rain"]);
 }

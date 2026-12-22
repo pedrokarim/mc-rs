@@ -2,11 +2,13 @@
 //! événements de mobs.
 
 use mc_rs_command::{ArgValue, ParsedCommand};
+use mc_rs_proto::packets::packet_id;
 
+use super::give::count_in_range;
 use super::{notify, Env};
 use crate::commands::context::CommandCx;
 use crate::game_rules::GameRuleValue;
-
+use crate::world::tick::{encode_level_event, LEVEL_EVENT_STOP_THUNDER};
 use crate::world_clock::{qualified_name, OVERWORLD_CLOCK};
 
 const DAY_TICKS: i32 = 24_000;
@@ -167,13 +169,17 @@ fn apply_weather(env: &mut Env<'_>, rain: bool, thunder: bool, duration_ticks: O
     }
 }
 
+/// Longest duration `/weather` takes, in ticks (BDS 1.26.70.3, suite `commandes-weather`).
+const MAX_WEATHER_TICKS: i32 = 1_000_000;
+
 /// `/weather clear|rain|thunder [durée]`, `/weather query`.
 pub fn weather(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     if parsed.has("query") {
         let state = env.rt.world_state();
-        let current = if state.is_thundering {
+        // BDS reads the current intensity: a storm that fades still answers `thunder`.
+        let current = if state.lightning_level > 0.0 {
             "thunder"
-        } else if state.is_raining {
+        } else if state.rain_level > 0.0 {
             "rain"
         } else {
             "clear"
@@ -186,7 +192,11 @@ pub fn weather(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
         return;
     }
     let kind = parsed.text("type").unwrap_or_default().to_string();
-    let duration = parsed.int("duration");
+    // BDS takes 0 as no duration, though its error for a negative number gives 1 as the minimum.
+    let duration = parsed.int("duration").filter(|ticks| *ticks != 0);
+    if duration.is_some_and(|ticks| !count_in_range(cx, ticks, 1, MAX_WEATHER_TICKS)) {
+        return;
+    }
     match kind.as_str() {
         "clear" => apply_weather(env, false, false, duration),
         "rain" => apply_weather(env, true, false, duration),
@@ -204,7 +214,13 @@ pub fn toggledownfall(env: &mut Env<'_>, cx: &mut CommandCx, _parsed: &ParsedCom
         let state = env.rt.world_state();
         state.is_raining || state.rain_level > 0.0
     };
+    let storm = env.rt.world_state().lightning_level > 0.0;
     env.rt.set_weather(!raining, false);
+    if raining && !storm {
+        // Unlike `/weather clear`, BDS 1.26.70.3 also stops the thunder of a plain rain.
+        let payload = encode_level_event(LEVEL_EVENT_STOP_THUNDER, [0.0; 3], 0);
+        env.rt.broadcast_packet(packet_id::LEVEL_EVENT, &payload);
+    }
     cx.out.success("commands.downfall.success", Vec::new());
     cx.out.count(1);
 }

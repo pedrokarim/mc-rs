@@ -1,0 +1,337 @@
+{
+  "suite": "commandes-weather",
+  "description": "Every form the client suggests for these commands (AvailableCommands catalogue), written by scripts/dev/command_sweep_suite.py: answer and effect on both servers.",
+  "setup": [
+    {
+      "console": "gamerule doDaylightCycle false"
+    },
+    {
+      "console": "gamerule doWeatherCycle false"
+    },
+    {
+      "console": "gamerule doMobSpawning false"
+    },
+    {
+      "command": "/fill -6 199 -6 6 199 6 stone"
+    },
+    {
+      "command": "/tp @s 0.5 200 0.5"
+    },
+    {
+      "wait_chunks": 2
+    },
+    {
+      "command": "/kill @e[type=!player]"
+    },
+    {
+      "wait": "1s"
+    }
+  ],
+  "harnesses": [
+    {
+      "name": "weather-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /weather, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/weather rain"
+        },
+        {
+          "command": "/weather thunder"
+        },
+        {
+          "command": "/weather clear 1"
+        },
+        {
+          "command": "/weather clear 0"
+        },
+        {
+          "command": "/weather clear -1"
+        },
+        {
+          "command": "/weather clear 24000"
+        },
+        {
+          "command": "/weather clear 2147483647"
+        },
+        {
+          "command": "/weather clear -2147483648"
+        },
+        {
+          "command": "/weather clear 2147483648"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "near": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "EventType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "weather-1",
+      "domain": "commandes",
+      "description": "Overload 1 of /weather, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/weather query"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "near": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "EventType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "weather-2",
+      "domain": "commandes",
+      "description": "Lines of /weather out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/weather rain"
+        },
+        {
+          "command": "/weather query"
+        },
+        {
+          "command": "/weather rain"
+        },
+        {
+          "command": "/weather thunder"
+        },
+        {
+          "command": "/weather query"
+        },
+        {
+          "command": "/weather thunder"
+        },
+        {
+          "command": "/weather clear 0"
+        },
+        {
+          "command": "/weather rain 0"
+        },
+        {
+          "command": "/weather thunder 0"
+        },
+        {
+          "command": "/weather query"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/weather query"
+        },
+        {
+          "command": "/weather clear"
+        },
+        {
+          "command": "/weather Rain"
+        },
+        {
+          "command": "/weather RAIN 100"
+        },
+        {
+          "command": "/weather snow"
+        },
+        {
+          "command": "/weather query 1"
+        },
+        {
+          "command": "/weather rain 1000000"
+        },
+        {
+          "command": "/weather rain 1000001"
+        },
+        {
+          "command": "/weather rain 1.5"
+        },
+        {
+          "command": "/weather"
+        },
+        {
+          "command": "/weather clear 1"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "near": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "EventType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "toggledownfall-0",
+      "domain": "commandes",
+      "description": "Overload 0 of /toggledownfall, as the AvailableCommands catalogue lists it.",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/toggledownfall"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "near": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "EventType"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "toggledownfall-1",
+      "domain": "commandes",
+      "description": "Lines of /toggledownfall out of the catalogue (EXTRA_LINES).",
+      "prepare": [
+        {
+          "command": "/tp @s 0.5 200 0.5"
+        },
+        {
+          "command": "/time set 6000"
+        },
+        {
+          "command": "/weather clear"
+        }
+      ],
+      "steps": [
+        {
+          "command": "/toggledownfall"
+        },
+        {
+          "command": "/weather query"
+        },
+        {
+          "command": "/toggledownfall"
+        },
+        {
+          "command": "/weather thunder"
+        },
+        {
+          "command": "/toggledownfall"
+        },
+        {
+          "command": "/weather query"
+        }
+      ],
+      "compare": [
+        {
+          "packets": [
+            "CommandOutput",
+            "Text"
+          ]
+        },
+        {
+          "packets": [
+            "LevelEvent"
+          ],
+          "near": [
+            "CommandOutput"
+          ],
+          "fields": [
+            "EventType"
+          ]
+        }
+      ]
+    }
+  ]
+}
