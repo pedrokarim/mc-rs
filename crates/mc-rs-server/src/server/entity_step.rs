@@ -37,11 +37,7 @@ impl Server {
     /// Dropped items of each active dimension: movement, removal, pickup.
     pub(super) fn tick_items(&mut self) {
         // Items : chaque dimension active contre son propre monde.
-        let mut item_tick_result = crate::item_entities::TickResult {
-            despawned: Vec::new(),
-            pickup_candidates: Vec::new(),
-            movement_updates: Vec::new(),
-        };
+        let mut item_tick_result = crate::item_entities::TickResult::default();
         for dim in active_dimensions(&self.connections) {
             let Ok(mut cache) = self.worlds.get(dim).lock() else {
                 continue;
@@ -60,6 +56,10 @@ impl Server {
                 });
             }
             item_tick_result.despawned.append(&mut result.despawned);
+            item_tick_result.spawned.append(&mut result.spawned);
+            item_tick_result
+                .fire_changes
+                .append(&mut result.fire_changes);
             item_tick_result
                 .pickup_candidates
                 .append(&mut result.pickup_candidates);
@@ -72,6 +72,24 @@ impl Server {
                 &mut self.raknet,
                 entity.entity_unique_id,
                 &remove_bytes,
+            );
+        }
+
+        for entity in item_tick_result.spawned {
+            broadcast_new_item_entity(
+                "burnt bundle",
+                &mut self.connections,
+                &mut self.raknet,
+                &entity,
+            );
+        }
+        for (entity_unique_id, payload) in item_tick_result.fire_changes {
+            broadcast_entity_packet_culled(
+                &mut self.connections,
+                &mut self.raknet,
+                entity_unique_id,
+                packet_id::SET_ACTOR_DATA,
+                &payload,
             );
         }
 
@@ -201,7 +219,16 @@ impl Server {
                 })
             })
         };
-        let orb_tick = self.passive_entities.tick_xp_orbs(find_closest, is_solid);
+        let burns = |dim: i32, [x, y, z]: [i32; 3]| {
+            self.worlds.get(dim).lock().is_ok_and(|cache| {
+                cache
+                    .peek_block(x, y, z)
+                    .is_some_and(|id| crate::item_entities::burning::block_heat(id) > 0)
+            })
+        };
+        let orb_tick = self
+            .passive_entities
+            .tick_xp_orbs(find_closest, is_solid, burns);
         // Mouvements (attraction) → MoveActorAbsolute aux joueurs qui la voient.
         for (uid, _pos, move_pkt) in orb_tick.movements {
             for (addr, conn) in self.connections.iter_mut() {

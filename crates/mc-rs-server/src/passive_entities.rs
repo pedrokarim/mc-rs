@@ -443,16 +443,25 @@ impl PassiveEntityManager {
     /// Tick des orbes d'XP : attraction vers le joueur proche, ramassage,
     /// expiration. `find_closest(pos, dimension)` renvoie `(runtime_id, distance, position)`
     /// du joueur le plus proche de la dimension dans le rayon d'attraction (ou `None`).
-    pub fn tick_xp_orbs<F, G>(&mut self, find_closest: F, is_solid: G) -> XpOrbTick
+    /// `burns(dimension, block)`: fire or lava, which destroys the orb (BDS 1.26.70.3, `objets-brules/orbe`).
+    // shortcut: BDS flags the orb on fire one or two ticks first; to add if a comparison follows that tick.
+    pub fn tick_xp_orbs<F, G, H>(&mut self, find_closest: F, is_solid: G, burns: H) -> XpOrbTick
     where
         F: Fn([f32; 3], i32) -> Option<(u64, f32, [f32; 3])> + Copy,
         G: Fn(i32, [i32; 3]) -> bool + Copy,
+        H: Fn(i32, [i32; 3]) -> bool,
     {
         let mut out = XpOrbTick::default();
         let mut to_remove = Vec::new();
         for (rid, orb) in self.xp_orbs.iter_mut() {
             let dimension = orb.dimension;
             let before = orb.position;
+            if burns(dimension, before.map(|v| v.floor() as i32)) {
+                out.despawns
+                    .push((orb.entity_unique_id, orb.remove_packet()));
+                to_remove.push(*rid);
+                continue;
+            }
             match orb.tick(
                 move |pos| find_closest(pos, dimension),
                 move |block| is_solid(dimension, block),
@@ -608,11 +617,21 @@ mod tests {
         let out = mgr.tick_xp_orbs(
             |_pos, _dim| Some((42u64, 0.5, [0.0, 64.0, 0.0])),
             |_dim, _block| false,
+            |_dim, _block| false,
         );
         assert_eq!(out.pickups.len(), 1);
         assert_eq!(out.pickups[0].0, 42, "runtime id du joueur");
         assert_eq!(out.pickups[0].1, 7, "valeur d'XP");
         assert!(mgr.xp_orbs.is_empty(), "orbe retirée après ramassage");
+    }
+
+    #[test]
+    fn fire_destroys_an_orb() {
+        let mut mgr = PassiveEntityManager::new();
+        mgr.spawn_xp_orb(ExperienceOrbEntity::new(1, 1, [0.5, 64.0, 0.5], 7));
+        let out = mgr.tick_xp_orbs(|_, _| None, |_, _| false, |_, block| block == [0, 64, 0]);
+        assert_eq!(out.despawns.len(), 1);
+        assert!(mgr.xp_orbs.is_empty());
     }
 
     #[test]

@@ -1,4 +1,7 @@
-use std::collections::HashMap;
+pub mod burning;
+mod motion;
+
+use std::collections::{HashMap, VecDeque};
 use std::net::SocketAddr;
 
 use rand::Rng;
@@ -9,7 +12,6 @@ use mc_rs_proto::packets::player::{
 };
 
 use crate::entity;
-use crate::mob_entities::is_supporting_block;
 use crate::player_registry::{self, PlayerRegistry};
 use crate::world::chunk_cache::ChunkCache;
 
@@ -162,6 +164,10 @@ pub struct ItemEntity {
     pub dimension: i32,
     /// Joueur qui a jeté l'objet, ou `NO_OWNER`.
     pub owner: i64,
+    /// Heat taken in fire and lava (`burning`).
+    pub heat: u8,
+    /// Position of the last movement sent (`motion`).
+    sent_position: [f32; 3],
 }
 
 impl ItemEntity {
@@ -182,7 +188,7 @@ impl ItemEntity {
             item: ItemStackWrapper::new(self.item.clone(), 0),
             position: self.network_position(),
             velocity: self.velocity,
-            metadata: entity::item_metadata(self.owner),
+            metadata: self.metadata(),
             is_from_fishing: false,
         }
         .encode()
@@ -311,7 +317,12 @@ pub struct ItemMovementUpdate {
     pub motion_packet: Vec<u8>,
 }
 
+#[derive(Default)]
 pub struct TickResult {
+    /// Items born in the tick (content of a burnt bundle).
+    pub spawned: Vec<ItemEntity>,
+    /// SetActorData of the items that start or stop burning: unique identifier, payload.
+    pub fire_changes: Vec<(i64, Vec<u8>)>,
     pub despawned: Vec<ItemEntity>,
     pub pickup_candidates: Vec<PickupCandidate>,
     pub movement_updates: Vec<ItemMovementUpdate>,
@@ -350,6 +361,8 @@ impl ItemEntityManager {
             pickup_delay_ticks: spawn.pickup_delay,
             dimension: spawn.dimension,
             owner: spawn.owner,
+            heat: 0,
+            sent_position: spawn.position,
         };
         self.entities
             .insert(entity.entity_runtime_id, entity.clone());
@@ -393,6 +406,8 @@ impl ItemEntityManager {
 
     pub fn tick(&mut self, registry: &PlayerRegistry, chunk_cache: &mut ChunkCache) -> TickResult {
         let mut despawned = Vec::new();
+        let mut spawned = Vec::new();
+        let mut fire_changes = Vec::new();
         let mut pickup_candidates = Vec::new();
         let mut movement_updates: Vec<ItemMovementUpdate> = Vec::new();
         let mut to_despawn = Vec::new();
@@ -404,21 +419,29 @@ impl ItemEntityManager {
         let game_tick = server_ticks.is_multiple_of(SERVER_TICKS_PER_GAME_TICK);
         *server_ticks += 1;
         if !game_tick {
-            return TickResult {
-                despawned,
-                pickup_candidates,
-                movement_updates,
-            };
+            return TickResult::default();
         }
 
-        let ids: Vec<u64> = self.entities.keys().copied().collect();
-        for entity_runtime_id in ids {
+        let mut ids: VecDeque<u64> = self.entities.keys().copied().collect();
+        while let Some(entity_runtime_id) = ids.pop_front() {
             let Some(entity) = self.entities.get_mut(&entity_runtime_id) else {
                 continue;
             };
 
             // Ne ticke que les items de la dimension de ce cache.
             if entity.dimension != chunk_cache.dimension() {
+                continue;
+            }
+
+            if entity.is_burnt() {
+                let content = entity.burnt_content();
+                to_despawn.push(entity_runtime_id);
+                // The content lives its first tick at once, as in BDS.
+                for stack in content {
+                    let entity = self.spawn(stack);
+                    ids.push_back(entity.entity_runtime_id);
+                    spawned.push(entity);
+                }
                 continue;
             }
 
@@ -432,101 +455,8 @@ impl ItemEntityManager {
                 continue;
             }
 
-            // ── Physics (PMMP ItemEntity::tryChangeMovement): drag, gravity, ground ──
-            let old_position = entity.position;
-            let old_velocity = entity.velocity;
-
-            // PMMP `Entity::tryChangeMovement` + `ItemEntity::applyDragBeforeGravity=true` :
-            //   v_y *= drag
-            //   v_y -= gravity
-            //   v_x/z *= drag
-            //   if on_ground: v_x/z *= block.frictionFactor (0.6)
-            // Les drags horizontal ET vertical sont identiques dans PMMP.
-            entity.velocity[1] *= AIR_DRAG;
-            entity.velocity[1] -= GRAVITY;
-            entity.velocity[0] *= AIR_DRAG;
-            entity.velocity[2] *= AIR_DRAG;
-
-            // Integrate position avec collisions axis-aligned.
-            //
-            // PMMP `Entity::tryChangeMovement` fait une passe axe par axe sur
-            // la bounding box. Ici l'item est un point (pas de box 0.25) : on
-            // teste juste si le prochain bloc sur chaque axe est solide et on
-            // annule la vitesse sur l'axe concerné. Évite que l'item se
-            // retrouve coincé DANS un bloc (observé sur screenshot user).
-            let old_x = entity.position[0];
-            let old_y = entity.position[1];
-            let old_z = entity.position[2];
-
-            // X axis
-            let mut next_x = old_x + entity.velocity[0];
-            {
-                let bx = next_x.floor() as i32;
-                let by = old_y.floor() as i32;
-                let bz = old_z.floor() as i32;
-                if is_supporting_block(chunk_cache.get_block(bx, by, bz)) {
-                    next_x = old_x;
-                    entity.velocity[0] = 0.0;
-                }
-            }
-
-            // Z axis
-            let mut next_z = old_z + entity.velocity[2];
-            {
-                let bx = next_x.floor() as i32;
-                let by = old_y.floor() as i32;
-                let bz = next_z.floor() as i32;
-                if is_supporting_block(chunk_cache.get_block(bx, by, bz)) {
-                    next_z = old_z;
-                    entity.velocity[2] = 0.0;
-                }
-            }
-
-            // Y axis + floor collision
-            let mut next_y = old_y + entity.velocity[1];
-            let world_x = next_x.floor() as i32;
-            let world_z = next_z.floor() as i32;
-            let support_y = (next_y - 0.01).floor() as i32;
-            let support_block = chunk_cache.get_block(world_x, support_y, world_z);
-            let on_ground = is_supporting_block(support_block);
-            if on_ground {
-                let floor_y = support_y as f32 + 1.0;
-                if next_y <= floor_y {
-                    next_y = floor_y;
-                    entity.velocity[1] = 0.0;
-                }
-                // Friction au sol continue (PMMP Entity::tryChangeMovement).
-                entity.velocity[0] *= GROUND_FRICTION;
-                entity.velocity[2] *= GROUND_FRICTION;
-            }
-            // Ceiling collision (si l'item remonte sous un plafond).
-            if entity.velocity[1] > 0.0 {
-                let ceiling_y = (next_y + 0.5).floor() as i32;
-                if is_supporting_block(chunk_cache.get_block(world_x, ceiling_y, world_z)) {
-                    entity.velocity[1] = 0.0;
-                    next_y = old_y;
-                }
-            }
-
-            // Composantes négligeables mises à zéro (PMMP `Entity::tryChangeMovement`).
-            for v in &mut entity.velocity {
-                if v.abs() <= MOTION_THRESHOLD {
-                    *v = 0.0;
-                }
-            }
-
-            entity.position[0] = next_x;
-            entity.position[1] = next_y;
-            entity.position[2] = next_z;
-
-            let position_changed = (entity.position[0] - old_position[0]).abs() > MOVEMENT_EPSILON
-                || (entity.position[1] - old_position[1]).abs() > MOVEMENT_EPSILON
-                || (entity.position[2] - old_position[2]).abs() > MOVEMENT_EPSILON;
-            let velocity_changed = (entity.velocity[0] - old_velocity[0]).abs() > MOVEMENT_EPSILON
-                || (entity.velocity[1] - old_velocity[1]).abs() > MOVEMENT_EPSILON
-                || (entity.velocity[2] - old_velocity[2]).abs() > MOVEMENT_EPSILON;
-
-            if position_changed || velocity_changed {
+            let (on_ground, moved) = entity.step(chunk_cache);
+            if moved {
                 movement_updates.push(ItemMovementUpdate {
                     entity_unique_id: entity.entity_unique_id,
                     entity_position: entity.position,
@@ -535,6 +465,10 @@ impl ItemEntityManager {
                         .move_absolute_packet(on_ground && entity.velocity[1] == 0.0),
                     motion_packet: entity.motion_packet(),
                 });
+            }
+
+            if let Some(packet) = entity.tick_fire(chunk_cache) {
+                fire_changes.push((entity.entity_unique_id, packet));
             }
 
             // Pickup detection — only once the pickup delay has elapsed.
@@ -566,6 +500,8 @@ impl ItemEntityManager {
         }
 
         TickResult {
+            spawned,
+            fire_changes,
             despawned,
             pickup_candidates,
             movement_updates,
@@ -580,6 +516,57 @@ mod tests {
     use crate::player_registry::PlayerRegistry;
     use crate::world::block_registry::BLOCKS;
     use crate::world::chunk_cache::ChunkCache;
+
+    /// BDS 1.26.70.3, `sacs/bruler`: on fire at once, gone three ticks later; netherite stays.
+    #[test]
+    fn fire_burns_an_item_in_three_ticks() {
+        let (test_dir, mut cache) = fresh_cache("fire");
+        cache.set_block(0, 63, 0, BLOCKS.stone);
+        cache.set_block(0, 64, 0, BLOCKS.get("minecraft:fire"));
+        let mut items = ItemEntityManager::new();
+        items.spawn(PendingItemEntitySpawn::stationary(
+            test_item(),
+            [0.5, 64.0, 0.5],
+        ));
+        let netherite = item_registry::required_item_id("minecraft:netherite_ingot");
+        items.spawn(PendingItemEntitySpawn::stationary(
+            mc_rs_proto::packets::player::ItemStack::new(netherite, 1, 0),
+            [0.5, 64.0, 0.5],
+        ));
+        let registry = PlayerRegistry::new();
+        let ticks: Vec<_> = (0..4 * super::SERVER_TICKS_PER_GAME_TICK)
+            .map(|_| items.tick(&registry, &mut cache))
+            .filter(|tick| !tick.fire_changes.is_empty() || !tick.despawned.is_empty())
+            .collect();
+        assert_eq!(ticks.len(), 2);
+        assert_eq!(ticks[0].fire_changes.len(), 1);
+        assert_eq!(ticks[1].despawned.len(), 1);
+        assert_eq!(items.all().count(), 1);
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&test_dir);
+    }
+
+    /// BDS 1.26.70.3, `objets-brules/lave` and `sans-degat`: lava burns in two ticks, magma does not.
+    #[test]
+    fn lava_burns_an_item_and_magma_does_not() {
+        let (test_dir, mut cache) = fresh_cache("lava");
+        for (x, block) in [(0, "minecraft:lava"), (4, "minecraft:magma")] {
+            cache.set_block(x, 63, 0, BLOCKS.stone);
+            cache.set_block(x, 64, 0, BLOCKS.get(block));
+        }
+        let mut items = ItemEntityManager::new();
+        for (x, y) in [(0.5, 64.2), (4.5, 65.0)] {
+            items.spawn(PendingItemEntitySpawn::stationary(test_item(), [x, y, 0.5]));
+        }
+        let registry = PlayerRegistry::new();
+        for _ in 0..3 * super::SERVER_TICKS_PER_GAME_TICK {
+            items.tick(&registry, &mut cache);
+        }
+        let left: Vec<f32> = items.all().map(|item| item.position[0]).collect();
+        assert_eq!(left, [4.5]);
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&test_dir);
+    }
 
     fn fresh_cache(name: &str) -> (std::path::PathBuf, ChunkCache) {
         let test_dir = std::env::temp_dir().join(format!(
@@ -640,7 +627,7 @@ mod tests {
         );
         let support_y = (settled.position[1] - 0.01).floor() as i32;
         assert!(
-            super::is_supporting_block(cache.get_block(0, support_y, 0)),
+            crate::mob_entities::is_supporting_block(cache.get_block(0, support_y, 0)),
             "expected item to rest on a supporting block (y={}, support_y={})",
             settled.position[1],
             support_y
@@ -690,6 +677,7 @@ mod tests {
         // Relevé BDS 1.26.66.1 : regard horizontal vers +z, 0,3 bloc par tick ; position réseau 0,125
         // au-dessus de la base de l'objet.
         let (test_dir, mut cache) = fresh_cache("throw");
+        cache.get_block(0, 0, 0);
         let mut items = ItemEntityManager::new();
         let entity = items.spawn(PendingItemEntitySpawn::with_throw(
             test_item(),
@@ -714,8 +702,9 @@ mod tests {
         }
         let thrown_z = entity.velocity[2];
         let moved = items.all().next().expect("objet présent");
-        assert!((moved.position[2] - (0.5 + thrown_z * 0.98)).abs() < 1e-5);
-        assert!((moved.velocity[1] + 0.04).abs() < 1e-6);
+        // Gravity, move, then drag (BDS 1.26.70.3, first tick of the items of `objets-brules`).
+        assert!((moved.position[2] - (0.5 + thrown_z)).abs() < 1e-5);
+        assert!((moved.velocity[1] + 0.04 * 0.98).abs() < 1e-6);
 
         let _ = std::fs::remove_dir_all(&test_dir);
     }

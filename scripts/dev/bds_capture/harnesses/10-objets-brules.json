@@ -1,0 +1,999 @@
+{
+ "suite": "objets-brules",
+ "description": "Objets au sol dans le feu et la lave (BDS 1.26.70.3) : disparition, objets ignifugés, contenu d'un sac, orbes. Les objets naissent par /loot spawn, loin du joueur. Pour les deux sacs, le jet aléatoire fait varier Velocity et la position où le contenu apparaît (Position). EntityMetadata contient l’identifiant du propriétaire, propre à la session. Ces comparaisons portent sur les piles et leur disparition.",
+ "setup": [
+  {
+   "console": "gamerule doDaylightCycle false"
+  },
+  {
+   "console": "gamerule doWeatherCycle false"
+  },
+  {
+   "console": "gamerule doMobSpawning false"
+  },
+  {
+   "console": "gamerule randomTickSpeed 0"
+  },
+  {
+   "console": "gamerule doFireTick false"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/fill -20 195 -20 20 199 20 stone"
+  },
+  {
+   "command": "/fill -20 200 -20 20 205 20 air"
+  },
+  {
+   "command": "/fill -1 206 -20 1 206 -18 stone"
+  },
+  {
+   "command": "/tp @s 0.5 207 -18.5"
+  },
+  {
+   "wait_chunks": 2
+  },
+  {
+   "command": "/kill @e[type=!player]"
+  },
+  {
+   "command": "/clear @s"
+  },
+  {
+   "command": "/time set 6000"
+  },
+  {
+   "wait": "2s"
+  }
+ ],
+ "harnesses": [
+  {
+   "name": "feu",
+   "domain": "objets",
+   "description": "Terre lâchée dans du feu : brûlée en combien de ticks ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 netherrack"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 fire"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "feu-des-ames",
+   "domain": "objets",
+   "description": "Terre lâchée dans du feu des âmes.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 soul_soil"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 soul_fire"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lave",
+   "domain": "objets",
+   "description": "Terre lâchée au-dessus d'une mare de lave.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 lava"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.5 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lave-coulante",
+   "domain": "objets",
+   "description": "Terre au sol rejointe par de la lave qui coule.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "2s"
+    },
+    {
+     "command": "/setblock 3 200 0 flowing_lava"
+    },
+    {
+     "wait": "8s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "netherite",
+   "domain": "objets",
+   "description": "Bloc de netherite et débris antiques lâchés dans le feu puis dans la lave : ils restent.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 netherrack"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 fire"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -19 195 -20 netherite_pickaxe"
+    },
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -18 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 air"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 lava"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-1,y=199,z=-1,dx=2,dy=0,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sans-degat",
+   "domain": "objets",
+   "description": "Terre lâchée sur du magma, sur un feu de camp allumé et contre un cactus.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/setblock -4 199 0 magma"
+    },
+    {
+     "command": "/setblock 0 200 0 campfire"
+    },
+    {
+     "command": "/setblock 4 199 0 sand"
+    },
+    {
+     "command": "/setblock 4 200 0 cactus"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn -3.5 200.1 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "command": "/loot spawn 0.5 201 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "command": "/loot spawn 4.5 201.2 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-5,y=199,z=-1,dx=2,dy=2,dz=2]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-1,y=199,z=-1,dx=2,dy=2,dz=2]"
+    },
+    {
+     "command": "/testfor @e[type=item,x=3,y=199,z=-1,dx=2,dy=3,dz=2]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "feu-eteint",
+   "domain": "objets",
+   "description": "Terre lâchée dans du feu retiré deux ticks plus tard environ (deux commandes à la suite) : brûle-t-elle encore hors du feu ?",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 netherrack"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 fire"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/loot spawn 0.5 200.1 0.5 mine -20 195 -20 netherite_pickaxe"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 air"
+    },
+    {
+     "wait": "3s"
+    },
+    {
+     "command": "/testfor @e[type=item,x=-6,y=196,z=-6,dx=12,dy=8,dz=12]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "orbe",
+   "domain": "objets",
+   "description": "Orbe d'expérience dans la lave et dans le feu.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/setblock -20 195 -20 dirt"
+    },
+    {
+     "command": "/setblock -19 195 -20 netherite_block"
+    },
+    {
+     "command": "/setblock -18 195 -20 ancient_debris"
+    },
+    {
+     "command": "/setblock -17 195 -20 oak_log"
+    },
+    {
+     "command": "/setblock -16 195 -20 iron_block"
+    },
+    {
+     "command": "/fill -1 199 -1 1 199 1 netherrack"
+    },
+    {
+     "command": "/fill -1 200 -1 1 200 1 fire"
+    },
+    {
+     "command": "/fill -1 199 8 1 199 10 lava"
+    }
+   ],
+   "steps": [
+    {
+     "command": "/summon xp_orb 0.5 200.2 0.5"
+    },
+    {
+     "command": "/summon xp_orb 0.5 200.2 9.5"
+    },
+    {
+     "wait": "4s"
+    },
+    {
+     "command": "/testfor @e[type=xp_orb,x=-2,y=198,z=-2,dx=4,dy=4,dz=4]"
+    },
+    {
+     "command": "/testfor @e[type=xp_orb,x=-2,y=198,z=7,dx=4,dy=4,dz=4]"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "label": "sons et effets",
+     "packets": [
+      "LevelSoundEvent",
+      "LevelEvent"
+     ],
+     "within": {
+      "from": [
+       -6,
+       195,
+       -6
+      ],
+      "to": [
+       6,
+       204,
+       6
+      ]
+     },
+     "names": true
+    },
+    {
+     "label": "réponses de testfor",
+     "packets": [
+      "CommandOutput"
+     ],
+     "fields": [
+      "OutputMessages",
+      "SuccessCount"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sac-feu",
+   "domain": "objets",
+   "description": "Sac tenant 7 blocs de terre jeté dans le feu depuis le perchoir : contenu lâché, puis brûlé.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -1 206 -17 1 206 -15 netherrack"
+    },
+    {
+     "command": "/fill -1 207 -17 1 207 -15 fire"
+    },
+    {
+     "command": "/tp @s 0.5 207 -18.5 0 20"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s bundle"
+    },
+    {
+     "command": "/give @s dirt 7"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "open_inventory": true
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "stack": [
+      {
+       "type": "place",
+       "count": 7,
+       "src": [
+        28,
+        1
+       ],
+       "dst": [
+        63,
+        0
+       ],
+       "dst_bundle": [
+        28,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "stack": [
+      {
+       "type": "drop",
+       "count": 1,
+       "src": [
+        28,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "close": true
+    },
+    {
+     "wait": "5s"
+    },
+    {
+     "command": "/fill -1 207 -17 1 207 -15 air"
+    },
+    {
+     "command": "/fill -2 205 -17 2 206 -14 air"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddItemActor"
+     ],
+     "ignore": [
+      "Velocity",
+      "Position",
+      "EntityMetadata"
+     ]
+    },
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "inventory": true
+    }
+   ]
+  },
+  {
+   "name": "sac-lave",
+   "domain": "objets",
+   "description": "Sac tenant 7 blocs de terre jeté dans la lave depuis le perchoir : contenu lâché, puis brûlé.",
+   "prepare": [
+    {
+     "command": "/fill -20 195 -20 20 199 20 stone"
+    },
+    {
+     "command": "/fill -20 200 -20 20 205 20 air"
+    },
+    {
+     "command": "/kill @e[type=!player]"
+    },
+    {
+     "command": "/fill -2 205 -18 2 205 -14 stone"
+    },
+    {
+     "command": "/fill -2 206 -18 2 206 -14 stone"
+    },
+    {
+     "command": "/fill -1 206 -17 1 206 -15 lava"
+    },
+    {
+     "command": "/tp @s 0.5 207 -18.5 0 20"
+    },
+    {
+     "command": "/clear @s"
+    },
+    {
+     "command": "/give @s bundle"
+    },
+    {
+     "command": "/give @s dirt 7"
+    },
+    {
+     "wait": "1s"
+    },
+    {
+     "open_inventory": true
+    },
+    {
+     "wait": "500ms"
+    },
+    {
+     "stack": [
+      {
+       "type": "place",
+       "count": 7,
+       "src": [
+        28,
+        1
+       ],
+       "dst": [
+        63,
+        0
+       ],
+       "dst_bundle": [
+        28,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "stack": [
+      {
+       "type": "drop",
+       "count": 1,
+       "src": [
+        28,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "close": true
+    },
+    {
+     "wait": "5s"
+    },
+    {
+     "command": "/fill -1 207 -17 1 207 -15 air"
+    },
+    {
+     "command": "/fill -2 205 -17 2 206 -14 air"
+    }
+   ],
+   "compare": [
+    {
+     "packets": [
+      "AddItemActor"
+     ],
+     "ignore": [
+      "Velocity",
+      "Position",
+      "EntityMetadata"
+     ]
+    },
+    {
+     "packets": [
+      "RemoveActor"
+     ]
+    },
+    {
+     "inventory": true
+    }
+   ]
+  }
+ ]
+}

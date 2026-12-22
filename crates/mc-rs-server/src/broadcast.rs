@@ -107,6 +107,16 @@ pub(crate) fn spawn_and_broadcast_item_entity(
     spawn: PendingItemEntitySpawn,
 ) {
     let entity = item_entities.spawn(spawn);
+    broadcast_new_item_entity(log_context, connections, raknet, &entity);
+}
+
+/// AddItemActor of an item that has just appeared, to the players who see it.
+pub(crate) fn broadcast_new_item_entity(
+    log_context: &str,
+    connections: &mut HashMap<SocketAddr, Connection>,
+    raknet: &mut RakNetServer,
+    entity: &crate::item_entities::ItemEntity,
+) {
     let add_item_bytes = entity.add_actor_packet();
     info!(
         "[{}] AddItemActor entity prepared: {}",

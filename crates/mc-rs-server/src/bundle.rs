@@ -27,8 +27,6 @@
 // shortcut: a live bundle in a chest keeps its content in the registry while the server runs and in the chest's
 // save, but the content is not sent to a player who opens the chest; to measure on BDS with a filled bundle in a
 // chest.
-// shortcut: items on the ground do not burn in mc-rs, so a bundle thrown in fire or lava stays whole, where BDS burns
-// it and drops its content (harness `sacs/bruler`); to do with the burning of items on the ground.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
@@ -224,6 +222,16 @@ fn stored_slots(stack: &ItemStack) -> Vec<ItemStack> {
             *target = item;
         }
     }
+    slots
+}
+
+/// Stacks a stored bundle holds, none for another item: what is left when it burns (`item_entities::burning`).
+pub fn stored_content(stack: &ItemStack) -> Vec<ItemStack> {
+    if !crate::item_registry::item_name_by_id(stack.id).is_some_and(is_bundle) {
+        return Vec::new();
+    }
+    let mut slots = stored_slots(stack);
+    slots.retain(|item| !item.is_air());
     slots
 }
 
