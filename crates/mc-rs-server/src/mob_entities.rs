@@ -13,8 +13,12 @@ use crate::world::chunk_cache::ChunkCache;
 #[path = "mob_storage.rs"]
 pub(crate) mod storage;
 
+mod corpse;
 /// One game tick of all the mobs of a dimension.
 mod tick;
+
+pub use corpse::Corpse;
+use corpse::CORPSE_TICKS;
 
 /// Catégorie de comportement d'un mob.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1685,29 +1689,6 @@ fn sync_target_key(base: &mut crate::entity::EntityBase, target: Option<u64>) ->
         .then(|| base.metadata_delta_packet(&[TARGET_KEY]))
 }
 
-/// Ticks de jeu entre la mort d'un mob et son RemoveActor. Relevé sur BDS 1.26.66.1 : 1,06 s pour un
-/// zombie tué à l'épée (survie-combat), 1,07 s pour un squelette tué par `/kill` (mobs_summon.json).
-/// Les objets tombent à la mort, l'XP au retrait du corps.
-const CORPSE_TICKS: u32 = 20;
-
-/// Corps d'un mob mort, retiré au bout de [`CORPSE_TICKS`].
-pub struct Corpse {
-    pub unique: i64,
-    pub dimension: i32,
-    /// RemoveActor à envoyer.
-    pub remove: Vec<u8>,
-    pub dismount: Option<mc_rs_proto::packets::entity::EntityLink>,
-    ticks: u32,
-    /// Orbe d'XP à faire apparaître au retrait : position et quantité.
-    pub xp: Option<([f32; 3], u32)>,
-    /// Slime qui se divise au retrait du corps : espèce, position de la mort, taille des enfants.
-    split: Option<(MobKind, [f32; 3], u8)>,
-    /// Mob qui apparaît à la place du corps (villageois relevé en zombie-villageois, zombie-villageois guéri).
-    pub replacement: Option<Box<crate::zombification::Replacement>>,
-    /// Animation de mort du wither, explosion et butin de la fin.
-    pub wither: Option<Box<crate::mob_wither::Dying>>,
-}
-
 impl Default for MobEntityManager {
     fn default() -> Self {
         Self::new()
@@ -2165,15 +2146,9 @@ impl MobEntityManager {
                         sound: Some(zombification::unfect_sound(&zombie)),
                     };
                     self.corpses.push(Corpse {
-                        unique: id as i64,
-                        dimension,
-                        remove: zombie.remove_packet(),
-                        dismount: None,
                         ticks: 1,
-                        xp: None,
-                        split: None,
                         replacement: Some(Box::new(replacement)),
-                        wither: None,
+                        ..Corpse::of(&zombie)
                     });
                 }
             }
@@ -2527,7 +2502,7 @@ impl MobEntityManager {
         let actor_type = entity.kind.actor_type();
         let mut slime_split: Option<(MobKind, [f32; 3], u8)> = None;
         let mut equipment_left = None;
-        let death_dimension = entity.base.dimension;
+        let body = Corpse::of(entity);
         let vehicle = crate::entity_interact::objects::is_vehicle(entity.kind);
         let mut rider_dismount = None;
         let mut horse_dismount = None;
@@ -2641,8 +2616,6 @@ impl MobEntityManager {
                 (dying.xp_position(), xp)
             });
             self.corpses.push(Corpse {
-                unique: runtime_entity_id as i64,
-                dimension: death_dimension,
                 remove,
                 dismount: rider_dismount,
                 ticks: match (vehicle, &wither_dying) {
@@ -2652,8 +2625,8 @@ impl MobEntityManager {
                 },
                 xp,
                 split: slime_split,
-                replacement: None,
                 wither: wither_dying,
+                ..body
             });
         }
         let update_attributes_packet = if !died {

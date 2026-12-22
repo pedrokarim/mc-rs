@@ -115,6 +115,26 @@ impl Counted {
     }
 }
 
+/// Mobs of the dimension that hold a place in the caps. A mob that the spawner did not create (summoned, bred) counts on
+/// the surface. A body still holds its place: with less than four animals alive but four or more with the bodies, BDS
+/// 1.26.70.3 made 13 herds in 123 s, against 279 in 379 s below four (day suites, mobs killed every second).
+fn counted_mobs(mobs: &MobEntityManager, dimension: i32) -> Vec<Counted> {
+    let alive = mobs
+        .all()
+        .filter(|m| m.base.dimension == dimension)
+        .map(|m| (m.kind, m.natural, m.base.position));
+    let bodies = mobs
+        .corpses()
+        .filter(|c| c.dimension == dimension)
+        .map(|c| (c.kind, c.place, c.position));
+    alive
+        .chain(bodies)
+        .filter_map(|(kind, place, feet)| {
+            Counted::new(kind, place.unwrap_or(SpawnPlace::Surface), feet)
+        })
+        .collect()
+}
+
 /// État d'un tick du spawner pour une dimension.
 struct Pass<'a> {
     cache: &'a mut ChunkCache,
@@ -159,18 +179,7 @@ pub fn tick<R: Rng>(
     if players.is_empty() {
         return;
     }
-    let counted: Vec<Counted> = mobs
-        .all()
-        .filter(|m| m.base.dimension == dimension)
-        .filter_map(|m| {
-            Counted::new(
-                m.kind,
-                // Un mob qui n'est pas né du spawner (invoqué, élevé) compte en surface.
-                m.natural.unwrap_or(SpawnPlace::Surface),
-                m.base.position,
-            )
-        })
-        .collect();
+    let counted = counted_mobs(mobs, dimension);
     if counted.len() >= GLOBAL_CAP {
         return;
     }
@@ -575,6 +584,22 @@ mod tests {
         assert_eq!(population_cap(Ambient, 0, Cave), 2);
         assert_eq!(population_cap(WaterAnimal, 0, Surface), 36);
         assert_eq!(population_cap(Monster, 1, Cave), 16);
+    }
+
+    #[test]
+    fn a_body_holds_its_place() {
+        let mut mobs = MobEntityManager::new();
+        let cow = mobs.spawn(MobKind::Cow, [40.5, -60.0, 2.5]);
+        let id = cow.base.entity_runtime_id;
+        mobs.mark_natural(id, SpawnPlace::Surface);
+        let suicide = crate::event::entity::DamageCause::Suicide;
+        let hit = mobs.apply_attack(id, 1_000.0, None, suicide, None);
+        assert!(hit.expect("hit").died);
+        assert_eq!(mobs.all().count(), 0);
+        let counted = counted_mobs(&mobs, 0);
+        assert_eq!(counted.len(), 1);
+        assert_eq!((counted[0].kind, counted[0].chunk), (MobKind::Cow, (2, 0)));
+        assert!(counted_mobs(&mobs, 1).is_empty());
     }
 
     #[test]
