@@ -4,16 +4,17 @@
 //! - Sortie simultanée stdout + fichier, chacune pouvant être coupée
 //! - ANSI coloré configurable côté stdout
 //! - Rotation configurable (daily / hourly / minutely / never) + limite d'archives
-//! - Writer fichier non-bloquant (thread dédié, `tracing-appender`)
+//! - Writers fichier et stdout non-bloquants (un thread dédié chacun, `tracing-appender`)
 //! - Format de ligne : `HH:MM:SS.mmm  LEVEL  target: message`
 //! - Niveau par défaut via config ; `RUST_LOG` env var prend toujours le dessus
 
 use std::fmt as stdfmt;
 use std::path::Path;
+use std::time::Duration;
 
 use tokio::sync::broadcast;
 use tracing::field::Visit;
-use tracing_appender::non_blocking::WorkerGuard;
+use tracing_appender::non_blocking::{NonBlocking, NonBlockingBuilder, WorkerGuard};
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::fmt::format::Writer;
 use tracing_subscriber::fmt::time::FormatTime;
@@ -32,11 +33,55 @@ impl FormatTime for LocalClock {
     }
 }
 
-/// Garde à garder vivante pendant toute la durée du process : le `Drop` du
-/// `WorkerGuard` interne flush le writer non-bloquant et ferme le fichier.
+/// Garde à garder vivante pendant toute la durée du process : son `Drop` vide les writers non-bloquants et ferme
+/// le fichier.
 #[must_use = "The LogGuard must stay alive for the entire process lifetime; drop flushes pending logs."]
 pub struct LogGuard {
-    _file_worker: Option<WorkerGuard>,
+    file_worker: Option<WorkerGuard>,
+    stdout_worker: Option<WorkerGuard>,
+}
+
+/// Longest wait for the last lines of stdout when the process stops.
+const STDOUT_FLUSH_LIMIT: Duration = Duration::from_secs(2);
+
+impl Drop for LogGuard {
+    fn drop(&mut self) {
+        drop(self.file_worker.take());
+        let Some(worker) = self.stdout_worker.take() else {
+            return;
+        };
+        // On another thread: when its queue is full, the guard itself prints on stdout, and an output that nobody reads
+        // would hold the end of the process.
+        let (done, finished) = std::sync::mpsc::channel();
+        let released = std::thread::Builder::new().spawn(move || {
+            drop(worker);
+            let _ = done.send(());
+        });
+        if released.is_ok() {
+            let _ = finished.recv_timeout(STDOUT_FLUSH_LIMIT);
+        }
+    }
+}
+
+/// Writer that hands its lines to a thread of its own. A host that redirects stdout without reading it blocks the write
+/// once the pipe is full; the main loop logs, so it must never wait there. A full queue drops lines.
+fn background_writer<W: std::io::Write + Send + 'static>(out: W) -> (NonBlocking, WorkerGuard) {
+    NonBlockingBuilder::default()
+        .thread_name("stdout-log")
+        .finish(out)
+}
+
+fn stdout_layer<S>(writer: NonBlocking, ansi: bool) -> Box<dyn Layer<S> + Send + Sync>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+{
+    fmt::layer()
+        .with_writer(writer)
+        .with_ansi(ansi)
+        .with_timer(LocalClock)
+        .with_target(true)
+        .with_level(true)
+        .boxed()
 }
 
 fn parse_rotation(value: &str) -> Rotation {
@@ -85,15 +130,12 @@ pub fn init(
     let console_layer = interactive
         .filter(|_| cfg.stdout)
         .map(|c| c.tracing_layer().boxed());
-    let stdout_layer = (cfg.stdout && interactive.is_none()).then(|| {
-        fmt::layer()
-            .with_writer(std::io::stdout)
-            .with_ansi(cfg.ansi)
-            .with_timer(LocalClock)
-            .with_target(true)
-            .with_level(true)
-            .boxed()
-    });
+    let (stdout_layer, stdout_worker) = (cfg.stdout && interactive.is_none())
+        .then(|| {
+            let (writer, guard) = background_writer(std::io::stdout());
+            (stdout_layer(writer, cfg.ansi), guard)
+        })
+        .unzip();
 
     let (file_layer, file_worker) = if cfg.file {
         let dir = Path::new(&cfg.directory);
@@ -140,7 +182,8 @@ pub fn init(
         .init();
 
     LogGuard {
-        _file_worker: file_worker,
+        file_worker,
+        stdout_worker,
     }
 }
 
@@ -265,4 +308,82 @@ pub fn install_panic_hook(log_dir: impl Into<std::path::PathBuf>) {
         let _ = std::io::Write::write_all(&mut std::io::stdout(), dump.as_bytes());
         let _ = std::io::Write::flush(&mut std::io::stdout());
     }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use std::sync::{mpsc, Arc, Mutex};
+    use std::time::Instant;
+
+    /// Output that nobody reads: the write waits until the sender of the channel goes away.
+    struct Blocked(mpsc::Receiver<()>);
+
+    impl Write for Blocked {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            let _ = self.0.recv();
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct Shared(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Shared {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// Logs `lines` lines through the stdout layer, then gives its guard back.
+    fn log_lines<W: Write + Send + 'static>(out: W, lines: usize) -> LogGuard {
+        let (writer, guard) = background_writer(out);
+        let subscriber = Registry::default().with(stdout_layer(writer, false));
+        tracing::subscriber::with_default(subscriber, || {
+            for i in 0..lines {
+                tracing::info!("line {i}");
+            }
+        });
+        LogGuard {
+            file_worker: None,
+            stdout_worker: Some(guard),
+        }
+    }
+
+    #[test]
+    fn a_blocked_output_holds_neither_the_logger_nor_the_stop() {
+        let (unblock, wait) = mpsc::channel();
+        let (done, finished) = mpsc::channel();
+        std::thread::spawn(move || {
+            let guard = log_lines(Blocked(wait), 1_000);
+            done.send("logged").unwrap();
+            let start = Instant::now();
+            drop(guard);
+            assert!(start.elapsed() <= STDOUT_FLUSH_LIMIT + Duration::from_secs(1));
+            done.send("stopped").unwrap();
+        });
+        let limit = Duration::from_secs(10);
+        assert_eq!(finished.recv_timeout(limit), Ok("logged"));
+        assert_eq!(finished.recv_timeout(limit), Ok("stopped"));
+        drop(unblock);
+    }
+
+    #[test]
+    fn the_last_lines_are_written_before_the_stop() {
+        let out = Shared::default();
+        drop(log_lines(out.clone(), 500));
+        let text = String::from_utf8(out.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(text.lines().count(), 500);
+        assert!(text.trim_end().ends_with("line 499"), "{text}");
+    }
 }
