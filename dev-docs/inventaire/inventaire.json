@@ -1,5 +1,5 @@
 {
- "date": "2026-12-19",
+ "date": "2026-12-22",
  "samples": "1.26.70.3",
  "protocol": "v1.26.70",
  "domains": {
@@ -11,8 +11,8 @@
    "absent": 0
   },
   "Commandes": {
-   "vérifié": 34,
-   "fait": 38,
+   "vérifié": 35,
+   "fait": 37,
    "partiel": 4,
    "à évaluer": 0,
    "absent": 6
@@ -153,7 +153,7 @@
   "Mécaniques : Réseau et serveur": {
    "vérifié": 4,
    "fait": 4,
-   "partiel": 3,
+   "partiel": 5,
    "à évaluer": 0,
    "absent": 0
   }
@@ -1836,8 +1836,8 @@
    "domain": "Commandes",
    "id": "enchant",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : armes/arbalete-charge-rapide"
+   "detail": "2 forme(s) ; toutes les formes mesurées (suite commandes-enchant), chaque enchantement sur un objet de chaque catégorie : ordre des contrôles, numéro réduit à un octet, objet tenu par un mob, livre qui devient un livre enchanté, ordre de la liste ench",
+   "evidence": "banc : commandes-enchant/enchant-0"
   },
   {
    "domain": "Commandes",
@@ -1885,8 +1885,8 @@
    "domain": "Commandes",
    "id": "gamerule",
    "status": "vérifié",
-   "detail": "4 forme(s)",
-   "evidence": "banc : commandes/gamerule"
+   "detail": "4 forme(s) ; toutes les formes mesurées (suite commandes-gamerule) : minimum 0 pour trois règles, pas de GameRulesChanged pour une valeur inchangée, réponse de type silent quand le retour était coupé",
+   "evidence": "banc : commandes-gamerule/gamerule-2"
   },
   {
    "domain": "Commandes",
@@ -1927,8 +1927,8 @@
    "domain": "Commandes",
    "id": "kill",
    "status": "vérifié",
-   "detail": "1 forme(s)",
-   "evidence": "banc : commandes/kill"
+   "detail": "1 forme(s) ; toutes les formes mesurées (suite commandes-kill) : réponse sur un joueur en créatif, noms joints",
+   "evidence": "banc : commandes-kill/kill-0"
   },
   {
    "domain": "Commandes",
@@ -2242,7 +2242,7 @@
    "domain": "Commandes",
    "id": "time",
    "status": "vérifié",
-   "detail": "12 forme(s) ; toutes les formes du catalogue mesurées (suite commandes-time, rapport banc-commandes-time.md) : horloges SyncWorldClocks, bornes des nombres, noms des moments",
+   "detail": "12 forme(s) ; toutes les formes du catalogue mesurées (suite commandes-time) : horloges SyncWorldClocks, bornes des nombres, noms des moments",
    "evidence": "banc : commandes-time/time-0"
   },
   {
@@ -2262,9 +2262,9 @@
   {
    "domain": "Commandes",
    "id": "toggledownfall",
-   "status": "fait",
-   "detail": "1 forme(s)",
-   "evidence": ""
+   "status": "vérifié",
+   "detail": "1 forme(s) ; mesurée avec /weather (suite commandes-weather) : l'arrêt de la pluie envoie toujours 3003 et 3004",
+   "evidence": "banc : commandes-weather/toggledownfall-1"
   },
   {
    "domain": "Commandes",
@@ -2277,8 +2277,8 @@
    "domain": "Commandes",
    "id": "weather",
    "status": "vérifié",
-   "detail": "2 forme(s)",
-   "evidence": "banc : commandes/weather-rain"
+   "detail": "2 forme(s) ; toutes les formes mesurées (suite commandes-weather) : durée de 0 à 1 000 000 ticks, query et LevelEvent d'après l'intensité courante",
+   "evidence": "banc : commandes-weather/weather-0"
   },
   {
    "domain": "Commandes",
@@ -34855,7 +34855,7 @@
    "domain": "Effets",
    "id": "minecraft:absorption",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/effects.rs",
    "evidence": ""
   },
   {
@@ -34883,7 +34883,7 @@
    "domain": "Effets",
    "id": "minecraft:conduit_power",
    "status": "fait",
-   "detail": "appliqué dans connection/block_breaking.rs, connection/health.rs",
+   "detail": "appliqué dans connection/block_breaking.rs, connection/health/tick.rs",
    "evidence": ""
   },
   {
@@ -34904,7 +34904,7 @@
    "domain": "Effets",
    "id": "minecraft:fire_resistance",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, projectile/events.rs",
+   "detail": "appliqué dans connection/health/hits.rs, projectile/events.rs",
    "evidence": ""
   },
   {
@@ -34925,7 +34925,7 @@
    "domain": "Effets",
    "id": "minecraft:health_boost",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/effects.rs",
    "evidence": ""
   },
   {
@@ -34960,21 +34960,21 @@
    "domain": "Effets",
    "id": "minecraft:invisibility",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_effects.rs",
+   "detail": "appliqué dans connection/health/effects.rs, connection/health/metadata.rs, mob_effects.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:jump_boost",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, station/beacon.rs",
+   "detail": "appliqué dans connection/health/tick.rs, connection/input_tick.rs, station/beacon.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:levitation",
    "status": "fait",
-   "detail": "appliqué dans effects.rs, connection/health.rs, connection/input_tick.rs, connection/knockback.rs",
+   "detail": "appliqué dans effects.rs, connection/health/effects.rs, connection/health/metadata.rs, connection/input_tick.rs, connection/knockback.rs",
    "evidence": ""
   },
   {
@@ -35030,7 +35030,7 @@
    "domain": "Effets",
    "id": "minecraft:resistance",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_entities.rs, station/beacon.rs",
+   "detail": "appliqué dans connection/health/hits.rs, mob_entities.rs, station/beacon.rs",
    "evidence": ""
   },
   {
@@ -35044,28 +35044,28 @@
    "domain": "Effets",
    "id": "minecraft:slow_falling",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, connection/knockback.rs, connection/player_motion.rs, mob_effects.rs, mob_entities/tick/movement.rs",
+   "detail": "appliqué dans connection/health/tick.rs, connection/input_tick.rs, connection/knockback.rs, connection/player_motion.rs, mob_effects.rs, mob_entities/tick/movement.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:slowness",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, mob_effects.rs, mob_projectiles.rs",
+   "detail": "appliqué dans connection/health/effects.rs, connection/input_tick.rs, mob_effects.rs, mob_projectiles.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:speed",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, connection/input_tick.rs, mob_effects.rs",
+   "detail": "appliqué dans connection/health/effects.rs, connection/input_tick.rs, mob_effects.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:strength",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/vitals.rs",
    "evidence": ""
   },
   {
@@ -35086,14 +35086,14 @@
    "domain": "Effets",
    "id": "minecraft:water_breathing",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/tick.rs",
    "evidence": ""
   },
   {
    "domain": "Effets",
    "id": "minecraft:weakness",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, mob_projectiles.rs, zombification.rs",
+   "detail": "appliqué dans connection/health/vitals.rs, mob_projectiles.rs, zombification.rs",
    "evidence": ""
   },
   {
@@ -35121,14 +35121,14 @@
    "domain": "Enchantements",
    "id": "minecraft:aqua_affinity",
    "status": "fait",
-   "detail": "appliqué dans connection/block_breaking.rs",
+   "detail": "appliqué dans connection/block_breaking.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:bane_of_arthropods",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
@@ -35142,7 +35142,7 @@
    "domain": "Enchantements",
    "id": "minecraft:blast_protection",
    "status": "fait",
-   "detail": "appliqué dans player/damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/damage.rs",
    "evidence": ""
   },
   {
@@ -35156,7 +35156,7 @@
    "domain": "Enchantements",
    "id": "minecraft:breach",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
@@ -35170,7 +35170,7 @@
    "domain": "Enchantements",
    "id": "minecraft:density",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
@@ -35191,49 +35191,49 @@
    "domain": "Enchantements",
    "id": "minecraft:feather_falling",
    "status": "fait",
-   "detail": "appliqué dans player/damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/damage.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:fire_aspect",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:fire_protection",
    "status": "fait",
-   "detail": "appliqué dans player/damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/damage.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:flame",
    "status": "fait",
-   "detail": "appliqué dans projectile/mod.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, projectile/mod.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:fortune",
    "status": "fait",
-   "detail": "appliqué dans block_break.rs",
+   "detail": "appliqué dans block_break.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:frost_walker",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, entity_interact/trading.rs",
+   "detail": "appliqué dans connection/health/tick.rs, enchantments/nbt.rs, entity_interact/trading.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:impaling",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs, projectile/hit.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs, projectile/hit.rs",
    "evidence": ""
   },
   {
@@ -35247,7 +35247,7 @@
    "domain": "Enchantements",
    "id": "minecraft:looting",
    "status": "fait",
-   "detail": "appliqué dans mob_damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, mob_damage.rs",
    "evidence": ""
   },
   {
@@ -35261,7 +35261,7 @@
    "domain": "Enchantements",
    "id": "minecraft:luck_of_the_sea",
    "status": "fait",
-   "detail": "appliqué dans projectile/fishing.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, projectile/fishing.rs",
    "evidence": ""
   },
   {
@@ -35282,7 +35282,7 @@
    "domain": "Enchantements",
    "id": "minecraft:mending",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs, entity_interact/trading.rs",
+   "detail": "appliqué dans connection/health/vitals.rs, entity_interact/trading.rs",
    "evidence": ""
   },
   {
@@ -35310,14 +35310,14 @@
    "domain": "Enchantements",
    "id": "minecraft:projectile_protection",
    "status": "fait",
-   "detail": "appliqué dans player/damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/damage.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:protection",
    "status": "fait",
-   "detail": "appliqué dans player/damage.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/damage.rs",
    "evidence": ""
   },
   {
@@ -35338,7 +35338,7 @@
    "domain": "Enchantements",
    "id": "minecraft:respiration",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/tick.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
@@ -35352,21 +35352,21 @@
    "domain": "Enchantements",
    "id": "minecraft:sharpness",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:silk_touch",
    "status": "fait",
-   "detail": "appliqué dans block_break.rs",
+   "detail": "appliqué dans block_break.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:smite",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
@@ -35387,28 +35387,28 @@
    "domain": "Enchantements",
    "id": "minecraft:thorns",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/hits.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:unbreaking",
    "status": "fait",
-   "detail": "appliqué dans block_break.rs, durability.rs",
+   "detail": "appliqué dans block_break.rs, durability.rs, enchantments/nbt.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:vanishing",
    "status": "fait",
-   "detail": "appliqué dans connection/health.rs",
+   "detail": "appliqué dans connection/health/death.rs",
    "evidence": ""
   },
   {
    "domain": "Enchantements",
    "id": "minecraft:wind_burst",
    "status": "fait",
-   "detail": "appliqué dans player/world.rs",
+   "detail": "appliqué dans enchantments/nbt.rs, player/world.rs",
    "evidence": ""
   },
   {
@@ -36061,6 +36061,20 @@
    "status": "fait",
    "detail": "",
    "evidence": "crates/mc-rs-raknet"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Tick d'entrée du MovePlayer d'une téléportation",
+   "status": "partiel",
+   "detail": "MovePlayer à 2 entrées derrière la dernière envoyée par le bot dans les cinq harnais /tp, contre 1 chez BDS 1.26.70.3 dans quatre sur cinq ; mouvement/tp-retour, à la limite de la tolérance (2), tombe à 3 dans 2 passages sur 8, avant comme après le découpage du code (22 décembre 2026) ; cause non cherchée",
+   "evidence": "banc : mouvement/tp-retour ; doc 38 (champ Tick)"
+  },
+  {
+   "domain": "Mécaniques : Réseau et serveur",
+   "id": "Organisation du code du serveur (taille des fichiers et des fonctions)",
+   "status": "partiel",
+   "detail": "aucun changement de comportement voulu ; état du serveur dans Server (server.rs), une méthode par étape ; main.rs, chunk_cache.rs, commands/execution.rs, inventory_manager.rs, ai/executor.rs, connection/health.rs et les paquets world et player découpés ; restent 31 fichiers de plus de 1 000 lignes (mob_entities.rs, 4 017) et 43 fonctions de plus de 150, bloqués à leur taille par la CI",
+   "evidence": "scripts/dev/file_sizes.py --check ; scripts/dev/file_sizes_limits.toml ; dev-docs/01-SERVER-CORE.md ; banc du 22 décembre 2026, ancien et nouveau binaire en alternance, deux passages chacun, 16 suites (135 harnais) : aucun écart dû au découpage"
   },
   {
    "domain": "Mécaniques : Réseau et serveur",

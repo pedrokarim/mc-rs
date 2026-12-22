@@ -1,6 +1,6 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-19, ne pas modifier à la
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-22, ne pas modifier à la
 main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.70.3, protocole au tag `v1.26.70`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
@@ -20,7 +20,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Paquets | 223 | 107 | 74 | 4 | 38 | 0 | 81 % |
-| Commandes | 82 | 34 | 38 | 4 | 0 | 6 | 88 % |
+| Commandes | 82 | 35 | 37 | 4 | 0 | 6 | 88 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 94 | 34 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
@@ -40,7 +40,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Mécaniques : Mobs | 15 | 2 | 6 | 7 | 0 | 0 | 53 % |
 | Mécaniques : Villages | 5 | 1 | 0 | 4 | 0 | 0 | 20 % |
 | Mécaniques : Dimensions | 5 | 4 | 1 | 0 | 0 | 0 | 100 % |
-| Mécaniques : Réseau et serveur | 11 | 4 | 4 | 3 | 0 | 0 | 73 % |
+| Mécaniques : Réseau et serveur | 13 | 4 | 4 | 5 | 0 | 0 | 62 % |
 
 ## Éléments absents ou partiels
 
@@ -137,6 +137,8 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 ### Mécaniques : Réseau et serveur
 
+- `Tick d'entrée du MovePlayer d'une téléportation` (partiel) : MovePlayer à 2 entrées derrière la dernière envoyée par le bot dans les cinq harnais /tp, contre 1 chez BDS 1.26.70.3 dans quatre sur cinq ; mouvement/tp-retour, à la limite de la tolérance (2), tombe à 3 dans 2 passages sur 8, avant comme après le découpage du code (22 décembre 2026) ; cause non cherchée
+- `Organisation du code du serveur (taille des fichiers et des fonctions)` (partiel) : aucun changement de comportement voulu ; état du serveur dans Server (server.rs), une méthode par étape ; main.rs, chunk_cache.rs, commands/execution.rs, inventory_manager.rs, ai/executor.rs, connection/health.rs et les paquets world et player découpés ; restent 31 fichiers de plus de 1 000 lignes (mob_entities.rs, 4 017) et 43 fonctions de plus de 150, bloqués à leur taille par la CI
 - `Transport NetherNet (client 1.26.6x)` (partiel) : un bot se connecte en NetherNet ; pas encore confirmé avec le vrai client 1.26.65
 - `Tick d'entrée des paquets sur le joueur sous charge` (partiel) : MovePlayer, UpdatePlayerGameType et MobEffect portent le tick de la dernière entrée du joueur, comme BDS, quand la machine est calme ; quand d'autres programmes prennent plusieurs cœurs (compilations, un jeu), mc-rs envoie parfois un tick en retard de 3 à 17 entrées, BDS jamais sous la même charge (19 décembre 2026, binaires du 19 au matin et du soir en alternance : même irrégularité, pas une régression). Cause non cherchée : boucle de mc-rs qui prend du retard sur les entrées reçues
 - `Réglages de server.properties` (partiel) : max-players, online-mode, allow-cheats, default-player-permission-level, tick-distance, chat-restriction, disable-player-interaction, disable-custom-skins, compression-threshold, texturepack-required, force-gamemode et disable-persona mesurés ; restent player-idle-timeout, compression-algorithm (zlib seul) et les skins de la boutique (doc 38)
