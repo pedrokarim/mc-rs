@@ -6,9 +6,13 @@ mort d'un joueur pendant un raid) et `raids-redemarrage` (portée de la barre, r
 `bds-capture parity -only`. Méthode et écarts commentés : [`38-PARITE-BDS.md`](../38-PARITE-BDS.md), « Raids ».
 `scripts/dev/inventory/build_inventory.py` lit ce tableau pour l'état de la mécanique.
 
+Le 28 décembre 2026, les trois harnais de `raids-redemarrage` ont réussi sur mc-rs 0.143.1 et BDS 1.26.70.3.
+Le banc a relancé les deux serveurs pendant la première vague. Les tests unitaires couvrent le cas où le chunk
+revient sans le pillard ou le villageois attendu.
+
 Le 22 décembre 2026 au soir, en trois passes. `raids-joueur/heros` a échoué à la première (effet Héros du village absent chez
 mc-rs), puis réussi après correction, rejoué seul avec BDS. Les suites `raids`, `raids-redemarrage` et `raids-joueur/mort`
-n'ont pas été rejouées après cette correction, qui garde avec le raid le joueur qui a frappé un pillard. `raids-joueur` est
+n’ont pas été rejouées dans cette passe après la correction qui garde avec le raid le joueur qui a frappé un pillard. `raids-joueur` est
 passée encore une fois en entier à 22 h 34 (2 harnais sur 2), avant les dernières corrections de l'apparition naturelle
 (annonce des mobs, piglin zombifié, disparition des groupes montés). La ligne de
 `raids-difficile` date de 15 h le même jour, avant ces corrections : la suite n'a pas été rejouée, car elle passe par le même
