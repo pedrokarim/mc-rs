@@ -547,6 +547,30 @@ def mass_status(status, detail, verdict):
     return "partiel", f"{detail} ; écart avec BDS : {first}", evidence
 
 
+# Placement alone does not cover flow, drying or the motion of entities in a column.
+FLUID_CHECKS = {
+    "minecraft:flowing_water": {
+        "liquides": {"source-retiree", "casse-eau", "eau-tombe-sur-lave"},
+        "liquides-nether": {"eau-evaporee"},
+    },
+    "minecraft:flowing_lava": {
+        "liquides": {"source-lave-retiree", "lave-sur-eau", "eau-tombe-sur-lave"},
+        "objets-brules": {"lave-coulante"},
+    },
+    "minecraft:bubble_column": {"colonnes-de-bulles": None},
+}
+
+
+def fluid_gaps(name, harnesses):
+    checks = FLUID_CHECKS.get(name, {})
+    return [
+        f"{h['suite']}/{h['name']}"
+        for h in harnesses
+        if h["passed"] is False and h["suite"] in checks
+        and (checks[h["suite"]] is None or h["name"] in checks[h["suite"]])
+    ]
+
+
 def blocks(dump, harnesses=()):
     mass = mass_verdicts()
     out = []
@@ -570,6 +594,11 @@ def blocks(dump, harnesses=()):
             where = "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant"
             status, detail = "à évaluer", f"{where} ; {drops_note}"
         status, detail, evidence = mass_status(status, detail, mass.get(name))
+        gaps = fluid_gaps(name, harnesses)
+        if gaps:
+            status = "partiel"
+            detail = f"{drops_note}. Écarts en jeu sur " + ", ".join(gaps)
+            evidence = ", ".join(filter(None, (evidence, "doc 38, Liquides et colonnes de bulles")))
         out.append(item("Blocs", name, status, detail, evidence))
     return out
 

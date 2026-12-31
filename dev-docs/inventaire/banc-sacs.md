@@ -30,7 +30,7 @@ Sacs (BDS 1.26.70.3) : objets rangés dans un sac et sortis par des demandes de 
 | `apres-ramassage` | objets | réussi |  |
 | `sac-dans-un-sac` | objets | réussi |  |
 | `teintes` | objets | réussi |  |
-| `bruler` | objets | **échoué** | Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 écarts) |
+| `bruler` | objets | **échoué** | Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse séparément avec une tolérance de 0,05. AddItemActor : [1].Position[0] : BDS = 0.49799907207489014, mc-rs = 0.4815397560596466 (4 écarts) |
 
 ### Détail des écarts
 
@@ -38,14 +38,13 @@ Sacs (BDS 1.26.70.3) : objets rangés dans un sac et sortis par des demandes de 
 
 Sac tenant 7 blocs de terre jeté dans le feu (blocs de feu de z = 2 à 4) : l'objet brûle ; son contenu tombe-t-il ?
 
-Écart connu : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.
+Écart connu : Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse séparément avec une tolérance de 0,05.
 
 ```text
-AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
-AddItemActor : [1] : seulement chez BDS : {"EntityRuntimeID":"$entity","EntityUniqueID":"$entity","FromFishing":false,"Item":{"Stack":{"BlockRuntimeID":"minecraft:dirt","BlockingTick":0,"CanBePlacedOn":[],"CanBreak":[],"Count":7,"ItemType":{"… (279 car.)
-RemoveActor : (liste) : 2 élément(s) chez BDS, 0 chez mc-rs
-RemoveActor : [0] : seulement chez BDS : {"EntityUniqueID":"$entity"}
-RemoveActor : [1] : seulement chez BDS : {"EntityUniqueID":"$entity"}
+AddItemActor : [1].Position[0] : BDS = 0.49799907207489014, mc-rs = 0.4815397560596466
+AddItemActor : [1].Position[2] : BDS = 2.416755199432373, mc-rs = 2.5916342735290527
+AddItemActor, vitesse : [1].Velocity[0] : BDS = 0.07711250334978104, mc-rs = -0.032118797302246094
+AddItemActor, vitesse : [1].Velocity[2] : BDS = 0.020726442337036133, mc-rs = -0.053078543394804
 ```
 
 <!-- parity:fin -->

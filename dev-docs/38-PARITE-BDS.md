@@ -930,8 +930,8 @@ table est retirée au premier coup sans être tirée.
 
 Écarts restants (objets « partiel » dans l'inventaire) :
 
-- sac jeté dans le feu ou la lave : BDS le brûle et son contenu tombe au sol ; mc-rs ne brûle aucun objet au sol,
-  le sac reste entier (`sacs/bruler`, écart connu) ;
+- le sac brûle et libère son contenu. Dans `sacs/bruler`, le second objet apparaît à une position et avec une
+  vitesse différentes de celles de BDS. La comparaison conserve les deux champs.
 - clés des épreuves : BDS ouvre le coffre-fort (`unlocking`, puis `ejecting`) ou refuse la clé sinistre
   (`vault.insert_item_fail`) ; rien chez mc-rs ;
 - la charge de vent n'a ni imprécision de tir ni souffle à l'impact ; l'impact de la boule de glace et de la charge
@@ -2774,6 +2774,56 @@ Avec un bot sur un monde plat de mc-rs en release, `/timings` relève 900 appels
 pour 300 ticks de jeu dans chacune des trois fenêtres de 15 s par vitesse. À `randomTickSpeed` 1,
 les moyennes vont de 0,046 à 0,076 ms par appel, avec un maximum de 1,88 ms. À 300, elles vont de
 4,111 à 4,767 ms par appel, avec un maximum de 32,20 ms.
+
+### Liquides et colonnes de bulles
+
+Le 31 décembre 2026, mc-rs réussit 47 des 60 scénarios contre BDS 1.26.70.3, contre 10 au premier
+passage du 22 décembre. Le [rapport du banc](inventaire/banc-liquides.md) retient la dernière mesure de
+chaque scénario. Le bot joue sans compte Xbox. La suite du Nether repart d’une nouvelle capture avec
+un mur autour de la lave. Les 12 scénarios de `survie-liquides` et les neuf blocs de `blocs-masse/techniques`
+passent. Une colonne posée dans l’air renvoie désormais `commands.setblock.noChange`.
+
+Les cinq scénarios des fruits passent, ainsi que `survie-cultures/citrouille-pasteque`. Au premier essai,
+la poudre d’os faisait passer la tige du stade 0 à 7 en deux doses chez mc-rs et trois chez BDS.
+Le test part maintenant du stade 5 pour mesurer la consommation à maturité indépendamment du tirage.
+Sur les 13 scénarios de culture, 11 passent au premier essai. Le chêne donne 24 feuilles chez BDS
+contre 56 chez mc-rs et la glace garde 6 blocs contre 15. Ces deux tests passent au second essai.
+
+Les 13 écarts du rapport restent ouverts.
+
+- `liquides` réussit 16 scénarios sur 21. Les ticks de séchage de l’eau et de la lave diffèrent.
+  Sur le dernier relevé de lave, la case (1, 200, 0) sèche au tick 60 chez BDS et 88 chez mc-rs.
+  Les deux serveurs finissent avec les mêmes 25 cases vides. Les mélanges `lave-sur-eau` et
+  `eau-tombe-sur-lave` diffèrent pendant la propagation. Dans `casse-eau`, mc-rs lâche six objets
+  contre sept chez BDS. Il manque le butin de la toile et les points de départ diffèrent.
+- `liquides-nether` réussit 4 scénarios sur 5. Dans `eau-evaporee`, les 151 cases finissent au même
+  niveau. Six passent par une profondeur supplémentaire chez BDS. L’eau issue du distributeur reste à mesurer.
+- `colonnes-de-bulles` réussit 16 scénarios sur 19. Le changement de base et son retrait ne renvoient
+  plus de seconde couche superflue. mc-rs écrit encore trop de blocs quand l’eau arrive après la base
+  ou quand la colonne est percée. Le cochon manque dans la zone haute après quatre secondes.
+- `objets-brules` réussit 6 scénarios sur 10. Il manque des sons dans la lave et près du feu de camp.
+  La terre survit dans la lave coulante et la commande de recherche inverse les deux objets en netherite.
+  Les deux sacs libèrent leur contenu. Ces scénarios excluent la position, la vitesse et les métadonnées
+  du paquet de création. Le [test strict du sac](inventaire/banc-sacs.md) relève toujours un écart de trajectoire.
+
+Les 82 contrôles complémentaires donnent 74 réussites après reprise. Les huit écarts concernent
+`sacs/bruler`, les deux limites des colonnes pour le joueur (`monte-surface`, `descend-haut`),
+`saut-2`, `levitation` et le terrain (`surface`, `colonne-0-0`, `bedrock`). Les trois redémarrages de raid
+passent. Le vol à 30 joueurs reste à mesurer.
+
+#### Charge de la nappe d’eau
+
+Sur un monde plat de graine `4817747595384169343`, un joueur pose 64 sources avec
+`/fill -4 200 -4 3 200 3 flowing_water` sur un sol de pierre. La distance de vue vaut six chunks.
+Chaque mesure dure huit secondes après la remise à zéro de `/timings`. Les deux passages du nouveau
+serveur retrouvent les blocs de BDS dans le carré de 24 blocs de côté. Les deux anciens échouent.
+
+| Passage | Tick moyen (ms) | 99ᵉ percentile (ms) | Phase `blocks` par appel (ms) |
+|---|---:|---:|---:|
+| `cbedefb8`, premier | 0,161 | 1,421 | 0,016 |
+| Nouveau, premier | 0,162 | 1,554 | 0,018 |
+| `cbedefb8`, second | 0,148 | 1,434 | 0,015 |
+| Nouveau, second | 0,167 | 1,925 | 0,018 |
 
 ### Résultats
 

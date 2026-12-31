@@ -400,9 +400,9 @@ evidence = "crates/mc-rs-server/src/lightning.rs"
 [[mechanic]]
 group = "Monde"
 name = "Écoulement de l'eau et de la lave"
-status = "vérifié"
-detail = "12 harnais sur 12"
-evidence = "banc : survie-liquides/eau-etalee"
+status = "partiel"
+detail = "Les 12 scénarios de survie passent. Le banc relève encore des écarts de séchage, de mélange et de butin. Dans le Nether, six cases sur 151 prennent une profondeur intermédiaire différente."
+evidence = "banc : survie-liquides, liquides, liquides-nether"
 
 [[mechanic]]
 group = "Monde"
@@ -413,9 +413,9 @@ evidence = "banc : survie-cultures/feu-ticks"
 [[mechanic]]
 group = "Monde"
 name = "Ticks aléatoires et croissance des cultures"
-status = "partiel"
-detail = "blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)"
-evidence = "banc : survie-cultures/rythme-ble"
+status = "vérifié"
+detail = "Les cinq tests des fruits passent, dont les sols et la présence d’un fruit voisin. Les 13 scénarios de survie passent après une seconde mesure du feuillage et de la fonte de la glace."
+evidence = "banc : fruits, survie-cultures/citrouille-pasteque, survie-cultures/rythme-ble"
 
 [[mechanic]]
 group = "Monde"
@@ -546,8 +546,9 @@ evidence = "banc : demandes-de-pile (10 harnais), inventaire/partager-pile, con
 [[mechanic]]
 group = "Joueur"
 name = "Objets au sol : jeter, ramasser"
-status = "vérifié"
-evidence = "banc : objets-au-sol/ramasser-objet-jete"
+status = "partiel"
+detail = "Le jet et le ramassage passent. La terre reste parfois dans la lave coulante. Il manque des sons, et la position et la vitesse du contenu d’un sac brûlé diffèrent de BDS."
+evidence = "banc : objets-au-sol, objets-brules/lave-coulante, sacs/bruler"
 
 [[mechanic]]
 group = "Joueur"

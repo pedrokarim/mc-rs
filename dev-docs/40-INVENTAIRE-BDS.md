@@ -1,6 +1,6 @@
 # Inventaire de BDS et état de mc-rs
 
-Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-28, ne pas modifier à la
+Produit par `python scripts/dev/inventory/build_inventory.py` le 2026-12-31, ne pas modifier à la
 main. Les listes viennent de BDS et de Mojang : packs vanilla de `bedrock-samples` 1.26.70.3, protocole au tag `v1.26.70`, commandes annoncées par BDS 1.26.66.1. Les mécaniques du moteur, sans liste officielle, sont tenues dans [`inventaire/mecaniques.toml`](inventaire/mecaniques.toml). Détail de chaque élément : [`inventaire/inventaire.json`](inventaire/inventaire.json).
 
 ## États
@@ -23,7 +23,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Commandes | 82 | 61 | 10 | 5 | 0 | 6 | 87 % |
 | Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
 | Entités | 131 | 98 | 30 | 3 | 0 | 0 | 98 % |
-| Blocs | 1493 | 580 | 903 | 10 | 0 | 0 | 99 % |
+| Blocs | 1493 | 586 | 897 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
 | Recettes | 1946 | 74 | 1872 | 0 | 0 | 0 | 100 % |
 | Tables de butin | 338 | 249 | 89 | 0 | 0 | 0 | 100 % |
@@ -33,7 +33,7 @@ n'est pas mesuré : son pourcentage est un plancher.
 | Effets | 38 | 3 | 35 | 0 | 0 | 0 | 100 % |
 | Enchantements | 42 | 4 | 37 | 1 | 0 | 0 | 98 % |
 | Mécaniques : Monde | 19 | 6 | 6 | 7 | 0 | 0 | 63 % |
-| Mécaniques : Joueur | 23 | 20 | 0 | 3 | 0 | 0 | 87 % |
+| Mécaniques : Joueur | 23 | 19 | 0 | 4 | 0 | 0 | 83 % |
 | Mécaniques : Combat | 11 | 8 | 1 | 2 | 0 | 0 | 82 % |
 | Mécaniques : Redstone | 8 | 8 | 0 | 0 | 0 | 0 | 100 % |
 | Mécaniques : Postes de travail | 10 | 9 | 0 | 1 | 0 | 0 | 90 % |
@@ -80,19 +80,19 @@ n'est pas mesuré : son pourcentage est un plancher.
 ### Blocs
 
 - `minecraft:allow` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 13 élément(s) chez BDS, 23 chez mc-rs
-- `minecraft:bubble_column` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : [0].Block : BDS = "minecraft:air", mc-rs = "minecraft:bubble_column[drag_down=0]"
+- `minecraft:bubble_column` (partiel) : drops repris de PMMP. Écarts en jeu sur colonnes-de-bulles/eau-apres-base, colonnes-de-bulles/trouee, colonnes-de-bulles/cochon-monte
 - `minecraft:chain_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:deny` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 11 élément(s) chez BDS, 21 chez mc-rs
-- `minecraft:flowing_lava` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
-- `minecraft:flowing_water` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs
+- `minecraft:flowing_lava` (partiel) : drops repris de PMMP. Écarts en jeu sur objets-brules/lave-coulante, liquides/source-lave-retiree, liquides/lave-sur-eau, liquides/eau-tombe-sur-lave
+- `minecraft:flowing_water` (partiel) : drops repris de PMMP. Écarts en jeu sur liquides-nether/eau-evaporee, liquides/source-retiree, liquides/eau-tombe-sur-lave, liquides/casse-eau
 - `minecraft:jigsaw` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : [2].Block : BDS = "minecraft:jigsaw[facing_direction=2,rotation=0]", mc-rs = "minecraft:jigsaw[facing_direction=0,rotation=0]"
 - `minecraft:repeating_command_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 12 élément(s) chez BDS, 14 chez mc-rs
 - `minecraft:structure_block` (partiel) : absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; écart avec BDS : changements : (liste) : 14 élément(s) chez BDS, 15 chez mc-rs
 
 ### Objets
 
-- `minecraft:bundle` (partiel) : sac, écart avec BDS (bruler : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 éc)
+- `minecraft:bundle` (partiel) : sac, écart avec BDS (bruler : Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse sé)
 
 ### Règles d'apparition
 
@@ -115,13 +115,14 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `Structures générées` (partiel) : 8 familles sur 12 comme BDS ; villages (33,5 à 98,6 % des blocs des pièces rigides selon le biome, le village du désert à 69,25 % sur toute sa boîte depuis le grès profond, restent le décor et le grès sous l'eau), cités antiques (94,1 % des blocs des pièces avec le sculk, coffres de BDS ; les faces des veines sont tirées au hasard par BDS) et portails en ruine encore approchés
 - `Décor : arbres, fleurs, herbes` (partiel) : herbe, fleurs et buissons des plaines aux places de BDS (74,6 % des plantes au même bloc sur 64 chunks) ; bouleaux et fleurs sauvages de la forêt de bouleaux (70,8 % des cases d'arbres et 55,6 % des plantes au même bloc) ; chênes, chênes à branches, lianes, tapis de feuilles, fleurs et herbe de la forêt (68,1 % des cases d'arbres et 53,7 % des plantes, 53 troncs de chêne sur 74 dans leur colonne) ; chênes des plaines (3 troncs sur 3 dans leur colonne) et nids d'abeilles, sans leurs abeilles ; arbres, lilas et fleurs de la forêt de fleurs (73,9 % des cases d'arbres et 58,4 % des plantes, 65 troncs de chêne sur 88 dans leur colonne) ; pins, épicéas, fougères, baies et champignons de la taïga et des plaines enneigées (79,4 % des cases d'arbres de la taïga, 83 troncs sur 102 dans leur colonne, 55,7 % des cases de plantes) ; pins et épicéas géants, podzol et rochers de la méga-taïga (74,7 % des cases d'arbres, 243 colonnes de rochers sur 243) ; pins et épicéas de montagne de la grove (65,3 % des cases d'arbres, 196 troncs sur 268 dans leur colonne) ; acacias, herbe et fleurs de la savane (84,6 % des cases d'arbres, 47 troncs sur 53 dans leur colonne, 77,7 % des cases de plantes) ; arbres et herbe de la savane morcelée (60,7 % des cases d'arbres) ; arbres géants, arbres, buissons, lianes, cacao, herbe, fougères, melons et lianes posées après coup de la jungle (30,4 % des cases d'arbres, 60 troncs sur 167 dans leur colonne, mc-rs en pose 296 ; 51,2 % des cases de plantes) ; bambous, podzol, arbres et herbe de la jungle de bambous (61,3 % des cases d'arbres, 74,8 % des cases de plantes, 1 948 colonnes de bambou sur 2 144) ; arbres et melons de la lisière de jungle (84,3 % des cases d'arbres) ; chênes à lianes, champignons géants, herbe, champignons et buissons morts du marais (77,0 % des cases d'arbres, 36 troncs sur 47 dans leur colonne ; 66,8 % des cases de plantes) ; arbres et plantes des autres biomes pas encore
 - `Point d'apparition d'un monde neuf` (partiel) : colonne de la recherche climatique de BDS sur 68 graines sur 70, arrivée au même bloc sur 10 graines sur 11, StartGame et Respawn comme BDS ; sous un arbre BDS tire une colonne au hasard, mc-rs prend la plus proche
-- `Ticks aléatoires et croissance des cultures` (partiel) : blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)
+- `Écoulement de l'eau et de la lave` (partiel) : Les 12 scénarios de survie passent. Le banc relève encore des écarts de séchage, de mélange et de butin. Dans le Nether, six cases sur 151 prennent une profondeur intermédiaire différente.
 - `Chargement et envoi des chunks au joueur` (partiel) : plus de colonne vide dans la vue : une colonne sortie de la vue est oubliée et renvoyée à son retour, publication centrée sur le milieu du chunk du joueur comme BDS (vols droit, aller-retour, zigzag, sprint et téléportations de chunks-vol réussis sur mc-rs et sur BDS, 19 décembre) ; reste le carré : BDS envoie tout le carré de demi-côté R chunks, mc-rs le cercle, car avec le carré le vol de 30 bots de bds-capture load tombe à 15,5 à 17,3 TPS (à reprendre quand il tiendra 20 TPS) ; harnais surface, colonne-0-0 et bedrock échoués (génération : bedrock du fond et relief) ; 70 à 79 % des chunks de BDS livrés pendant un vol de 30 joueurs
 - `Explosion d'un creeper : nombre d'objets lâchés, intermittent` (partiel) : survie-regles/creeper-decroissance compare un nombre d'objets tiré au hasard, à 8 près : le 22/12/2026, échec dans la suite entière (10 chez BDS, 22 chez mc-rs), réussite rejoué seul (13 et 15). Cause non établie ; 22 dépasse ce que la chute d'un bloc sur trois laisse attendre. Au prochain échec, garder mcrs_creeper-decroissance.jsonl avant de rejouer, puis comparer la moyenne de plusieurs explosions
 
 ### Mécaniques : Joueur
 
 - `Mouvement du joueur tenu par le serveur` (partiel) : téléportation, changement de dimension, lit et recul corrigés comme BDS (en marche) ; marche, sprint, pas de côté, diagonale, saut tenu, accroupi, nage dans l'eau et dans la lave, nage en sprint, échelle et liane, échafaudage, colonnes de bulles, glace, slime et miel, effets de vitesse, de lenteur, de saut, de lévitation et de chute lente menés par le serveur et corrigés comme BDS derrière [movement] simulate_players, coupé par défaut : suites marche 16 harnais sur 18, nage 18 sur 24, echelles 8 sur 9, effets-mouvement 8 sur 10, glace 4 sur 6, slime-miel 7 sur 11, echafaudage-mouvement 7 sur 9, bulles 4 sur 6 ; restent la marche lente et la glissade d'un client immobile (sur le sol, sur la glace, sur le slime et le miel, dans l'eau, sur l'échelle, en lévitation, en descente dans l'échafaudage, dans une colonne de bulles à la surface et au fond), la hauteur de 0,6 du nageur, la chute après une correction en l'air au saut amplifié, l'accroupi au bord d'un vide, un recul reçu touches tenues, et le serveur suit le client en vol, au rebond sur le slime, contre le flanc du miel, sur le sable des âmes et la toile ; OnGround des corrections dans l'eau et la lave pris au drapeau VerticalCollision du bot, que le vrai client ne lève pas en nageant (champ ignoré dans nage/suivre-*, à tirer de la simulation de mc-rs)
+- `Objets au sol : jeter, ramasser` (partiel) : Le jet et le ramassage passent. La terre reste parfois dans la lave coulante. Il manque des sons, et la position et la vitesse du contenu d’un sac brûlé diffèrent de BDS.
 - `Ragoût suspect : effet de chaque variante` (partiel) : seule la variante 0 (coquelicot, vision nocturne) est relevée sur BDS ; les neuf autres gardent les durées de PMMP, dont les variantes 5 et 6 (saturation, 6 ticks). Depuis que la saturation agit à chaque tick, ces 6 ticks rendent 6 points de faim : à relever avec un harnais par variante
 - `Chute lente : correction en trop, intermittente` (partiel) : effets-mouvement/suivre-chute-lente a échoué 2 fois sur 6 dans la suite entière le 22/12/2026 (une correction de position 2 entrées après le début de l'étape), 0 fois sur 5 avec le binaire précédent, 0 fois sur 6 joué seul avec chacun. Cause supposée, non mesurée : la correction envoyée toutes les 6 entrées pendant la préparation tombe parfois dans l'étape. Les relevés des échecs ont été écrasés et le banc n'enregistre pas la préparation : au prochain échec, garder mcrs_suivre-chute-lente.jsonl avant de rejouer
 

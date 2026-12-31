@@ -1,5 +1,5 @@
 {
- "date": "2026-12-28",
+ "date": "2026-12-31",
  "samples": "1.26.70.3",
  "protocol": "v1.26.70",
  "domains": {
@@ -32,8 +32,8 @@
    "absent": 0
   },
   "Blocs": {
-   "vérifié": 580,
-   "fait": 903,
+   "vérifié": 586,
+   "fait": 897,
    "partiel": 10,
    "à évaluer": 0,
    "absent": 0
@@ -102,9 +102,9 @@
    "absent": 0
   },
   "Mécaniques : Joueur": {
-   "vérifié": 20,
+   "vérifié": 19,
    "fait": 0,
-   "partiel": 3,
+   "partiel": 4,
    "à évaluer": 0,
    "absent": 0
   },
@@ -262,7 +262,7 @@
    "id": "RemoveActor (14)",
    "status": "vérifié",
    "detail": "utilisé par le serveur (REMOVE_ACTOR)",
-   "evidence": "banc : survie-blocs/peche"
+   "evidence": "banc : objets-brules/feu"
   },
   {
    "domain": "Paquets",
@@ -3627,7 +3627,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:air",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -4615,8 +4615,8 @@
    "domain": "Blocs",
    "id": "minecraft:bubble_column",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : [0].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bubble_column[drag_down=0]\"",
-   "evidence": "banc : blocs-masse/techniques"
+   "detail": "drops repris de PMMP. Écarts en jeu sur colonnes-de-bulles/eau-apres-base, colonnes-de-bulles/trouee, colonnes-de-bulles/cochon-monte",
+   "evidence": "banc : blocs-masse/techniques, doc 38, Liquides et colonnes de bulles"
   },
   {
    "domain": "Blocs",
@@ -7274,7 +7274,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:end_portal",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -7527,15 +7527,15 @@
    "domain": "Blocs",
    "id": "minecraft:flowing_lava",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
-   "evidence": "banc : blocs-masse/techniques"
+   "detail": "drops repris de PMMP. Écarts en jeu sur objets-brules/lave-coulante, liquides/source-lave-retiree, liquides/lave-sur-eau, liquides/eau-tombe-sur-lave",
+   "evidence": "banc : blocs-masse/techniques, doc 38, Liquides et colonnes de bulles"
   },
   {
    "domain": "Blocs",
    "id": "minecraft:flowing_water",
    "status": "partiel",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; écart avec BDS : changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
-   "evidence": "banc : blocs-masse/techniques"
+   "detail": "drops repris de PMMP. Écarts en jeu sur liquides-nether/eau-evaporee, liquides/source-retiree, liquides/eau-tombe-sur-lave, liquides/casse-eau",
+   "evidence": "banc : blocs-masse/techniques, doc 38, Liquides et colonnes de bulles"
   },
   {
    "domain": "Blocs",
@@ -8569,7 +8569,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:lava",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -9270,7 +9270,7 @@
    "domain": "Blocs",
    "id": "minecraft:magma",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/pierres-du-nether-1"
   },
   {
@@ -10984,7 +10984,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:portal",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -12056,7 +12056,7 @@
    "domain": "Blocs",
    "id": "minecraft:soul_sand",
    "status": "vérifié",
-   "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops relevés sur BDS ; pose et casse conformes à BDS",
+   "detail": "comportement codé ; drops relevés sur BDS ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/pierres-du-nether-2"
   },
   {
@@ -12839,7 +12839,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:unknown",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -13042,7 +13042,7 @@
   {
    "domain": "Blocs",
    "id": "minecraft:water",
-   "status": "fait",
+   "status": "vérifié",
    "detail": "absent de la table des comportements : bloc simple, traité ailleurs (liquide, panneau…) ou manquant ; drops repris de PMMP ; pose et casse conformes à BDS",
    "evidence": "banc : blocs-masse/techniques"
   },
@@ -14373,7 +14373,7 @@
    "domain": "Objets",
    "id": "minecraft:bundle",
    "status": "partiel",
-   "detail": "sac, écart avec BDS (bruler : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas. AddItemActor : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs (5 éc)",
+   "detail": "sac, écart avec BDS (bruler : Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse sé)",
    "evidence": "banc : sacs/bruler"
   },
   {
@@ -35491,9 +35491,9 @@
   {
    "domain": "Mécaniques : Monde",
    "id": "Écoulement de l'eau et de la lave",
-   "status": "vérifié",
-   "detail": "12 harnais sur 12",
-   "evidence": "banc : survie-liquides/eau-etalee"
+   "status": "partiel",
+   "detail": "Les 12 scénarios de survie passent. Le banc relève encore des écarts de séchage, de mélange et de butin. Dans le Nether, six cases sur 151 prennent une profondeur intermédiaire différente.",
+   "evidence": "banc : survie-liquides, liquides, liquides-nether"
   },
   {
    "domain": "Mécaniques : Monde",
@@ -35505,9 +35505,9 @@
   {
    "domain": "Mécaniques : Monde",
    "id": "Ticks aléatoires et croissance des cultures",
-   "status": "partiel",
-   "detail": "blé, cannes, cactus et arbres vérifiés ; citrouilles et pastèques échouent (côté du fruit)",
-   "evidence": "banc : survie-cultures/rythme-ble"
+   "status": "vérifié",
+   "detail": "Les cinq tests des fruits passent, dont les sols et la présence d’un fruit voisin. Les 13 scénarios de survie passent après une seconde mesure du feuillage et de la fonte de la glace.",
+   "evidence": "banc : fruits, survie-cultures/citrouille-pasteque, survie-cultures/rythme-ble"
   },
   {
    "domain": "Mécaniques : Monde",
@@ -35645,9 +35645,9 @@
   {
    "domain": "Mécaniques : Joueur",
    "id": "Objets au sol : jeter, ramasser",
-   "status": "vérifié",
-   "detail": "",
-   "evidence": "banc : objets-au-sol/ramasser-objet-jete"
+   "status": "partiel",
+   "detail": "Le jet et le ramassage passent. La terre reste parfois dans la lave coulante. Il manque des sons, et la position et la vitesse du contenu d’un sac brûlé diffèrent de BDS.",
+   "evidence": "banc : objets-au-sol, objets-brules/lave-coulante, sacs/bruler"
   },
   {
    "domain": "Mécaniques : Joueur",

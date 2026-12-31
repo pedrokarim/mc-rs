@@ -7,7 +7,7 @@
  },
  "air": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -268,14 +268,9 @@
  },
  "bubble_column": {
   "harness": "techniques",
-  "harness_passed": false,
-  "status": "écart",
-  "diffs": [
-   "changements : [0].Block : BDS = \"minecraft:air\", mc-rs = \"minecraft:bubble_column[drag_down=0]\"",
-   "réponses des commandes : [5].OutputMessages[0].Message : BDS = \"commands.setblock.noChange\", mc-rs = \"commands.setblock.success\"",
-   "réponses des commandes : [5].OutputMessages[0].Success : BDS = false, mc-rs = true",
-   "réponses des commandes : [5].SuccessCount : BDS = 0, mc-rs = 1"
-  ]
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
  },
  "bubble_coral_block": {
   "harness": "coraux-1",
@@ -1668,7 +1663,7 @@
  },
  "end_portal": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -1752,23 +1747,15 @@
  },
  "flowing_lava": {
   "harness": "techniques",
-  "harness_passed": false,
-  "status": "écart",
-  "diffs": [
-   "changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
-   "changements : [0].Block : BDS = \"minecraft:lava[liquid_depth=0]\", mc-rs = \"minecraft:flowing_lava[liquid_depth=0]\"",
-   "changements : [1] : seulement chez BDS : {\"Block\":\"minecraft:lava[liquid_depth=0]\",\"Position\":[3,200,-3],\"Tick\":0}"
-  ]
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
  },
  "flowing_water": {
   "harness": "techniques",
-  "harness_passed": false,
-  "status": "écart",
-  "diffs": [
-   "changements : (liste) : 2 élément(s) chez BDS, 1 chez mc-rs",
-   "changements : [0].Block : BDS = \"minecraft:water[liquid_depth=0]\", mc-rs = \"minecraft:flowing_water[liquid_depth=0]\"",
-   "changements : [1] : seulement chez BDS : {\"Block\":\"minecraft:water[liquid_depth=0]\",\"Position\":[3,200,-1],\"Tick\":0}"
-  ]
+  "harness_passed": true,
+  "status": "conforme",
+  "diffs": []
  },
  "frog_spawn": {
   "harness": "plantes-1",
@@ -2153,7 +2140,7 @@
  },
  "lava": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -2837,7 +2824,7 @@
  },
  "portal": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -3317,7 +3304,7 @@
  },
  "unknown": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },
@@ -3347,7 +3334,7 @@
  },
  "water": {
   "harness": "techniques",
-  "harness_passed": false,
+  "harness_passed": true,
   "status": "conforme",
   "diffs": []
  },

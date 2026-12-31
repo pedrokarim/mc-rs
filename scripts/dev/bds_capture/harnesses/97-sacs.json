@@ -1430,7 +1430,7 @@
           "inventory": true
         }
       ],
-      "known": "Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas."
+      "known": "Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse séparément avec une tolérance de 0,05."
     }
   ]
 }
