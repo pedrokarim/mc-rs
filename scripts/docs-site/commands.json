@@ -320,10 +320,10 @@
   },
   "usage": "/editor-allowlist <action>",
   "forms": 1,
-  "group": "other",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "effect",
@@ -460,10 +460,10 @@
   },
   "usage": "/gametest <mode>",
   "forms": 10,
-  "group": "other",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "gc",
@@ -770,10 +770,10 @@
   },
   "usage": "/place <action> <feature> [position]",
   "forms": 4,
-  "group": "other",
+  "group": "structures",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "playanimation",
@@ -868,10 +868,10 @@
   },
   "usage": "/reloadpacketlimitconfig",
   "forms": 1,
-  "group": "other",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "replaceitem",
@@ -966,10 +966,10 @@
   },
   "usage": "/script <mode> <action>",
   "forms": 7,
-  "group": "other",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "scriptevent",
@@ -1022,10 +1022,10 @@
   },
   "usage": "/serveridentity <action>",
   "forms": 1,
-  "group": "other",
+  "group": "server",
   "op": true,
   "origin": "vanilla",
-  "handled": false
+  "handled": true
  },
  {
   "name": "setblock",

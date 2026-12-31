@@ -1,4 +1,9 @@
 {
+"gameTest.error.missingStructure": "Couldn't find any structure block within %s radius",
+"gameTest.error.cannotFindStuctureBlockContainingBlock": "Can't find a structure block that contains the targeted pos %s, %s, %s",
+"gameTest.error.cannotFindLookedAtBlock": "Can't find the block you're looking at",
+"gameTest.error.testMissing": "Could not find test with name '%s'.",
+"gameTest.error.noTestsFound": "No tests found for tag '%s'",
 "chat.type.achievement": "%s has just earned the achievement %s",
 "chat.type.achievement.taken": "%s has lost the achievement %s",
 "chat.type.admin": "[%s: %s]",

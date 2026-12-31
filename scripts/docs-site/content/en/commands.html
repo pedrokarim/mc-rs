@@ -37,9 +37,9 @@ console.</p>
 reads "Set the time to 1000". The keys and parameters of each reply were captured on BDS by the parity bench, as were
 the syntax error messages.</p>
 
-<p>The six commands announced without being run (<code>/editor-allowlist</code>, <code>/gametest</code>,
-<code>/place</code>, <code>/reloadpacketlimitconfig</code>, <code>/script</code>, <code>/serveridentity</code>)
-reply "Not implemented": they depend on Mojang's editor, tests or scripting, which MC-RS does not have.</p>
+<p><code>/place</code> supports two structure families and two plants. <code>/gametest</code> uses an
+empty registry and <code>/script</code> measures native events. JavaScript and Editor mode remain
+unavailable. The console can manage the server key with <code>/serveridentity</code> when NetherNet is active.</p>
 
 <h2 id="entites">Summoned entities and selectors</h2>
 

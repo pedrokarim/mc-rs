@@ -28,6 +28,10 @@ pub struct CommandTile {
     pub next_tick: Vec<(u32, Vec<u8>)>,
 }
 
+pub fn initial_nbt(id: u32) -> Option<NbtCompound> {
+    Some(TABLE.get(super::state::name(id))?.nbt.clone())
+}
+
 struct Entry {
     nbt: NbtCompound,
     /// BDS met la position (`x`, `y`, `z`) dans la tuile ; pas pour le crafteur ni le générateur d'épreuve.

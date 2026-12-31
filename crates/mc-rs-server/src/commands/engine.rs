@@ -133,6 +133,37 @@ pub fn run_line(
         .unwrap_or_default()
         .to_ascii_lowercase();
 
+    // A block has no console or plugin authority, including through an alias.
+    if cx.origin.kind == super::OriginKind::Block
+        && (system.map.command_owner(&label).is_some()
+            || !matches!(
+                label.as_str(),
+                "setblock"
+                    | "fill"
+                    | "clone"
+                    | "testforblock"
+                    | "testforblocks"
+                    | "testfor"
+                    | "say"
+                    | "tellraw"
+                    | "title"
+                    | "titleraw"
+                    | "playsound"
+                    | "particle"
+                    | "give"
+                    | "effect"
+                    | "scoreboard"
+                    | "time"
+                    | "weather"
+                    | "summon"
+                    | "tp"
+                    | "teleport"
+            ))
+    {
+        cx.out
+            .error("commands.generic.error.permissions", vec![label]);
+        return;
+    }
     if vanilla::is_help(&label) && system.map.command_owner(&label).is_none() {
         let mut env = Env {
             system,

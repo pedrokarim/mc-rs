@@ -611,7 +611,7 @@ pub fn tickingarea(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand
 
 /// `/scriptevent <espace:identifiant> <message>` : accepté et journalisé (mc-rs n'exécute pas de
 /// scripts).
-pub fn scriptevent(_env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
+pub fn scriptevent(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let id = parsed.text("messageId").unwrap_or_default().to_string();
     let message = parsed.text("message").unwrap_or_default().to_string();
     let valid = id
@@ -628,6 +628,13 @@ pub fn scriptevent(_env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedComman
             vec![MAX_SCRIPT_MESSAGE.to_string()],
         );
         return;
+    }
+    let state = env.rt.command_state();
+    for capture in [&mut state.profiler, &mut state.diagnostics]
+        .into_iter()
+        .flatten()
+    {
+        capture.event(message.len());
     }
     tracing::info!("[scriptevent] {id} : {message}");
     // Texte brut de BDS (pas une clé de traduction) : le `%%s` est littéral.

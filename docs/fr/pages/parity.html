@@ -278,9 +278,9 @@ UpdateBlock : [<span class="tok-n">3</span>] : seulement chez BDS : {<span class
 
 <h2 id="resultats">Où en est MC-RS</h2>
 
-<p>Le banc compte 114 suites. 72 ont un rapport de lancement complet dans le dépôt :
-1 127 harnais sur 1 174 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
-le dernier lancement complet et le date du jour où son rapport a été écrit. Les 42 autres ont été
+<p>Le banc compte 149 suites. 98 ont un rapport de lancement complet dans le dépôt :
+1 369 harnais sur 1 432 y donnent les mêmes paquets que BDS. Pour chaque suite, le tableau prend
+le dernier lancement complet et le date du jour où son rapport a été écrit. Les 51 autres ont été
 lancées pendant leur chantier, mais leur résultat n'est écrit qu'en texte, dans <code>dev-docs/38-PARITE-BDS.md</code> :
 elles sont listées sans chiffre.</p>
 
@@ -386,7 +386,7 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Mobs et combat<span class="cfg-count">139 harnais identiques sur 142</span></summary>
+<summary>Mobs et combat<span class="cfg-count">141 harnais identiques sur 142</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
@@ -398,7 +398,7 @@ elles sont listées sans chiffre.</p>
 <tr class="bench__none"><td><code>equipement-des-mobs</code></td><td class="num">3 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>monstres</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>16 décembre</td></tr>
 <tr><td><code>wither</code></td><td class="num"><span class="state state--ok">11 / 11</span></td><td>17 décembre</td></tr>
-<tr><td><code>wither-restes</code></td><td class="num"><span class="state state--warn">7 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>ruees</code> : Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié…</li><li><code>ruees-sans-cible</code> : Ruées du wither non portées. BDS 1.26.52.3 décompilé : après le quatrième crâne d'une série sur deux, ruée 40 ticks plus tard (80 sous la moitié de la vie), ou tout de suite si sa cible le blesse à plus de 30 blocs. Au-dessus de la moitié…</li></ul></td></tr>
+<tr><td><code>wither-restes</code></td><td class="num"><span class="state state--ok">9 / 9</span></td><td>18 décembre</td></tr>
 <tr class="bench__none"><td><code>volants</code></td><td class="num">7 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>volants-restes</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
 <tr><td><code>cavalier</code></td><td class="num"><span class="state state--ok">4 / 4</span></td><td>17 décembre</td></tr>
@@ -412,19 +412,19 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Villages, patrouilles et raids<span class="cfg-count">17 harnais identiques sur 20</span></summary>
+<summary>Villages, patrouilles et raids<span class="cfg-count">20 harnais identiques sur 20</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
 <tr class="bench__none"><td><code>villages</code></td><td class="num">8 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
-<tr><td><code>villages-restes</code></td><td class="num"><span class="state state--warn">4 / 6</span></td><td>18 décembre<ul class="bench__gaps"><li><code>poursuite-noye</code> : Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites…</li><li><code>poursuite-zombie</code> : Le villageois de BDS s'arrête par moments entre deux fuites alors que le mort-vivant est à moins de 5 blocs, et reçoit son premier coup 7 s après l'apparition en moyenne (un sur huit n'est pas touché) ; celui de mc-rs enchaîne les fuites…</li></ul></td></tr>
+<tr><td><code>villages-restes</code></td><td class="num"><span class="state state--ok">6 / 6</span></td><td>22 décembre</td></tr>
 <tr class="bench__none"><td><code>rassemblement</code></td><td class="num">2 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>zombification</code></td><td class="num">5 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>echanges</code></td><td class="num">14 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>patrouilles</code></td><td class="num"><span class="state state--ok">4 / 4</span></td><td>16 décembre</td></tr>
 <tr><td><code>patrouilles-apparition</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>16 décembre</td></tr>
-<tr><td><code>raids</code></td><td class="num"><span class="state state--warn">4 / 5</span></td><td>18 décembre<ul class="bench__gaps"><li><code>defaite</code> : pillards en fête : 2 valeur(s) chez BDS, 3 chez mc-rs (2 écarts)</li></ul></td></tr>
+<tr><td><code>raids</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>22 décembre</td></tr>
 <tr><td><code>raids-facile</code></td><td class="num"><span class="state state--ok">1 / 1</span></td><td>16 décembre</td></tr>
 <tr><td><code>raids-difficile</code></td><td class="num"><span class="state state--ok">1 / 1</span></td><td>16 décembre</td></tr>
 </tbody>
@@ -432,12 +432,12 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Monde<span class="cfg-count">142 harnais identiques sur 151</span></summary>
+<summary>Monde<span class="cfg-count">141 harnais identiques sur 147</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
-<tr><td><code>chunks</code></td><td class="num"><span class="state state--warn">1 / 4</span></td><td>5 décembre<ul class="bench__gaps"><li><code>surface</code> : Génération : relief et végétation de mc-rs différents de BDS sur une partie des colonnes. surface [-16 -64 -16] à [31 319 31] : [1] : BDS = &quot;-16 -15 : y = 68 minecraft:grass_block&quot;, mc-rs = &quot;-16 -15 : y = 69 minecraft:short_grass&quot; (1574…</li><li><code>colonne-0-0</code> : Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs) et écarts de relief. blocs [0 -64 0] à [15 319 15] : [61] : BDS = &quot;0 -3 0 minecraft:sulfur&quot;, mc-rs = &quot;0 -3 0 minecraft:deepslate[pillar_axis=\&quot;y\&quot;]&quot; (4800…</li><li><code>bedrock</code> : Génération : couche de bedrock du fond absente (deepslate en y = -63 chez mc-rs). blocs [0 -64 0] à [15 -60 15] : [477] : BDS = &quot;5 -62 15 minecraft:deepslate[pillar_axis=\&quot;y\&quot;]&quot;, mc-rs = &quot;5 -62 15 minecraft:tuff&quot; (38 écarts)</li></ul></td></tr>
+<tr class="bench__none"><td><code>chunks</code></td><td class="num">5 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr><td><code>biomes</code></td><td class="num"><span class="state state--warn">141 / 147</span></td><td>17 décembre<ul class="bench__gaps"><li><code>colonne-cherry_grove</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-552 106 536] à [-536 106 552] : [0] : BDS = &quot;-552 106 536 192&quot;, mc-rs = &quot;-552 106…</li><li><code>colonne-deep_dark</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-1752 -59 728] à [-1736 -59 744] : [4] : BDS = &quot;-1744 -59 736 190&quot;, mc-rs = &quot;-1744…</li><li><code>colonne-dripstone_caves</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-248 -11 -120] à [-232 -11 -104] : [3] : BDS = &quot;-240 -11 -120 7&quot;, mc-rs = &quot;-240 -11…</li><li><code>colonne-frozen_river</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [152 63 2008] à [168 63 2024] : [4] : BDS = &quot;160 63 2016 11&quot;, mc-rs = &quot;160 63 2016 7&quot;</li><li><code>colonne-mesa_bryce</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-232 67 -2472] à [-216 67 -2456] : [8] : BDS = &quot;-216 67 -2456 2&quot;, mc-rs = &quot;-216 67…</li><li><code>colonne-warm_ocean</code> : Point de /locate au bord du biome (premier point touché par la recherche) : une colonne du bord diffère, comme les 3 % de frontières de la doc 14. biomes [-104 63 -1128] à [-88 63 -1112] : [5] : BDS = &quot;-96 63 -1112 42&quot;, mc-rs = &quot;-96 63…</li></ul></td></tr>
 <tr class="bench__none"><td><code>butin-1</code></td><td class="num">27 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
 <tr class="bench__none"><td><code>butin-2</code></td><td class="num">27 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
@@ -452,11 +452,31 @@ elles sont listées sans chiffre.</p>
 </div>
 </details>
 <details class="cfg-section bench">
-<summary>Autres suites<span class="cfg-count">194 harnais identiques sur 220</span></summary>
+<summary>Autres suites<span class="cfg-count">432 harnais identiques sur 482</span></summary>
 <div class="table-wrap">
 <table class="table">
 <thead><tr><th>Suite</th><th class="num">Identiques</th><th>Relevé et écarts</th></tr></thead>
 <tbody>
+<tr class="bench__none"><td><code>chunks-vol</code></td><td class="num">5 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>objets-brules</code></td><td class="num"><span class="state state--warn">6 / 10</span></td><td>31 décembre<ul class="bench__gaps"><li><code>lave</code> : sons et effets : absent de mc-rs : LevelSoundEvent (après (début))</li><li><code>lave-coulante</code> : RemoveActor : (liste) : 1 élément(s) chez BDS, 0 chez mc-rs (10 écarts)</li><li><code>netherite</code> : réponses de testfor : [2].OutputMessages[0].Parameters[0] : BDS = &quot;Ancient Debris, Block of Netherite&quot;, mc-rs = &quot;Block of Netherite, Ancient Debris&quot; (3 écarts)</li><li><code>sans-degat</code> : sons et effets : absent de mc-rs : LevelSoundEvent (après (début))</li></ul></td></tr>
+<tr><td><code>liquides-nether</code></td><td class="num"><span class="state state--warn">4 / 5</span></td><td>31 décembre<ul class="bench__gaps"><li><code>eau-evaporee</code> : changements [-8 64 -4] à [8 64 4] : (liste) : 162 élément(s) chez BDS, 156 chez mc-rs (345 écarts)</li></ul></td></tr>
+<tr><td><code>liquides</code></td><td class="num"><span class="state state--warn">16 / 21</span></td><td>31 décembre<ul class="bench__gaps"><li><code>source-retiree</code> : changements [-9 200 -9] à [9 200 9] : [18].Tick : BDS = 20, mc-rs = 25</li><li><code>source-lave-retiree</code> : changements [-9 200 -9] à [9 200 9] : [22].Tick : BDS = 60, mc-rs = 88</li><li><code>lave-sur-eau</code> : changements [-5 199 -5] à [5 202 11] : (liste) : 55 élément(s) chez BDS, 53 chez mc-rs (90 écarts)</li><li><code>eau-tombe-sur-lave</code> : changements [-14 199 -6] à [14 203 6] : (liste) : 404 élément(s) chez BDS, 398 chez mc-rs (150 écarts)</li><li><code>casse-eau</code> : objets lâchés : (liste) : 7 élément(s) chez BDS, 6 chez mc-rs (17 écarts)</li></ul></td></tr>
+<tr><td><code>fruits</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>31 décembre</td></tr>
+<tr class="bench__none"><td><code>apparition-debut-1</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr class="bench__none"><td><code>apparition-debut-2</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr class="bench__none"><td><code>apparition-debut-3</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr class="bench__none"><td><code>apparition-debut-4</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>apparition-dimensions</code></td><td class="num"><span class="state state--warn">2 / 5</span></td><td>22 décembre<ul class="bench__gaps"><li><code>soulsand-valley</code> : place dans le bloc 0.00 0.00 : BDS 20 tirages sur 92, mc-rs 0 sur 76 (p = 9.1e-06) ; taille du groupe zombie_pigman : moyenne BDS 1 (17 valeurs, de 1 à 1), mc-rs 2.42 (12 valeurs, de 2 à 4)</li><li><code>crimson-forest</code> : trop peu de groupes pour conclure : BDS 42, mc-rs 37, il en faut 40</li><li><code>the-end</code> : débit : BDS 2.62 groupes/s, mc-rs 1.25 (p = 7.8e-08) ; place dans le bloc 0.49 0.49 : BDS 61 tirages sur 157, mc-rs 75 sur 75 (p = 5.8e-08) ; taille du groupe enderman : moyenne BDS 1.41 (157 valeurs, de 1 à 4), mc-rs 3.52 (75 valeurs, de…</li></ul></td></tr>
+<tr><td><code>apparition-grottes</code></td><td class="num"><span class="state state--warn">0 / 4</span></td><td>22 décembre<ul class="bench__gaps"><li><code>lush-caves</code> : trop peu de groupes pour conclure : BDS 22, mc-rs 57, il en faut 40</li><li><code>dripstone-caves</code> : trop peu de groupes pour conclure : BDS 37, mc-rs 50, il en faut 40</li><li><code>sulfur-caves</code> : trop peu de groupes pour conclure : BDS 50, mc-rs 28, il en faut 40</li><li><code>ice-caves</code> : trop peu de groupes pour conclure : BDS 28, mc-rs 34, il en faut 40</li></ul></td></tr>
+<tr><td><code>apparition-jour-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>22 décembre</td></tr>
+<tr><td><code>apparition-jour</code></td><td class="num"><span class="state state--ok">6 / 6</span></td><td>22 décembre</td></tr>
+<tr class="bench__none"><td><code>apparition-nether-sans-retrait</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>apparition-nuit</code></td><td class="num"><span class="state state--warn">5 / 8</span></td><td>22 décembre<ul class="bench__gaps"><li><code>desert</code> : trop peu de groupes pour conclure : BDS 33, mc-rs 37, il en faut 40</li><li><code>mangrove-swamp</code> : trop peu de groupes pour conclure : BDS 64, mc-rs 37, il en faut 40</li><li><code>frozen-ocean</code> : débit : BDS 1.27 groupes/s, mc-rs 2.52 (p = 7.2e-07) ; drowned sur minecraft:stone : BDS 11 tirages sur 76, mc-rs 0 sur 151 (p = 5.9e-06)</li></ul></td></tr>
+<tr class="bench__none"><td><code>apparition-plage-sans-retrait</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr class="bench__none"><td><code>apparition-plage</code></td><td class="num">1 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>patrouilles-marche</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>22 décembre</td></tr>
+<tr><td><code>raids-joueur</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>22 décembre</td></tr>
+<tr><td><code>raids-redemarrage</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>22 décembre</td></tr>
 <tr><td><code>dragon</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>17 décembre</td></tr>
 <tr><td><code>nuages</code></td><td class="num"><span class="state state--warn">2 / 3</span></td><td>18 décembre<ul class="bench__gaps"><li><code>persistant-degats</code> : Attributs du joueur : au premier coup, BDS envoie ses 14 attributs (faim, saturation, niveau…) avec la vie, mc-rs la vie seule ; à la régénération naturelle qui suit, BDS envoie la vie seule puis la vie, l'épuisement et la saturation…</li></ul></td></tr>
 <tr class="bench__none"><td><code>perroquet-suivi</code></td><td class="num">6 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
@@ -466,6 +486,7 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>camera</code></td><td class="num"><span class="state state--ok">12 / 12</span></td><td>17 décembre</td></tr>
 <tr><td><code>ramassage</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>17 décembre</td></tr>
 <tr><td><code>bulles</code></td><td class="num"><span class="state state--warn">4 / 6</span></td><td>18 décembre<ul class="bench__gaps"><li><code>monte-surface</code> : Quand le corps saute hors d'une colonne montante et retombe, BDS espace ses corrections de 7 à 26 entrées et mc-rs de 6, par une règle non relevée (doc 44, « Colonnes de bulles »).</li><li><code>descend-haut</code> : Au fond d'une colonne descendante, BDS envoie sa dernière correction deux entrées plus tard que mc-rs, avec un corps 0,009 au-dessus du sol, par une règle non relevée (doc 44, « Colonnes de bulles »). bot mort sur BDS (6 écarts)</li></ul></td></tr>
+<tr><td><code>colonnes-de-bulles</code></td><td class="num"><span class="state state--warn">16 / 19</span></td><td>31 décembre<ul class="bench__gaps"><li><code>eau-apres-base</code> : changements [10 188 0] à [10 202 0] : (liste) : 10 élément(s) chez BDS, 20 chez mc-rs (20 écarts)</li><li><code>trouee</code> : changements [10 188 0] à [10 202 0] : (liste) : 4 élément(s) chez BDS, 7 chez mc-rs (12 écarts)</li><li><code>cochon-monte</code> : réponses de testfor : [1].OutputMessages[0].Message : BDS = &quot;commands.testfor.success&quot;, mc-rs = &quot;commands.generic.noTargetMatch&quot; (5 écarts)</li></ul></td></tr>
 <tr><td><code>echafaudage-mouvement</code></td><td class="num"><span class="state state--warn">7 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>descend-dedans</code> : BDS corrige un client immobile qui descend tous les 0,75 de hauteur, mc-rs tous les 0,9 (vitesse de 0,15 par entrée, la même chez les deux quand le client bouge, harnais descend-vite-*) : la règle de BDS pour un client immobile n'est pas…</li><li><code>descend-dessus</code> : même écart que descend-dedans.</li></ul></td></tr>
 <tr><td><code>echelles</code></td><td class="num"><span class="state state--warn">8 / 9</span></td><td>18 décembre<ul class="bench__gaps"><li><code>echelle-glisse</code> : mc-rs reprend toujours un client immobile qui descend de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse glisser et le corrige (règle de la marche lente, doc 44, Joueur à pied).</li></ul></td></tr>
 <tr><td><code>effets-mouvement</code></td><td class="num"><span class="state state--warn">8 / 10</span></td><td>18 décembre<ul class="bench__gaps"><li><code>saut-2</code> : à la troisième correction, le corps de BDS est 0,35 plus haut que celui de mc-rs, à la même vitesse : la chute qui suit une correction en l'air n'est pas expliquée (doc 44, Joueur à pied).</li><li><code>levitation</code> : mc-rs reprend toujours un client immobile qui monte de moins de 0,1 par entrée ; BDS le reprend un temps, puis le corrige toutes les 16 entrées (règle de la marche lente, doc 44, Joueur à pied).</li></ul></td></tr>
@@ -475,11 +496,25 @@ elles sont listées sans chiffre.</p>
 <tr><td><code>nage</code></td><td class="num"><span class="state state--warn">18 / 24</span></td><td>18 décembre<ul class="bench__gaps"><li><code>fond-avant</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau).</li><li><code>fond-avant-saut</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau). BDS ne reprend pas toujours le x du client pendant la…</li><li><code>surface-immobile</code> : mc-rs reprend toujours un client immobile qui avance de moins de 0,1 par entrée ; BDS le reprend un temps, puis le laisse et le corrige (règle non trouvée, doc 44, Joueur dans l'eau).</li><li><code>nage-sprint-monte30</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>nage-sprint-monte60</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>nage-sprint-diagonale</code> : le bot redescend au fond à moins de 0,1 par entrée après sa montée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li></ul></td></tr>
 <tr><td><code>slime-miel</code></td><td class="num"><span class="state state--warn">7 / 11</span></td><td>18 décembre<ul class="bench__gaps"><li><code>slime</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>miel</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>miel-saut</code> : sur le slime et le miel, un client immobile avance de moins de 0,1 par entrée : BDS le reprend un temps puis le lâche et le corrige, mc-rs le reprend toujours. C'est la règle de la marche lente, pas relevée (doc 44, Joueur à pied).</li><li><code>slime-chute</code> : le rebond sur le slime n'est pas relevé : mc-rs suit le client tant qu'il se dit en l'air au-dessus du slime, alors que BDS fait rebondir le corps d'un bot immobile (doc 44, Joueur à pied).</li></ul></td></tr>
 <tr><td><code>reculs</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
-<tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>17 décembre<ul class="bench__gaps"><li><code>bruler</code> : Feu : mc-rs ne brûle pas les objets au sol, le sac reste entier et son contenu n'en sort pas.</li></ul></td></tr>
+<tr><td><code>sacs</code></td><td class="num"><span class="state state--warn">16 / 17</span></td><td>31 décembre<ul class="bench__gaps"><li><code>bruler</code> : Le sac brûle et libère son contenu. La position et la vitesse initiales du contenu varient avec le jet du sac et celui des objets. Le banc compare la vitesse séparément avec une tolérance de 0,05.</li></ul></td></tr>
 <tr class="bench__none"><td><code>apparition</code></td><td class="num">3 harnais</td><td>Pas de rapport complet dans le dépôt</td></tr>
+<tr><td><code>command-blocks</code></td><td class="num"><span class="state state--ok">7 / 7</span></td><td></td></tr>
 <tr><td><code>montures</code></td><td class="num"><span class="state state--warn">9 / 11</span></td><td>18 décembre<ul class="bench__gaps"><li><code>reculer</code> : Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108…</li><li><code>tourner</code> : Le bot reste à l'endroit du clic sans prédire le bateau : quand le bateau s'en éloigne de moins de 0,1 bloc, BDS reprend la position du client selon une règle liée au mouvement (un tick sur deux en marche arrière ; 0,096 repris et 0,108…</li></ul></td></tr>
 <tr><td><code>pinceau</code></td><td class="num"><span class="state state--ok">8 / 8</span></td><td>17 décembre</td></tr>
 <tr><td><code>butin-petits</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>18 décembre</td></tr>
+<tr><td><code>commandes-blocks</code></td><td class="num"><span class="state state--ok">11 / 11</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-effect</code></td><td class="num"><span class="state state--ok">10 / 10</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-enchant</code></td><td class="num"><span class="state state--ok">13 / 13</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-execute</code></td><td class="num"><span class="state state--ok">20 / 20</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-gamemode</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-gamerule</code></td><td class="num"><span class="state state--ok">9 / 9</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-give</code></td><td class="num"><span class="state state--ok">13 / 13</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-kill</code></td><td class="num"><span class="state state--ok">2 / 2</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-rapide</code></td><td class="num"><span class="state state--ok">36 / 36</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-summon</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-time</code></td><td class="num"><span class="state state--ok">18 / 18</span></td><td>22 décembre</td></tr>
+<tr><td><code>commandes-tp</code></td><td class="num"><span class="state state--warn">14 / 15</span></td><td>22 décembre<ul class="bench__gaps"><li><code>teleport-11</code> : MovePlayer : [3].OnGround : BDS = true, mc-rs = false (8 écarts)</li></ul></td></tr>
+<tr><td><code>commandes-weather</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>22 décembre</td></tr>
 <tr><td><code>reglages-serveur-2</code></td><td class="num"><span class="state state--ok">3 / 3</span></td><td>18 décembre</td></tr>
 <tr><td><code>reglages-serveur</code></td><td class="num"><span class="state state--ok">5 / 5</span></td><td>18 décembre</td></tr>
 <tr><td><code>succes</code></td><td class="num"><span class="state state--ok">14 / 14</span></td><td>18 décembre</td></tr>
@@ -499,7 +534,7 @@ noté comme choix assumé.</p>
 <p>Trois relevés comparent chaque élément d'une liste de Mojang plutôt qu'un scénario :</p>
 
 <ul>
-  <li>les blocs sans comportement propre, posés par <code>/setblock</code> et par le joueur puis cassés : 589
+  <li>les blocs sans comportement propre, posés par <code>/setblock</code> et par le joueur puis cassés : 592
   sur 599 ont toutes leurs comparaisons identiques (<code>dev-docs/inventaire/blocs-masse.json</code>) ;</li>
   <li>les tables de butin hors blocs, tirées 300 fois chacune par <code>/loot</code> et comparées en fréquence :
   212 sur 212 ;</li>

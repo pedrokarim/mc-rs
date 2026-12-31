@@ -38,7 +38,80 @@ pub struct OperatorIdentity {
     domain: String,
 }
 
+#[derive(Clone)]
+pub struct SavedIdentity {
+    path: std::path::PathBuf,
+    active: std::sync::Arc<OperatorIdentity>,
+}
+
+impl std::fmt::Debug for SavedIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SavedIdentity")
+    }
+}
+
+impl SavedIdentity {
+    pub(crate) fn new(path: std::path::PathBuf, active: std::sync::Arc<OperatorIdentity>) -> Self {
+        Self { path, active }
+    }
+
+    pub fn exists(&self) -> std::io::Result<bool> {
+        self.path.try_exists()
+    }
+
+    fn matches_active(&self) -> std::io::Result<()> {
+        if !self.path.symlink_metadata()?.file_type().is_file() {
+            return Err(std::io::Error::other("Not a regular key file"));
+        }
+        let pem = std::fs::read_to_string(&self.path)?;
+        let key = OperatorIdentity::parse(&pem)?;
+        if key.public_key() != self.active.key.verifying_key().into() {
+            return Err(std::io::Error::other("Key file changed since startup"));
+        }
+        Ok(())
+    }
+
+    pub fn save(&self) -> std::io::Result<()> {
+        if self.exists()? {
+            return self.matches_active();
+        }
+        let key = SecretKey::from(&self.active.key);
+        Self::write_new(&self.path, &key)
+    }
+
+    fn write_new(path: &Path, key: &SecretKey) -> std::io::Result<()> {
+        use std::io::Write;
+        let pem = key
+            .to_sec1_pem(p384::pkcs8::LineEnding::LF)
+            .map_err(|_| std::io::Error::other("Key encoding failed"))?;
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir)?;
+        }
+        let mut options = std::fs::OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options.open(path)?.write_all(pem.as_bytes())
+    }
+
+    pub fn delete(&self) -> std::io::Result<()> {
+        self.matches_active()?;
+        std::fs::remove_file(&self.path)
+    }
+}
+
 impl OperatorIdentity {
+    fn parse(pem: &str) -> std::io::Result<SecretKey> {
+        SecretKey::from_sec1_pem(pem)
+            .or_else(|_| SecretKey::from_pkcs8_pem(pem))
+            .map_err(|_| {
+                std::io::Error::new(std::io::ErrorKind::InvalidData, "Invalid NetherNet key")
+            })
+    }
+
     /// Construit l'identité à partir d'une clé privée.
     pub fn new(secret: SecretKey, domain: &str) -> Self {
         let public = secret.public_key();
@@ -64,23 +137,14 @@ impl OperatorIdentity {
     /// sinon chaque joueur en HTTP clair revoit la demande de confiance (dragonfly `netherNetKey`).
     /// Accepte une clé SEC1 (`EC PRIVATE KEY`, ce qu'écrivent mc-rs et dragonfly) ou PKCS #8.
     pub fn load_or_create(path: &Path, domain: &str) -> std::io::Result<(Self, bool)> {
-        let invalid = |e: String| std::io::Error::new(std::io::ErrorKind::InvalidData, e);
         match std::fs::read_to_string(path) {
             Ok(pem) => {
-                let secret = SecretKey::from_sec1_pem(&pem)
-                    .or_else(|_| SecretKey::from_pkcs8_pem(&pem))
-                    .map_err(|e| invalid(format!("clé NetherNet illisible : {e}")))?;
+                let secret = Self::parse(&pem)?;
                 Ok((Self::new(secret, domain), false))
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let secret = SecretKey::random(&mut OsRng);
-                let pem = secret
-                    .to_sec1_pem(p384::pkcs8::LineEnding::LF)
-                    .map_err(|e| invalid(format!("encodage de la clé : {e}")))?;
-                if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-                    std::fs::create_dir_all(dir)?;
-                }
-                std::fs::write(path, pem.as_bytes())?;
+                SavedIdentity::write_new(path, &secret)?;
                 Ok((Self::new(secret, domain), true))
             }
             Err(e) => Err(e),
@@ -372,6 +436,30 @@ mod tests {
         assert!(verify_offer_at(&attr, &fps(), iat + 121).is_err());
         assert!(verify_offer_at(&attr, &fps(), iat - 60).is_ok());
         assert!(verify_offer_at(&attr, &fps(), iat - 61).is_err());
+    }
+
+    #[test]
+    fn managed_identity_does_not_replace_another_key() {
+        let path = std::env::temp_dir().join(format!(
+            "mc-rs-managed-{}-{}.pem",
+            std::process::id(),
+            unix_now()
+        ));
+        let (key, created) = OperatorIdentity::load_or_create(&path, "self").unwrap();
+        assert!(created);
+        let saved = SavedIdentity::new(path.clone(), std::sync::Arc::new(key));
+        saved.delete().unwrap();
+        assert!(!saved.exists().unwrap());
+        saved.save().unwrap();
+        saved.save().unwrap();
+        saved.delete().unwrap();
+        let (other, created) = OperatorIdentity::load_or_create(&path, "self").unwrap();
+        assert!(created);
+        assert!(saved.save().is_err());
+        assert!(saved.delete().is_err());
+        SavedIdentity::new(path, std::sync::Arc::new(other))
+            .delete()
+            .unwrap();
     }
 
     #[test]

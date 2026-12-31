@@ -22,6 +22,7 @@ mod entities;
 mod execute;
 mod functions;
 mod give;
+mod place;
 mod player;
 mod presentation;
 mod replaceitem;
@@ -29,6 +30,8 @@ mod scoreboard;
 mod server;
 mod structure;
 mod teleport;
+mod tools;
+pub(crate) use tools::Capture;
 mod world;
 
 /// Ce que voit un gestionnaire : le moteur et le serveur.
@@ -121,6 +124,12 @@ pub fn handler(name: &str) -> Option<VanillaHandler> {
         "particle" => presentation::particle,
         "sendshowstoreoffer" => presentation::sendshowstoreoffer,
         // Serveur
+        "editor-allowlist" => tools::editor_allowlist,
+        "serveridentity" => tools::identity,
+        "script" => tools::script,
+        "reloadpacketlimitconfig" => tools::limits,
+        "place" => place::place,
+        "gametest" => tools::game_test,
         "stop" => server::stop,
         "save" => server::save,
         "reload" => server::reload,
@@ -295,6 +304,11 @@ pub fn fmt2(value: f64) -> String {
 /// `{"rawtext":[{"translate":key,"with":{"rawtext":[{"text":…}]}}]}` suivi d'un saut de ligne, comme
 /// les messages de BDS aux joueurs visés.
 pub fn rawtext_translate(key: &str, params: &[String]) -> String {
+    let value = serde_json::json!({"rawtext": [translation(key, params)]});
+    format!("{value}\n")
+}
+
+pub(super) fn translation(key: &str, params: &[String]) -> serde_json::Value {
     // Sans paramètre, BDS écrit `"with":{"rawtext":null}` (relevé sur `/daylock`).
     let with = if params.is_empty() {
         serde_json::json!({ "rawtext": null })
@@ -303,8 +317,7 @@ pub fn rawtext_translate(key: &str, params: &[String]) -> String {
             "rawtext": params.iter().map(|p| serde_json::json!({"text": p})).collect::<Vec<_>>()
         })
     };
-    let value = serde_json::json!({"rawtext": [{"translate": key, "with": with}]});
-    format!("{value}\n")
+    serde_json::json!({"translate": key, "with": with})
 }
 
 /// Paquet Text (gophertunnel `packet/text.go`) : catégorie déduite du type.

@@ -1,6 +1,6 @@
 # 12 – Système de commandes
 
-mc-rs reprend les 82 commandes de BDS 1.26.70.3 (hors `gametest`) avec leur syntaxe, leurs
+mc-rs reprend les commandes de BDS 1.26.70.3 avec leur syntaxe, leurs
 sélecteurs et leurs réponses, et garde à côté ses propres commandes (`/status`, `/ban`, `/mf`…) et
 celles des plugins. La référence est BDS lui-même : catalogue relevé dans son paquet
 `AvailableCommands`, réponses relevées commande par commande avec `bds-capture`. PocketMine-MP ne sert
@@ -87,7 +87,9 @@ nouvelles et rappellent `run_line` dans un contexte enfant ; la profondeur est 
 | Module | Commandes |
 |---|---|
 | `chat` | say, me, tell (msg, w), tellraw, title, titleraw, list, help (?) |
-| `player` | gamemode, xp, effect, enchant, give, clear, kill, damage, spawnpoint, clearspawnpoint, replaceitem, recipe, inputpermission, kick, op, deop |
+| `place` | place |
+| `tools` | editor-allowlist, gametest, reloadpacketlimitconfig, script, serveridentity |
+| `player`, `effect`, `enchant`, `give`, `replaceitem` | gamemode, xp, effect, enchant, give, clear, kill, damage, spawnpoint, clearspawnpoint, replaceitem, recipe, inputpermission, kick, op, deop |
 | `entities` | ride, summon, event, loot |
 | `scoreboard` | tag, testfor, scoreboard |
 | `teleport` | teleport (tp), spreadplayers |
@@ -228,8 +230,18 @@ six préréglages de BDS.
 Chaque limite porte un commentaire `shortcut:` dans le code ; `git grep -n 'shortcut:'
 crates/mc-rs-server/src/commands` les liste.
 
-- Commandes sans gestionnaire (`commands.generic.notimplemented`) : `place`, `script`,
-  `serveridentity`, `editor-allowlist`, `reloadpacketlimitconfig`, et `gametest`, écarté.
+- Les blocs de commande exécutent des commandes directes dans les chunks chargés à quatre chunks
+  ou moins d’un joueur du monde normal. Un bloc ne peut ni déléguer une commande ni appeler un plugin.
+  Il ne dispose d’aucun droit d’administration. Les wagonnets de commande et les délais de chaîne restent à couvrir.
+- `/place` prend en charge les chambres des épreuves, les ruines de sentier, leurs pools jigsaw,
+  l’arbuste rouge et le champignon biscornu. Les règles de génération restent à ajouter.
+- `/gametest` répond avec un registre vide. `/script` mesure les événements natifs sans exécuter
+  JavaScript. Le débogueur reste fermé.
+- `/editor-allowlist reload` recharge la liste en mémoire. Le mode Éditeur reste à intégrer.
+- `/reloadpacketlimitconfig` valide les groupes de `packetlimitconfig.json` avant de remplacer
+  les limites actives. En cas d’erreur, les compteurs et les limites restent en place.
+- Avec NetherNet actif, la console peut consulter, enregistrer ou supprimer la clé du serveur
+  avec `serveridentity`. Une suppression ne change l’identité qu’au redémarrage.
 - `/summon` ne crée que des mobs : bateaux, wagonnets, TNT, supports d'armure, éclairs et projectiles
   répondent `commands.summon.failed`.
 - `/event` reconnaît les événements de la définition de l'entité sans appliquer leurs groupes de

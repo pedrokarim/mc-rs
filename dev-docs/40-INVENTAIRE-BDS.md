@@ -19,9 +19,9 @@ n'est pas mesuré : son pourcentage est un plancher.
 
 | Domaine | Total | Vérifié | Fait | Partiel | À évaluer | Absent | Fait ou vérifié |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Paquets | 223 | 112 | 69 | 4 | 38 | 0 | 81 % |
-| Commandes | 82 | 61 | 10 | 5 | 0 | 6 | 87 % |
-| Règles de jeu | 40 | 1 | 36 | 0 | 0 | 3 | 92 % |
+| Paquets | 223 | 111 | 69 | 5 | 38 | 0 | 81 % |
+| Commandes | 82 | 61 | 10 | 11 | 0 | 0 | 87 % |
+| Règles de jeu | 40 | 1 | 36 | 3 | 0 | 0 | 92 % |
 | Entités | 131 | 98 | 30 | 3 | 0 | 0 | 98 % |
 | Blocs | 1493 | 586 | 897 | 10 | 0 | 0 | 99 % |
 | Objets | 525 | 336 | 188 | 1 | 0 | 0 | 100 % |
@@ -49,27 +49,28 @@ n'est pas mesuré : son pourcentage est un plancher.
 - `StartGame (11)` (partiel) : envoyé par le serveur ; utilisé par le serveur (START_GAME) ; DayCycleLockTime : 0 chez mc-rs, 2 ou 10 chez BDS selon les jeux de relevés, cycle du jour actif ; règle non trouvée, champ ignoré par le banc
 - `PlayerList (63)` (partiel) : utilisé par le serveur (PLAYER_LIST) ; Trusted du skin : vrai chez mc-rs ; BDS l'envoie faux dans 882 relevés, vrai dans reglages-serveur et absent dans administration ; règle non trouvée, à relever avec un client connecté par Xbox (le mettre à faux pourrait masquer les skins)
 - `MapData (67)` (partiel) : utilisé par le serveur (CLIENTBOUND_MAP_ITEM_DATA) ; marqueur du joueur sur une carte agrandie : X = -63 chez mc-rs, -64 chez BDS sur la carte d'échelle 1 (cartes/agrandissement) ; mc-rs garde la formule de l'échelle 0 (shortcut: dans map/mod.rs)
+- `CommandBlockUpdate (78)` (partiel) : utilisé par le serveur (COMMAND_BLOCK_UPDATE) ; édition et exécution mesurées sur bloc (command-blocks/chain), cible wagonnet non prise en charge
 - `CorrectPlayerMovePredictionPacket (161)` (partiel) : envoyé par le serveur ; utilisé par le serveur (CORRECT_PLAYER_MOVE_PREDICTION) ; OnGround ignoré dans nage/suivre-* : mc-rs le tire du drapeau VerticalCollision, que le bot lève aussi dans l'eau et la lave ; à tirer de la simulation de mc-rs, après avoir refait ces harnais avec un bot qui ne le lève plus dans les liquides
 
 ### Commandes
 
-- `editor-allowlist` (absent) : annoncée avec sa complétion, pas exécutée
-- `gametest` (absent) : annoncée avec sa complétion, pas exécutée
+- `editor-allowlist` (partiel) : 1 forme(s) ; écart : relecture de la liste en mémoire, sans session Éditeur pour appliquer les accès
+- `gametest` (partiel) : 10 forme(s) ; réponses avec un registre vide ; écart : aucun chargement ni lancement de tests JavaScript
 - `give` (partiel) : 1 forme(s) ; toutes les formes mesurées (suite commandes-give) : bornes de la quantité et de la donnée, composants refusés avec le message de BDS, anciens identifiants, nom de la variante ; écart : texte de l'erreur JSON des composants (JsonCpp chez BDS, serde_json chez mc-rs, harnais give-volatile) ; nom d'une potion qui ne suit pas sa donnée (« Potion of Night Vision » pour 5 chez BDS, shortcut: dans give.rs)
-- `place` (absent) : pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée
-- `reloadpacketlimitconfig` (absent) : annoncée avec sa complétion, pas exécutée
+- `place` (partiel) : 4 forme(s) ; arbuste rouge et champignon biscornu comparés bloc par bloc ; écart : catalogue limité aux deux végétaux et à deux familles de structures jigsaw, sans featurerule
+- `reloadpacketlimitconfig` (partiel) : 1 forme(s) ; écart : rechargement et compteurs testés localement, seuils de déconnexion à comparer avec BDS
 - `replaceitem` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-give) : cases d'un joueur et bornes, coffre de l'Ender, armure portée, quantité de 1 à 64 ; écart : selle, coffre et slot.equippable d'un mob, porte-armure et wagonnet répondent failed sans relevé de BDS ; slot.armor.body d'un joueur réussit sans rien ranger (shortcut: dans replaceitem.rs)
 - `schedule` (partiel) : 11 forme(s) ; formes courantes mesurées (suite commandes-rapide) : programmation à délai, effacement et zone déjà chargée, où la fonction part aussitôt au nom de l'exécutant ; écart : sur une zone hors des chunks chargés, mc-rs répond functionQueued et lance la fonction au tick suivant sans attendre le chargement (shortcut: dans functions.rs) ; cas non relevé sur BDS
-- `script` (absent) : annoncée avec sa complétion, pas exécutée
-- `serveridentity` (absent) : annoncée avec sa complétion, pas exécutée
+- `script` (partiel) : 7 forme(s) ; écart : captures natives des événements de script, sans moteur JavaScript ni débogueur
+- `serveridentity` (partiel) : 1 forme(s) ; écart : gestion de la clé active limitée à la console avec NetherNet activé
 - `summon` (partiel) : 4 forme(s) ; toutes les formes mesurées (suite commandes-summon), chaque entité du catalogue sauf les charges de vent : événement inconnu ignoré, facing sans cible, chunk non chargé, angles écrits ; écart : trois harnais d'invocations échouent avant le balayage, aussi avec un relevé de BDS neuf : summon-boule-de-neige et summon-oeuf (BDS envoie un LevelSoundEvent de plus, de type undefined pour le bot), eclair-reactions (son du cochon transformé sans EntityType chez mc-rs)
 - `teleport` (partiel) : 10 forme(s) ; toutes les formes mesurées (suite commandes-tp) : victimes nommées dans une seule réponse, x et z ramenés à ±30 000 000, regard de facing, lacet de la tête, nombres refusés comme noms ; écart : envoyé à 30 000 000, le joueur sort des chunks chargés et BDS ne traite plus ses entrées (Tick figé, OnGround vrai), mc-rs continue (harnais teleport-11) : boucle du joueur, pas la commande
 
 ### Règles de jeu
 
-- `commandBlockOutput` (absent) : envoyée au client, sans effet sur le serveur
-- `maxCommandChainLength` (absent) : envoyée au client, sans effet sur le serveur
-- `commandBlocksEnabled` (absent) : envoyée au client, sans effet sur le serveur
+- `commandBlockOutput` (partiel) : blocs de commande proches des joueurs dans le monde normal, hors wagonnets
+- `maxCommandChainLength` (partiel) : blocs de commande proches des joueurs dans le monde normal, hors wagonnets
+- `commandBlocksEnabled` (partiel) : blocs de commande proches des joueurs dans le monde normal, hors wagonnets
 
 ### Entités
 

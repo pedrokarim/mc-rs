@@ -115,6 +115,7 @@ pub struct NetherNetPeer {
 /// Serveur NetherNet : signalisation HTTP et connexions WebRTC.
 pub struct NetherNetServer {
     incoming: mpsc::UnboundedReceiver<NetherNetPeer>,
+    saved: identity::SavedIdentity,
     identity_fingerprint: String,
     key_created: bool,
 }
@@ -122,7 +123,7 @@ pub struct NetherNetServer {
 struct Shared {
     /// Réglages WebRTC communs ; chaque connexion y ajoute les adresses de la machine.
     settings: SettingEngine,
-    identity: OperatorIdentity,
+    identity: Arc<OperatorIdentity>,
     public_address: Option<PublicAddress>,
     motd: Arc<RwLock<Motd>>,
     incoming: mpsc::UnboundedSender<NetherNetPeer>,
@@ -152,6 +153,8 @@ impl NetherNetServer {
         }
         let (identity, key_created) =
             OperatorIdentity::load_or_create(&config.key_file, &config.domain)?;
+        let identity = Arc::new(identity);
+        let saved = identity::SavedIdentity::new(config.key_file.clone(), identity.clone());
         let identity_fingerprint = identity.public_key_sha256();
 
         // DTLS (rustls) a besoin d'un fournisseur de cryptographie pour tout le processus : le
@@ -213,6 +216,7 @@ impl NetherNetServer {
         });
         Ok(Self {
             incoming,
+            saved,
             identity_fingerprint,
             key_created,
         })
@@ -221,6 +225,10 @@ impl NetherNetServer {
     /// Prochaine connexion établie.
     pub async fn accept(&mut self) -> Option<NetherNetPeer> {
         self.incoming.recv().await
+    }
+
+    pub fn saved_identity(&self) -> identity::SavedIdentity {
+        self.saved.clone()
     }
 
     /// Empreinte SHA-256 de la clé d'opérateur, que le client montre au joueur à la première

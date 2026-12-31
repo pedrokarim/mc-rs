@@ -145,6 +145,11 @@ impl MobEvents {
 
 #[derive(Debug, Clone, Default)]
 pub struct CommandState {
+    pub saved_identity: Option<mc_rs_nethernet::identity::SavedIdentity>,
+    pub editor_allowlist: Vec<serde_json::Value>,
+    pub(crate) diagnostics: Option<super::vanilla::Capture>,
+    pub(crate) profiler: Option<super::vanilla::Capture>,
+
     pub functions: BTreeMap<String, McFunction>,
     /// Fonctions de `tick.json`.
     pub tick_functions: Vec<String>,

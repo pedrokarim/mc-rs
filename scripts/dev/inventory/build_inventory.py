@@ -250,6 +250,7 @@ UNUSED_BY_BDS = {
 # Packets a passing harness compares while it ignores a field that differs from BDS (doc 38, table of the ignored
 # fields): partial, whatever the harness says, until the field matches.
 FIELD_GAPS = {
+    "CommandBlockUpdate": "édition et exécution mesurées sur bloc (command-blocks/chain), cible wagonnet non prise en charge",
     "StartGame": "DayCycleLockTime : 0 chez mc-rs, 2 ou 10 chez BDS selon les jeux de relevés, cycle du jour actif ; règle non trouvée, champ ignoré par le banc",
     "PlayerList": "Trusted du skin : vrai chez mc-rs ; BDS l'envoie faux dans 882 relevés, vrai dans reglages-serveur et absent dans administration ; règle non trouvée, à relever avec un client connecté par Xbox (le mettre à faux pourrait masquer les skins)",
     "CorrectPlayerMovePredictionPacket": "OnGround ignoré dans nage/suivre-* : mc-rs le tire du drapeau VerticalCollision, que le bot lève aussi dans l'eau et la lave ; à tirer de la simulation de mc-rs, après avoir refait ces harnais avec un bot qui ne le lève plus dans les liquides",
@@ -405,7 +406,8 @@ def commands(harnesses, measured):
         status = "vérifié" if h else "fait"
         if bench.get("gap"):
             status, detail = "partiel", f"{detail} ; écart : {bench['gap']}"
-        out.append(item("Commandes", c["name"], status, detail, proof(h) if h else ""))
+        evidence = proof(h) if h else bench.get("evidence", "")
+        out.append(item("Commandes", c["name"], status, detail, evidence))
     return out
 
 
@@ -414,12 +416,15 @@ def game_rules(mechanics, harnesses):
     table = text[text.index("const VANILLA_RULES") :]
     table = table[: table.index("\n];")]
     names = re.findall(r'\(\s*"([A-Za-z]+)",\s*GameRuleValue::', table)
-    without_effect = set(mechanics.get("game_rules_without_effect", []))
+    block_rules = mechanics["command_block_rules"]
+    block_tests = {h["name"]: h for h in passing(harnesses) if h["suite"] == "command-blocks"}
     rule_suite = [h for h in passing(harnesses) if h["suite"] == "survie-regles"]
     out = []
     for name in names:
-        if name in without_effect:
-            out.append(item("Règles de jeu", name, "absent", "envoyée au client, sans effet sur le serveur"))
+        if name in block_rules:
+            h = block_tests.get(block_rules[name])
+            detail = "blocs de commande proches des joueurs dans le monde normal, hors wagonnets"
+            out.append(item("Règles de jeu", name, "partiel", detail, proof(h) if h else "commands/blocks.rs"))
             continue
         h = next((h for h in rule_suite if any(name.lower() in c.lower() for c in h["commands"])), None)
         out.append(item("Règles de jeu", name, "vérifié" if h else "fait", "appliquée", proof(h) if h else ""))

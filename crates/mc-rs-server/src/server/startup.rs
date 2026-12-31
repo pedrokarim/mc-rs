@@ -26,6 +26,7 @@ impl Server {
         let level = crate::level_dat::LevelData::load(&world_dir);
         crate::player_data::warn_legacy_players_dir();
         let (world_seed, new_world) = config.resolve_world_seed(&world_dir);
+        crate::connection::packet_limits::load_if_present();
         let mut server_state = ServerState::load(&config, world_seed, level.as_ref());
         let conn_config = config.connection_config(
             world_seed,
@@ -40,7 +41,6 @@ impl Server {
         info!("Server EC keypair generated");
         let resource_packs = load_packs(&config, &mut server_state);
 
-        // Generate server GUID
         let server_guid: i64 = rand::random();
         let motd = build_motd(&config, server_guid);
 
@@ -56,6 +56,7 @@ impl Server {
 
         info!("Server listening on {} — waiting for connections", addr);
         let nethernet = crate::nethernet::start(&config, &raknet).await;
+        server_state.command_state.saved_identity = nethernet.as_ref().map(|n| n.saved_identity());
 
         let mut mob_entities = MobEntityManager::new();
         register_recipes();

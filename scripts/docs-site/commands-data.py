@@ -25,6 +25,8 @@ LANGS = {"en": "en_US.lang", "fr": "fr_FR.lang"}
 GROUPS = {
     "blocks": "blocks", "chat": "chat", "entities": "entities", "execute": "execution", "functions": "functions",
     "player": "players", "presentation": "display", "scoreboard": "scores", "server": "server",
+    "effect": "players", "enchant": "players", "give": "players", "replaceitem": "players",
+    "place": "structures", "tools": "server",
     "structure": "structures", "teleport": "teleport", "world": "world",
 }
 

@@ -90,6 +90,7 @@ pub enum OriginKind {
     Player(SocketAddr),
     Console,
     Rcon,
+    Block,
 }
 
 /// Origine d'exécution : exécutant, lieu, rotation, dimension, ancrage (`/execute anchored`).

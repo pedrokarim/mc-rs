@@ -4,7 +4,9 @@ mod book;
 mod buckets;
 mod chat;
 pub(crate) mod chunks;
+mod command_block;
 mod corrections;
+mod deferred;
 mod dimension;
 mod forms;
 mod health;
@@ -12,6 +14,7 @@ mod input_tick;
 mod item_use;
 mod knockback;
 mod maps;
+pub(crate) mod packet_limits;
 mod player_input;
 mod player_motion;
 mod shield;
@@ -273,6 +276,7 @@ pub struct Connection {
     pub pending_commands: Vec<PendingCommand>,
     /// Paquets du lot reçu qui suivent une commande : traités après son exécution (`handle_deferred_packets`).
     deferred_packets: VecDeque<Vec<u8>>,
+    limits: packet_limits::Buckets,
     pub pending_item_spawns: Vec<PendingItemEntitySpawn>,
     /// XP rendue par les blocs cassés (position, points), répartie en orbes par `server/peer_events.rs`.
     pub pending_xp_drops: Vec<([f32; 3], u32)>,
@@ -461,6 +465,7 @@ impl Connection {
             broadcasts: Vec::new(),
             pending_commands: Vec::new(),
             deferred_packets: VecDeque::new(),
+            limits: Default::default(),
             pending_item_spawns: Vec::new(),
             pending_xp_drops: Vec::new(),
             pending_entity_attacks: Vec::new(),
@@ -554,51 +559,8 @@ impl Connection {
         self.handle_deferred_packets()
     }
 
-    /// Paquets du lot reçu qui attendent l'exécution d'une commande.
-    pub fn has_deferred_packets(&self) -> bool {
-        !self.deferred_packets.is_empty()
-    }
-
-    /// Traite les paquets du lot en attente, jusqu'à la prochaine commande comprise : BDS exécute une commande à la
-    /// lecture de son paquet, avant les paquets qui la suivent (ordre du lot : `commands_before_inputs`).
-    /// `server/peer_events.rs` exécute la commande (`take_pending_commands`) puis rappelle cette fonction.
-    pub fn handle_deferred_packets(&mut self) -> Vec<Vec<u8>> {
-        let mut responses = Vec::new();
-        while let Some(pkt_data) = self.deferred_packets.pop_front() {
-            let mut reader = ProtoReader::new(&pkt_data);
-            let Ok((pkt_id, _, _)) = codec::decode_packet_header(&mut reader) else {
-                continue;
-            };
-            dump_incoming_packet(pkt_id, reader.remaining_bytes());
-
-            let response_packets = self.handle_packet(pkt_id, &mut reader);
-            for resp in response_packets {
-                responses.push(resp);
-            }
-            if pkt_id == packet_id::COMMAND_REQUEST && !self.pending_commands.is_empty() {
-                break;
-            }
-        }
-
-        // PMMP `flushPendingUpdates` à la fin du traitement des paquets : envoie
-        // tout `pending_sync` queued par les listeners (block place,
-        // pickup-via-add_item, /give, etc.). Sans ça, les mutations server-side
-        // n'arrivent jamais au client.
-        if self.is_in_game() {
-            for pkt in self.tick_inventory_flush() {
-                responses.push(pkt);
-            }
-        }
-
-        responses
-    }
-
     /// Handle a single decoded packet. Returns response packets to send.
     fn handle_packet(&mut self, pkt_id: u32, reader: &mut ProtoReader) -> Vec<Vec<u8>> {
-        // DIAG : log TOUS les paquets reçus en état InGame. Désactivable plus
-        // tard en debug. Pour l'instant on cherche quel paquet le client
-        // envoie pour un placement de bloc (bit 34 jamais set dans
-        // PlayerAuthInput, block_action types tous break-related).
         if self.state == ConnectionState::InGame && pkt_id != packet_id::PLAYER_AUTH_INPUT {
             info!("[{}] recv pkt 0x{:03X} in InGame", self.addr, pkt_id);
         }
@@ -679,6 +641,10 @@ impl Connection {
             // sont jamais mis à jour server-side.
             (ConnectionState::InGame, packet_id::PLAYER_ACTION) => {
                 self.handle_player_action(reader)
+            }
+            (ConnectionState::InGame, packet_id::COMMAND_BLOCK_UPDATE) => {
+                self.edit_command_block(reader);
+                Vec::new()
             }
             (ConnectionState::InGame, packet_id::BLOCK_ACTOR_DATA) => {
                 self.handle_block_actor_data(reader)

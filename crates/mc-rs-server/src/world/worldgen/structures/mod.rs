@@ -13,6 +13,7 @@ mod igloo;
 mod jigsaw;
 mod jigsaw_placement;
 mod jigsaw_structure;
+pub(crate) use jigsaw_structure::{placement, Request as PlacementRequest};
 mod jungle_temple;
 pub mod mineshaft;
 mod mineshaft_pieces;

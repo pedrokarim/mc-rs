@@ -37,6 +37,7 @@ pub enum BlockEntityKind {
     EndGateway,
     ShulkerBox,
     Campfire,
+    CommandBlock,
     StructureBlock,
     Beacon,
     Conduit,
@@ -102,6 +103,7 @@ impl BlockEntityKind {
             Self::EndGateway => "EndGateway",
             Self::ShulkerBox => "ShulkerBox",
             Self::Campfire => "Campfire",
+            Self::CommandBlock => "CommandBlock",
             Self::StructureBlock => "StructureBlock",
             Self::Beacon => "Beacon",
             Self::Conduit => "Conduit",
@@ -186,6 +188,7 @@ pub struct BlockEntity {
     pub exit_check_pending: bool,
     /// Bannière, crâne : tags propres au bloc (`Base`, `Patterns`, `SkullType`, `Rotation`…), écrits tels quels.
     pub extra_nbt: NbtCompound,
+    pub command_due: Option<u64>,
     /// Butin pas encore tiré (coffre, tonneau, distributeur ou pot décoré d'une structure).
     pub loot: Option<PendingLoot>,
     /// Coffre-fort : joueurs reliés et objet montré, gardés en mémoire seulement comme chez BDS.
@@ -216,6 +219,7 @@ impl BlockEntity {
             exit_portal: None,
             exit_check_pending: false,
             extra_nbt: NbtCompound::new(),
+            command_due: None,
             loot: None,
             vault: None,
             trial_spawner: None,
@@ -263,12 +267,12 @@ impl BlockEntity {
         c.insert("x".into(), NbtTag::Int(self.position[0]));
         c.insert("y".into(), NbtTag::Int(self.position[1]));
         c.insert("z".into(), NbtTag::Int(self.position[2]));
-        // BDS sends no `isMovable` for a sign, a shelf, an item frame, a jukebox or a brushable block (suites
-        // `panneaux`, `etageres`, `cartes`, `juke-box` and `pinceau`).
+        // These tiles omit isMovable on BDS.
         if !self.kind.is_sign()
             && !matches!(
                 self.kind,
-                BlockEntityKind::Shelf
+                BlockEntityKind::CommandBlock
+                    | BlockEntityKind::Shelf
                     | BlockEntityKind::ItemFrame
                     | BlockEntityKind::Jukebox
                     | BlockEntityKind::BrushableBlock
@@ -517,7 +521,8 @@ impl BlockEntity {
         crate::station::read_nbt(&mut be, c);
         if matches!(
             kind,
-            BlockEntityKind::Banner
+            BlockEntityKind::CommandBlock
+                | BlockEntityKind::Banner
                 | BlockEntityKind::Skull
                 | BlockEntityKind::Bed
                 | BlockEntityKind::FlowerPot
@@ -672,6 +677,7 @@ fn kind_from_identifier(id: &str) -> Option<BlockEntityKind> {
         "PistonArm" => BlockEntityKind::PistonArm,
         "MovingBlock" => BlockEntityKind::MovingBlock,
         "Lectern" => BlockEntityKind::Lectern,
+        "CommandBlock" => BlockEntityKind::CommandBlock,
         "EndGateway" => BlockEntityKind::EndGateway,
         "ItemFrame" => BlockEntityKind::ItemFrame,
         "Bed" => BlockEntityKind::Bed,

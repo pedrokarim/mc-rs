@@ -9,12 +9,7 @@
 # `evidence` pour « vérifié » (harnais du banc) ou « fait » (document ou fichier qui le montre). Sans preuve,
 # l'état reste « à évaluer ».
 
-# Règles de jeu que mc-rs envoie au client sans les appliquer (AGENTS.md, « Bugs connus » ; doc 38).
-game_rules_without_effect = [
-  "commandBlockOutput",
-  "commandBlocksEnabled",
-  "maxCommandChainLength",
-]
+command_block_rules = { commandBlockOutput = "quiet", commandBlocksEnabled = "disabled", maxCommandChainLength = "chain" }
 
 # Effets que le client seul rend à l'écran : le serveur n'a qu'à les envoyer.
 client_side_effects = ["night_vision", "darkness", "nausea"]
@@ -319,7 +314,30 @@ harness = "commandes/xp"
 detail = "formes courantes mesurées (suite commandes)"
 
 [measured_commands.place]
-detail = "pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée"
+harness = "command-blocks/features"
+detail = "arbuste rouge et champignon biscornu comparés bloc par bloc"
+gap = "catalogue limité aux deux végétaux et à deux familles de structures jigsaw, sans featurerule"
+
+[measured_commands.gametest]
+harness = "command-blocks/no-tests"
+detail = "réponses avec un registre vide"
+gap = "aucun chargement ni lancement de tests JavaScript"
+
+[measured_commands.script]
+evidence = "commands/parity_tests.rs"
+gap = "captures natives des événements de script, sans moteur JavaScript ni débogueur"
+
+[measured_commands.editor-allowlist]
+evidence = "commands/vanilla/tools.rs"
+gap = "relecture de la liste en mémoire, sans session Éditeur pour appliquer les accès"
+
+[measured_commands.serveridentity]
+evidence = "mc-rs-nethernet/src/identity.rs"
+gap = "gestion de la clé active limitée à la console avec NetherNet activé"
+
+[measured_commands.reloadpacketlimitconfig]
+evidence = "connection/packet_limits.rs"
+gap = "rechargement et compteurs testés localement, seuils de déconnexion à comparer avec BDS"
 
 # ── Monde ─────────────────────────────────────────────────────────────────────────────────────────
 

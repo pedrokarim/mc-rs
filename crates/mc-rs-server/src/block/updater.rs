@@ -299,6 +299,7 @@ fn state_changes(cache: &mut ChunkCache) {
     for (pos, old) in std::mem::take(&mut cache.block_updates.state_changes) {
         let mut world = BlockWorld::new(cache);
         crate::block::redstone::on_state_change(&mut world, pos, old);
+        crate::commands::blocks::on_change(&mut world, pos, old);
         crate::block::container::on_state_change(&mut world, pos, old);
         crate::block::sign::on_state_change(&mut world, pos, old);
         crate::block::shelf::on_state_change(&mut world, pos, old);

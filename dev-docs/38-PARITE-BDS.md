@@ -2183,8 +2183,8 @@ Appliquées sans harnais : `doWeatherCycle` (la météo change en plusieurs min
 reste à 1 et aucun phantom n'apparaît (`connection/sleep.rs`, `mob_spawner/phantom.rs`, d'après BDS 1.26.66.1).
 Un harnais demanderait trois jours de jeu sans dormir (72 000 ticks, une heure), aucune commande ne réglant ce
 compteur. Seul le client se sert de `playerWaypoints`, `showTags`, `showBorderEffect` et `showRecipeMessages`.
-Restent sans effet dans mc-rs : `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength` (mc-rs
-n'exécute pas les blocs de commande). `recipesUnlock` n'agit que chez le client, `doLimitedCrafting` arrête le
+La suite `command-blocks` couvre `commandBlockOutput`, `commandBlocksEnabled` et `maxCommandChainLength`.
+`recipesUnlock` n'agit que chez le client, `doLimitedCrafting` arrête le
 déblocage des recettes comme chez BDS (« Paquets restants »).
 
 Les règles sont gardées avec le monde, comme chez BDS, qui les écrit dans le `level.dat` et les relit à chaque
@@ -2902,6 +2902,24 @@ pistons et piston collant (poussée, limite de 12, obsidienne), observateur, dro
 de fer, rails propulsés, rail détecteur, distributeur (sons et `LevelEvent` compris) ; en cultures : rythme de
 pousse du blé, cultures mûres, canne, cactus et bambou, citrouille et pastèque, arbre, poudre d'os, terre
 labourée qui sèche, feu, glace et neige, rythme des ticks aléatoires.
+
+### Blocs de commande et commandes du serveur
+
+La [suite command-blocks](inventaire/banc-command-blocks.md) envoie `CommandBlockUpdate` en créatif
+avec les droits d’opérateur. Un bloc de redstone déclenche un bloc à impulsion suivi de deux blocs en chaîne.
+Chaque commande pose un bloc d’or à une position distincte. Le banc compare les trois positions et les
+messages reçus. Il mesure les limites zéro et un, la désactivation des blocs et celle des messages.
+
+La portée reste partielle. Le serveur exécute les commandes directes autorisées dans les chunks chargés
+du monde normal à quatre chunks ou moins d’un joueur. Les wagonnets, les chaînes temporisées et les
+zones de ticking hors de ce périmètre restent à couvrir.
+
+Le banc compare aussi deux placements de végétaux et les réponses de `/gametest` sans tests chargés.
+Les autres végétaux et les règles de génération restent à ajouter. Les tests Rust couvrent la pose de
+ruines et le refus des chunks déchargés. Les captures de `/script` mesurent les événements natifs.
+Le moteur JavaScript et le mode Éditeur manquent encore. La liste de l’éditeur reste donc en mémoire
+sans contrôler de connexion. La gestion de la clé NetherNet se limite à la console locale. Le seuil
+de déconnexion après rechargement de `packetlimitconfig.json` reste à mesurer contre BDS.
 
 ## Champs ignorés par le banc
 

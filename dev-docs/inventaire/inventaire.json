@@ -4,25 +4,25 @@
  "protocol": "v1.26.70",
  "domains": {
   "Paquets": {
-   "vérifié": 112,
+   "vérifié": 111,
    "fait": 69,
-   "partiel": 4,
+   "partiel": 5,
    "à évaluer": 38,
    "absent": 0
   },
   "Commandes": {
    "vérifié": 61,
    "fait": 10,
-   "partiel": 5,
+   "partiel": 11,
    "à évaluer": 0,
-   "absent": 6
+   "absent": 0
   },
   "Règles de jeu": {
    "vérifié": 1,
    "fait": 36,
-   "partiel": 0,
+   "partiel": 3,
    "à évaluer": 0,
-   "absent": 3
+   "absent": 0
   },
   "Entités": {
    "vérifié": 98,
@@ -652,8 +652,8 @@
   {
    "domain": "Paquets",
    "id": "CommandBlockUpdate (78)",
-   "status": "vérifié",
-   "detail": "aucun identifiant dans mc-rs-proto",
+   "status": "partiel",
+   "detail": "utilisé par le serveur (COMMAND_BLOCK_UPDATE) ; édition et exécution mesurées sur bloc (command-blocks/chain), cible wagonnet non prise en charge",
    "evidence": "banc : paquets-a-evaluer/bloc-de-commande"
   },
   {
@@ -1821,9 +1821,9 @@
   {
    "domain": "Commandes",
    "id": "editor-allowlist",
-   "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "1 forme(s) ; écart : relecture de la liste en mémoire, sans session Éditeur pour appliquer les accès",
+   "evidence": "commands/vanilla/tools.rs"
   },
   {
    "domain": "Commandes",
@@ -1891,9 +1891,9 @@
   {
    "domain": "Commandes",
    "id": "gametest",
-   "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "10 forme(s) ; réponses avec un registre vide ; écart : aucun chargement ni lancement de tests JavaScript",
+   "evidence": "banc : command-blocks/no-tests"
   },
   {
    "domain": "Commandes",
@@ -2003,9 +2003,9 @@
   {
    "domain": "Commandes",
    "id": "place",
-   "status": "absent",
-   "detail": "pose à la demande une structure, un pool de jigsaw, une feature ou une règle de feature ; annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "4 forme(s) ; arbuste rouge et champignon biscornu comparés bloc par bloc ; écart : catalogue limité aux deux végétaux et à deux familles de structures jigsaw, sans featurerule",
+   "evidence": "banc : command-blocks/features"
   },
   {
    "domain": "Commandes",
@@ -2045,9 +2045,9 @@
   {
    "domain": "Commandes",
    "id": "reloadpacketlimitconfig",
-   "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "1 forme(s) ; écart : rechargement et compteurs testés localement, seuils de déconnexion à comparer avec BDS",
+   "evidence": "connection/packet_limits.rs"
   },
   {
    "domain": "Commandes",
@@ -2094,9 +2094,9 @@
   {
    "domain": "Commandes",
    "id": "script",
-   "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "7 forme(s) ; écart : captures natives des événements de script, sans moteur JavaScript ni débogueur",
+   "evidence": "commands/parity_tests.rs"
   },
   {
    "domain": "Commandes",
@@ -2115,9 +2115,9 @@
   {
    "domain": "Commandes",
    "id": "serveridentity",
-   "status": "absent",
-   "detail": "annoncée avec sa complétion, pas exécutée",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "1 forme(s) ; écart : gestion de la clé active limitée à la console avec NetherNet activé",
+   "evidence": "mc-rs-nethernet/src/identity.rs"
   },
   {
    "domain": "Commandes",
@@ -2297,9 +2297,9 @@
   {
    "domain": "Règles de jeu",
    "id": "commandBlockOutput",
-   "status": "absent",
-   "detail": "envoyée au client, sans effet sur le serveur",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "blocs de commande proches des joueurs dans le monde normal, hors wagonnets",
+   "evidence": "banc : command-blocks/quiet"
   },
   {
    "domain": "Règles de jeu",
@@ -2458,9 +2458,9 @@
   {
    "domain": "Règles de jeu",
    "id": "maxCommandChainLength",
-   "status": "absent",
-   "detail": "envoyée au client, sans effet sur le serveur",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "blocs de commande proches des joueurs dans le monde normal, hors wagonnets",
+   "evidence": "banc : command-blocks/chain"
   },
   {
    "domain": "Règles de jeu",
@@ -2472,9 +2472,9 @@
   {
    "domain": "Règles de jeu",
    "id": "commandBlocksEnabled",
-   "status": "absent",
-   "detail": "envoyée au client, sans effet sur le serveur",
-   "evidence": ""
+   "status": "partiel",
+   "detail": "blocs de commande proches des joueurs dans le monde normal, hors wagonnets",
+   "evidence": "banc : command-blocks/disabled"
   },
   {
    "domain": "Règles de jeu",

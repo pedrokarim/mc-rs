@@ -151,6 +151,7 @@ pub trait ServerCommandRuntime: CommandSender + SoftEnumSource {
         None
     }
     fn world_seed(&self) -> u64;
+    fn place_tiles(&mut self, _tiles: Vec<crate::block_entities::BlockEntity>) {}
     fn world_block_at(&self, x: i32, y: i32, z: i32) -> u32;
     /// The chunk of this column is in memory. BDS answers that a block is out of the world when it is not.
     fn is_chunk_loaded(&self, _x: i32, _z: i32) -> bool {

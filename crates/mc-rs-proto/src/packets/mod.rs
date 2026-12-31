@@ -83,6 +83,7 @@ pub mod packet_id {
     pub const SYNC_ACTOR_PROPERTY: u32 = 0xA5;
     pub const AVAILABLE_COMMANDS: u32 = 0x4C;
     pub const COMMAND_REQUEST: u32 = 0x4D;
+    pub const COMMAND_BLOCK_UPDATE: u32 = 0x4E;
     pub const COMMAND_OUTPUT: u32 = 0x4F;
     pub const TRANSFER: u32 = 0x55;
     pub const SET_TITLE: u32 = 0x58;

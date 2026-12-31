@@ -49,6 +49,7 @@ mod timings;
 mod version;
 
 mod block_writes;
+pub(crate) mod blocks;
 mod catalog;
 mod console;
 mod context;
@@ -62,6 +63,8 @@ mod lang;
 mod legacy;
 mod mcstructure;
 pub(crate) mod names;
+#[cfg(test)]
+mod parity_tests;
 #[cfg(test)]
 mod quick_tests;
 mod runtime;
@@ -178,7 +181,7 @@ pub fn run_game_tick(
 ) {
     let state = &mut server_state.command_state;
     state.game_tick += 1;
-    if state.tick_functions.is_empty() && state.scheduled.is_empty() {
+    if state.tick_functions.is_empty() && state.scheduled.is_empty() && connections.is_empty() {
         return;
     }
     let mut runtime = ExecutionContext::new(
@@ -195,6 +198,7 @@ pub fn run_game_tick(
         chunk_cache,
         should_stop,
     );
+    blocks::tick(&mut runtime);
     vanilla::run_tick_functions(command_system, &mut runtime);
     runtime.flush_world_changes();
 }

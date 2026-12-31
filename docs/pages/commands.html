@@ -72,7 +72,7 @@
 <h1>Commands</h1>
 
 <p class="lead">MC-RS announces the 82 commands of BDS 1.26.70.3 to the client, with the same
-parameters and the same completion, and runs 76 of them. It adds 19 server
+parameters and the same completion, and runs 82 of them. It adds 19 server
 commands, most of them inherited from PocketMine-MP.</p>
 
 <h2 id="lancer">Where to type a command</h2>
@@ -102,7 +102,7 @@ console.</p>
   </div>
   <div class="field">
     <label class="label" for="cmd-group">Category</label>
-    <select class="input" id="cmd-group" data-cmd-group><option value="">All</option><option value="blocks">Blocks</option><option value="chat">Chat</option><option value="display">Display</option><option value="entities">Entities</option><option value="execution">Execution</option><option value="functions">Functions</option><option value="players">Players</option><option value="scores">Scores</option><option value="server">Server</option><option value="structures">Structures</option><option value="teleport">Teleport</option><option value="world">World</option><option value="other">Other</option></select>
+    <select class="input" id="cmd-group" data-cmd-group><option value="">All</option><option value="blocks">Blocks</option><option value="chat">Chat</option><option value="display">Display</option><option value="entities">Entities</option><option value="execution">Execution</option><option value="functions">Functions</option><option value="players">Players</option><option value="scores">Scores</option><option value="server">Server</option><option value="structures">Structures</option><option value="teleport">Teleport</option><option value="world">World</option></select>
   </div>
   <div class="field">
     <label class="label" for="cmd-origin">Origin</label>
@@ -225,8 +225,8 @@ console.</p>
   <p class="cmd__desc">Shows the memory state of the server.</p>
   <div class="cmd__usage"><code>/dumpmemory</code></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="editor-allowlist manages the editor allowlist. other">
-  <div class="cmd__head"><code class="cmd__name">/editor-allowlist</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="server" data-origin="vanilla" data-handled="true" data-search="editor-allowlist manages the editor allowlist. server">
+  <div class="cmd__head"><code class="cmd__name">/editor-allowlist</code></div>
   <p class="cmd__desc">Manages the editor allowlist.</p>
   <div class="cmd__usage"><code>/editor-allowlist &lt;action&gt;</code></div>
 </li>
@@ -275,8 +275,8 @@ console.</p>
   <p class="cmd__desc">Sets or queries a game rule value.</p>
   <div class="cmd__usage"><code>/gamerule</code><span class="cmd__forms">4 forms</span></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="gametest interacts with gametest. other">
-  <div class="cmd__head"><code class="cmd__name">/gametest</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="server" data-origin="vanilla" data-handled="true" data-search="gametest interacts with gametest. server">
+  <div class="cmd__head"><code class="cmd__name">/gametest</code></div>
   <p class="cmd__desc">Interacts with gametest.</p>
   <div class="cmd__usage"><code>/gametest &lt;mode&gt;</code><span class="cmd__forms">10 forms</span></div>
 </li>
@@ -385,8 +385,8 @@ console.</p>
   <p class="cmd__desc">Reloads and applies permissions.</p>
   <div class="cmd__usage"><code>/permission &lt;action&gt;</code><span class="cmd__forms">2 forms</span></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="place places a jigsaw structure, feature, or feature rule in the world. other">
-  <div class="cmd__head"><code class="cmd__name">/place</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="structures" data-origin="vanilla" data-handled="true" data-search="place places a jigsaw structure, feature, or feature rule in the world. structures">
+  <div class="cmd__head"><code class="cmd__name">/place</code></div>
   <p class="cmd__desc">Places a jigsaw structure, feature, or feature rule in the world.</p>
   <div class="cmd__usage"><code>/place &lt;action&gt; &lt;feature&gt; [position]</code><span class="cmd__forms">4 forms</span></div>
 </li>
@@ -420,8 +420,8 @@ console.</p>
   <p class="cmd__desc">Reloads configuration files relating to variables, secrets, permissions, etc.</p>
   <div class="cmd__usage"><code>/reloadconfig</code></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="reloadpacketlimitconfig reload packet limit config from file other">
-  <div class="cmd__head"><code class="cmd__name">/reloadpacketlimitconfig</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="server" data-origin="vanilla" data-handled="true" data-search="reloadpacketlimitconfig reload packet limit config from file server">
+  <div class="cmd__head"><code class="cmd__name">/reloadpacketlimitconfig</code></div>
   <p class="cmd__desc">Reload packet limit config from file</p>
   <div class="cmd__usage"><code>/reloadpacketlimitconfig</code></div>
 </li>
@@ -455,8 +455,8 @@ console.</p>
   <p class="cmd__desc">Tracks and displays scores for various objectives.</p>
   <div class="cmd__usage"><code>/scoreboard &lt;category&gt; &lt;action&gt;</code><span class="cmd__forms">11 forms</span></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="script script debugger commands. other">
-  <div class="cmd__head"><code class="cmd__name">/script</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="server" data-origin="vanilla" data-handled="true" data-search="script script debugger commands. server">
+  <div class="cmd__head"><code class="cmd__name">/script</code></div>
   <p class="cmd__desc">Script debugger commands.</p>
   <div class="cmd__usage"><code>/script &lt;mode&gt; &lt;action&gt;</code><span class="cmd__forms">7 forms</span></div>
 </li>
@@ -475,8 +475,8 @@ console.</p>
   <p class="cmd__desc">Sends a request to show a store offer to the target player.</p>
   <div class="cmd__usage"><code>/sendshowstoreoffer &lt;player&gt; &lt;redirectType&gt;</code><span class="cmd__forms">2 forms</span></div>
 </li>
-<li class="cmd" data-group="other" data-origin="vanilla" data-handled="false" data-search="serveridentity manages the server identity key. use save, delete, or status. other">
-  <div class="cmd__head"><code class="cmd__name">/serveridentity</code><span class="cmd__flag cmd__flag--off">Announced, not run</span></div>
+<li class="cmd" data-group="server" data-origin="vanilla" data-handled="true" data-search="serveridentity manages the server identity key. use save, delete, or status. server">
+  <div class="cmd__head"><code class="cmd__name">/serveridentity</code></div>
   <p class="cmd__desc">Manages the server identity key. Use save, delete, or status.</p>
   <div class="cmd__usage"><code>/serveridentity &lt;action&gt;</code></div>
 </li>
@@ -630,9 +630,9 @@ console.</p>
 reads "Set the time to 1000". The keys and parameters of each reply were captured on BDS by the parity bench, as were
 the syntax error messages.</p>
 
-<p>The six commands announced without being run (<code>/editor-allowlist</code>, <code>/gametest</code>,
-<code>/place</code>, <code>/reloadpacketlimitconfig</code>, <code>/script</code>, <code>/serveridentity</code>)
-reply "Not implemented": they depend on Mojang's editor, tests or scripting, which MC-RS does not have.</p>
+<p><code>/place</code> supports two structure families and two plants. <code>/gametest</code> uses an
+empty registry and <code>/script</code> measures native events. JavaScript and Editor mode remain
+unavailable. The console can manage the server key with <code>/serveridentity</code> when NetherNet is active.</p>
 
 <h2 id="entites">Summoned entities and selectors</h2>
 

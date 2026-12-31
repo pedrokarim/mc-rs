@@ -526,6 +526,17 @@ impl ServerCommandRuntime for ExecutionContext<'_> {
         ))
     }
 
+    fn place_tiles(&mut self, tiles: Vec<crate::block_entities::BlockEntity>) {
+        if let Ok(mut cache) = self.chunk_cache.lock() {
+            let mut world = crate::block::world::BlockWorld::new(&mut cache);
+            for tile in tiles {
+                let pos = tile.position;
+                world.set_block_entity(tile);
+                world.send_block_entity(pos);
+            }
+        }
+    }
+
     fn world_seed(&self) -> u64 {
         self.server_state.world_seed
     }

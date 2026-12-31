@@ -1,0 +1,192 @@
+{"suite": "command-blocks",
+  "setup": [
+      {"command": "/gamemode creative @s"},
+      {"command": "/fill -5 199 -5 5 199 5 stone"},
+      {"command": "/tp @s 0.5 200 0.5"},
+      {"wait": "600ms"}
+    ],
+  "harnesses": [
+    {
+      "name": "chain",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 1 4 201 2 air"},
+          {"command": "/gamerule commandblocksenabled true"},
+          {"command": "/gamerule maxcommandchainlength 65535"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"command": "/setblock 0 200 2 command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 1 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 2 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"wait": "600ms"},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [2, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 2 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [1, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 1 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [0, 200, 2], "Mode": 0, "NeedsRedstone": true, "Command": "setblock 0 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"wait": "600ms"},
+          {"command": "/gamerule maxcommandchainlength 1"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"command": "/setblock 0 200 1 redstone_block"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 201, 2], "to": [2, 201, 2]}},
+          {"packets": ["Text"], "fields": ["Message", "Parameters"]}
+        ]
+    },
+    {
+      "name": "disabled",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 1 4 201 2 air"},
+          {"command": "/gamerule commandblocksenabled true"},
+          {"command": "/gamerule maxcommandchainlength 65535"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"command": "/setblock 0 200 2 command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 1 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 2 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"wait": "600ms"},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [2, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 2 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [1, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 1 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [0, 200, 2], "Mode": 0, "NeedsRedstone": true, "Command": "setblock 0 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"wait": "600ms"},
+          {"command": "/gamerule commandblocksenabled false"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"command": "/setblock 0 200 1 redstone_block"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 201, 2], "to": [2, 201, 2]}},
+          {"packets": ["Text"], "fields": ["Message", "Parameters"]}
+        ]
+    },
+    {
+      "name": "quiet",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 1 4 201 2 air"},
+          {"command": "/gamerule commandblocksenabled true"},
+          {"command": "/gamerule maxcommandchainlength 65535"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"command": "/setblock 0 200 2 command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 1 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 2 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"wait": "600ms"},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [2, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 2 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [1, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 1 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [0, 200, 2], "Mode": 0, "NeedsRedstone": true, "Command": "setblock 0 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"wait": "600ms"},
+          {"command": "/gamerule commandblockoutput false"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"command": "/setblock 0 200 1 redstone_block"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 201, 2], "to": [2, 201, 2]}},
+          {"packets": ["Text"], "fields": ["Message", "Parameters"]}
+        ]
+    },
+    {
+      "name": "output",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 1 4 201 2 air"},
+          {"command": "/gamerule commandblocksenabled true"},
+          {"command": "/gamerule maxcommandchainlength 65535"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"command": "/setblock 0 200 2 command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 1 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 2 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"wait": "600ms"},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [2, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 2 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [1, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 1 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [0, 200, 2], "Mode": 0, "NeedsRedstone": true, "Command": "setblock 0 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"wait": "600ms"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"command": "/setblock 0 200 1 redstone_block"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 201, 2], "to": [2, 201, 2]}},
+          {"packets": ["Text"], "fields": ["Message", "Parameters"]}
+        ]
+    },
+    {
+      "name": "zero",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 1 4 201 2 air"},
+          {"command": "/gamerule commandblocksenabled true"},
+          {"command": "/gamerule maxcommandchainlength 65535"},
+          {"command": "/gamerule commandblockoutput true"},
+          {"command": "/setblock 0 200 2 command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 1 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"command": "/setblock 2 200 2 chain_command_block [\"facing_direction\"=5]"},
+          {"wait": "600ms"},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [2, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 2 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [1, 200, 2], "Mode": 2, "NeedsRedstone": false, "Command": "setblock 1 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"send": {"packet": "CommandBlockUpdate", "fields": {"Block": true, "Position": [0, 200, 2], "Mode": 0, "NeedsRedstone": true, "Command": "setblock 0 201 2 gold_block", "Name": "Probe", "ShouldTrackOutput": true}}},
+          {"wait": "600ms"},
+          {"command": "/gamerule maxcommandchainlength 0"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"command": "/setblock 0 200 1 redstone_block"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 201, 2], "to": [2, 201, 2]}},
+          {"packets": ["Text"], "fields": ["Message", "Parameters"]}
+        ]
+    },
+    {
+      "name": "no-tests",
+      "prepare": [
+        {"command": "/tp @s 0.5 200 0.5 0 0"},
+        {"command": "/fill 0 201 1 0 201 6 air"},
+        {"command": "/setblock 0 201 2 gold_block"},
+        {"wait": "600ms"}
+      ],
+      "domain": "commandes",
+      "steps": [
+          {"command": "/gametest runthis"},
+          {"command": "/gametest run abc"},
+          {"command": "/gametest run abc true 3"},
+          {"command": "/gametest runset xyz"},
+          {"command": "/gametest runsetuntilfail xyz"},
+          {"command": "/gametest runthese"},
+          {"command": "/gametest stopall"},
+          {"command": "/gametest clearall"},
+          {"command": "/gametest pos"}
+        ],
+      "compare": [
+          {"packets": ["CommandOutput"], "fields": ["OutputMessages", "SuccessCount"]}
+        ]
+    },
+    {
+      "name": "features",
+      "domain": "commandes",
+      "prepare": [
+          {"command": "/fill 0 200 5 0 201 6 air"},
+          {"command": "/setblock 0 199 5 dirt"},
+          {"command": "/setblock 0 199 6 warped_nylium"},
+          {"wait": "600ms"}
+        ],
+      "steps": [
+          {"console": "place feature minecraft:red_shrub_single_block_feature 0 200 5"},
+          {"console": "place feature minecraft:warped_fungus_feature 0 200 6"},
+          {"wait": "600ms"}
+        ],
+      "compare": [
+          {"blocks": {"from": [0, 200, 5], "to": [0, 200, 6]}}
+        ]
+    }
+  ]
+}

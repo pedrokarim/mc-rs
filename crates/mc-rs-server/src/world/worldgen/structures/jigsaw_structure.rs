@@ -57,6 +57,7 @@ pub(super) enum Adaptation {
 }
 
 /// Réglages d'une structure puzzle (`JigsawStructure` de Java).
+#[derive(Clone)]
 pub(super) struct JigsawStructure {
     pub kind: GridStructure,
     pub data: &'static LazyLock<JigsawData>,
@@ -491,12 +492,16 @@ impl JigsawStructure {
 
     /// Assemble la structure du chunk candidat `(cx, cz)`.
     fn assemble(&self, seed: u64, cx: i32, cz: i32) -> Option<Layout> {
+        self.expand(seed, self.start(seed, cx, cz)?)
+    }
+
+    fn expand(&self, seed: u64, start: Start) -> Option<Layout> {
         let Start {
             mut rng,
             piece,
             aliases,
             point,
-        } = self.start(seed, cx, cz)?;
+        } = start;
         let (d, v) = self.max_distance;
         let (bottom, top) = self.padding;
         let outer = BoundingBox {
@@ -721,7 +726,7 @@ fn capped_blocks(
 /// Pose dans le chunk du `canvas` la part d'une pièce (`SinglePoolElement.place`) : blocs du gabarit (air
 /// compris), puis blocs puzzle remplacés par leur état final, chacun passé dans les processeurs de l'élément ;
 /// un bloc protégé du monde reste en place.
-fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
+pub(super) fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
     let ElementKind::Single(tpl) = &piece.element.kind else {
         return;
     };
@@ -778,6 +783,9 @@ fn place_piece(canvas: &mut Canvas, data: &JigsawData, piece: &Piece) {
         put(canvas, j.pos, j.final_state);
     }
 }
+
+mod command;
+pub(crate) use command::{placement, Request};
 
 #[cfg(test)]
 mod tests {
