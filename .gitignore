@@ -3,7 +3,7 @@
 # Dossier d'exécution du serveur en développement : server.toml, mondes de test, journaux,
 # données des plugins, base de la webui, dumps de paquets. Le serveur se lance depuis ce dossier.
 /run/
-.env
+.env*
 *.swp
 *.swo
 *~
