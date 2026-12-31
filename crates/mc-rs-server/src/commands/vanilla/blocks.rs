@@ -141,10 +141,10 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
     let mode = parsed.enum_value("oldBlockHandling").unwrap_or("replace");
     let current = env.rt.world_block_at(pos[0], pos[1], pos[2]);
     // `destroy` réussit toujours, même sur un bloc identique ou de l'air (relevé sur BDS).
+    let no_change = |cx: &mut CommandCx| cx.out.error("commands.setblock.noChange", Vec::new());
     let unchanged = current == block && mode != "destroy";
     if !in_world(pos) || unchanged || (mode == "keep" && current != BLOCKS.air) {
-        cx.out.error("commands.setblock.noChange", Vec::new());
-        return;
+        return no_change(cx);
     }
     // Lit : la tête au bloc visé, le pied derrière. BDS refuse de le poser sur un lit, tête ou pied, quelle que
     // soit sa direction, sauf en `destroy` qui casse d'abord (relevé, `bds_bedcmd3`).
@@ -159,7 +159,11 @@ pub fn setblock(env: &mut Env<'_>, cx: &mut CommandCx, parsed: &ParsedCommand) {
             changes.push(upper);
         }
     }
-    env.rt.set_blocks(&changes, false, mode == "destroy");
+    let changed = env.rt.set_blocks(&changes, false, mode == "destroy");
+    // A dry column over air sends an air update but reports no change (BDS blocs-masse/techniques).
+    if changed == 0 && mode != "destroy" && crate::block::families::bubble::is_column(block) {
+        return no_change(cx);
+    }
     cx.out.success("commands.setblock.success", Vec::new());
     cx.out.count(1);
 }
