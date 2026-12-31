@@ -118,6 +118,8 @@ jobs:
 
   announce:
     name: Annonce Discord
+    # La version 0.144.0 est publiée uniquement sur GitHub.
+    if: github.ref_name != 'v0.144.0'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 3

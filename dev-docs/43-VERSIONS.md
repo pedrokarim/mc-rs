@@ -123,6 +123,46 @@ juste avant le premier commit du suivant ; `v0.13.0` désigne le commit de la p
 
 ## 7. Journal des versions
 
+### 0.144.0 – 2026-12-31
+
+Minecraft Bedrock 1.26.70, protocole 2259. Aucun changement de configuration requis depuis la 0.141.1.
+
+#### Blocs de commande
+
+- En créatif, les opérateurs peuvent programmer les blocs de commande à impulsion, à répétition et en chaîne.
+- Les règles `commandBlocksEnabled`, `commandBlockOutput` et `maxCommandChainLength` contrôlent leur exécution.
+- Le serveur accepte certaines commandes directes dans les chunks chargés à quatre chunks ou moins d’un
+  joueur du monde normal. Les wagonnets de commande et les délais de chaîne restent à intégrer.
+
+#### Monde et créatures
+
+- L’eau et la lave se propagent au rythme de BDS. La lave peut enflammer les blocs combustibles voisins.
+- Les colonnes de bulles poussent les entités vers le haut ou les entraînent vers le fond.
+- Les objets jetés suivent une trajectoire plus proche de celle de BDS et peuvent brûler au sol.
+- Les tiges de citrouille et de pastèque portent leurs fruits sur les mêmes sols que dans BDS.
+- Les patrouilles de pillards se déplacent en groupe. Les raids et les golems du village persistent après un redémarrage.
+- Un raid peut se terminer même si des participants ont disparu.
+- Les villageois fuient les zombies proches et marquent une pause entre deux fuites.
+- Les groupes de créatures respectent mieux les plafonds de population et les conditions du terrain.
+- Les créatures aquatiques peuvent apparaître sous la glace ou parmi les plantes. Les axolotls et les
+  poulpes luisants occupent davantage les grottes inondées.
+
+#### Commandes et administration
+
+- `/place` prend en charge les chambres des épreuves, les ruines de sentier et leurs pools jigsaw,
+  ainsi que l’arbuste rouge et le champignon biscornu.
+- `/reloadpacketlimitconfig` recharge les limites de paquets sans redémarrage. Un fichier invalide laisse les limites actives en place.
+- Les administrateurs peuvent gérer la clé NetherNet depuis la console avec `serveridentity`.
+- `/execute` précise quelle condition a échoué et interprète mieux la commande qui suit `run`.
+- `/effect` conserve les effets masqués par un effet plus fort. `/enchant` vérifie la compatibilité des enchantements.
+- Les commandes d’inventaire et de téléportation reprennent les contrôles et les réponses de BDS.
+- `/gamerule` refuse les valeurs négatives et `/time` accepte les noms proposés par le client.
+- `/script` mesure les événements natifs. `/gametest` utilise un registre vide. Le moteur JavaScript
+  et le mode Éditeur restent indisponibles.
+
+Les [sept scénarios des blocs de commande, de GameTest et du placement](inventaire/banc-command-blocks.md)
+ont réussi face à BDS. Le [détail des écarts](40-INVENTAIRE-BDS.md) précise les limites de cette version.
+
 ### 0.141.1 – 2026-12-19
 
 Protocole 2259, Minecraft 1.26.70. Première release depuis le changement de numérotation du 18/12/2026 :
